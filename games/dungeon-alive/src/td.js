@@ -165,7 +165,7 @@ function makeAdv(run, cls, hpK, lane, R) {
     id: run.uid++, cls, hp, max: hp, speed: E.speed * (0.92 + R() * 0.16), armor: E.armor, mres: E.mres, atk: E.atk, rate: E.rate, cd: 0,
     bounty: E.bounty, lives: E.lives, boss: cls === "boss", skin: E.skin, scale: E.scale ?? 1, ranged: E.ranged ?? 0, heal: E.heal ?? 0, healT: E.healEvery ?? 0,
     i: 0, cell: ROUTE[0], next: ROUTE[1], prog: 0, lane, face: 1, fly: null, frozenT: 0, dazeT: 0, slowT: 0, slowK: 0, burnT: 0, burnDps: 0, bleedT: 0, bleedDps: 0,
-    hitT: 0, dead: false, out: false, gear: [], courage: 1, courageMax: 1, state: "walk", trig: [], name: TD.enemies[cls].name,
+    hitT: 0, dead: false, out: false, gear: [...(E.armor >= 0.3 ? ["physical"] : []), ...(E.mres >= 0.3 ? ["arcane"] : [])], courage: 1, courageMax: 1, state: "walk", trig: [], name: TD.enemies[cls].name,
   };
 }
 const active = (a) => !a.dead && !a.out;
@@ -364,6 +364,7 @@ export function step(run, dt) {
   for (const k in run.cd) run.cd[k] = Math.max(0, run.cd[k] - (k === "grab" && run.advs.some((a) => a.fly?.held) ? 0 : dt));
   if (run.streak.t > 0) { run.streak.t -= dt; if (run.streak.t <= 0) run.streak.n = 0; }
   stepRocks(run, dt);
+  stepShots(run, dt);
   for (const t of run.cards) stepTower(run, t, dt);
   if (run.phase !== "wave") return;
 
@@ -480,8 +481,12 @@ function stepTower(run, t, dt) {
   const r = L.r * (t.id === "flame" && has(run, "flameRange") ? 1.3 : 1);
   let near = advsNear(run, x, D.where === "wall" ? y - 10 : y, r).filter((a) => !a.fly || D.where === "wall");
   if (!near.length) { t.cd = 0.05; return; }
-  near.sort((p, q) => travel(q) - travel(p));
+  const mode = t.mode ?? "first";
+  if (mode === "strong") near.sort((p, q) => q.hp - p.hp);
+  else if (mode === "last") near.sort((p, q) => travel(p) - travel(q));
+  else near.sort((p, q) => travel(q) - travel(p));
   const src = { tower: t, from: [x, wallY] };
+  { const [ax, ay] = advPos(near[0]); t.aim = [ax, ay - 16 * (near[0].scale ?? 1)]; t.fireT = run.t; }
   let every = L.every;
   if (t.id === "spike") {
     const dmg = L.dmg * (has(run, "spikeDmg") ? 1.45 : 1);
@@ -494,8 +499,10 @@ function stepTower(run, t, dt) {
   } else if (t.id === "arrow") {
     if (has(run, "arrowRate")) every /= 1.3;
     const n = 1 + (L.pierce ?? 0) + (has(run, "pierce") ? 1 : 0), tg = near.slice(0, n);
-    run.events.push({ t: "trap", id: "arrow", w: t.w, targets: tg.map((a) => a.id) });
-    for (const a of tg) deal(run, a, L.dmg, "physical", src);
+    // real bolts: they fly, and hurt only when they land
+    run.events.push({ t: "shoot", id: "arrow", spot: t.spot });
+    run.shots ??= [];
+    tg.forEach((a, k) => run.shots.push({ id: run.uid++, x: x, y: wallY - 4, tid: a.id, dmg: L.dmg, speed: 420, t: -k * 0.06, lvl: t.lvl, tower: t.uid, last: null }));
   } else if (t.id === "flame") {
     run.events.push({ t: "trap", id: "flame", w: t.w, targets: near.map((a) => a.id), r });
     const burn = L.burn * (has(run, "flameRange") ? 1.5 : 1);
@@ -513,6 +520,27 @@ function stepTower(run, t, dt) {
   }
   t.cd = every;
 }
+
+function stepShots(run, dt) {
+  if (!run.shots?.length) return;
+  for (const sh of run.shots) {
+    sh.t += dt;
+    if (sh.t < 0) continue;
+    const a = run.advs.find((q) => q.id === sh.tid);
+    if (a && targetable(a)) { const [ax, ay] = advPos(a); sh.last = [ax, ay - 16 * (a.scale ?? 1)]; }
+    if (!sh.last) { sh.dead = true; continue; }
+    const [tx, ty] = sh.last, dx = tx - sh.x, dy = ty - sh.y, L = Math.hypot(dx, dy), stp = sh.speed * dt;
+    sh.ang = Math.atan2(dy, dx);
+    if (L <= stp + 3) {
+      sh.dead = true;
+      if (a && targetable(a)) { run.events.push({ t: "shotHit", x: tx, y: ty, ang: sh.ang, lvl: sh.lvl }); deal(run, a, sh.dmg, "physical", { tower: run.cards.find((c) => c.uid === sh.tower) }); }
+      else run.events.push({ t: "shotMiss", x: tx, y: ty });
+    } else { sh.x += (dx / L) * stp; sh.y += (dy / L) * stp; }
+  }
+  run.shots = run.shots.filter((q) => !q.dead);
+}
+/** Which intruder a trap aims at first. */
+export function setMode(run, spot, mode) { const t = towerAt(run, spot); if (t) t.mode = mode; }
 
 // ---------------------------------------------------------------- relics and the end
 function offerRelic(run) {

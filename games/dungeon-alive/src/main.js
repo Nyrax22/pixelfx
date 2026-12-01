@@ -5,6 +5,7 @@ import * as S from "./sim.js"; // the old rules: only the prologue's battle stil
 import * as T from "./td.js";
 import { Renderer, cloneCanvas, critterIcon } from "./render.js";
 import { cardIcon, chibi } from "./sprites.js";
+import { towerBody } from "./towers.js";
 import * as A from "./audio.js";
 import { save, load } from "./save.js";
 import { playPrologue } from "./prologue.js";
@@ -85,7 +86,7 @@ function cardEl(card, big = false) {
 }
 function streakText(text, n) {
   const el = h("div", "streak", "");
-  el.style.fontSize = Math.min(64, 26 + n * 5) + "px";
+  el.style.fontSize = Math.min(40, 20 + n * 3) + "px";
   $("stage").appendChild(el);
   kinetic(el, n >= 5 ? `*${text}*` : text, { speed: 30, quiet: true });
   setTimeout(() => el.classList.add("go"), 700);
@@ -97,7 +98,9 @@ let hudSig = "";
 function syncHud() {
   $("livesN").textContent = Math.max(0, run.heart.hp);
   $("bloodN").textContent = run.blood;
-  $("waveText").innerHTML = `<b>${run.night}</b>번째 밤 · 웨이브 <b>${Math.min(run.wave, run.waveTotal)}</b>/${run.waveTotal}`;
+  const left = run.advs.filter((a) => !a.dead && !a.out).length + run.spawnQ.length;
+  $("waveText").innerHTML = `<b>${run.night}</b>번째 밤 · 웨이브 <b>${Math.min(run.wave, run.waveTotal)}</b>/${run.waveTotal}` + (left ? ` · <span class="foes">남은 적 <b>${left}</b></span>` : "");
+  $("waveProg").style.width = (100 * run.wave) / run.waveTotal + "%";
   const sig = run.relics.join(",");
   if (sig !== hudSig) {
     hudSig = sig;
@@ -117,6 +120,8 @@ function syncHud() {
   const wb = $("waveBtn");
   const canCall = run.phase === "build" || (run.phase === "wave" && !run.spawnQ.length && run.nextT > 0 && run.wave < run.waveTotal);
   wb.hidden = !canCall || mode !== "run";
+  $("nextWave").hidden = wb.hidden;
+  if (!wb.hidden) renderPreview();
   if (canCall) {
     const [gx, gy] = T.wpXY(T.GATE_WP);
     const [sx, sy] = toScreen(gx + 46, gy - 22);
@@ -138,7 +143,7 @@ function previewText() {
 
 // ---------------------------------------------------------------- building: the ring on a spot
 function spotAt(x, y) {
-  let best = null, bd = 22;
+  let best = null, bd = R.portrait ? 34 : 22;
   for (const s of T.SPOTS) {
     const [sx, sy] = T.wpXY(s.w);
     const tw = T.towerAt(run, s.i), wy = tw && (tw.id === "arrow" || tw.id === "tesla") ? sy - 44 : sy - 10;
@@ -147,7 +152,54 @@ function spotAt(x, y) {
   }
   return best;
 }
-function closeRing() { selSpot = null; R.sel = null; $("ring").hidden = true; $("ring").innerHTML = ""; }
+function closeRing() { selSpot = null; R.sel = null; $("ring").hidden = true; $("ring").innerHTML = ""; $("info").hidden = true; }
+// the next wave, face by face, beside the horn
+let prevSig = "";
+function renderPreview() {
+  const p = run.preview, el = $("nextWave");
+  const [gx, gy] = T.wpXY(T.GATE_WP), [sx, sy] = toScreen(gx + 46, gy - 22);
+  el.style.left = sx + 38 + "px"; el.style.top = sy - 26 + "px";
+  const sig = run.wave + ":" + (p?.band ?? "");
+  if (sig === prevSig || !p) return;
+  prevSig = sig;
+  el.innerHTML = `<div class="nh">다음 웨이브 <b>${run.wave + 1}</b></div>`;
+  const row = el.appendChild(h("div", "faces"));
+  const tally = {};
+  for (const [c, n] of p.groups) tally[c] = (tally[c] ?? 0) + n;
+  for (const [c, n] of Object.entries(tally)) {
+    const f = row.appendChild(h("span", "face" + (c === "boss" ? " boss" : c === "knight" ? " big" : "")));
+    f.appendChild(cloneCanvas(chibi(TD.enemies[c].skin ?? c, 0, "walk")));
+    f.appendChild(h("b", "", "×" + n));
+    f.title = TD.enemies[c].name;
+  }
+}
+const MODES = [["first", "선두"], ["strong", "강한 적"], ["last", "후미"]];
+function showInfo(tw) {
+  const D = TD.towers[tw.id], L = D.lv[tw.lvl - 1], el = $("info");
+  el.hidden = false;
+  el.innerHTML = "";
+  const head = el.appendChild(h("div", "ih"));
+  head.appendChild(cloneCanvas(towerBody(tw.id, tw.lvl)[0]));
+  head.appendChild(h("div", "", `<b>${esc(D.name)}</b> <span class="lv">${"★".repeat(tw.lvl)}${"☆".repeat(3 - tw.lvl)}</span><br><small>처치 ${tw.kills}</small>`));
+  const st = [];
+  if (L.dmg) st.push(`피해 <b>${L.dmg}</b>`);
+  if (L.every) st.push(`<b>${L.every}</b>초마다`);
+  if (L.r) st.push(`범위 <b>${L.r}</b>`);
+  if (L.chain) st.push(`연쇄 <b>${L.chain}</b>`);
+  if (L.count) st.push(`슬라임 <b>${L.count}</b> · 체력 ${L.hp}`);
+  if (L.burn) st.push(`화상 ${L.burn}/초`);
+  if (L.bleed) st.push(`출혈 ${L.bleed}/초`);
+  if (L.pierce) st.push("관통");
+  el.appendChild(h("div", "is", st.join(" · ")));
+  if (tw.id === "arrow" || tw.id === "tesla") {
+    const row = el.appendChild(h("div", "im"));
+    row.appendChild(h("span", "", "노림:"));
+    for (const [m, label] of MODES) {
+      const b = row.appendChild(h("button", (tw.mode ?? "first") === m ? "on" : "", label));
+      b.onclick = (ev) => { ev.stopPropagation(); T.setMode(run, tw.spot, m); A.sfx("hover"); showInfo(tw); };
+    }
+  }
+}
 function openRing(spot) {
   A.sfx("hover");
   selSpot = spot;
@@ -167,6 +219,7 @@ function openRing(spot) {
     opts.push({ icon: "sell", cost: -Math.floor(tw.spent * TD.sellBack), label: "부수기", desc: "피를 일부 돌려받는다", go: () => T.sell(run, spot) });
     const L = D.lv[tw.lvl - 1];
     R.sel = { spot, x, y: D.where === "wall" ? y - 10 : y, r: L.r };
+    showInfo(tw);
   }
   opts.forEach((o, i) => {
     const b = h("button", "rb" + (o.cost != null && o.cost > run.blood ? " poor" : ""));
@@ -184,7 +237,7 @@ function openRing(spot) {
       if (o.cost > run.blood) { A.sfx("deny"); shakeEl(b); shakeEl($("bloodBox")); return; }
       // a touch screen has no hover: the first tap explains, the second builds
       if (ev.pointerType !== "mouse" && b.dataset.armed !== "1" && o.icon !== "sell") { ring.querySelectorAll(".rb").forEach((q) => (q.dataset.armed = "")); b.dataset.armed = "1"; b.onpointerenter(); return; }
-      if (o.go()) { A.sfx(o.icon === "sell" ? "coin" : "place"); seen.add("built"); closeRing(); }
+      if (o.go()) { A.sfx(o.icon === "sell" ? "coin" : "place"); if (!seen.has("built") && run.phase === "build") hint("준비되면 성문 옆 해골을 눌러 웨이브를 불러요"); seen.add("built"); closeRing(); }
     };
     ring.appendChild(b);
   });
@@ -313,6 +366,8 @@ function handle(e) {
   switch (e.t) {
     case "dmg": if (!e.dot && Math.random() < 0.5) A.sfx("hit"); break;
     case "trap": if (TRAP_SFX[e.id]) A.sfx(TRAP_SFX[e.id]); break;
+    case "shoot": A.sfx("arrow"); break;
+    case "shotHit": if (Math.random() < 0.6) A.sfx("hit"); break;
     case "death": {
       A.sfx("death");
       R.onText(e.x, e.y - 40, `+${e.bounty}`, "blood");
@@ -476,9 +531,10 @@ function frame(ts) {
     while (simDt > 1e-6) { const s = Math.min(simDt, 1 / 30); T.step(run, s); simDt -= s; }
     for (const e of run.events) { R.onEvent(e, run); handle(e); }
     run.events.length = 0;
-    if (run.phase !== lastPhase) { lastPhase = run.phase; if (run.phase === "wave" && hintText.startsWith("길가")) hint(""); }
+    if (run.phase !== lastPhase) { lastPhase = run.phase; if (run.phase === "wave" && (hintText.startsWith("길가") || hintText.startsWith("준비되면"))) hint(""); }
     A.setMusic("night", 60 + (1 - run.heart.hp / run.heart.max) * 90);
     R.follow = R.portrait && selSpot == null && !aiming;
+    if (R.portrait && selSpot != null) { const [sx, sy] = T.wpXY(T.SPOTS[selSpot].w); R.camOverride = { x: sx, y: sy - 30, z: R.vw / 230, speed: 6, td: true }; } else if (R.camOverride?.td) R.camOverride = null;
     R.update(dt * (paused ? 0 : speed * feel || 0));
     R.draw(run);
     R.present(run, dt);

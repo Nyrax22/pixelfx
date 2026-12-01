@@ -43,6 +43,8 @@ import { W as MW, H as MH, GROUND, MAP } from "./map.js";
 const HS = MAP.heartScale ?? 1;
 const TOWER_WALL = { arrow: true, tesla: true };
 import { ceilingAbove } from "./phys.js";
+import { towerBody, crossbow, pad } from "./towers.js";
+import { ROUTE } from "./td.js";
 import { paintCave, decoZone } from "./cave.js";
 import { chibi, cardIcon, diaryPage, INK } from "./sprites.js";
 import heartUrl from "../assets/heart.webp";
@@ -151,6 +153,7 @@ export class Renderer {
   /** Where a placed card sits: traps on the floor, facilities up on the back wall. */
   cardXY(cd) {
     const [x, y] = wpXY(cd.w), d = CARDS[cd.id];
+    if (cd.lvl) return cd.id === "tesla" ? [Math.round(x - 12), Math.round(y - 50)] : [Math.round(x - 12), Math.round(y - 14)];
     return d?.kind === "facility" ? [Math.round(x - 12), Math.round(y - 52)] : [Math.round(x - 12), Math.round(y - 20)];
   }
 
@@ -500,6 +503,8 @@ export class Renderer {
       case "shriek": { const m = run.monsters.find((q) => q.id === e.mid); if (m) { const [x, y] = this.monXY(m); this.floatText(x, y - 26, "비명", "shriek"); } break; }
       case "synergy": { const [x, y] = at(e.w, -40); this.floatText(x, y, e.text, "synergy"); break; }
       case "scare": break;
+      case "shotHit": { this.spawn("hitSpark", e.x, e.y, { palette: e.lvl === 3 ? PAL.blood : PAL.physical, height: 8 }, "over"); this.splat(e.x + Math.cos(e.ang) * 4, e.y, 10, Math.cos(e.ang) * 0.5, 0, 6); break; }
+      case "shotMiss": break;
       case "upgrade": { const [x, y] = at(e.w, -14); this.spawn("collect", x, y, { palette: PAL.blood }, "over"); this.spawn("hitSpark", x, y, { palette: PAL.gold, height: 14 }, "over"); this.light(x, y, 40, "255,120,90", 0.6); this.rings.push({ x, y: y + 6, r: 30, age: 0, dur: 0.5, color: "255,90,90" }); break; }
       case "sell": { const [x, y] = at(e.w, -8); this.spawn("poof", x, y, {}, "over"); break; }
       case "advShot": { this.shoot(e.x, e.y - 22, e.tx, e.ty - 8, "orb"); break; }
@@ -656,7 +661,7 @@ export class Renderer {
     const ph = this.beat % 1, pulse = ph < 0.12 ? ph / 0.12 : ph < 0.3 ? 1 - (ph - 0.12) / 0.18 : ph < 0.4 ? (ph - 0.3) / 0.1 * 0.4 : ph < 0.55 ? 0.4 * (1 - (ph - 0.4) / 0.15) : 0;
     const breath = Math.sin(this.t * 1.4) * 0.5 + 0.5;
     this.drawLiving(run, pulse, breath);
-    if (run.td) { this.drawSpots(run); this.drawTowers(run); } else this.drawCards(run);
+    if (run.td) { this.drawRoute(run); this.drawSpots(run); this.drawTowers(run); } else this.drawCards(run);
 
     // under layer: critters, puddles
     clearFrame(this.under);
@@ -698,6 +703,7 @@ export class Renderer {
     const advs = run.advs.filter((a) => !a.dead && !a.out).sort((p, q) => this.advXY(p)[1] - this.advXY(q)[1]);
     for (const a of advs) this.drawAdv(a, run);
     for (const r of run.rocks ?? []) this.drawRock(r);
+    if (run.td) this.drawTowerFront(run);
     this.drawHand(run);
     for (const s of this.shots) this.drawShot(s);
     for (const f of this.floaters) this.drawFloater(f);
@@ -873,10 +879,11 @@ export class Renderer {
     if (a.npc || a.cheer) return;
     // bars and badges
     const top = Math.round(y - h - 4);
-    this.bar(Math.round(x - 8 * k), top, 16 * k, a.hp / a.max, a.boss ? "#ff4a5a" : "#f05a5a");
+    if (run.td) { const f = a.hp / a.max; this.bar(Math.round(x - 10 * k), top - 1, Math.round(20 * k), f, a.boss ? "#ff3a4a" : f > 0.6 ? "#7ad04a" : f > 0.3 ? "#e8c03a" : "#e8403a", 3); }
+    else this.bar(Math.round(x - 8 * k), top, 16 * k, a.hp / a.max, a.boss ? "#ff4a5a" : "#f05a5a");
     if (a.state !== "flee" && a.courageMax > 1) this.bar(Math.round(x - 8 * k), top + 3, 16 * k, Math.max(0, a.courage) / a.courageMax, "#9c86d0", 1);
     let gx = x - 8;
-    for (const el of a.gear) { g.fillStyle = NUM_COL[el] ?? "#fff"; g.fillRect(Math.round(gx), top - 4, 3, 3); g.fillStyle = INK; g.fillRect(Math.round(gx) + 3, top - 4, 1, 3); gx += 5; }
+    for (const el of a.gear) { g.fillStyle = NUM_COL[el] ?? "#fff"; g.fillRect(Math.round(gx), top - (run.td ? 7 : 4), 3, 3); g.fillStyle = INK; g.fillRect(Math.round(gx) + 3, top - (run.td ? 7 : 4), 1, 3); gx += 5; }
     if (a.nemesis) this.tag(x, top - 10, "숙적", "#ff8a6a");
     if (a.state === "flee" && a.spare === null && !a.looter) this.tag(x, top - 10, "?", "#ffffff");
     if (a.spare === true) this.tag(x, top - 10, "♥", "#ff9ab0");
@@ -889,38 +896,126 @@ export class Renderer {
     return TOWER_WALL[t.id] ? [Math.round(x), Math.round(y - 44)] : [Math.round(x), Math.round(y)];
   }
   drawSpots(run) {
-    const g = this.g, t = this.t;
+    const g = this.g, t = this.t, [pc, ox, oy] = pad();
+    const cheap = run.blood >= 60;
     for (const S of this.spots ?? []) {
       if (run.cards.some((c) => c.spot === S.i)) continue;
-      const [x, y] = wpXY(S.w), sel = this.sel?.spot === S.i, glow = 0.5 + 0.5 * Math.sin(t * 3 + S.i);
-      g.fillStyle = "#0a0608"; g.fillRect(Math.round(x) - 11, Math.round(y) - 1, 22, 4);
-      g.fillStyle = sel ? "#ff5a6a" : `rgba(200,40,60,${0.45 + glow * 0.4})`;
-      g.fillRect(Math.round(x) - 9, Math.round(y), 18, 2);
-      for (const dx of [-6, 0, 6]) g.fillRect(Math.round(x) + dx - 1, Math.round(y) - 3 - (dx ? 0 : 2), 2, 3 + (dx ? 0 : 2));
-      if (run.phase === "build" || sel) { g.strokeStyle = `rgba(255,80,100,${sel ? 0.9 : 0.25 + glow * 0.3})`; g.lineWidth = 1; g.strokeRect(Math.round(x) - 13.5, Math.round(y) - 26.5, 27, 30); }
-      this.lights.push({ x, y: y - 4, r: 16, color: "255,40,60", life: 0.03, max: 0.03 });
+      const [x0, y] = wpXY(S.w), x = Math.round(x0), sel = this.sel?.spot === S.i, glow = 0.5 + 0.5 * Math.sin(t * 3 + S.i);
+      g.drawImage(pc, x - ox, Math.round(y) - oy);
+      // a ghostly hammer over the pad when a trap can be afforded
+      if (cheap && (run.phase === "build" || sel || glow > 0.2)) {
+        const hy = Math.round(y - 16 - glow * 3);
+        g.globalAlpha = sel ? 1 : 0.35 + glow * 0.45;
+        g.fillStyle = "#0a0608"; g.fillRect(x - 5, hy - 1, 10, 6); g.fillRect(x - 1, hy + 4, 3, 7);
+        g.fillStyle = "#c8b8b0"; g.fillRect(x - 4, hy, 8, 4); g.fillStyle = "#6e4424"; g.fillRect(x, hy + 4, 1, 6);
+        g.fillStyle = "#ff5a6a"; g.fillRect(x - 4, hy, 8, 1);
+        g.globalAlpha = 1;
+      }
+      if (sel) { g.strokeStyle = "rgba(255,90,110,0.9)"; g.lineWidth = 1; g.strokeRect(x - 14.5, Math.round(y) - 30.5, 29, 34); }
+      this.lights.push({ x, y: y - 4, r: 14 + glow * 4, color: "255,40,60", life: 0.03, max: 0.03 });
     }
   }
   drawTowers(run) {
     const g = this.g;
+    this.aimA ??= {};
     for (const tw of run.cards) {
-      const [x, y] = this.towerXY(tw), wall = TOWER_WALL[tw.id];
-      const ic = cardIcon(tw.id === "nest" ? "nest" : tw.id), S = 24 + tw.lvl * 4;
-      const pop = this.spikeT?.[tw.w] > 0 && tw.id === "spike" ? -6 : 0;
-      if (wall) {
-        // an iron bracket bolted into the back wall
-        g.fillStyle = "#0a0608"; g.fillRect(x - 3, y + 6, 6, 38);
-        g.fillStyle = "#2a1c1c"; g.fillRect(x - 2, y + 6, 4, 38);
-        g.fillStyle = "#0a0608"; g.fillRect(x - S / 2 - 2, y - S / 2 - 2, S + 4, S + 4);
-        g.fillStyle = tw.lvl === 3 ? "#5a1018" : "#24161a"; g.fillRect(x - S / 2, y - S / 2, S, S);
-        g.drawImage(ic, x - S / 2 + 2, y - S / 2 + 2, S - 4, S - 4);
-      } else {
-        g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(x - S / 2, y - 1, S, 3);
-        g.drawImage(ic, x - S / 2, y - S + 2 + pop, S, S);
+      const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy), sel = this.sel?.spot === tw.spot;
+      const [cv, px, py] = towerBody(tw.id, tw.lvl);
+      const since = run.t - (tw.fireT ?? -9);
+      if (tw.id === "spike") continue; // drawn in front of the walkers
+      // shadow, then the body standing on the floor behind the road
+      g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(x - cv.width / 2 + 2, y - 1, cv.width - 4, 3);
+      let bob = 0;
+      if (tw.id === "nest") bob = Math.round(Math.sin(this.t * 3 + tw.uid) * 1);
+      if (tw.id === "flame" && since < 0.25) bob = -1;
+      g.drawImage(cv, x - cv.width / 2, y - cv.height + 2 + bob);
+      if (sel) { g.strokeStyle = "rgba(255,120,130,0.8)"; g.lineWidth = 1; g.strokeRect(x - cv.width / 2 - 1.5, y - cv.height - 0.5, cv.width + 3, cv.height + 3); }
+      const topY = y - cv.height + 2;
+      if (tw.id === "arrow") {
+        // the crossbow swings toward its target and kicks back when it shoots
+        const [hc, hx, hy] = crossbow(tw.lvl), cx = x, cy = topY + py - 2;
+        const want = tw.aim ? Math.atan2(tw.aim[1] - cy, tw.aim[0] - cx) : (this.aimA[tw.uid] ?? 0.3);
+        let cur = this.aimA[tw.uid] ?? want, d = ((want - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        cur += d * 0.25; this.aimA[tw.uid] = cur;
+        const kick = since < 0.1 ? 3 * (1 - since / 0.1) : 0;
+        g.save(); g.translate(cx, cy); g.rotate(cur);
+        if (Math.abs(cur) > Math.PI / 2) g.scale(1, -1);
+        g.drawImage(hc, -hx - kick, -hy);
+        g.restore();
+        if (since < 0.06) { g.fillStyle = "#fff4d0"; g.fillRect(Math.round(cx + Math.cos(cur) * 12) - 1, Math.round(cy + Math.sin(cur) * 12) - 1, 3, 3); }
+      } else if (tw.id === "tesla") {
+        // the torus hums; it flares when it fires
+        const oy = topY + 7, hot = since < 0.2;
+        const c = tw.lvl === 3 ? "255,90,110" : "150,200,255";
+        this.lights.push({ x, y: oy, r: hot ? 34 : 14 + Math.sin(this.t * 7 + tw.uid) * 3, color: c, life: 0.03, max: 0.03 });
+        if (Math.random() < (hot ? 0.9 : 0.25)) {
+          g.strokeStyle = tw.lvl === 3 ? "#ffb0c0" : "#bfe8ff"; g.lineWidth = 1; g.beginPath();
+          let ax = x + (Math.random() < 0.5 ? -9 : 9), ay = oy;
+          g.moveTo(ax, ay);
+          for (let k = 0; k < 3; k++) { ax += (Math.random() - 0.5) * 8; ay += (Math.random() - 0.3) * 6; g.lineTo(ax, ay); }
+          g.stroke();
+        }
+      } else if (tw.id === "flame") {
+        // a pilot flame licking at the jaws
+        const fyy = topY + py - 1;
+        for (let k = 0; k < 4; k++) { const fl = Math.floor(this.t * 14 + k * 3 + tw.uid) % 4; g.fillStyle = ["#ff6a1a", "#ffb03a", "#ffe26b", "#ff8a2a"][(fl + k) % 4]; g.fillRect(x - 3 + k * 2, fyy - fl - (k % 2), 1, 1 + fl); }
+        this.lights.push({ x, y: fyy, r: since < 0.3 ? 40 : 16, color: "255,140,60", life: 0.03, max: 0.03 });
       }
-      // level marks
-      for (let i = 0; i < tw.lvl; i++) { const px = x - (tw.lvl - 1) * 3 + i * 6, py = wall ? y + S / 2 + 3 : y + 3; g.fillStyle = "#000"; g.fillRect(px - 2, py - 1, 4, 4); g.fillStyle = "#ff4a5a"; g.fillRect(px - 1, py, 2, 2); }
-      if (tw.lvl === 3) this.lights.push({ x, y: wall ? y : y - 10, r: 22, color: "255,60,60", life: 0.03, max: 0.03 });
+      // level banners under the body
+      for (let i = 0; i < tw.lvl; i++) { const bx = x - (tw.lvl - 1) * 4 + i * 8; g.fillStyle = "#000"; g.fillRect(bx - 2, y + 2, 5, 4); g.fillStyle = tw.lvl === 3 ? "#ffd25a" : "#ff4a5a"; g.fillRect(bx - 1, y + 3, 3, 2); }
+      if (tw.lvl === 3) this.lights.push({ x, y: topY + 10, r: 24, color: "255,60,60", life: 0.03, max: 0.03 });
+    }
+  }
+  /** Spike plates sit in the road itself, so they draw over the feet of whoever stands on them. */
+  drawTowerFront(run) {
+    const g = this.g;
+    for (const tw of run.cards) {
+      if (tw.id !== "spike") continue;
+      const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy), sel = this.sel?.spot === tw.spot;
+      const [cv, px, py] = towerBody("spike", tw.lvl);
+      const since = run.t - (tw.fireT ?? -9), up = since < 0.08 ? since / 0.08 : since < 0.3 ? 1 : Math.max(0, 1 - (since - 0.3) / 0.2);
+      const n = tw.lvl === 3 ? 8 : tw.lvl === 2 ? 6 : 5, H = (6 + tw.lvl * 3) * up;
+      for (let i = 0; i < n; i++) {
+        const sx = x - 11 + Math.round((i * 22) / (n - 1)), h = H * (i % 2 ? 0.75 : 1);
+        if (h < 1) continue;
+        g.fillStyle = "#0a0608"; g.beginPath(); g.moveTo(sx - 2, y + 1); g.lineTo(sx + 2, y + 1); g.lineTo(sx, y - h - 1); g.fill();
+        g.fillStyle = tw.lvl === 3 ? "#8a2a34" : "#a8a0b0"; g.beginPath(); g.moveTo(sx - 1, y); g.lineTo(sx + 1, y); g.lineTo(sx, y - h); g.fill();
+        if (since < 0.4 && up > 0.5) { g.fillStyle = "#c8101e"; g.fillRect(sx, Math.round(y - h), 1, 2); }
+      }
+      g.drawImage(cv, x - px, y - py);
+      if (sel) { g.strokeStyle = "rgba(255,120,130,0.8)"; g.lineWidth = 1; g.strokeRect(x - 15.5, y - 14.5, 31, 18); }
+      for (let i = 0; i < tw.lvl; i++) { const bx = x - (tw.lvl - 1) * 4 + i * 8; g.fillStyle = "#000"; g.fillRect(bx - 2, y + 3, 5, 4); g.fillStyle = tw.lvl === 3 ? "#ffd25a" : "#ff4a5a"; g.fillRect(bx - 1, y + 4, 3, 2); }
+    }
+    // bolts in flight
+    for (const sh of run.shots ?? []) {
+      if (sh.t < 0) continue;
+      const a = sh.ang ?? 0, c = Math.cos(a), si = Math.sin(a), red = sh.lvl === 3;
+      if (red) { g.strokeStyle = "rgba(255,60,80,0.45)"; g.lineWidth = 2; g.beginPath(); g.moveTo(sh.x - c * 14, sh.y - si * 14); g.lineTo(sh.x, sh.y); g.stroke(); this.lights.push({ x: sh.x, y: sh.y, r: 10, color: "255,60,80", life: 0.03, max: 0.03 }); }
+      for (let i = 0; i < 9; i++) { g.fillStyle = i < 2 ? (red ? "#ff4a5a" : "#e8ecf4") : i > 6 ? "#c8b8a8" : "#6e4424"; g.fillRect(Math.round(sh.x - c * i), Math.round(sh.y - si * i), 1, 1); }
+    }
+  }
+  /** Where they come from and where they go: marching chevrons along the road while it is quiet. */
+  drawRoute(run) {
+    const quiet = run.phase === "build" || (run.phase === "wave" && !run.spawnQ.length && !run.advs.some((a) => !a.dead && !a.out));
+    const g = this.g;
+    // the war banner at the edge of the world where they appear
+    const [ex, ey] = wpXY(ROUTE[0]), bx = Math.max(6, Math.round(ex + 30)), by = Math.round(ey);
+    g.fillStyle = "#1a1014"; g.fillRect(bx, by - 34, 2, 34);
+    for (let j = 0; j < 9; j++) { const wv = Math.round(Math.sin(this.t * 5 + j * 0.6) * 1.5); g.fillStyle = j % 3 === 0 ? "#7a0a14" : "#b0101e"; g.fillRect(bx + 2 + j, by - 33 + wv, 1, 11 - Math.floor(j / 3)); }
+    g.fillStyle = "#e8dcc8"; g.fillRect(bx + 4, by - 30, 3, 3);
+    if (!quiet) return;
+    const step = 26, phase = (this.t * 40) % step;
+    let acc = 0;
+    for (let i = 0; i < ROUTE.length - 1; i++) {
+      const A = WP[ROUTE[i]], B = WP[ROUTE[i + 1]], L = Math.hypot(B.x - A.x, B.y - A.y);
+      for (let d = Math.ceil((acc - phase) / step) * step + phase - acc; d < L; d += step) {
+        const k = d / L, x = A.x + (B.x - A.x) * k, y = A.y + (B.y - A.y) * k - 3, ang = Math.atan2(B.y - A.y, B.x - A.x);
+        const fade = Math.min(1, (acc + d) / 60) * 0.55;
+        g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(ang);
+        g.fillStyle = `rgba(255,70,90,${fade})`; g.fillRect(-2, -2, 2, 1); g.fillRect(-1, -1, 2, 1); g.fillRect(0, 0, 2, 1); g.fillRect(-1, 1, 2, 1); g.fillRect(-2, 2, 2, 1);
+        g.restore();
+      }
+      acc += L;
     }
   }
   drawTdOverlay(run) {

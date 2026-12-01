@@ -63,7 +63,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 #deck i { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 4px; background: #000; border-radius: 0; overflow: hidden; }
 #deck u { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #a01c2c, #ff5a6a); }
 #cv.claw { cursor: crosshair; }
-.streak { position: absolute; left: 50%; top: 22%; transform: translateX(-50%) rotate(-4deg); font-family: var(--title); font-weight: 800; color: #ffe0c8; text-shadow: 0 0 16px #ff2a3a, 0 4px 0 #000; pointer-events: none; z-index: 6; white-space: nowrap; transition: opacity .6s, transform .6s; }
+.streak { position: absolute; left: 50%; top: 13%; transform: translateX(-50%) rotate(-4deg); font-family: var(--title); font-weight: 800; color: #ffe0c8; text-shadow: 0 0 16px #ff2a3a, 0 4px 0 #000; pointer-events: none; z-index: 6; white-space: nowrap; transition: opacity .6s, transform .6s; }
 .streak.go { opacity: 0; transform: translateX(-50%) translateY(-30px) rotate(-4deg) scale(1.2); }
 #tray { display: flex; align-items: flex-end; gap: 10px; padding: 8px max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: #080506; border-top: 2px solid #000; box-shadow: 0 -1px 0 var(--line); min-height: 118px; }
 #hand { display: flex; gap: 8px; flex: 1; overflow-x: auto; padding: 10px 2px 2px; min-height: 104px; align-items: flex-end; scrollbar-width: thin; }
@@ -275,6 +275,27 @@ body.meta #hud, body.meta #abil, body.cine #abil, body.cine #waveBtn { visibilit
   .ab { width: 54px; height: 54px; } .ab span { font-size: 22px; }
   #hud { gap: 10px; }
 }
+
+#waveBar { width: 90px; height: 6px; background: #1a0e10; box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--line2); }
+#waveBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7a0a14, #ff4a5a); transition: width .4s; }
+#waveText .foes { color: #ff8a8a; }
+#nextWave { position: absolute; z-index: 7; background: #060405e8; border: 2px solid #000; box-shadow: 0 0 0 1px var(--line2); padding: 4px 8px 6px; pointer-events: none; }
+#nextWave .nh { font-size: 12px; color: var(--dim); } #nextWave .nh b { color: var(--gold); }
+#nextWave .faces { display: flex; gap: 6px; align-items: flex-end; }
+#nextWave .face { display: flex; align-items: flex-end; gap: 1px; }
+#nextWave .face canvas { height: 30px; image-rendering: pixelated; }
+#nextWave .face.big canvas { height: 36px; } #nextWave .face.boss canvas { height: 44px; }
+#nextWave .face b { font-size: 13px; color: #ffd0c0; font-family: var(--title); }
+#info { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 7; background: #0a0606f0; border: 2px solid #000; box-shadow: 0 0 0 2px var(--line2), 0 6px 20px #000; padding: 8px 12px; min-width: 220px; max-width: 300px; }
+#info .ih { display: flex; gap: 8px; align-items: center; }
+#info .ih canvas { height: 40px; width: auto; padding: 2px; image-rendering: pixelated; background: #140d0c; box-shadow: inset 0 0 0 1px var(--line2); }
+#info .lv { color: var(--gold); letter-spacing: 1px; } #info small { color: var(--dim); }
+#info .is { margin-top: 6px; font-size: 13px; color: var(--text); line-height: 1.5; } #info .is b { color: #ff9a8a; }
+#info .im { margin-top: 6px; display: flex; gap: 4px; align-items: center; font-size: 13px; color: var(--dim); }
+#info .im button { background: #140d0c; border: 1px solid #000; box-shadow: inset 0 0 0 1px var(--line2); padding: 3px 8px; font-size: 12px; }
+#info .im button.on { background: #5a1018; box-shadow: inset 0 0 0 1px #ff5a6a; color: #fff; }
+@media (max-width: 700px) { #waveBar { display: none; } #info { min-width: 0; max-width: 62vw; font-size: 12px; } #nextWave .face canvas { height: 22px; } }
+body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; }
 </style>
 </head>
 <body>
@@ -283,6 +304,7 @@ body.meta #hud, body.meta #abil, body.cine #abil, body.cine #waveBtn { visibilit
     <div class="stat" id="livesBox" title="심장: 침입자가 닿을 때마다 깎여요"><span class="ico">♥</span><b id="livesN">20</b></div>
     <div class="stat" id="bloodBox" title="피: 함정을 짓고 강화하는 데 써요"><span class="drop"></span><b id="bloodN">0</b></div>
     <div id="waveText"></div>
+    <div id="waveBar"><i id="waveProg"></i></div>
     <div id="relicBar"></div>
     <span class="grow"></span>
     <button class="hbtn" id="speedBtn" title="속도 (Space)">1×</button>
@@ -294,6 +316,8 @@ body.meta #hud, body.meta #abil, body.cine #abil, body.cine #waveBtn { visibilit
     <div id="floaters"></div>
     <div id="ring" hidden></div>
     <button id="waveBtn" hidden title="다음 웨이브 부르기 (W)"><span>☠</span><small></small></button>
+    <div id="nextWave" hidden></div>
+    <div id="info" hidden></div>
     <div id="abil">
       <button class="ab" id="ab-grab" title="심장의 손: 침입자를 끌어서 던지기"><span>✋</span><i></i><u>손</u></button>
       <button class="ab" id="ab-rockfall" title="낙석 (1)"><span>▼</span><i></i><u>낙석</u></button>
