@@ -338,6 +338,20 @@ function trapCombo(run, a, f, air) {
     }
   }
 }
+/** The heart is not helpless: its tendrils lash whoever comes close and hurl them back up the road. */
+function heartLash(run, dt) {
+  const H = TD.heart;
+  run.lashCd = Math.max(0, (run.lashCd ?? 0) - dt * (run.awakeT > 0 ? 2 : 1));
+  if (run.lashCd > 0) return;
+  const [hx, hy] = wpXY(HEART_WP);
+  const a = run.advs.filter((o) => targetable(o) && !o.fly && Math.hypot(advPos(o)[0] - hx, advPos(o)[1] - hy) < H.reach).sort((p, q) => travel(q) - travel(p))[0];
+  if (!a) return;
+  run.lashCd = H.every;
+  const [ax, ay] = advPos(a);
+  run.events.push({ t: "lash", id: a.id, x: ax, y: ay });
+  deal(run, a, H.dmg * (1 + run.wave * 0.06), "true", { big: true });
+  if (targetable(a)) launch(run, a, (ax < hx ? -1 : 1) * H.knock, -H.knock * 0.8);
+}
 /** The dungeon wakes: for a while every trap works twice as fast and the hand never tires. */
 export function awaken(run) {
   if (run.phase !== "wave" || run.rage < run.rageNeed || run.awakeT > 0) return false;
@@ -432,6 +446,7 @@ export function step(run, dt) {
     if (run.nextT <= 0) { run.nextT = 0.0001; callWave(run); }
   }
   for (const a of run.advs) if (active(a)) stepAdv(run, a, dt);
+  heartLash(run, dt);
   for (const m of run.monsters) if (m.hp > 0) stepMonster(run, m, dt);
   for (const m of run.monsters) if (m.hp <= 0) m.deadT -= dt;
   run.monsters = run.monsters.filter((m) => m.hp > 0 || m.deadT > 0);

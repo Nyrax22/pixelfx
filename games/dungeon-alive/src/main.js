@@ -304,6 +304,10 @@ $("cv").addEventListener("pointermove", (ev) => {
       T.holdAt(run, x, y + 12);
       press.samples.push([x, y, now]);
       while (press.samples.length > 2 && now - press.samples[0][2] > 90) press.samples.shift();
+      // the arc this throw would take right now
+      const s0 = press.samples[0], s1 = press.samples[press.samples.length - 1], dtm = Math.max(16, s1[2] - s0[2]) / 1000;
+      const held = heldAdv();
+      if (held) R.throwAim = { x: held.fly.x, y: held.fly.y, vx: ((s1[0] - s0[0]) / dtm) * 1.15, vy: ((s1[1] - s0[1]) / dtm) * 1.15 };
     }
     return;
   }
@@ -317,7 +321,7 @@ $("cv").addEventListener("pointerup", (ev) => {
   if (mode === "prologue") return prologue?.tap(x, y);
   if (mode !== "run" || !run) return;
   if (press) {
-    const p = press; press = null;
+    const p = press; press = null; R.throwAim = null;
     if (p.grabbed) {
       const s0 = p.samples[0], s1 = p.samples[p.samples.length - 1], dtm = Math.max(16, s1[2] - s0[2]) / 1000;
       const vx = ((s1[0] - s0[0]) / dtm) * 1.15, vy = ((s1[1] - s0[1]) / dtm) * 1.15;
@@ -381,11 +385,12 @@ function handle(e) {
     case "shoot": A.sfx("arrow"); break;
     case "shotHit": if (Math.random() < 0.6) A.sfx("hit"); break;
     case "death": {
-      A.sfx("death");
+      A.sfx("squelch");
       R.onText(e.x, e.y - 40, `+${e.bounty}`, "blood");
+      bloodFly(e.x, e.y - 20, Math.min(5, 2 + Math.floor(e.bounty / 8)));
       break;
     }
-    case "heartHit": A.sfx("heartHit"); if (!seen.has("leak")) { seen.add("leak"); hint("적이 심장에 닿으면 ♥가 깎여요. 0이 되면 게임 오버"); } break;
+    case "heartHit": A.sfx("heartHit"); { const b = $("livesBox"); b.classList.remove("hurt"); void b.offsetWidth; b.classList.add("hurt"); } if (!seen.has("leak")) { seen.add("leak"); hint("적이 심장에 닿으면 ♥가 깎여요. 0이 되면 게임 오버"); } break;
     case "spawn": if (e.boss) banner("BOSS · 봉인 기사 단장", "100년 전 심장을 봉인한 바로 그 기사"); break;
     case "wave": {
       A.sfx("horn");
@@ -395,7 +400,7 @@ function handle(e) {
     }
     case "early": A.sfx("coin"); toast(`조기 소집 보너스 <b>+${e.amount}</b>`); break;
     case "interest": toast(`이자 <b>+${e.amount}</b>`); break;
-    case "place": A.sfx("place"); break;
+    case "place": A.sfx("whoosh"); break;
     case "upgrade": A.sfx("power"); break;
     case "summon": A.sfx("summon"); break;
     case "slam": A.sfx(e.v > 400 ? "thudBig" : "thud"); break;
@@ -405,6 +410,7 @@ function handle(e) {
     case "rockBreak": if (e.kind === "roll") A.sfx("crumble"); break;
     case "tooHeavy": A.sfx("deny"); break;
     case "pyre": A.sfx("fire"); break;
+    case "lash": A.sfx("claw"); A.sfx("thud"); break;
     case "heal": break;
     case "streak": {
       const W = { 2: "더블 킬", 3: "트리플 킬", 4: "쿼드라 킬", 5: "펜타 킬" };
@@ -420,6 +426,28 @@ function handle(e) {
     case "end": setTimeout(showEnd, 1400); break;
   }
 }
+
+// blood drops arc from a kill up into the blood counter, which bumps as they land
+let dropsLive = 0;
+function bloodFly(wx, wy, n) {
+  if (dropsLive > 40) return;
+  const [sx, sy] = toScreen(wx, wy), st = $("stage").getBoundingClientRect(), box = $("bloodBox").getBoundingClientRect();
+  const tx = box.left + 10 - st.left, ty = box.top + box.height / 2 - st.top;
+  for (let i = 0; i < n; i++) {
+    const d = h("i", "bd");
+    d.style.left = sx + "px"; d.style.top = sy + "px";
+    $("stage").appendChild(d);
+    dropsLive++;
+    const ox = (Math.random() - 0.5) * 60, oy = -30 - Math.random() * 40;
+    const an = d.animate([
+      { transform: "translate(-50%,-50%) scale(1)" },
+      { transform: `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px)) scale(1.2)`, offset: 0.3 },
+      { transform: `translate(calc(-50% + ${tx - sx}px), calc(-50% + ${ty - sy}px)) scale(.6)` },
+    ], { duration: 520 + i * 70, easing: "cubic-bezier(.4,0,.7,1)" });
+    an.onfinish = () => { d.remove(); dropsLive--; A.sfx("drop"); const b = $("bloodBox"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); };
+  }
+}
+R.onLand = () => A.sfx("build");
 
 // ---------------------------------------------------------------- picks, menu, end
 function relicCard(r) {

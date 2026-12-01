@@ -108,6 +108,9 @@ export function sfx(name, arg = 0) {
     case "grab": noise(t, 0.18, { vol: 0.3, freq: 350, q: 2, sweep: 0.5 }); tone(70, t, 0.2, { type: "sawtooth", vol: 0.12, slide: 1.6 }); break;
     case "whoosh": noise(t, 0.28, { vol: 0.3, freq: 600, q: 1.2, sweep: 3 }); break;
     case "roll": noise(t, 1.2, { vol: 0.35, freq: 120, type: "lowpass" }); tone(45, t, 1.2, { type: "sine", vol: 0.25 }); break;
+    case "squelch": noise(t, 0.16, { vol: 0.5, freq: 380, q: 1.4, sweep: 0.4 }); tone(120, t, 0.14, { type: "sine", vol: 0.45, slide: 0.35 }); noise(t + 0.03, 0.08, { vol: 0.2, freq: 1800, q: 2 }); break;
+    case "drop": tone(midi(84 + Math.floor(Math.random() * 5)), t, 0.06, { type: "sine", vol: 0.1, slide: 1.3 }); break;
+    case "build": noise(t, 0.25, { vol: 0.6, freq: 260, type: "lowpass" }); tone(65, t, 0.25, { type: "sine", vol: 0.7, slide: 0.5 }); noise(t + 0.02, 0.1, { vol: 0.25, freq: 2200, q: 1 }); break;
     case "ink": noise(t, 0.06, { vol: 0.06, freq: 500 + Math.random() * 300, type: "lowpass" }); tone(110 + Math.random() * 20, t, 0.07, { type: "sine", vol: 0.05, slide: 0.7 }); break;
     case "key": tone(45, t, 0.9, { type: "sine", vol: 0.6, slide: 0.5 }); noise(t, 0.5, { vol: 0.35, freq: 180, type: "lowpass" }); tone(midi(38), t, 1.1, { type: "sawtooth", vol: 0.05 }); break;
     case "chime": [0, 7, 12, 19].forEach((n, i) => tone(midi(84 + n), t + i * 0.09, 1.2, { type: "sine", vol: 0.08 })); break;

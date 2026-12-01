@@ -45,6 +45,8 @@ const TOWER_WALL = { arrow: true, tesla: true };
 import { ceilingAbove } from "./phys.js";
 import { towerBody, pad, towerArt, fireCanvas } from "./towers.js";
 import { ROUTE } from "./td.js";
+import { createFlesh } from "./flesh.js";
+import { G as GRAV, hollowAt as openAt } from "./phys.js";
 import { paintCave, decoZone } from "./cave.js";
 import { chibi, cardIcon, diaryPage, INK } from "./sprites.js";
 import heartUrl from "../assets/heart.webp";
@@ -109,6 +111,7 @@ export class Renderer {
     this.shake = 0;
     this.t = 0;
     this.beat = 0;
+    this.flesh = createFlesh(); this.towerFx = {};
     this.mode = "normal";
     this.night = 0;
     this.nightTarget = 0;
@@ -432,6 +435,8 @@ export class Renderer {
         this.splat(x, e.y - 6, e.big || fv ? 70 : 40, 0, -0.3, 16);
         this.pool(x, e.y, e.boss ? 16 : 9);
         if (e.execute) this.spawn("necro", x, y + 10, {}, "over", 1.2);
+        // every kill lands with a little weight
+        if (this.t - (this.killStop ?? -9) > 0.12) { this.killStop = this.t; this.stop(0.035); this.shake = Math.max(this.shake, 0.15); }
         if (e.big) this.stop(0.06);
         if (e.boss) { this.spawn("bigBoom", x, y + 10, {}, "over"); this.shake = 0.9; this.flash = 0.6; this.stop(0.35); this.slowmo(1.6); this.impact(x, y, 1.2); this.punch(x, y, 0.5); }
         if (e.last) { this.slowmo(1.1); this.punch(x, y, 0.35); this.impact(x, y, 0.6); }
@@ -478,7 +483,7 @@ export class Renderer {
         break;
       }
       case "summon": { const [x, y] = this.monXY(e.m); this.spawn("summonRise", x, y, {}, "over", 1); this.spawn("poof", x, y, { palette: PAL.blood.slice(0, 6) }, "over"); this.light(x, y, 30, "255,90,110", 0.5); break; }
-      case "place": { const [x, y] = at(e.w, -8); this.spawn("collect", x, y, { palette: PAL.blood }, "over"); this.light(x, y, 26, "255,90,110", 0.4); break; }
+      case "place": { if (e.spot != null) this.towerFx[e.spot] = { kind: "build", t: 0, w: e.w }; break; }
       case "room": {
         const z = ZONES[e.z];
         const x = z.cx, y = z.y - 10;
@@ -508,7 +513,9 @@ export class Renderer {
       case "combo": { this.floatText(e.x, e.y - 48, e.text, "combo"); this.stop(0.07); this.shake = Math.max(this.shake, 0.4); this.punch(e.x, e.y - 10, 0.3, 0.18); this.spawn("hitSpark", e.x, e.y - 10, { palette: e.kind === "tesla" ? PAL.lightning : e.kind === "flame" ? PAL.fire : PAL.blood, height: 18 }, "over"); break; }
       case "awaken": { this.awake = true; this.flash = 0.5; this.flashColor = "255,40,60"; this.shake = 0.9; this.stop(0.12); this.slowmo(0.5); this.heartHurt = 0.4; this.heartGlow = 1; break; }
       case "awakeEnd": this.awake = false; break;
-      case "upgrade": { const [x, y] = at(e.w, -14); this.spawn("collect", x, y, { palette: PAL.blood }, "over"); this.spawn("hitSpark", x, y, { palette: PAL.gold, height: 14 }, "over"); this.light(x, y, 40, "255,120,90", 0.6); this.rings.push({ x, y: y + 6, r: 30, age: 0, dur: 0.5, color: "255,90,90" }); break; }
+      case "lash": { this.flesh.lash(e.x, e.y); this.spawn("bluntHit", e.x, e.y - 14, {}, "over"); this.splat(e.x, e.y - 10, 30, 0, -0.3, 10); this.shake = Math.max(this.shake, 0.35); this.stop(0.05); this.heartGlow = 1; break; }
+      case "upgrade": { if (e.spot != null) this.towerFx[e.spot] = { kind: "up", t: 0 }; break; }
+      case "upgradeFx": { const [x, y] = at(e.w, -14); this.spawn("collect", x, y, { palette: PAL.blood }, "over"); this.spawn("hitSpark", x, y, { palette: PAL.gold, height: 14 }, "over"); this.light(x, y, 40, "255,120,90", 0.6); this.rings.push({ x, y: y + 6, r: 30, age: 0, dur: 0.5, color: "255,90,90" }); break; }
       case "sell": { const [x, y] = at(e.w, -8); this.spawn("poof", x, y, {}, "over"); break; }
       case "advShot": { this.shoot(e.x, e.y - 22, e.tx, e.ty - 8, "orb"); break; }
       case "pyre": { this.spawn("flamePillar", e.x, e.y, {}, "over", 1); this.light(e.x, e.y - 20, 50, "255,140,60", 0.6); this.shake = Math.max(this.shake, 0.3); break; }
@@ -664,8 +671,16 @@ export class Renderer {
     this.beat += (bpm / 60) * (1 / 60);
     const ph = this.beat % 1, pulse = ph < 0.12 ? ph / 0.12 : ph < 0.3 ? 1 - (ph - 0.12) / 0.18 : ph < 0.4 ? (ph - 0.3) / 0.1 * 0.4 : ph < 0.55 ? 0.4 * (1 - (ph - 0.4) / 0.15) : 0;
     const breath = Math.sin(this.t * 1.4) * 0.5 + 0.5;
+    const HC = (() => { const [hx, fy] = wpXY(HEART_WP); return [hx, fy - 8 - 59 * HS]; })();
+    if (run.td) this.flesh.drawWalls(g, run, this.t, pulse, HC[1]);
     this.drawLiving(run, pulse, breath);
-    if (run.td) { this.drawRoute(run); this.drawSpots(run); this.drawTowers(run); } else this.drawCards(run);
+    if (run.td && !this.heartDead) {
+      let near = null, nd = 140;
+      for (const a of run.advs) { if (a.dead || a.out) continue; const [x, y] = this.advXY(a), d = Math.hypot(x - HC[0], y - HC[1] - 50); if (d < nd) { nd = d; near = [x, y]; } }
+      this.flesh.drawTendrils(g, run, this.t, pulse, near);
+      this.flesh.drawEye(g, run, this.t, HC[0], HC[1] - 4, 13, this.heartHurt > 0, this.awake);
+    }
+    if (run.td) { this.drawRoute(run); this.drawSpots(run); this.drawTowers(run); this.flesh.drawArtery(g, run, this.t, this.beat, this.lights); } else this.drawCards(run);
 
     // under layer: critters, puddles
     clearFrame(this.under);
@@ -707,7 +722,7 @@ export class Renderer {
     const advs = run.advs.filter((a) => !a.dead && !a.out).sort((p, q) => this.advXY(p)[1] - this.advXY(q)[1]);
     for (const a of advs) this.drawAdv(a, run);
     for (const r of run.rocks ?? []) this.drawRock(r);
-    if (run.td) this.drawTowerFront(run);
+    if (run.td) { this.drawTowerFront(run); this.drawThrowAim(run); }
     this.drawHand(run);
     for (const s of this.shots) this.drawShot(s);
     for (const f of this.floaters) this.drawFloater(f);
@@ -924,7 +939,8 @@ export class Renderer {
     for (const tw of run.cards) {
       if (tw.id === "spike") continue; // drawn in front of the walkers
       const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy), sel = this.sel?.spot === tw.spot;
-      const since = run.t - (tw.fireT ?? -9), hot = this.awake ? 1 : 0;
+      const since = run.t - (tw.fireT ?? -9), hot = this.awake || this.flesh.glowOf(tw.uid) > 0.05 ? 1 : 0;
+      g.save(); this.towerTransform(tw, x, y);
       let top = y - 30, w = 30, h = 30;
       g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(x - 13, y - 1, 26, 3);
       const art = towerArt(tw.id, tw.lvl);
@@ -966,7 +982,51 @@ export class Renderer {
         g.drawImage(cv, x - w / 2, top);
       }
       if (sel) { g.strokeStyle = "rgba(255,120,130,0.85)"; g.lineWidth = 1; g.strokeRect(Math.round(x - w / 2) - 1.5, Math.round(top) - 1.5, Math.round(w) + 3, Math.round(y - top) + 4); }
+      g.restore();
+      const gl = this.flesh.glowOf(tw.uid);
+      if (gl > 0) this.lights.push({ x, y: y - 20, r: 22 + gl * 40, color: "255,40,60", life: 0.03, max: 0.03 });
       for (let i = 0; i < tw.lvl; i++) { const bx = x - (tw.lvl - 1) * 4 + i * 8; g.fillStyle = "#000"; g.fillRect(bx - 2, y + 2, 5, 4); g.fillStyle = tw.lvl === 3 ? "#ffd25a" : "#ff4a5a"; g.fillRect(bx - 1, y + 3, 3, 2); }
+    }
+  }
+  /** Built traps drop in from above and land with a thud; upgrades swell and settle. */
+  towerTransform(tw, x, y) {
+    const f = this.towerFx[tw.spot];
+    if (!f) return;
+    f.t += 1 / 60;
+    const g = this.g;
+    if (f.kind === "build") {
+      const T = 0.2;
+      if (f.t < T) { const k = 1 - f.t / T; g.translate(0, -70 * k * k); }
+      else {
+        if (!f.landed) { f.landed = true; this.spawn("poof", x, y - 2, { palette: ["#1a1214", "#2e2428", "#4a3c40", "#6a5c60", "#8a7c80", "#b0a4a8"] }, "over"); this.rings.push({ x, y: y - 6, r: 26, age: 0, dur: 0.35, color: "220,200,190" }); this.shake = Math.max(this.shake, 0.35); this.stop(0.05); this.light(x, y - 10, 40, "255,200,160", 0.3); this.onLand?.(); }
+        const u = f.t - T, sq = Math.exp(-u * 10) * Math.cos(u * 30) * 0.22;
+        g.translate(x, y); g.scale(1 + sq, 1 - sq); g.translate(-x, -y);
+      }
+      if (f.t > 0.7) delete this.towerFx[tw.spot];
+    } else {
+      const k = Math.max(0, 1 - f.t / 0.35), sc = 1 + 0.3 * k * Math.cos(f.t * 25);
+      if (!f.done) { f.done = true; this.spawn("collect", x, y - 20, { palette: PAL.blood }, "over"); this.spawn("hitSpark", x, y - 20, { palette: PAL.gold, height: 16 }, "over"); this.light(x, y - 20, 50, "255,200,120", 0.5); this.rings.push({ x, y: y - 6, r: 34, age: 0, dur: 0.5, color: "255,200,120" }); }
+      g.translate(x, y); g.scale(sc, sc); g.translate(-x, -y);
+      if (f.t > 0.4) delete this.towerFx[tw.spot];
+    }
+  }
+  /** While an intruder is held, show where the throw would go and how hard it would land. */
+  drawThrowAim(run) {
+    const a = this.throwAim;
+    if (!a) return;
+    const g = this.g, sp = Math.hypot(a.vx, a.vy), k = sp > 560 ? 560 / sp : 1;
+    let x = a.x, y = a.y, vx = a.vx * k, vy = a.vy * k, hit = null;
+    for (let i = 0; i < 90; i++) {
+      vy += GRAV / 60; const nx = x + vx / 60, ny = y + vy / 60;
+      if (!openAt(run.rooms, nx, ny - 8) || !openAt(run.rooms, nx, ny)) { hit = [nx, ny, Math.hypot(vx, vy)]; break; }
+      x = nx; y = ny;
+      if (i % 3 === 0) { g.fillStyle = `rgba(255,${200 - i * 2},${180 - i * 2},${0.85 - i / 110})`; g.fillRect(Math.round(x) - 1, Math.round(y - 8) - 1, 2, 2); }
+    }
+    if (hit) {
+      const hard = hit[2] > 250, c = hard ? "#ff3a4a" : "#e8d8c8", r = 4 + Math.min(6, hit[2] / 80);
+      g.strokeStyle = c; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(hit[0] - r, hit[1] - 8 - r); g.lineTo(hit[0] + r, hit[1] - 8 + r); g.moveTo(hit[0] + r, hit[1] - 8 - r); g.lineTo(hit[0] - r, hit[1] - 8 + r); g.stroke();
+      if (hard) this.lights.push({ x: hit[0], y: hit[1] - 8, r: 14, color: "255,40,60", life: 0.03, max: 0.03 });
     }
   }
   /** Spike plates sit in the road itself, so they draw over the feet of whoever stands on them. */
@@ -976,6 +1036,7 @@ export class Renderer {
       if (tw.id !== "spike") continue;
       const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy), sel = this.sel?.spot === tw.spot;
       const [cv, px, py] = towerBody("spike", tw.lvl);
+      g.save(); this.towerTransform(tw, x, y);
       const since = run.t - (tw.fireT ?? -9), up = since < 0.08 ? since / 0.08 : since < 0.3 ? 1 : Math.max(0, 1 - (since - 0.3) / 0.2);
       const n = tw.lvl === 3 ? 8 : tw.lvl === 2 ? 6 : 5, H = (6 + tw.lvl * 3) * up;
       for (let i = 0; i < n; i++) {
@@ -986,6 +1047,7 @@ export class Renderer {
         if (since < 0.4 && up > 0.5) { g.fillStyle = "#c8101e"; g.fillRect(sx, Math.round(y - h), 1, 2); }
       }
       g.drawImage(cv, x - px, y - py);
+      g.restore();
       if (sel) { g.strokeStyle = "rgba(255,120,130,0.8)"; g.lineWidth = 1; g.strokeRect(x - 15.5, y - 14.5, 31, 18); }
       for (let i = 0; i < tw.lvl; i++) { const bx = x - (tw.lvl - 1) * 4 + i * 8; g.fillStyle = "#000"; g.fillRect(bx - 2, y + 3, 5, 4); g.fillStyle = tw.lvl === 3 ? "#ffd25a" : "#ff4a5a"; g.fillRect(bx - 1, y + 4, 3, 2); }
     }

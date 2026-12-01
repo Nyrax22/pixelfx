@@ -19,7 +19,7 @@
       "lv": [
         {
           "cost": 60,
-          "dmg": 9,
+          "dmg": 5,
           "every": 0.9,
           "r": 18
         },
@@ -382,5 +382,11 @@
     "rate": 2,
     "perCombo": 4,
     "comboBlood": 6
+  },
+  "heart": {
+    "reach": 80,
+    "every": 2.2,
+    "dmg": 5,
+    "knock": 150
   }
 }
