@@ -46,6 +46,7 @@ import { ceilingAbove } from "./phys.js";
 import { towerBody, pad, towerArt, fireCanvas } from "./towers.js";
 import { ROUTE } from "./td.js";
 import { createFlesh } from "./flesh.js";
+import { drawOrgan, drawNode } from "./organs.js";
 import { G as GRAV, hollowAt as openAt } from "./phys.js";
 import { paintCave, decoZone } from "./cave.js";
 import { chibi, cardIcon, diaryPage, INK } from "./sprites.js";
@@ -431,6 +432,7 @@ export class Renderer {
         const pow = e.boss ? 0.6 : e.big ? 1.7 : 1.1;
         // the body gets thrown, spins, lands, and the soul leaves it
         const fv = e.fv;
+        if (e.devoured) { this.splat(x, e.y - 4, 50, 0, -0.4, 12); break; }
         this.corpses.push({ spr: chibi(e.cls === "boss" ? "boss" : e.cls, 0, "scared"), k: e.boss ? 2 : 1, x, y: e.y, h: 4, vx: fv ? fv[0] * 0.5 : dir * (45 + Math.random() * 45) * pow, vh: fv ? Math.max(60, -fv[1] * 0.4) : (110 + Math.random() * 70) * pow, rot: 0, vr: (fv ? Math.sign(fv[0] || 1) * 14 : dir * (7 + Math.random() * 7)) * pow, bounces: 0, age: 0 });
         this.splat(x, e.y - 6, e.big || fv ? 70 : 40, 0, -0.3, 16);
         this.pool(x, e.y, e.boss ? 16 : 9);
@@ -513,6 +515,7 @@ export class Renderer {
       case "combo": { this.floatText(e.x, e.y - 48, e.text, "combo"); this.stop(0.07); this.shake = Math.max(this.shake, 0.4); this.punch(e.x, e.y - 10, 0.3, 0.18); this.spawn("hitSpark", e.x, e.y - 10, { palette: e.kind === "tesla" ? PAL.lightning : e.kind === "flame" ? PAL.fire : PAL.blood, height: 18 }, "over"); break; }
       case "awaken": { this.awake = true; this.flash = 0.5; this.flashColor = "255,40,60"; this.shake = 0.9; this.stop(0.12); this.slowmo(0.5); this.heartHurt = 0.4; this.heartGlow = 1; break; }
       case "awakeEnd": this.awake = false; break;
+      case "devour": { this.spawn("hitSpark", e.x, e.y - 14, { palette: PAL.blood, height: 22 }, "over"); this.splat(e.x, e.y - 8, 90, 0, -0.5, 16); this.shake = Math.max(this.shake, 0.5); this.stop(0.09); this.punch(e.x, e.y - 10, 0.3, 0.2); this.light(e.x, e.y - 14, 40, "255,40,60", 0.4); if (e.spot != null) this.towerFx[e.spot] ??= { kind: "up", t: 0.25, done: true }; break; }
       case "lash": { this.flesh.lash(e.x, e.y); this.spawn("bluntHit", e.x, e.y - 14, {}, "over"); this.splat(e.x, e.y - 10, 30, 0, -0.3, 10); this.shake = Math.max(this.shake, 0.35); this.stop(0.05); this.heartGlow = 1; break; }
       case "upgrade": { if (e.spot != null) this.towerFx[e.spot] = { kind: "up", t: 0 }; break; }
       case "upgradeFx": { const [x, y] = at(e.w, -14); this.spawn("collect", x, y, { palette: PAL.blood }, "over"); this.spawn("hitSpark", x, y, { palette: PAL.gold, height: 14 }, "over"); this.light(x, y, 40, "255,120,90", 0.6); this.rings.push({ x, y: y + 6, r: 30, age: 0, dur: 0.5, color: "255,90,90" }); break; }
@@ -560,13 +563,13 @@ export class Renderer {
     const cd = run.cards.find((c) => c.w === e.w && c.id === e.id);
     const [ix, iy] = cd ? this.cardXY(cd) : [cx - 12, cy - 20];
     switch (e.id) {
-      case "spike": (this.spikeT ??= {})[e.w] = 0.35; this.spawn("bluntHit", cx, cy - 6, {}, "over"); break;
+      case "spike": (this.spikeT ??= {})[e.w] = 0.35; if (run.td) { this.spawn("hitSpark", cx, cy - 4, { palette: PAL.blood, height: 10 }, "over"); this.splat(cx, cy - 2, 14, 0, -0.5, 8); } else this.spawn("bluntHit", cx, cy - 6, {}, "over"); break;
       case "boulder": for (const [x, y] of tp) { this.floaters.push({ x, y: y - 70, boulder: true, age: 0, vy: 260, life: 0.25 }); this.spawn("bluntHit", x, y - 4, {}, "over"); } this.shake = 0.3; break;
       case "zap":
       case "tesla": {
         let [px, py] = [ix + 12, iy + 4];
         for (const [x, y] of tp) {
-          this.bolt(px, py, x, y - 20, e.chained ? "#ffffff" : "#bfe8ff");
+          this.bolt(px, py, x, y - 20, run.td ? "#ff7ab8" : e.chained ? "#ffffff" : "#bfe8ff");
           this.spawn("zapHit", x, y - 14, {}, "over");
           if (e.id === "tesla") [px, py] = [x, y - 20];
         }
@@ -575,8 +578,8 @@ export class Renderer {
       }
       case "flame": {
         const r = cardRadius(d), right = tp.length ? tp[0][0] >= cx : true;
-        this.spawn("flamethrower", cx, cy - 6, { reach: r * 1.6, flip: !right }, "over", 0.9);
-        this.light(cx, cy - 10, r + 20, "255,150,60", 0.6);
+        this.spawn("flamethrower", cx, cy - 22, { reach: r * 1.6, flip: !right, ...(run.td ? { palette: PAL.poison } : {}) }, "over", 0.9);
+        this.light(cx, cy - 10, r + 20, run.td ? "170,255,80" : "255,150,60", 0.6);
         break;
       }
       case "frost": this.spawn("snowflake", cx, cy - 10, { count: 6 }, "over"); this.light(cx, cy - 10, 40, "150,220,255", 0.5); break;
@@ -672,7 +675,7 @@ export class Renderer {
     const ph = this.beat % 1, pulse = ph < 0.12 ? ph / 0.12 : ph < 0.3 ? 1 - (ph - 0.12) / 0.18 : ph < 0.4 ? (ph - 0.3) / 0.1 * 0.4 : ph < 0.55 ? 0.4 * (1 - (ph - 0.4) / 0.15) : 0;
     const breath = Math.sin(this.t * 1.4) * 0.5 + 0.5;
     const HC = (() => { const [hx, fy] = wpXY(HEART_WP); return [hx, fy - 8 - 59 * HS]; })();
-    if (run.td) this.flesh.drawWalls(g, run, this.t, pulse, HC[1]);
+    if (run.td) { this.flesh.drawCreep(g, run, this.t, pulse); this.flesh.drawWalls(g, run, this.t, pulse, HC[1]); }
     this.drawLiving(run, pulse, breath);
     if (run.td && !this.heartDead) {
       let near = null, nd = 140;
@@ -915,77 +918,28 @@ export class Renderer {
     return TOWER_WALL[t.id] ? [Math.round(x), Math.round(y - 44)] : [Math.round(x), Math.round(y)];
   }
   drawSpots(run) {
-    const g = this.g, t = this.t, [pc, ox, oy] = pad();
-    const cheap = run.phase === "place";
+    const g = this.g, hot = run.phase === "place";
     for (const S of this.spots ?? []) {
       if (run.cards.some((c) => c.spot === S.i)) continue;
-      const [x0, y] = wpXY(S.w), x = Math.round(x0), sel = this.sel?.spot === S.i, glow = 0.5 + 0.5 * Math.sin(t * 3 + S.i);
-      g.drawImage(pc, x - ox, Math.round(y) - oy);
-      // a ghostly hammer over the pad when a trap can be afforded
-      if (cheap) {
-        const hy = Math.round(y - 16 - glow * 3);
-        g.globalAlpha = sel ? 1 : 0.35 + glow * 0.45;
-        g.fillStyle = "#0a0608"; g.fillRect(x - 5, hy - 1, 10, 6); g.fillRect(x - 1, hy + 4, 3, 7);
-        g.fillStyle = "#c8b8b0"; g.fillRect(x - 4, hy, 8, 4); g.fillStyle = "#6e4424"; g.fillRect(x, hy + 4, 1, 6);
-        g.fillStyle = "#ff5a6a"; g.fillRect(x - 4, hy, 8, 1);
-        g.globalAlpha = 1;
-      }
-      if (sel) { g.strokeStyle = "rgba(255,90,110,0.9)"; g.lineWidth = 1; g.strokeRect(x - 14.5, Math.round(y) - 30.5, 29, 34); }
-      this.lights.push({ x, y: y - 4, r: 14 + glow * 4, color: "255,40,60", life: 0.03, max: 0.03 });
+      const [x, y] = wpXY(S.w);
+      drawNode(g, x, y, this.t, S.i, hot);
+      if (hot) { this.lights.push({ x, y: y - 4, r: 22 + Math.sin(this.t * 6 + S.i) * 4, color: "255,40,60", life: 0.03, max: 0.03 }); g.strokeStyle = `rgba(255,90,110,${0.5 + 0.4 * Math.sin(this.t * 6)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 2, 12, 5, 0, 0, Math.PI * 2); g.stroke(); }
     }
   }
   drawTowers(run) {
     const g = this.g;
     for (const tw of run.cards) {
-      if (tw.id === "spike") continue; // drawn in front of the walkers
       const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy), sel = this.sel?.spot === tw.spot;
-      const since = run.t - (tw.fireT ?? -9), hot = this.awake || this.flesh.glowOf(tw.uid) > 0.05 ? 1 : 0;
       g.save(); this.towerTransform(tw, x, y);
-      let top = y - 30, w = 30, h = 30;
-      g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(x - 13, y - 1, 26, 3);
-      const art = towerArt(tw.id, tw.lvl);
-      if (art) {
-        // painted towers: about a chamber's height, squashing a hair when they fire
-        h = 50 + tw.lvl * 3; w = Math.round((art.naturalWidth / art.naturalHeight) * h);
-        const kick = tw.id === "arrow" && since < 0.1 ? 1 : 0;
-        top = y + 3 - h + kick;
-        g.save(); g.imageSmoothingEnabled = false;
-        g.drawImage(art, x - w / 2, top, w, h - kick);
-        if (hot) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.18 + 0.12 * Math.sin(this.t * 10); g.drawImage(art, x - w / 2, top, w, h - kick); }
-        g.restore();
-        if (tw.id === "arrow" && since < 0.07) { g.fillStyle = "#fff4d0"; g.fillRect(x - 1, top + 4, 3, 3); this.lights.push({ x, y: top + 6, r: 18, color: "255,220,160", life: 0.06, max: 0.06 }); }
-        if (tw.id === "tesla") {
-          const oy = top + 5, c = tw.lvl === 3 ? "255,70,90" : "140,190,255";
-          this.lights.push({ x, y: oy, r: since < 0.2 ? 40 : 18 + Math.sin(this.t * 7 + tw.uid) * 3, color: c, life: 0.03, max: 0.03 });
-          if (Math.random() < (since < 0.2 ? 0.9 : 0.2)) {
-            g.strokeStyle = tw.lvl === 3 ? "#ffb0c0" : "#cfefff"; g.lineWidth = 0.75; g.beginPath();
-            let ax = x + (Math.random() - 0.5) * 6, ay = oy; g.moveTo(ax, ay);
-            for (let k = 0; k < 4; k++) { ax += (Math.random() - 0.5) * 10; ay -= Math.random() * 5; g.lineTo(ax, ay); }
-            g.stroke();
-          }
-        }
-      } else if (tw.id === "flame") {
-        // a burning brazier on a stone plinth; crimson fire at the top level, a bigger blaze when it breathes
-        const F = fireCanvas(tw.lvl, this.t + tw.uid * 0.37), k = (0.34 + tw.lvl * 0.04) * (since < 0.3 ? 1.15 : 1);
-        const pw = 16 + tw.lvl * 4, ph = 4 + tw.lvl * 2;
-        g.fillStyle = "#0a0608"; g.fillRect(x - pw / 2 - 1, y - ph - 1, pw + 2, ph + 2);
-        g.fillStyle = tw.lvl === 3 ? "#3a1a20" : "#34303a"; g.fillRect(x - pw / 2, y - ph, pw, ph);
-        g.fillStyle = tw.lvl === 3 ? "#c8902a" : "#4e4a58"; g.fillRect(x - pw / 2, y - ph, pw, 1);
-        g.save(); g.imageSmoothingEnabled = false;
-        g.drawImage(F.cv, x - F.ox * k, y - ph - F.oy * k + 1, F.cv.width * k, F.cv.height * k);
-        g.restore();
-        top = y - ph - 40; w = pw + 8; h = y - top;
-        this.lights.push({ x, y: y - ph - 14, r: since < 0.3 ? 46 : 26, color: tw.lvl === 3 ? "255,60,70" : "255,150,60", life: 0.03, max: 0.03 });
-      } else {
-        const [cv] = towerBody(tw.id, tw.lvl), bob = Math.round(Math.sin(this.t * 3 + tw.uid));
-        w = cv.width; h = cv.height; top = y - h + 2 + bob;
-        g.drawImage(cv, x - w / 2, top);
-      }
-      if (sel) { g.strokeStyle = "rgba(255,120,130,0.85)"; g.lineWidth = 1; g.strokeRect(Math.round(x - w / 2) - 1.5, Math.round(top) - 1.5, Math.round(w) + 3, Math.round(y - top) + 4); }
+      drawOrgan(g, { id: tw.id, lvl: tw.lvl, since: run.t - (tw.fireT ?? -9), aim: tw.aim, uid: tw.uid }, x, y, this.t, false);
       g.restore();
-      const gl = this.flesh.glowOf(tw.uid);
+      const gl = this.flesh.glowOf(tw.uid) + (this.awake ? 0.15 : 0);
       if (gl > 0) this.lights.push({ x, y: y - 20, r: 22 + gl * 40, color: "255,40,60", life: 0.03, max: 0.03 });
-      for (let i = 0; i < tw.lvl; i++) { const bx = x - (tw.lvl - 1) * 4 + i * 8; g.fillStyle = "#000"; g.fillRect(bx - 2, y + 2, 5, 4); g.fillStyle = tw.lvl === 3 ? "#ffd25a" : "#ff4a5a"; g.fillRect(bx - 1, y + 3, 3, 2); }
+      if (sel) { g.strokeStyle = "rgba(255,120,130,0.85)"; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y + 1, 16, 5, 0, 0, Math.PI * 2); g.stroke(); }
+      // growth: a ring of small dots under the organ, one per level
+      for (let i = 0; i < tw.lvl; i++) { const bx = x - (tw.lvl - 1) * 3 + i * 6; g.fillStyle = "#000"; g.fillRect(bx - 1.5, y + 4, 3, 3); g.fillStyle = tw.lvl >= 5 ? "#ffd25a" : "#ff4a5a"; g.fillRect(bx - 0.5, y + 5, 1.5, 1.5); }
+      // how full it is: food eaten toward its next growth
+      if (tw.feed > 0) { const f = Math.min(1, tw.feed / (tw.feedNeed ?? 3)); g.fillStyle = "#000"; g.fillRect(x - 8, y + 8.5, 16, 2); g.fillStyle = "#c8ff4a"; g.fillRect(x - 8, y + 8.5, 16 * f, 2); }
     }
   }
   /** Built traps drop in from above and land with a thud; upgrades swell and settle. */
@@ -995,19 +949,17 @@ export class Renderer {
     f.t += 1 / 60;
     const g = this.g;
     if (f.kind === "build") {
-      const T = 0.2;
-      if (f.t < T) { const k = 1 - f.t / T; g.translate(0, -70 * k * k); }
-      else {
-        if (!f.landed) { f.landed = true; this.spawn("poof", x, y - 2, { palette: ["#1a1214", "#2e2428", "#4a3c40", "#6a5c60", "#8a7c80", "#b0a4a8"] }, "over"); this.rings.push({ x, y: y - 6, r: 26, age: 0, dur: 0.35, color: "220,200,190" }); this.shake = Math.max(this.shake, 0.35); this.stop(0.05); this.light(x, y - 10, 40, "255,200,160", 0.3); this.onLand?.(); }
-        const u = f.t - T, sq = Math.exp(-u * 10) * Math.cos(u * 30) * 0.22;
-        g.translate(x, y); g.scale(1 + sq, 1 - sq); g.translate(-x, -y);
-      }
-      if (f.t > 0.7) delete this.towerFx[tw.spot];
+      // the flesh bursts open and the organ pushes up out of it
+      if (!f.burst) { f.burst = true; this.spawn("hitSpark", x, y - 4, { palette: PAL.blood, height: 20 }, "over"); this.splat(x, y - 2, 120, 0, -0.4, 18); this.shake = Math.max(this.shake, 0.35); this.stop(0.05); this.light(x, y - 10, 46, "255,40,60", 0.4); this.onLand?.(); }
+      const u = Math.min(1, f.t / 0.35), e = 1 - Math.pow(1 - u, 3), over = Math.sin(u * Math.PI) * 0.25;
+      g.translate(x, y); g.scale(0.3 + 0.7 * e + over * 0.4, Math.max(0.05, e + over)); g.translate(-x, -y);
+      if (f.t > 0.5) delete this.towerFx[tw.spot];
     } else {
-      const k = Math.max(0, 1 - f.t / 0.35), sc = 1 + 0.3 * k * Math.cos(f.t * 25);
-      if (!f.done) { f.done = true; this.spawn("collect", x, y - 20, { palette: PAL.blood }, "over"); this.spawn("hitSpark", x, y - 20, { palette: PAL.gold, height: 16 }, "over"); this.light(x, y - 20, 50, "255,200,120", 0.5); this.rings.push({ x, y: y - 6, r: 34, age: 0, dur: 0.5, color: "255,200,120" }); }
-      g.translate(x, y); g.scale(sc, sc); g.translate(-x, -y);
-      if (f.t > 0.4) delete this.towerFx[tw.spot];
+      // growth: it swells, convulses and settles bigger
+      const k = Math.max(0, 1 - f.t / 0.45), sc = 1 + 0.3 * k * Math.sin(f.t * 30);
+      if (!f.done) { f.done = true; this.spawn("hitSpark", x, y - 20, { palette: PAL.blood, height: 18 }, "over"); this.splat(x, y - 10, 60, 0, -0.3, 14); this.light(x, y - 20, 50, "255,60,80", 0.5); this.rings.push({ x, y: y - 6, r: 34, age: 0, dur: 0.5, color: "255,60,80" }); }
+      g.translate(x, y); g.scale(sc, 1 + 0.4 * k * Math.sin(f.t * 30 + 1)); g.translate(-x, -y);
+      if (f.t > 0.5) delete this.towerFx[tw.spot];
     }
   }
   /** While an intruder is held, show where the throw would go and how hard it would land. */
@@ -1034,29 +986,20 @@ export class Renderer {
     const g = this.g;
     for (const tw of run.cards) {
       if (tw.id !== "spike") continue;
-      const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy), sel = this.sel?.spot === tw.spot;
-      const [cv, px, py] = towerBody("spike", tw.lvl);
+      const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy);
       g.save(); this.towerTransform(tw, x, y);
-      const since = run.t - (tw.fireT ?? -9), up = since < 0.08 ? since / 0.08 : since < 0.3 ? 1 : Math.max(0, 1 - (since - 0.3) / 0.2);
-      const n = tw.lvl === 3 ? 8 : tw.lvl === 2 ? 6 : 5, H = (6 + tw.lvl * 3) * up;
-      for (let i = 0; i < n; i++) {
-        const sx = x - 11 + Math.round((i * 22) / (n - 1)), h = H * (i % 2 ? 0.75 : 1);
-        if (h < 1) continue;
-        g.fillStyle = "#0a0608"; g.beginPath(); g.moveTo(sx - 2, y + 1); g.lineTo(sx + 2, y + 1); g.lineTo(sx, y - h - 1); g.fill();
-        g.fillStyle = tw.lvl === 3 ? "#8a2a34" : "#a8a0b0"; g.beginPath(); g.moveTo(sx - 1, y); g.lineTo(sx + 1, y); g.lineTo(sx, y - h); g.fill();
-        if (since < 0.4 && up > 0.5) { g.fillStyle = "#c8101e"; g.fillRect(sx, Math.round(y - h), 1, 2); }
-      }
-      g.drawImage(cv, x - px, y - py);
+      drawOrgan(g, { id: tw.id, lvl: tw.lvl, since: run.t - (tw.fireT ?? -9), aim: null, uid: tw.uid }, x, y, this.t, true);
       g.restore();
-      if (sel) { g.strokeStyle = "rgba(255,120,130,0.8)"; g.lineWidth = 1; g.strokeRect(x - 15.5, y - 14.5, 31, 18); }
-      for (let i = 0; i < tw.lvl; i++) { const bx = x - (tw.lvl - 1) * 4 + i * 8; g.fillStyle = "#000"; g.fillRect(bx - 2, y + 3, 5, 4); g.fillStyle = tw.lvl === 3 ? "#ffd25a" : "#ff4a5a"; g.fillRect(bx - 1, y + 4, 3, 2); }
     }
-    // bolts in flight
+    // globs of blood the eyes spit
     for (const sh of run.shots ?? []) {
       if (sh.t < 0) continue;
-      const a = sh.ang ?? 0, c = Math.cos(a), si = Math.sin(a), red = sh.lvl === 3;
-      if (red) { g.strokeStyle = "rgba(255,60,80,0.45)"; g.lineWidth = 2; g.beginPath(); g.moveTo(sh.x - c * 14, sh.y - si * 14); g.lineTo(sh.x, sh.y); g.stroke(); this.lights.push({ x: sh.x, y: sh.y, r: 10, color: "255,60,80", life: 0.03, max: 0.03 }); }
-      for (let i = 0; i < 9; i++) { g.fillStyle = i < 2 ? (red ? "#ff4a5a" : "#e8ecf4") : i > 6 ? "#c8b8a8" : "#6e4424"; g.fillRect(Math.round(sh.x - c * i), Math.round(sh.y - si * i), 1, 1); }
+      const a = sh.ang ?? 0, c = Math.cos(a), si = Math.sin(a), r = 1.6 + sh.lvl * 0.25;
+      g.strokeStyle = "rgba(200,20,40,0.5)"; g.lineWidth = r * 1.4; g.beginPath(); g.moveTo(sh.x - c * 10, sh.y - si * 10); g.lineTo(sh.x, sh.y); g.stroke();
+      g.fillStyle = "#3a0008"; g.beginPath(); g.arc(sh.x, sh.y, r + 0.6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = sh.lvl >= 5 ? "#ffb020" : "#e01c2c"; g.beginPath(); g.arc(sh.x, sh.y, r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ffd0d0"; g.fillRect(sh.x - r * 0.4, sh.y - r * 0.5, 0.8, 0.8);
+      this.lights.push({ x: sh.x, y: sh.y, r: 9, color: "255,40,60", life: 0.03, max: 0.03 });
     }
   }
   /** Where they come from and where they go: marching chevrons along the road while it is quiet. */

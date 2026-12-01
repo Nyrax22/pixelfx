@@ -142,7 +142,7 @@ function refillNest(run, t, now = false) {
     if (!now && t.waiting > 0) return;
     const slot = [0, -3, 3][k] ?? 0;
     const w = ROUTE[Math.max(1, Math.min(ROUTE.length - 3, i0 + slot))];
-    const m = { id: run.uid++, w, species: "slime", hp: L.hp, max: L.hp, atk: L.atk, rate: 1, cd: 0, hitT: 0, owner: t.uid, traits: [], face: k % 2 ? 1 : -1, name: null };
+    const m = { id: run.uid++, w, species: "slime", palette: ["#12040a", "#3a0812", "#64101e", "#a01c2c", "#e03a44", "#ff8a8a", "#ffe0e0"], hp: L.hp, max: L.hp, atk: L.atk, rate: 1, cd: 0, hitT: 0, owner: t.uid, traits: [], face: k % 2 ? 1 : -1, name: null };
     run.monsters.push(m);
     run.events.push({ t: "summon", w, m });
     t.waiting = L.respawn;
@@ -244,8 +244,8 @@ function kill(run, a, src) {
   if ([10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000].includes(sk.n)) { run.rage = Math.min(run.rageNeed, run.rage + 3); run.events.push({ t: "streak", n: sk.n, bonus: 0 }); }
   const fv = a.fly ? [a.fly.vx, a.fly.vy] : null;
   a.fly = null;
-  if (src.tower) src.tower.kills++;
-  run.events.push({ t: "death", id: a.id, x, y, fv, cls: a.skin === "boss" ? "boss" : a.cls, boss: a.boss, big: a.scale > 1 || src.big, from: src.from ?? null, bounty: gain,
+  if (src.tower) { src.tower.kills++; if (!src.devoured) feed(run, src.tower, 0.015); }
+  run.events.push({ t: "death", devoured: !!src.devoured, id: a.id, x, y, fv, cls: a.skin === "boss" ? "boss" : a.cls, boss: a.boss, big: a.scale > 1 || src.big, from: src.from ?? null, bounty: gain,
     last: !!(a.boss && a.final) });
   // burning bodies go up like torches
   if (a.burnT > 0 && has(run, "pyre")) {
@@ -341,32 +341,40 @@ function combo(run, a, kind, text, x, y) {
   run.combos = (run.combos ?? 0) + 1;
   run.events.push({ t: "combo", kind, text, bonus, x, y, id: a.id });
 }
+/** Our signature: throw an intruder into an organ and it swallows them whole, and grows. */
 function trapCombo(run, a, f, air) {
-  f.combo ??= [];
   for (const t of run.cards) {
-    if (f.combo.includes(t.uid)) continue;
-    const L = lvStats(t.id, t.lvl), [tx, ty] = wpXY(t.w);
-    if (t.id === "spike" && !air && Math.abs(f.x - tx) < 18 && Math.abs(f.y - ty) < 12) {
-      // slammed down onto the spikes
-      f.combo.push(t.uid); t.fireT = run.t;
-      combo(run, a, "spike", "꽂기!", tx, ty);
-      run.events.push({ t: "trap", id: "spike", w: t.w, targets: [a.id] });
-      deal(run, a, L.dmg * 3, "true", { tower: t, big: true });
-      if (targetable(a)) { a.bleedT = 4; a.bleedDps = Math.max(a.bleedDps, 4 + (L.bleed ?? 0)); }
-    } else if (t.id === "flame" && Math.hypot(f.x - tx, f.y - 10 - ty) < L.r * 0.8) {
-      f.combo.push(t.uid); t.fireT = run.t;
-      combo(run, a, "flame", "화형!", f.x, f.y);
-      run.events.push({ t: "trap", id: "flame", w: t.w, targets: [a.id], r: L.r });
-      deal(run, a, L.dmg * 2, "fire", { tower: t });
-      if (targetable(a)) { a.burnT = 5; a.burnDps = Math.max(a.burnDps, L.burn * 2.5); }
-    } else if (t.id === "tesla" && Math.hypot(f.x - tx, f.y - 10 - (ty - 46)) < L.r * 0.7) {
-      // a body in the air turns into a lightning rod: the arc jumps from it to everyone near
-      f.combo.push(t.uid); t.fireT = run.t;
-      combo(run, a, "tesla", "감전!", f.x, f.y);
-      const tg = [a, ...run.advs.filter((o) => o !== a && targetable(o) && dist(o, f.x, f.y) < 80).slice(0, L.chain + 2)];
-      run.events.push({ t: "trap", id: "tesla", w: t.w, targets: tg.map((o) => o.id) });
-      for (const o of tg) deal(run, o, L.dmg * 1.5, "lightning", { tower: t });
+    const [tx, ty] = wpXY(t.w);
+    const top = t.id === "arrow" ? ty - 52 : t.id === "tesla" ? ty - 46 : ty - 30;
+    if (Math.abs(f.x - tx) > 16 || f.y < top - 6 || f.y > ty + 6) continue;
+    if (t.id === "spike" && air && f.y < ty - 10) continue; // the maw only catches what lands on it
+    const L = lvStats(t.id, t.lvl);
+    t.fireT = run.t;
+    run.rage = Math.min(run.rageNeed, run.rage + TD.awaken.perCombo);
+    run.combos = (run.combos ?? 0) + 1;
+    if (a.scale > 1) {
+      // too big to swallow: it tears a mouthful out instead
+      run.events.push({ t: "combo", kind: t.id, text: "물어뜯기!", bonus: 0, x: f.x, y: f.y, id: a.id });
+      deal(run, a, (L.dmg ?? 10) * 5, "true", { tower: t, big: true });
+      if (targetable(a)) { a.fly = null; const w = routeAt(f.x, f.y, 60) ?? routeAt(f.x, f.y); a.i = Math.min(IDX.get(w), ROUTE.length - 2); a.cell = ROUTE[a.i]; a.next = ROUTE[a.i + 1]; a.prog = 0; }
+    } else {
+      run.events.push({ t: "devour", kind: t.id, x: tx, y: ty, ax: f.x, ay: f.y, id: a.id, spot: t.spot });
+      run.xp += 2;
+      kill(run, a, { tower: t, big: true, devoured: true });
+      feed(run, t, 1);
     }
+    return;
+  }
+}
+/** Organs grow by eating: a few bodies and they swell to the next stage. */
+function feed(run, t, n) {
+  if (t.lvl >= MAX_LVL) return;
+  t.feed = (t.feed ?? 0) + n;
+  t.feedNeed = 2 + t.lvl;
+  if (t.feed >= t.feedNeed) {
+    t.feed = 0; t.lvl++; t.feedNeed = 2 + t.lvl;
+    run.events.push({ t: "upgrade", w: t.w, id: t.id, lvl: t.lvl, spot: t.spot, fed: true });
+    if (t.id === "nest") { for (const m of run.monsters) if (m.owner === t.uid) { const L = nestLv(run, t); m.max = L.hp; m.hp = L.hp; m.atk = L.atk; } refillNest(run, t, true); }
   }
 }
 /** The heart is not helpless: its tendrils lash whoever comes close and hurl them back up the road. */

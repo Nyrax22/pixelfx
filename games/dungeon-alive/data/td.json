@@ -12,10 +12,10 @@
   "sellBack": 0.6,
   "towers": {
     "spike": {
-      "name": "가시 함정",
+      "name": "이빨",
       "where": "floor",
       "el": "physical",
-      "desc": "밟은 적 전원 공격 · 저렴함",
+      "desc": "밟는 순간 물어뜯어요 · 지나가는 적 전원",
       "lv": [
         {
           "cost": 60,
@@ -39,10 +39,10 @@
       ]
     },
     "arrow": {
-      "name": "석궁탑",
+      "name": "눈알",
       "where": "wall",
       "el": "physical",
-      "desc": "단일 대상 · 긴 사거리",
+      "desc": "멀리 있는 적에게 핏덩이를 뱉어요",
       "lv": [
         {
           "cost": 70,
@@ -66,10 +66,10 @@
       ]
     },
     "flame": {
-      "name": "용머리 화염구",
+      "name": "위산 주머니",
       "where": "floor",
       "el": "fire",
-      "desc": "범위 화염 + 화상 · 무리에 강함",
+      "desc": "주변에 위산을 뿜어요 · 계속 녹여요",
       "lv": [
         {
           "cost": 90,
@@ -95,10 +95,10 @@
       ]
     },
     "tesla": {
-      "name": "번개탑",
+      "name": "신경 다발",
       "where": "wall",
       "el": "lightning",
-      "desc": "연쇄 번개 · 방어 무시",
+      "desc": "붉은 전류가 적 사이를 튀어요 · 방어 무시",
       "lv": [
         {
           "cost": 110,
@@ -124,10 +124,10 @@
       ]
     },
     "nest": {
-      "name": "슬라임 둥지",
+      "name": "알집",
       "where": "floor",
       "el": "physical",
-      "desc": "슬라임이 길을 막음 · 자동 부활",
+      "desc": "핏덩이 새끼들이 길을 막아요 · 죽어도 다시 태어나요",
       "lv": [
         {
           "cost": 80,
@@ -221,7 +221,7 @@
     },
     "boss": {
       "name": "봉인 기사 단장",
-      "hp": 5200,
+      "hp": 8000,
       "speed": 20,
       "armor": 0.45,
       "mres": 0.3,
@@ -254,14 +254,14 @@
       "flingMax": 560
     },
     "rockfall": {
-      "name": "낙석",
+      "name": "천장 경련",
       "cd": 16,
       "count": 6,
       "dmg": 16,
       "stun": 1.1
     },
     "roll": {
-      "name": "굴림돌",
+      "name": "핏덩이 토하기",
       "cd": 26,
       "dmg": 22,
       "knock": 280,
@@ -271,110 +271,110 @@
   "relics": [
     {
       "id": "spikeDmg",
-      "name": "굶주린 가시",
-      "desc": "가시 함정 피해 +45%",
+      "name": "굶주린 이빨",
+      "desc": "이빨 피해 +45%",
       "icon": "spike"
     },
     {
       "id": "bleed",
-      "name": "찢어진 상처",
-      "desc": "가시 적중 시 출혈 (3초, 초당 3)",
+      "name": "톱니 이빨",
+      "desc": "물린 적 출혈 (3초, 초당 3)",
       "icon": "spike"
     },
     {
       "id": "arrowRate",
-      "name": "연사 장치",
-      "desc": "석궁탑 공속 +30%",
-      "icon": "arrow"
+      "name": "충혈된 눈",
+      "desc": "눈알 공격 속도 +30%",
+      "icon": "scream"
     },
     {
       "id": "pierce",
-      "name": "뼈 화살",
-      "desc": "석궁 관통 +1",
-      "icon": "arrow"
+      "name": "관통 침",
+      "desc": "핏덩이가 한 명 더 꿰뚫어요",
+      "icon": "thorn"
     },
     {
       "id": "flameRange",
-      "name": "기름 바닥",
-      "desc": "화염 범위 +30% · 화상 +50%",
-      "icon": "flame"
+      "name": "부푼 위장",
+      "desc": "위산 범위 +30% · 녹이는 피해 +50%",
+      "icon": "gas"
     },
     {
       "id": "pyre",
-      "name": "인간 횃불",
-      "desc": "불타던 적 처치 시 폭발 (주변 12 피해)",
+      "name": "터지는 시체",
+      "desc": "녹던 적이 죽으면 터져서 주변 12 피해",
       "icon": "meteor"
     },
     {
       "id": "chain",
-      "name": "젖은 동굴",
-      "desc": "번개 연쇄 +2",
+      "name": "예민한 신경",
+      "desc": "전류가 2명 더 튀어요",
       "icon": "tesla"
     },
     {
       "id": "slimeHp",
-      "name": "왕 슬라임",
-      "desc": "슬라임 HP +70% · 공격 +40%",
+      "name": "살찐 새끼",
+      "desc": "새끼 체력 +70% · 공격 +40%",
       "icon": "slime"
     },
     {
       "id": "sticky",
       "name": "끈적한 점액",
-      "desc": "슬라임과 싸우는 적 40% 감속 · 받는 피해 +20%",
+      "desc": "새끼와 싸우는 적 40% 감속 · 받는 피해 +20%",
       "icon": "slime"
     },
     {
       "id": "heavyHand",
-      "name": "무거운 손",
-      "desc": "던지기 충돌 피해 +60%",
+      "name": "근육질 손아귀",
+      "desc": "던졌을 때 충돌 피해 +60%",
       "icon": "thorn"
     },
     {
       "id": "quickHand",
-      "name": "쉴 틈 없는 손",
-      "desc": "던지기 쿨타임 -2.5초",
+      "name": "굶주린 손",
+      "desc": "손아귀 대기 -2.5초",
       "icon": "thorn"
     },
     {
       "id": "landslide",
-      "name": "산사태",
-      "desc": "낙석 +4개 · 쿨타임 -4초",
+      "name": "심한 경련",
+      "desc": "천장 경련 돌 +4개 · 대기 -4초",
       "icon": "rockfall"
     },
     {
       "id": "bounty",
-      "name": "피의 수확",
-      "desc": "처치 보상 +30%",
+      "name": "피 냄새",
+      "desc": "처치 시 얻는 피 +30%",
       "icon": "mend"
     },
     {
       "id": "interest",
-      "name": "이자",
-      "desc": "웨이브 종료마다 보유 피의 10% 획득 (최대 40)",
+      "name": "고인 피",
+      "desc": "주기적으로 피를 더 모아요",
       "icon": "mend"
     },
     {
       "id": "lives",
-      "name": "굳은 심장",
-      "desc": "♥ +6",
+      "name": "두꺼운 심장벽",
+      "desc": "심장 +6",
       "icon": "mend"
     },
     {
       "id": "execute",
-      "name": "처형",
-      "desc": "HP 12% 이하 적 즉사",
+      "name": "숨통 끊기",
+      "desc": "체력 12% 이하 적 즉사",
       "icon": "scream"
     },
     {
       "id": "cheap",
-      "name": "값싼 뼈대",
-      "desc": "설치·업그레이드 비용 -15%",
+      "name": "빠른 증식",
+      "desc": "장기 성장 비용 -15%",
       "icon": "wall"
     },
     {
       "id": "boulderX",
-      "name": "쌍둥이 바위",
-      "desc": "굴림돌 2개 발사",
+      "name": "쌍둥이 핏덩이",
+      "desc": "핏덩이 2개를 토해요",
       "icon": "roll"
     }
   ],
@@ -415,8 +415,8 @@
     "rateEvery": 42,
     "rateMax": 7,
     "cap": 170,
-    "hpEvery": 95,
-    "hpQuad": 420,
+    "hpEvery": 70,
+    "hpQuad": 360,
     "rushEvery": 45,
     "rushBase": 14,
     "rushPer": 6,

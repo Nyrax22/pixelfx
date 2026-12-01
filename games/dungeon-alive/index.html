@@ -312,7 +312,7 @@ body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; 
 #timer { font-family: var(--title); font-weight: 800; font-size: 28px; color: #fff; text-shadow: 0 2px 0 #000; letter-spacing: .04em; }
 #timer.late { color: #ff5a6a; animation: bump .5s infinite; }
 .stat.lv small { font-size: 13px; color: var(--dim); } .stat.lv b { color: #ffd25a; }
-.stat .sk { color: #c8b8b0; font-size: 18px; }
+.stat .sk { color: var(--dim); font-size: 13px; font-weight: 400; }
 #xpBar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: #140608; box-shadow: inset 0 1px 0 #000; }
 #xpBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8a0a18, #ff3a4a, #ffb08a); box-shadow: 0 0 10px #ff203a; transition: width .15s; }
 #bossBar { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: min(560px, 80vw); height: 14px; background: #1a0608; border: 2px solid #000; box-shadow: 0 0 0 2px #7a1a26; z-index: 6; }
@@ -332,14 +332,27 @@ body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; 
 
 #combo { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 14px; z-index: 6; font-family: var(--title); font-weight: 800; color: #ffd25a; text-shadow: 0 0 14px #ff2a3a, 0 3px 0 #000; transition: opacity .3s; opacity: 0; pointer-events: none; text-align: right; line-height: 1; font-size: 26px; }
 #combo small { display: block; font-size: 12px; color: #ffb0a0; letter-spacing: .15em; }
+
+#timer small { font-size: 13px; color: var(--dim); font-weight: 400; margin-right: 4px; }
+.lvTitle { color: #ff4a5a !important; text-shadow: 0 0 24px #a0001a, 0 4px 0 #000 !important; letter-spacing: .06em; }
+.lvSub { color: #c8a8a0; font-size: 14px; margin: -8px 0 14px; }
+.lvCard { background: radial-gradient(ellipse at 50% 30%, #3a0c14, #140406 70%) !important; border: 0 !important; border-radius: 22px 30px 18px 26px / 26px 18px 30px 22px !important; box-shadow: inset 0 0 0 2px #5a1424, inset 0 0 26px #000, 0 0 0 2px #000, 0 8px 24px #000 !important; padding-top: 22px !important; }
+.lvCard:hover { box-shadow: inset 0 0 0 2px #ff4a5a, inset 0 0 30px #3a0008, 0 0 26px #ff203a !important; }
+.lvCard .tag { border-radius: 10px !important; background: #2a0610 !important; box-shadow: 0 0 0 1px #000; left: 50% !important; transform: translateX(-50%); top: -9px !important; white-space: nowrap; }
+.lvCard.k-build .tag { color: #ff8a8a !important; } .lvCard.k-up .tag { color: #c8ff4a !important; } .lvCard.k-relic .tag { color: #e0a0ff !important; } .lvCard.k-heal .tag { color: #ff9ab0 !important; }
+.lvCard canvas { height: 84px !important; }
+#xpBar i { background: linear-gradient(90deg, #3a0008, #a0101e 40%, #ff3a4a) !important; }
+#xpBar { height: 7px !important; background: repeating-linear-gradient(90deg, #1a0408 0 18px, #240a0e 18px 20px) !important; }
+#combo { color: #ff6a6a !important; }
+.stamp { font-size: 54px !important; letter-spacing: .3em !important; }
 </style>
 </head>
 <body>
 <div id="app">
   <header id="hud">
     <div class="stat" id="livesBox" title="심장: 적이 닿을 때마다 깎여요"><span class="ico">♥</span><b id="livesN">30</b></div>
-    <div class="stat lv" title="레벨"><small>Lv</small><b id="lvN">1</b></div>
-    <div class="stat kills" title="처치"><span class="sk">☠</span><b id="killN">0</b></div>
+    <div class="stat lv" title="변이 횟수"><small>변이</small><b id="lvN">1</b></div>
+    <div class="stat kills" title="처치"><small class="sk">처치</small><b id="killN">0</b></div>
     <div id="relicBar"></div>
     <span class="grow"></span>
     <div id="timer">00:00</div>
@@ -357,13 +370,13 @@ body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; 
     <button id="waveBtn" hidden title="다음 웨이브 부르기 (W)"><span>☠</span><small></small></button>
     <div id="nextWave" hidden></div>
     <div id="bossBar" hidden><span></span><i></i></div>
-    <div id="combo"><b>0</b><small>COMBO</small></div>
+    <div id="combo"><b>0</b><small>연속 처치</small></div>
     <div id="info" hidden></div>
     <div id="abil">
-      <button class="ab" id="ab-grab" title="심장의 손: 침입자를 끌어서 던지기"><span>✋</span><i></i><u>던지기</u></button>
-      <button class="ab" id="ab-rockfall" title="낙석 (1)"><span>▼</span><i></i><u>낙석</u></button>
-      <button class="ab" id="ab-roll" title="굴림돌 (2)"><span>●</span><i></i><u>굴림돌</u></button>
-      <button class="ab awk" id="ab-awaken" title="각성 (E)"><span>♥</span><i></i><u>각성</u></button>
+      <button class="ab" id="ab-grab" title="심장의 손: 침입자를 끌어서 던지기"><span>✋</span><i></i><u>손아귀</u></button>
+      <button class="ab" id="ab-rockfall" title="천장 경련 (1)"><span>▼</span><i></i><u>천장 경련</u></button>
+      <button class="ab" id="ab-roll" title="핏덩이 토하기 (2)"><span>●</span><i></i><u>핏덩이</u></button>
+      <button class="ab awk" id="ab-awaken" title="광란 (E)"><span>♥</span><i></i><u>광란</u></button>
     </div>
     <div id="banner"></div>
     <div id="hint"></div>

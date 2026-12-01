@@ -61,7 +61,53 @@ export function createFlesh() {
     return out;
   }
 
+  // the spreading flesh: veins and pustules grown up the walls from the artery, revealed from the
+  // heart outward as the dungeon levels up
+  let creep = null;
+  function makeCreep(rooms) {
+    const out = [], R = (a, b) => H(a * 11 + 7, b * 17 + 3), total = ART[ART.length - 1].d;
+    for (let k = 0; k * 14 < ART.length; k++) {
+      const p = ART[k * 14 + Math.floor(R(k, 0) * 6)];
+      if (!p) continue;
+      const segs = [];
+      let x = p.x, y = p.y - 1, ang = -Math.PI / 2 + (R(k, 1) - 0.5) * 1.6;
+      const len = 14 + R(k, 2) * 40;
+      for (let s2 = 0; s2 < len; s2 += 3) {
+        ang += (R(k, s2) - 0.5) * 0.7;
+        const nx = x + Math.cos(ang) * 3, ny = y + Math.sin(ang) * 3;
+        if (!hollowAt(rooms, nx, ny) || !hollowAt(rooms, nx, ny - 2)) break;
+        segs.push([x, y, nx, ny, 1.6 * (1 - s2 / len) + 0.5]);
+        x = nx; y = ny;
+      }
+      const lumps = [];
+      for (let j = 0; j < 3; j++) { const q = segs[Math.floor(R(k, 50 + j) * segs.length)]; if (q) lumps.push([q[2] + (R(k, 60 + j) - 0.5) * 4, q[3], 1.2 + R(k, 70 + j) * 2]); }
+      out.push({ f: p.d / total, segs, lumps, ph: R(k, 9) * 6 });
+    }
+    return out;
+  }
+
   return {
+    /** The flesh creeping up the cave walls: how far it has spread is how much the dungeon has grown. */
+    drawCreep(g, run, t, pulse) {
+      creep ??= makeCreep(run.rooms);
+      const reach = Math.min(1.05, 0.08 + (run.lvl - 1) / 22);
+      for (const c of creep) {
+        if (c.f > reach) continue;
+        const grow = Math.min(1, (reach - c.f) / 0.06);
+        const n = Math.ceil(c.segs.length * grow);
+        for (let i = 0; i < n; i++) {
+          const [x0, y0, x1, y1, w] = c.segs[i];
+          g.strokeStyle = "#1a0408"; g.lineWidth = w + 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+          g.strokeStyle = `rgb(${96 + pulse * 70 | 0},14,28)`; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        }
+        if (grow >= 1) for (const [lx, ly, r] of c.lumps) {
+          const b = 1 + Math.sin(t * 3 + c.ph + lx) * 0.12;
+          g.fillStyle = "#1a0408"; g.beginPath(); g.ellipse(lx, ly, r * b + 0.6, r * 0.8 * b + 0.6, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = "#6a1424"; g.beginPath(); g.ellipse(lx, ly, r * b, r * 0.8 * b, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = "#c8505e"; g.fillRect(lx - r * 0.4, ly - r * 0.4, 0.8, 0.8);
+        }
+      }
+    },
     /** Behind the heart: veins on the walls, brightening outward with each beat. */
     drawWalls(g, run, t, pulse, cy) {
       veins ??= makeVeins(run.rooms, cy);

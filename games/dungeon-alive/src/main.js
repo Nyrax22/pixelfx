@@ -6,6 +6,7 @@ import * as T from "./td.js";
 import { Renderer, cloneCanvas, critterIcon } from "./render.js";
 import { cardIcon, chibi } from "./sprites.js";
 import { towerBody, towerIcon } from "./towers.js";
+import { organIcon } from "./organs.js";
 import * as A from "./audio.js";
 import { save, load } from "./save.js";
 import { playPrologue } from "./prologue.js";
@@ -101,7 +102,7 @@ function syncHud() {
   $("killN").textContent = run.kills;
   $("lvN").textContent = run.lvl;
   { const c = $("combo"), n = run.streak.t > 0 ? run.streak.n : 0; c.style.opacity = n >= 5 ? 1 : 0; if (n >= 5) { c.querySelector("b").textContent = n; c.style.fontSize = Math.min(40, 20 + Math.log2(n) * 3) + "px"; } }
-  $("timer").textContent = mmss(run.t);
+  $("timer").innerHTML = run.t < run.dur ? `<small>새벽까지</small> ${mmss(run.dur - run.t)}` : `<small>새벽</small>`;
   $("timer").classList.toggle("late", run.t > run.dur - 30 && run.t < run.dur);
   $("xpFill").style.width = Math.min(100, (100 * run.xp) / run.xpNeed) + "%";
   const sig = run.relics.join(",");
@@ -120,7 +121,7 @@ function syncHud() {
   }
   { const b = $("ab-awaken"), f = run.awakeT > 0 ? run.awakeT / TD.awaken.dur : run.rage / run.rageNeed;
     b.style.setProperty("--fill", f); b.classList.toggle("full", run.rage >= run.rageNeed && run.awakeT <= 0); b.classList.toggle("on", run.awakeT > 0);
-    if (run.rage >= run.rageNeed && !seen.has("awakeHint")) { seen.add("awakeHint"); hint("각성 게이지 MAX! 각성(E)으로 모든 함정 공속 2배"); } }
+    if (run.rage >= run.rageNeed && !seen.has("awakeHint")) { seen.add("awakeHint"); hint("광란 준비 완료! ♥ 버튼(E)을 누르면 모든 장기가 두 배로 날뛰어요"); } }
   // the captain's health across the top
   const bb = $("bossBar"), boss = run.boss && !run.boss.dead && !run.boss.out ? run.boss : null;
   bb.hidden = !boss;
@@ -165,8 +166,8 @@ function showInfo(tw) {
   el.hidden = false;
   el.innerHTML = "";
   const head = el.appendChild(h("div", "ih"));
-  head.appendChild(cloneCanvas(towerIcon(tw.id, tw.lvl)));
-  head.appendChild(h("div", "", `<b>${esc(D.name)}</b> <span class="lv">${"★".repeat(tw.lvl)}${"☆".repeat(T.MAX_LVL - tw.lvl)}</span><br><small>Lv.${tw.lvl} · 처치 ${tw.kills}</small>`));
+  head.appendChild(organIcon(tw.id, tw.lvl));
+  head.appendChild(h("div", "", `<b>${esc(D.name)}</b> <span class="lv">${"★".repeat(tw.lvl)}${"☆".repeat(T.MAX_LVL - tw.lvl)}</span><br><small>${tw.lvl}단계 · 처치 ${tw.kills}${tw.lvl < T.MAX_LVL ? ` · 먹이 ${Math.floor(tw.feed ?? 0)}/${tw.feedNeed ?? 2 + tw.lvl}` : ""}</small>`));
   const st = [];
   if (L.dmg) st.push(`피해 <b>${L.dmg}</b>`);
   if (L.every) st.push(`공속 <b>${L.every}</b>초`);
@@ -392,7 +393,7 @@ function handle(e) {
     case "early": sfx("coin"); toast(`조기 소집 보너스 <b>+${e.amount}</b>`); break;
     case "interest": toast(`이자 <b>+${e.amount}</b>`); break;
     case "place": sfx("whoosh"); break;
-    case "upgrade": sfx("power"); break;
+    case "upgrade": sfx("power"); if (e.fed) { const [x, y] = T.wpXY(e.w); R.onText(x, y - 60, "자랐다!", "synergy"); } break;
     case "summon": sfx("summon"); break;
     case "slam": sfx(e.v > 400 ? "thudBig" : "thud"); break;
     case "bowl": sfx("thud"); break;
@@ -404,16 +405,17 @@ function handle(e) {
     case "lash": sfx("claw"); sfx("thud"); break;
     case "heal": break;
     case "streak": {
-      streakText(`${e.n} 콤보!` + (e.n >= 100 ? " 학살" : e.n >= 50 ? " 언스토퍼블" : ""), Math.min(8, 3 + Math.floor(Math.log2(e.n / 5))));
+      streakText(e.n >= 100 ? `${e.n}명 · 학살` : e.n >= 50 ? `${e.n}명 · 포식 광란` : `${e.n}명 연속!`, Math.min(8, 3 + Math.floor(Math.log2(e.n / 5))));
       sfx("combo", Math.min(10, e.n));
       break;
     }
     case "levelup": sfx("power"); setTimeout(showLevelUp, 120); break;
-    case "rush": banner(`${mmss(run.t)} · 돌격!`, `적 ${e.n}명이 한꺼번에 몰려와요`); sfx("horn"); break;
-    case "bossSpawn": banner(e.final ? "BOSS · 봉인 기사 단장" : "토벌대장 출현!", e.final ? "쓰러뜨리면 승리! 심장에 닿으면 끝" : "체력이 아주 높아요 · 함정 콤보로 녹이세요"); sfx("horn"); sfx("wave"); break;
+    case "rush": banner("돌격대가 쏟아진다", `${e.n}명이 한꺼번에 내려와요`); sfx("horn"); break;
+    case "bossSpawn": banner(e.final ? "새벽 · 봉인 기사 단장" : "토벌대장이 내려온다", e.final ? "쓰러뜨리면 복수 완료 · 심장에 닿으면 재봉인" : "덩치가 커서 삼킬 수 없어요 · 장기에 던지면 물어뜯어요"); sfx("horn"); sfx("wave"); break;
     case "healHeart": sfx("chime"); break;
     case "combo": sfx("thudBig"); sfx("coin"); R.onText(e.x, e.y - 24, `+${e.bonus}`, "blood"); if (!seen.has("comboTip")) { seen.add("comboTip"); toast("<b>함정 콤보!</b> 던진 적을 함정에 꽂으면 추가 피해 + 보너스 피"); } break;
-    case "awaken": sfx("roar"); sfx("boomBig"); banner("각성", "8초 동안 모든 함정 공속 2배"); break;
+    case "awaken": sfx("roar"); sfx("boomBig"); banner("광란", "8초 동안 모든 장기가 두 배로 날뛴다"); break;
+    case "devour": sfx("squelch"); sfx("thudBig"); R.onText(e.x, e.y - 40, "삼켰다!", "combo"); if (!seen.has("devourTip")) { seen.add("devourTip"); toast("<b>삼켰다!</b> 던져서 먹인 장기는 자라요 · 장기 밑의 초록 막대가 차면 다음 단계"); } break;
     case "night": banner(`DAY ${e.n}`, "적이 더 많고 더 강해져요"); sfx("wave"); break;
     case "waveClear": save(meta, run); break;
     case "end": setTimeout(showEnd, 1400); break;
@@ -451,16 +453,16 @@ function relicCard(r) {
   e.appendChild(h("div", "ds", esc(r.desc)));
   return e;
 }
+const RELIC_ORGAN = { spikeDmg: "spike", bleed: "spike", arrowRate: "arrow", pierce: "arrow", flameRange: "flame", pyre: "flame", chain: "tesla", slimeHp: "nest", sticky: "nest", cheap: "nest" };
 function offerCard(o) {
   const e = h("div", "card big relicCard lvCard k-" + o.kind);
-  e.appendChild(h("div", "stripe"));
   let name, desc, tag, icon;
-  if (o.kind === "build") { const D = TD.towers[o.id]; tag = "NEW"; name = D.name; desc = D.desc + " · 받침대에 설치"; icon = towerIcon(o.id, 1); }
-  else if (o.kind === "up") { const D = TD.towers[o.id], a = T.lvStats(o.id, o.lv), b = T.lvStats(o.id, o.lv + 1); tag = `Lv.${o.lv} → ${o.lv + 1}`; name = D.name + " 강화"; desc = "모든 " + D.name + (b.dmg ? ` · 피해 ${a.dmg}→${b.dmg}` : "") + (b.count && b.count !== a.count ? ` · 슬라임 ${a.count}→${b.count}` : "") + (b.chain && b.chain !== a.chain ? ` · 연쇄 ${a.chain}→${b.chain}` : "") + (o.lv + 1 === 3 ? " · 외형 변화" : ""); icon = towerIcon(o.id, Math.min(3, o.lv + 1)); }
-  else if (o.kind === "heal") { tag = "HEAL"; name = "심장 재생"; desc = "♥ +10"; icon = cardIcon("mend"); }
-  else { const r = TD.relics.find((q) => q.id === o.id); tag = "PASSIVE"; name = r.name; desc = r.desc; icon = cardIcon(r.icon); }
+  if (o.kind === "build") { const D = TD.towers[o.id]; tag = "새 장기"; name = D.name; desc = D.desc; icon = organIcon(o.id, 1); }
+  else if (o.kind === "up") { const D = TD.towers[o.id], a = T.lvStats(o.id, o.lv), b = T.lvStats(o.id, o.lv + 1); tag = `성장 ${o.lv}→${o.lv + 1}단계`; name = D.name; desc = "모든 " + D.name + "이 자라요" + (b.dmg ? ` · 피해 ${a.dmg}→${b.dmg}` : "") + (b.count && b.count !== a.count ? ` · 새끼 ${a.count}→${b.count}` : "") + (b.chain && b.chain !== a.chain ? ` · 전류 ${a.chain}→${b.chain}` : ""); icon = organIcon(o.id, o.lv + 1); }
+  else if (o.kind === "heal") { tag = "재생"; name = "새 살"; desc = "심장 ♥ +10"; icon = cloneCanvas(cardIcon("mend")); }
+  else { const r = TD.relics.find((q) => q.id === o.id); tag = "변이"; name = r.name; desc = r.desc; const org = RELIC_ORGAN[o.id]; icon = org ? organIcon(org, 3) : cloneCanvas(cardIcon(r.icon)); }
   e.appendChild(h("div", "tag", tag));
-  e.appendChild(cloneCanvas(icon));
+  e.appendChild(icon);
   e.appendChild(h("div", "nm", esc(name)));
   e.appendChild(h("div", "ds", esc(desc)));
   return e;
@@ -470,7 +472,8 @@ function showLevelUp() {
   openModal((m) => {
     m.classList.add("lvl");
     const pn = m.appendChild(h("div", "panel lvPanel"));
-    pn.appendChild(h("h2", "lvTitle", `LEVEL UP! <b>Lv.${run.lvl}</b>`));
+    pn.appendChild(h("h2", "lvTitle", `심장이 변이한다`));
+    pn.appendChild(h("div", "lvSub", `${run.lvl}번째 변이 · 하나를 골라요`));
     const row = pn.appendChild(h("div", "choices"));
     run.offer.forEach((o, i) => {
       const c = row.appendChild(offerCard(o));
@@ -479,7 +482,7 @@ function showLevelUp() {
         A.sfx("pick"); closeModal(); m.classList.remove("lvl");
         const build = o.kind === "build";
         T.choose(run, i);
-        if (build) { R.placing = o.id; hint(`${TD.towers[o.id].name} 설치 · 빛나는 받침대를 탭하세요`); }
+        if (build) { R.placing = o.id; hint(`${TD.towers[o.id].name}이 자랄 살점을 고르세요 · 빛나는 혹을 탭`); }
       };
     });
   });
@@ -502,15 +505,13 @@ function showHelp(back) {
     const pn = m.appendChild(h("div", "panel"));
     pn.appendChild(h("h2", "", "플레이 방법"));
     pn.appendChild(h("div", "", `<div style="text-align:left;line-height:1.8;font-size:15px">
-      <b>목표</b> · 적이 ♥심장에 닿지 못하게 18웨이브를 버티세요.<br>
-      <b>설치</b> · 빈 받침대를 탭 → 함정 선택. 다시 탭하면 업그레이드 / 판매.<br>
-      <b>피</b> · 적을 처치하면 들어오는 자원. 설치와 업그레이드에 써요.<br>
-      <b>☠ 조기 소집</b> · 다음 웨이브를 바로 부르고 남은 시간만큼 보너스.<br>
-      <b>✋ 던지기</b> · 적을 꾹 눌러 끌고 놓아서 던지기. 세게 박을수록 큰 피해.<br>
-      <b>함정 콤보</b> · 던진 적을 가시판에 꽂거나 화염·번개 범위로 날리면 추가 피해 + 보너스 피.<br>
-      <b>각성</b> · 처치와 콤보로 게이지를 채워 발동 → 8초간 모든 함정 공속 2배, 던지기 쿨타임 거의 0.<br>
-      <b>강화 카드</b> · 3웨이브마다 1개 선택.<br>
-      <span class="legend">단축키 · 1 낙석 · 2 굴림돌 · E 각성 · W 웨이브 · Space 배속 · Esc 취소</span></div>`));
+      <b>목표</b> · 새벽까지 버티고, 새벽에 내려오는 봉인 기사 단장을 쓰러뜨리세요.<br>
+      <b>장기</b> · 던전의 함정은 장기예요. 이빨, 눈알, 위산 주머니, 신경 다발, 알집.<br>
+      <b>변이</b> · 적을 쓰러뜨리면 피가 심장으로 흘러들고, 핏줄 막대가 차면 심장이 변이해요. 새 장기 · 성장 · 변이 중 하나를 골라요.<br>
+      <b>손아귀</b> · 적을 꾹 눌러 끌고 놓아서 던져요. <b>장기에 던지면 통째로 삼키고, 먹은 장기는 자라요.</b><br>
+      <b>천장 경련 · 핏덩이 토하기</b> · 버튼을 누르고 길을 탭.<br>
+      <b>광란</b> · 처치하고 삼킬수록 차올라요. 발동하면 8초 동안 모든 장기가 두 배로 날뛰어요.<br>
+      <span class="legend">단축키 · 1 천장 경련 · 2 핏덩이 · E 광란 · Space 배속 · Esc 취소</span></div>`));
     pn.appendChild(h("div", "row")).appendChild(h("button", "btn", "확인")).onclick = () => { closeModal(); back?.(); };
   });
 }
@@ -524,8 +525,8 @@ function showEnd() {
   A.sfx(r.win ? "fanfare" : "stamp");
   openModal((m) => {
     const pn = m.appendChild(h("div", "panel"));
-    pn.appendChild(h("div", "stamp" + (r.win ? " win" : ""), r.win ? "VICTORY" : "DEFEAT"));
-    pn.appendChild(h("div", "sub", r.win ? "봉인 기사 단장을 쓰러뜨렸어요. 던전의 복수 완료!" : "심장이 다시 봉인됐어요. 다른 조합으로 다시 도전!"));
+    pn.appendChild(h("div", "stamp" + (r.win ? " win" : ""), r.win ? "복수" : "재봉인"));
+    pn.appendChild(h("div", "sub", r.win ? "새벽, 봉인 기사 단장이 던전의 뱃속으로 사라졌다" : "사슬이 다시 심장을 감았다 · 다른 장기로 다시 도전"));
     const st = pn.appendChild(h("div", "stats"));
     st.innerHTML = `<span>버틴 시간</span><b>${mmss(r.time)}</b><span>처치</span><b>${r.kills}명</b><span>레벨</span><b>${r.lvl}</b><span>최고 기록</span><b>${mmss(meta.best)}</b>`;
     pn.appendChild(h("div", "row")).appendChild(h("button", "btn", "다시 하기")).onclick = () => { closeModal(); startRun(); };
@@ -540,7 +541,7 @@ function showTitle() {
   openModal((m) => {
     const pn = m.appendChild(h("div", "panel titlePanel"));
     pn.appendChild(h("h1", "logoText", "던전이 살아있다"));
-    pn.appendChild(h("div", "sub", "살아 있는 던전 디펜스"));
+    pn.appendChild(h("div", "sub", "삼키고, 자라고, 복수한다"));
     if (meta.best) pn.appendChild(h("div", "sub", `최고 기록 ${mmss(meta.best)} · 승리 ${meta.wins ?? 0}회`));
     const row = pn.appendChild(h("div", "col"));
     row.appendChild(h("button", "btn big", "게임 시작")).onclick = () => { closeModal(); startRun(); };
@@ -554,8 +555,8 @@ function startRun() {
   document.body.classList.remove("meta");
   run = T.newRun();
   begin();
-  hint("적이 몰려와요! 꾹 눌러 끌어서 던지고, 레벨업마다 함정을 늘리세요");
-  setTimeout(() => { if (hintText.startsWith("적이 몰려")) hint(""); }, 6000);
+  hint("적을 꾹 눌러 끌어서 장기에 던져 보세요 · 통째로 삼켜요");
+  setTimeout(() => { if (hintText.startsWith("적을 꾹")) hint(""); }, 7000);
 }
 function begin() {
   closeModal(); closeRing();
