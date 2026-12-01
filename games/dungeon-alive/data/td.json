@@ -15,7 +15,7 @@
       "name": "가시 함정",
       "where": "floor",
       "el": "physical",
-      "desc": "밟는 모든 침입자를 찌른다. 싸고 튼튼한 기본기",
+      "desc": "밟은 적 전원 공격 · 저렴함",
       "lv": [
         {
           "cost": 60,
@@ -42,7 +42,7 @@
       "name": "석궁탑",
       "where": "wall",
       "el": "physical",
-      "desc": "석궁이 침입자를 겨눠 쏜다. 사거리가 길다",
+      "desc": "단일 대상 · 긴 사거리",
       "lv": [
         {
           "cost": 70,
@@ -69,7 +69,7 @@
       "name": "용머리 화염구",
       "where": "floor",
       "el": "fire",
-      "desc": "주변을 불태우고 화상을 남긴다. 무리에 강하다",
+      "desc": "범위 화염 + 화상 · 무리에 강함",
       "lv": [
         {
           "cost": 90,
@@ -98,7 +98,7 @@
       "name": "번개탑",
       "where": "wall",
       "el": "lightning",
-      "desc": "번개가 침입자 사이를 튄다. 갑옷을 무시한다",
+      "desc": "연쇄 번개 · 방어 무시",
       "lv": [
         {
           "cost": 110,
@@ -127,7 +127,7 @@
       "name": "슬라임 둥지",
       "where": "floor",
       "el": "physical",
-      "desc": "슬라임이 길을 막고 싸운다. 죽어도 다시 태어난다",
+      "desc": "슬라임이 길을 막음 · 자동 부활",
       "lv": [
         {
           "cost": 80,
@@ -258,103 +258,103 @@
     {
       "id": "bleed",
       "name": "찢어진 상처",
-      "desc": "가시에 찔리면 3초간 출혈 (초당 3)",
+      "desc": "가시 적중 시 출혈 (3초, 초당 3)",
       "icon": "spike"
     },
     {
       "id": "arrowRate",
-      "name": "녹슨 톱니",
-      "desc": "석궁 연사 속도 +30%",
+      "name": "연사 장치",
+      "desc": "석궁탑 공속 +30%",
       "icon": "arrow"
     },
     {
       "id": "pierce",
       "name": "뼈 화살",
-      "desc": "석궁이 한 명을 더 꿰뚫는다",
+      "desc": "석궁 관통 +1",
       "icon": "arrow"
     },
     {
       "id": "flameRange",
-      "name": "기름 고인 바닥",
-      "desc": "화염 범위 +30%, 화상 +50%",
+      "name": "기름 바닥",
+      "desc": "화염 범위 +30% · 화상 +50%",
       "icon": "flame"
     },
     {
       "id": "pyre",
-      "name": "산 제물",
-      "desc": "불타던 침입자가 죽으면 폭발해 주변에 12 피해",
+      "name": "인간 횃불",
+      "desc": "불타던 적 처치 시 폭발 (주변 12 피해)",
       "icon": "meteor"
     },
     {
       "id": "chain",
       "name": "젖은 동굴",
-      "desc": "번개가 2명 더 튄다",
+      "desc": "번개 연쇄 +2",
       "icon": "tesla"
     },
     {
       "id": "slimeHp",
       "name": "왕 슬라임",
-      "desc": "슬라임 체력 +70%, 공격 +40%",
+      "desc": "슬라임 HP +70% · 공격 +40%",
       "icon": "slime"
     },
     {
       "id": "sticky",
       "name": "끈적한 점액",
-      "desc": "슬라임과 싸우는 침입자가 40% 느려지고 받는 피해 +20%",
+      "desc": "슬라임과 싸우는 적 40% 감속 · 받는 피해 +20%",
       "icon": "slime"
     },
     {
       "id": "heavyHand",
       "name": "무거운 손",
-      "desc": "던져서 부딪힌 피해 +60%",
+      "desc": "던지기 충돌 피해 +60%",
       "icon": "thorn"
     },
     {
       "id": "quickHand",
       "name": "쉴 틈 없는 손",
-      "desc": "던지기 대기 시간 -2.5초",
+      "desc": "던지기 쿨타임 -2.5초",
       "icon": "thorn"
     },
     {
       "id": "landslide",
       "name": "산사태",
-      "desc": "낙석 +4개, 대기 시간 -4초",
+      "desc": "낙석 +4개 · 쿨타임 -4초",
       "icon": "rockfall"
     },
     {
       "id": "bounty",
       "name": "피의 수확",
-      "desc": "처치할 때 얻는 피 +30%",
+      "desc": "처치 보상 +30%",
       "icon": "mend"
     },
     {
       "id": "interest",
-      "name": "고인 피",
-      "desc": "웨이브가 끝날 때마다 가진 피의 10%를 더 얻는다 (최대 40)",
+      "name": "이자",
+      "desc": "웨이브 종료마다 보유 피의 10% 획득 (최대 40)",
       "icon": "mend"
     },
     {
       "id": "lives",
       "name": "굳은 심장",
-      "desc": "심장 +6",
+      "desc": "♥ +6",
       "icon": "mend"
     },
     {
       "id": "execute",
       "name": "처형",
-      "desc": "체력 12% 이하로 떨어진 침입자는 즉사",
+      "desc": "HP 12% 이하 적 즉사",
       "icon": "scream"
     },
     {
       "id": "cheap",
-      "name": "오래된 뼈대",
-      "desc": "함정 짓기와 강화 비용 -15%",
+      "name": "값싼 뼈대",
+      "desc": "설치·업그레이드 비용 -15%",
       "icon": "wall"
     },
     {
       "id": "boulderX",
-      "name": "두 번째 바위",
-      "desc": "굴림돌이 두 개 굴러간다",
+      "name": "쌍둥이 바위",
+      "desc": "굴림돌 2개 발사",
       "icon": "roll"
     }
   ],
@@ -375,5 +375,12 @@
     "로탄",
     "베르나",
     "하윅"
-  ]
+  ],
+  "awaken": {
+    "need": 30,
+    "dur": 8,
+    "rate": 2,
+    "perCombo": 4,
+    "comboBlood": 6
+  }
 }

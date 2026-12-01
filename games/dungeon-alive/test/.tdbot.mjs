@@ -18,6 +18,7 @@ __export(td_exports, {
   ZONES: () => ZONES,
   advPos: () => advPos,
   advsNear: () => advsNear,
+  awaken: () => awaken,
   build: () => build,
   callWave: () => callWave,
   cast: () => cast,
@@ -56,7 +57,7 @@ var td_default = {
       name: "\uAC00\uC2DC \uD568\uC815",
       where: "floor",
       el: "physical",
-      desc: "\uBC1F\uB294 \uBAA8\uB4E0 \uCE68\uC785\uC790\uB97C \uCC0C\uB978\uB2E4. \uC2F8\uACE0 \uD2BC\uD2BC\uD55C \uAE30\uBCF8\uAE30",
+      desc: "\uBC1F\uC740 \uC801 \uC804\uC6D0 \uACF5\uACA9 \xB7 \uC800\uB834\uD568",
       lv: [
         {
           cost: 60,
@@ -83,7 +84,7 @@ var td_default = {
       name: "\uC11D\uAD81\uD0D1",
       where: "wall",
       el: "physical",
-      desc: "\uC11D\uAD81\uC774 \uCE68\uC785\uC790\uB97C \uACA8\uB220 \uC3DC\uB2E4. \uC0AC\uAC70\uB9AC\uAC00 \uAE38\uB2E4",
+      desc: "\uB2E8\uC77C \uB300\uC0C1 \xB7 \uAE34 \uC0AC\uAC70\uB9AC",
       lv: [
         {
           cost: 70,
@@ -110,7 +111,7 @@ var td_default = {
       name: "\uC6A9\uBA38\uB9AC \uD654\uC5FC\uAD6C",
       where: "floor",
       el: "fire",
-      desc: "\uC8FC\uBCC0\uC744 \uBD88\uD0DC\uC6B0\uACE0 \uD654\uC0C1\uC744 \uB0A8\uAE34\uB2E4. \uBB34\uB9AC\uC5D0 \uAC15\uD558\uB2E4",
+      desc: "\uBC94\uC704 \uD654\uC5FC + \uD654\uC0C1 \xB7 \uBB34\uB9AC\uC5D0 \uAC15\uD568",
       lv: [
         {
           cost: 90,
@@ -139,7 +140,7 @@ var td_default = {
       name: "\uBC88\uAC1C\uD0D1",
       where: "wall",
       el: "lightning",
-      desc: "\uBC88\uAC1C\uAC00 \uCE68\uC785\uC790 \uC0AC\uC774\uB97C \uD284\uB2E4. \uAC11\uC637\uC744 \uBB34\uC2DC\uD55C\uB2E4",
+      desc: "\uC5F0\uC1C4 \uBC88\uAC1C \xB7 \uBC29\uC5B4 \uBB34\uC2DC",
       lv: [
         {
           cost: 110,
@@ -168,7 +169,7 @@ var td_default = {
       name: "\uC2AC\uB77C\uC784 \uB465\uC9C0",
       where: "floor",
       el: "physical",
-      desc: "\uC2AC\uB77C\uC784\uC774 \uAE38\uC744 \uB9C9\uACE0 \uC2F8\uC6B4\uB2E4. \uC8FD\uC5B4\uB3C4 \uB2E4\uC2DC \uD0DC\uC5B4\uB09C\uB2E4",
+      desc: "\uC2AC\uB77C\uC784\uC774 \uAE38\uC744 \uB9C9\uC74C \xB7 \uC790\uB3D9 \uBD80\uD65C",
       lv: [
         {
           cost: 80,
@@ -299,103 +300,103 @@ var td_default = {
     {
       id: "bleed",
       name: "\uCC22\uC5B4\uC9C4 \uC0C1\uCC98",
-      desc: "\uAC00\uC2DC\uC5D0 \uCC14\uB9AC\uBA74 3\uCD08\uAC04 \uCD9C\uD608 (\uCD08\uB2F9 3)",
+      desc: "\uAC00\uC2DC \uC801\uC911 \uC2DC \uCD9C\uD608 (3\uCD08, \uCD08\uB2F9 3)",
       icon: "spike"
     },
     {
       id: "arrowRate",
-      name: "\uB179\uC2A8 \uD1B1\uB2C8",
-      desc: "\uC11D\uAD81 \uC5F0\uC0AC \uC18D\uB3C4 +30%",
+      name: "\uC5F0\uC0AC \uC7A5\uCE58",
+      desc: "\uC11D\uAD81\uD0D1 \uACF5\uC18D +30%",
       icon: "arrow"
     },
     {
       id: "pierce",
       name: "\uBF08 \uD654\uC0B4",
-      desc: "\uC11D\uAD81\uC774 \uD55C \uBA85\uC744 \uB354 \uAFF0\uB6AB\uB294\uB2E4",
+      desc: "\uC11D\uAD81 \uAD00\uD1B5 +1",
       icon: "arrow"
     },
     {
       id: "flameRange",
-      name: "\uAE30\uB984 \uACE0\uC778 \uBC14\uB2E5",
-      desc: "\uD654\uC5FC \uBC94\uC704 +30%, \uD654\uC0C1 +50%",
+      name: "\uAE30\uB984 \uBC14\uB2E5",
+      desc: "\uD654\uC5FC \uBC94\uC704 +30% \xB7 \uD654\uC0C1 +50%",
       icon: "flame"
     },
     {
       id: "pyre",
-      name: "\uC0B0 \uC81C\uBB3C",
-      desc: "\uBD88\uD0C0\uB358 \uCE68\uC785\uC790\uAC00 \uC8FD\uC73C\uBA74 \uD3ED\uBC1C\uD574 \uC8FC\uBCC0\uC5D0 12 \uD53C\uD574",
+      name: "\uC778\uAC04 \uD683\uBD88",
+      desc: "\uBD88\uD0C0\uB358 \uC801 \uCC98\uCE58 \uC2DC \uD3ED\uBC1C (\uC8FC\uBCC0 12 \uD53C\uD574)",
       icon: "meteor"
     },
     {
       id: "chain",
       name: "\uC816\uC740 \uB3D9\uAD74",
-      desc: "\uBC88\uAC1C\uAC00 2\uBA85 \uB354 \uD284\uB2E4",
+      desc: "\uBC88\uAC1C \uC5F0\uC1C4 +2",
       icon: "tesla"
     },
     {
       id: "slimeHp",
       name: "\uC655 \uC2AC\uB77C\uC784",
-      desc: "\uC2AC\uB77C\uC784 \uCCB4\uB825 +70%, \uACF5\uACA9 +40%",
+      desc: "\uC2AC\uB77C\uC784 HP +70% \xB7 \uACF5\uACA9 +40%",
       icon: "slime"
     },
     {
       id: "sticky",
       name: "\uB048\uC801\uD55C \uC810\uC561",
-      desc: "\uC2AC\uB77C\uC784\uACFC \uC2F8\uC6B0\uB294 \uCE68\uC785\uC790\uAC00 40% \uB290\uB824\uC9C0\uACE0 \uBC1B\uB294 \uD53C\uD574 +20%",
+      desc: "\uC2AC\uB77C\uC784\uACFC \uC2F8\uC6B0\uB294 \uC801 40% \uAC10\uC18D \xB7 \uBC1B\uB294 \uD53C\uD574 +20%",
       icon: "slime"
     },
     {
       id: "heavyHand",
       name: "\uBB34\uAC70\uC6B4 \uC190",
-      desc: "\uB358\uC838\uC11C \uBD80\uB52A\uD78C \uD53C\uD574 +60%",
+      desc: "\uB358\uC9C0\uAE30 \uCDA9\uB3CC \uD53C\uD574 +60%",
       icon: "thorn"
     },
     {
       id: "quickHand",
       name: "\uC274 \uD2C8 \uC5C6\uB294 \uC190",
-      desc: "\uB358\uC9C0\uAE30 \uB300\uAE30 \uC2DC\uAC04 -2.5\uCD08",
+      desc: "\uB358\uC9C0\uAE30 \uCFE8\uD0C0\uC784 -2.5\uCD08",
       icon: "thorn"
     },
     {
       id: "landslide",
       name: "\uC0B0\uC0AC\uD0DC",
-      desc: "\uB099\uC11D +4\uAC1C, \uB300\uAE30 \uC2DC\uAC04 -4\uCD08",
+      desc: "\uB099\uC11D +4\uAC1C \xB7 \uCFE8\uD0C0\uC784 -4\uCD08",
       icon: "rockfall"
     },
     {
       id: "bounty",
       name: "\uD53C\uC758 \uC218\uD655",
-      desc: "\uCC98\uCE58\uD560 \uB54C \uC5BB\uB294 \uD53C +30%",
+      desc: "\uCC98\uCE58 \uBCF4\uC0C1 +30%",
       icon: "mend"
     },
     {
       id: "interest",
-      name: "\uACE0\uC778 \uD53C",
-      desc: "\uC6E8\uC774\uBE0C\uAC00 \uB05D\uB0A0 \uB54C\uB9C8\uB2E4 \uAC00\uC9C4 \uD53C\uC758 10%\uB97C \uB354 \uC5BB\uB294\uB2E4 (\uCD5C\uB300 40)",
+      name: "\uC774\uC790",
+      desc: "\uC6E8\uC774\uBE0C \uC885\uB8CC\uB9C8\uB2E4 \uBCF4\uC720 \uD53C\uC758 10% \uD68D\uB4DD (\uCD5C\uB300 40)",
       icon: "mend"
     },
     {
       id: "lives",
       name: "\uAD73\uC740 \uC2EC\uC7A5",
-      desc: "\uC2EC\uC7A5 +6",
+      desc: "\u2665 +6",
       icon: "mend"
     },
     {
       id: "execute",
       name: "\uCC98\uD615",
-      desc: "\uCCB4\uB825 12% \uC774\uD558\uB85C \uB5A8\uC5B4\uC9C4 \uCE68\uC785\uC790\uB294 \uC989\uC0AC",
+      desc: "HP 12% \uC774\uD558 \uC801 \uC989\uC0AC",
       icon: "scream"
     },
     {
       id: "cheap",
-      name: "\uC624\uB798\uB41C \uBF08\uB300",
-      desc: "\uD568\uC815 \uC9D3\uAE30\uC640 \uAC15\uD654 \uBE44\uC6A9 -15%",
+      name: "\uAC12\uC2FC \uBF08\uB300",
+      desc: "\uC124\uCE58\xB7\uC5C5\uADF8\uB808\uC774\uB4DC \uBE44\uC6A9 -15%",
       icon: "wall"
     },
     {
       id: "boulderX",
-      name: "\uB450 \uBC88\uC9F8 \uBC14\uC704",
-      desc: "\uAD74\uB9BC\uB3CC\uC774 \uB450 \uAC1C \uAD74\uB7EC\uAC04\uB2E4",
+      name: "\uC30D\uB465\uC774 \uBC14\uC704",
+      desc: "\uAD74\uB9BC\uB3CC 2\uAC1C \uBC1C\uC0AC",
       icon: "roll"
     }
   ],
@@ -416,7 +417,14 @@ var td_default = {
     "\uB85C\uD0C4",
     "\uBCA0\uB974\uB098",
     "\uD558\uC705"
-  ]
+  ],
+  awaken: {
+    need: 30,
+    dur: 8,
+    rate: 2,
+    perCombo: 4,
+    comboBlood: 6
+  }
 };
 
 // data/map.json
@@ -867,7 +875,8 @@ function newRun(seed = Math.random() * 2 ** 31 | 0) {
     speed: 1,
     // the renderer reads these from the old rules; keep them harmless
     rage: 0,
-    rageNeed: 1,
+    rageNeed: td_default.awaken.need,
+    awakeT: 0,
     mercy: [],
     day: 1
   };
@@ -1076,6 +1085,7 @@ function kill(run, a, src) {
   a.dead = true;
   a.hp = 0;
   run.kills++;
+  run.rage = Math.min(run.rageNeed, run.rage + 1);
   const [x, y] = advPos(a);
   const gain = Math.round(a.bounty * (has(run, "bounty") ? 1.3 : 1));
   run.blood += gain;
@@ -1164,7 +1174,7 @@ function fling(run, vx, vy) {
   f.held = false;
   f.ground = false;
   f.t = 0;
-  run.cd.grab = td_default.abilities.grab.cd - (has(run, "quickHand") ? 2.5 : 0);
+  run.cd.grab = run.awakeT > 0 ? 0.6 : td_default.abilities.grab.cd - (has(run, "quickHand") ? 2.5 : 0);
   run.events.push({ t: "fling", id: a.id, x: f.x, y: f.y, speed: sp * k });
   return true;
 }
@@ -1202,6 +1212,11 @@ function flyAdv(run, a, dt) {
       f.vx *= 0.75;
     }
   }
+  if (!f.held && f.t > 0.05) trapCombo(run, a, f, air);
+  if (!targetable(a)) {
+    a.fly = null;
+    return;
+  }
   if (f.y > map_default.H + 20) return kill(run, a, {});
   if (!air || f.t > 5) {
     const w = routeAt(f.x, f.y, 60) ?? routeAt(f.x, f.y);
@@ -1214,6 +1229,56 @@ function flyAdv(run, a, dt) {
     a.dazeT = Math.max(a.dazeT, 0.7);
     run.events.push({ t: "land", id: a.id });
   }
+}
+function combo(run, a, kind, text, x, y) {
+  const bonus = td_default.awaken.comboBlood;
+  run.blood += bonus;
+  run.rage = Math.min(run.rageNeed, run.rage + td_default.awaken.perCombo);
+  run.combos = (run.combos ?? 0) + 1;
+  run.events.push({ t: "combo", kind, text, bonus, x, y, id: a.id });
+}
+function trapCombo(run, a, f, air) {
+  f.combo ??= [];
+  for (const t of run.cards) {
+    if (f.combo.includes(t.uid)) continue;
+    const L = td_default.towers[t.id].lv[t.lvl - 1], [tx, ty] = wpXY(t.w);
+    if (t.id === "spike" && !air && Math.abs(f.x - tx) < 18 && Math.abs(f.y - ty) < 12) {
+      f.combo.push(t.uid);
+      t.fireT = run.t;
+      combo(run, a, "spike", "\uAF42\uAE30!", tx, ty);
+      run.events.push({ t: "trap", id: "spike", w: t.w, targets: [a.id] });
+      deal(run, a, L.dmg * 3, "true", { tower: t, big: true });
+      if (targetable(a)) {
+        a.bleedT = 4;
+        a.bleedDps = Math.max(a.bleedDps, 4 + (L.bleed ?? 0));
+      }
+    } else if (t.id === "flame" && Math.hypot(f.x - tx, f.y - 10 - ty) < L.r * 0.8) {
+      f.combo.push(t.uid);
+      t.fireT = run.t;
+      combo(run, a, "flame", "\uD654\uD615!", f.x, f.y);
+      run.events.push({ t: "trap", id: "flame", w: t.w, targets: [a.id], r: L.r });
+      deal(run, a, L.dmg * 2, "fire", { tower: t });
+      if (targetable(a)) {
+        a.burnT = 5;
+        a.burnDps = Math.max(a.burnDps, L.burn * 2.5);
+      }
+    } else if (t.id === "tesla" && Math.hypot(f.x - tx, f.y - 10 - (ty - 46)) < L.r * 0.7) {
+      f.combo.push(t.uid);
+      t.fireT = run.t;
+      combo(run, a, "tesla", "\uAC10\uC804!", f.x, f.y);
+      const tg = [a, ...run.advs.filter((o) => o !== a && targetable(o) && dist(o, f.x, f.y) < 80).slice(0, L.chain + 2)];
+      run.events.push({ t: "trap", id: "tesla", w: t.w, targets: tg.map((o) => o.id) });
+      for (const o of tg) deal(run, o, L.dmg * 1.5, "lightning", { tower: t });
+    }
+  }
+}
+function awaken(run) {
+  if (run.phase !== "wave" || run.rage < run.rageNeed || run.awakeT > 0) return false;
+  run.rage = 0;
+  run.awakeT = td_default.awaken.dur;
+  run.cd.grab = 0;
+  run.events.push({ t: "awaken" });
+  return true;
 }
 function cast(run, kind, x, y) {
   if (run.phase === "end" || run.cd[kind] > 0) return false;
@@ -1294,6 +1359,10 @@ function step(run, dt) {
   if (run.streak.t > 0) {
     run.streak.t -= dt;
     if (run.streak.t <= 0) run.streak.n = 0;
+  }
+  if (run.awakeT > 0) {
+    run.awakeT -= dt;
+    if (run.awakeT <= 0) run.events.push({ t: "awakeEnd" });
   }
   stepRocks(run, dt);
   stepShots(run, dt);
@@ -1428,7 +1497,7 @@ function stepTower(run, t, dt) {
     return;
   }
   if (run.phase !== "wave") return;
-  t.cd -= dt;
+  t.cd -= dt * (run.awakeT > 0 ? td_default.awaken.rate : 1);
   if (t.cd > 0) return;
   const [x, y] = wpXY(t.w);
   const wallY = D.where === "wall" ? y - 40 : y;
@@ -1587,6 +1656,7 @@ function play(seed, { skill = 1 } = {}) {
         fling(run, (seed + guard) % 2 ? 420 : -420, -160);
       }
     }
+    if (skill > 0 && run.rage >= run.rageNeed) awaken(run);
     if (skill > 0 && run.cd.rockfall <= 0 && guard % 15 === 0) {
       const a = run.advs.filter((x) => !x.dead && !x.out && !x.fly)[3];
       if (a) cast(run, "rockfall", ...advPos(a));

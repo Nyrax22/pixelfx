@@ -43,7 +43,7 @@ import { W as MW, H as MH, GROUND, MAP } from "./map.js";
 const HS = MAP.heartScale ?? 1;
 const TOWER_WALL = { arrow: true, tesla: true };
 import { ceilingAbove } from "./phys.js";
-import { towerBody, crossbow, pad } from "./towers.js";
+import { towerBody, pad, towerArt, fireCanvas } from "./towers.js";
 import { ROUTE } from "./td.js";
 import { paintCave, decoZone } from "./cave.js";
 import { chibi, cardIcon, diaryPage, INK } from "./sprites.js";
@@ -153,7 +153,7 @@ export class Renderer {
   /** Where a placed card sits: traps on the floor, facilities up on the back wall. */
   cardXY(cd) {
     const [x, y] = wpXY(cd.w), d = CARDS[cd.id];
-    if (cd.lvl) return cd.id === "tesla" ? [Math.round(x - 12), Math.round(y - 50)] : [Math.round(x - 12), Math.round(y - 14)];
+    if (cd.lvl) return cd.id === "tesla" ? [Math.round(x - 12), Math.round(y - 52)] : [Math.round(x - 12), Math.round(y - 14)];
     return d?.kind === "facility" ? [Math.round(x - 12), Math.round(y - 52)] : [Math.round(x - 12), Math.round(y - 20)];
   }
 
@@ -505,6 +505,9 @@ export class Renderer {
       case "scare": break;
       case "shotHit": { this.spawn("hitSpark", e.x, e.y, { palette: e.lvl === 3 ? PAL.blood : PAL.physical, height: 8 }, "over"); this.splat(e.x + Math.cos(e.ang) * 4, e.y, 10, Math.cos(e.ang) * 0.5, 0, 6); break; }
       case "shotMiss": break;
+      case "combo": { this.floatText(e.x, e.y - 48, e.text, "combo"); this.stop(0.07); this.shake = Math.max(this.shake, 0.4); this.punch(e.x, e.y - 10, 0.3, 0.18); this.spawn("hitSpark", e.x, e.y - 10, { palette: e.kind === "tesla" ? PAL.lightning : e.kind === "flame" ? PAL.fire : PAL.blood, height: 18 }, "over"); break; }
+      case "awaken": { this.awake = true; this.flash = 0.5; this.flashColor = "255,40,60"; this.shake = 0.9; this.stop(0.12); this.slowmo(0.5); this.heartHurt = 0.4; this.heartGlow = 1; break; }
+      case "awakeEnd": this.awake = false; break;
       case "upgrade": { const [x, y] = at(e.w, -14); this.spawn("collect", x, y, { palette: PAL.blood }, "over"); this.spawn("hitSpark", x, y, { palette: PAL.gold, height: 14 }, "over"); this.light(x, y, 40, "255,120,90", 0.6); this.rings.push({ x, y: y + 6, r: 30, age: 0, dur: 0.5, color: "255,90,90" }); break; }
       case "sell": { const [x, y] = at(e.w, -8); this.spawn("poof", x, y, {}, "over"); break; }
       case "advShot": { this.shoot(e.x, e.y - 22, e.tx, e.ty - 8, "orb"); break; }
@@ -512,7 +515,7 @@ export class Renderer {
       case "execute": { this.spawn("necro", e.x, e.y, {}, "over", 1); break; }
       case "grab": { this.hand = { id: e.id, age: 0 }; this.stop(0.03); this.light(e.x, e.y - 12, 30, "255,40,60", 0.3); break; }
       case "fling": { if (this.hand) this.hand.release = 0.0001; if (e.speed > 300) this.slowmo(0.18); break; }
-      case "tooHeavy": { const a = advById(e.id); if (a) { const [x, y] = this.advXY(a); this.floatText(x, y - 50, "너무 무겁다", "fear"); } break; }
+      case "tooHeavy": { const a = advById(e.id); if (a) { const [x, y] = this.advXY(a); this.floatText(x, y - 50, "너무 무거워요!", "fear"); } break; }
       case "slam": {
         const k = Math.min(1, (e.v - 150) / 400), wall = e.kind === "wall", roof = e.kind === "roof";
         const sx = wall ? e.x + Math.sign(e.vx || 1) * -3 : e.x, sy = wall ? e.y - 9 : roof ? e.y - 16 : e.y - 1;
@@ -526,9 +529,9 @@ export class Renderer {
        
         break;
       }
-      case "bowl": { this.spawn("bluntHit", e.x, e.y - 10, {}, "over"); this.shake = Math.max(this.shake, 0.3); this.stop(0.05); if (this.t - (this.bowlT ?? -9) > 0.8) { this.bowlT = this.t; this.floatText(e.x, e.y - 44, "볼링!", "synergy"); } break; }
+      case "bowl": { this.spawn("bluntHit", e.x, e.y - 10, {}, "over"); this.shake = Math.max(this.shake, 0.3); this.stop(0.05); if (this.t - (this.bowlT ?? -9) > 0.8) { this.bowlT = this.t; this.floatText(e.x, e.y - 44, "스트라이크!", "synergy"); } break; }
       case "land": break;
-      case "abyss": { this.floatText(e.x, 560, "심연으로", "fear"); break; }
+      case "abyss": { this.floatText(e.x, 560, "추락!", "fear"); break; }
       case "rumble": { this.shake = Math.max(this.shake, 0.35); for (let i = 0; i < 14; i++) this.embers.push({ x: e.x + (Math.random() - 0.5) * 50, y: ceilingAbove(run.rooms, e.x, e.y - 4) + 2, vx: 0, vy: 30 + Math.random() * 60, age: 0, life: 0.6 + Math.random() * 0.5, dust: true }); break; }
       case "rockHit": { this.spawn("bluntHit", e.x, e.y - 16, {}, "over"); this.splat(e.x, e.y - 12, 26, 0, -0.4, 10); this.shake = Math.max(this.shake, 0.25); this.stop(0.05); break; }
       case "rockBreak": { this.spawn("dirtBoom", e.x, e.y, {}, "over", 0.7); if (e.kind === "roll") { this.shake = Math.max(this.shake, 0.35); } break; }
@@ -642,6 +645,7 @@ export class Renderer {
     this.flash = Math.max(0, this.flash - dt);
     this.heartHurt = Math.max(0, (this.heartHurt ?? 0) - dt);
     this.night += (this.nightTarget - this.night) * Math.min(1, dt * 1.5);
+    if (this.awake) this.redPulse = Math.max(this.redPulse, 0.22 + 0.12 * Math.sin(this.t * 9));
   }
 
   draw(run, ui = {}) {
@@ -917,53 +921,52 @@ export class Renderer {
   }
   drawTowers(run) {
     const g = this.g;
-    this.aimA ??= {};
     for (const tw of run.cards) {
-      const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy), sel = this.sel?.spot === tw.spot;
-      const [cv, px, py] = towerBody(tw.id, tw.lvl);
-      const since = run.t - (tw.fireT ?? -9);
       if (tw.id === "spike") continue; // drawn in front of the walkers
-      // shadow, then the body standing on the floor behind the road
-      g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(x - cv.width / 2 + 2, y - 1, cv.width - 4, 3);
-      let bob = 0;
-      if (tw.id === "nest") bob = Math.round(Math.sin(this.t * 3 + tw.uid) * 1);
-      if (tw.id === "flame" && since < 0.25) bob = -1;
-      g.drawImage(cv, x - cv.width / 2, y - cv.height + 2 + bob);
-      if (sel) { g.strokeStyle = "rgba(255,120,130,0.8)"; g.lineWidth = 1; g.strokeRect(x - cv.width / 2 - 1.5, y - cv.height - 0.5, cv.width + 3, cv.height + 3); }
-      const topY = y - cv.height + 2;
-      if (tw.id === "arrow") {
-        // the crossbow swings toward its target and kicks back when it shoots
-        const [hc, hx, hy] = crossbow(tw.lvl), cx = x, cy = topY + py - 2;
-        const want = tw.aim ? Math.atan2(tw.aim[1] - cy, tw.aim[0] - cx) : (this.aimA[tw.uid] ?? 0.3);
-        let cur = this.aimA[tw.uid] ?? want, d = ((want - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-        cur += d * 0.25; this.aimA[tw.uid] = cur;
-        const kick = since < 0.1 ? 3 * (1 - since / 0.1) : 0;
-        g.save(); g.translate(cx, cy); g.rotate(cur);
-        if (Math.abs(cur) > Math.PI / 2) g.scale(1, -1);
-        g.drawImage(hc, -hx - kick, -hy);
+      const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy), sel = this.sel?.spot === tw.spot;
+      const since = run.t - (tw.fireT ?? -9), hot = this.awake ? 1 : 0;
+      let top = y - 30, w = 30, h = 30;
+      g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(x - 13, y - 1, 26, 3);
+      const art = towerArt(tw.id, tw.lvl);
+      if (art) {
+        // painted towers: about a chamber's height, squashing a hair when they fire
+        h = 50 + tw.lvl * 3; w = Math.round((art.naturalWidth / art.naturalHeight) * h);
+        const kick = tw.id === "arrow" && since < 0.1 ? 1 : 0;
+        top = y + 3 - h + kick;
+        g.save(); g.imageSmoothingEnabled = false;
+        g.drawImage(art, x - w / 2, top, w, h - kick);
+        if (hot) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.18 + 0.12 * Math.sin(this.t * 10); g.drawImage(art, x - w / 2, top, w, h - kick); }
         g.restore();
-        if (since < 0.06) { g.fillStyle = "#fff4d0"; g.fillRect(Math.round(cx + Math.cos(cur) * 12) - 1, Math.round(cy + Math.sin(cur) * 12) - 1, 3, 3); }
-      } else if (tw.id === "tesla") {
-        // the torus hums; it flares when it fires
-        const oy = topY + 7, hot = since < 0.2;
-        const c = tw.lvl === 3 ? "255,90,110" : "150,200,255";
-        this.lights.push({ x, y: oy, r: hot ? 34 : 14 + Math.sin(this.t * 7 + tw.uid) * 3, color: c, life: 0.03, max: 0.03 });
-        if (Math.random() < (hot ? 0.9 : 0.25)) {
-          g.strokeStyle = tw.lvl === 3 ? "#ffb0c0" : "#bfe8ff"; g.lineWidth = 1; g.beginPath();
-          let ax = x + (Math.random() < 0.5 ? -9 : 9), ay = oy;
-          g.moveTo(ax, ay);
-          for (let k = 0; k < 3; k++) { ax += (Math.random() - 0.5) * 8; ay += (Math.random() - 0.3) * 6; g.lineTo(ax, ay); }
-          g.stroke();
+        if (tw.id === "arrow" && since < 0.07) { g.fillStyle = "#fff4d0"; g.fillRect(x - 1, top + 4, 3, 3); this.lights.push({ x, y: top + 6, r: 18, color: "255,220,160", life: 0.06, max: 0.06 }); }
+        if (tw.id === "tesla") {
+          const oy = top + 5, c = tw.lvl === 3 ? "255,70,90" : "140,190,255";
+          this.lights.push({ x, y: oy, r: since < 0.2 ? 40 : 18 + Math.sin(this.t * 7 + tw.uid) * 3, color: c, life: 0.03, max: 0.03 });
+          if (Math.random() < (since < 0.2 ? 0.9 : 0.2)) {
+            g.strokeStyle = tw.lvl === 3 ? "#ffb0c0" : "#cfefff"; g.lineWidth = 0.75; g.beginPath();
+            let ax = x + (Math.random() - 0.5) * 6, ay = oy; g.moveTo(ax, ay);
+            for (let k = 0; k < 4; k++) { ax += (Math.random() - 0.5) * 10; ay -= Math.random() * 5; g.lineTo(ax, ay); }
+            g.stroke();
+          }
         }
       } else if (tw.id === "flame") {
-        // a pilot flame licking at the jaws
-        const fyy = topY + py - 1;
-        for (let k = 0; k < 4; k++) { const fl = Math.floor(this.t * 14 + k * 3 + tw.uid) % 4; g.fillStyle = ["#ff6a1a", "#ffb03a", "#ffe26b", "#ff8a2a"][(fl + k) % 4]; g.fillRect(x - 3 + k * 2, fyy - fl - (k % 2), 1, 1 + fl); }
-        this.lights.push({ x, y: fyy, r: since < 0.3 ? 40 : 16, color: "255,140,60", life: 0.03, max: 0.03 });
+        // a burning brazier on a stone plinth; crimson fire at the top level, a bigger blaze when it breathes
+        const F = fireCanvas(tw.lvl, this.t + tw.uid * 0.37), k = (0.34 + tw.lvl * 0.04) * (since < 0.3 ? 1.15 : 1);
+        const pw = 16 + tw.lvl * 4, ph = 4 + tw.lvl * 2;
+        g.fillStyle = "#0a0608"; g.fillRect(x - pw / 2 - 1, y - ph - 1, pw + 2, ph + 2);
+        g.fillStyle = tw.lvl === 3 ? "#3a1a20" : "#34303a"; g.fillRect(x - pw / 2, y - ph, pw, ph);
+        g.fillStyle = tw.lvl === 3 ? "#c8902a" : "#4e4a58"; g.fillRect(x - pw / 2, y - ph, pw, 1);
+        g.save(); g.imageSmoothingEnabled = false;
+        g.drawImage(F.cv, x - F.ox * k, y - ph - F.oy * k + 1, F.cv.width * k, F.cv.height * k);
+        g.restore();
+        top = y - ph - 40; w = pw + 8; h = y - top;
+        this.lights.push({ x, y: y - ph - 14, r: since < 0.3 ? 46 : 26, color: tw.lvl === 3 ? "255,60,70" : "255,150,60", life: 0.03, max: 0.03 });
+      } else {
+        const [cv] = towerBody(tw.id, tw.lvl), bob = Math.round(Math.sin(this.t * 3 + tw.uid));
+        w = cv.width; h = cv.height; top = y - h + 2 + bob;
+        g.drawImage(cv, x - w / 2, top);
       }
-      // level banners under the body
+      if (sel) { g.strokeStyle = "rgba(255,120,130,0.85)"; g.lineWidth = 1; g.strokeRect(Math.round(x - w / 2) - 1.5, Math.round(top) - 1.5, Math.round(w) + 3, Math.round(y - top) + 4); }
       for (let i = 0; i < tw.lvl; i++) { const bx = x - (tw.lvl - 1) * 4 + i * 8; g.fillStyle = "#000"; g.fillRect(bx - 2, y + 2, 5, 4); g.fillStyle = tw.lvl === 3 ? "#ffd25a" : "#ff4a5a"; g.fillRect(bx - 1, y + 3, 3, 2); }
-      if (tw.lvl === 3) this.lights.push({ x, y: topY + 10, r: 24, color: "255,60,60", life: 0.03, max: 0.03 });
     }
   }
   /** Spike plates sit in the road itself, so they draw over the feet of whoever stands on them. */

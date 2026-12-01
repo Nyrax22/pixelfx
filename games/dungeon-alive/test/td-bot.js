@@ -17,6 +17,7 @@ export function play(seed, { skill = 1 } = {}) {
       const a = run.advs.find((x) => !x.dead && !x.out && !x.fly && x.scale <= 1);
       if (a && T.grab(run, a.id).ok) { const [x, y] = T.advPos(a); T.holdAt(run, x, y - 24); T.fling(run, (seed + guard) % 2 ? 420 : -420, -160); }
     }
+    if (skill > 0 && run.rage >= run.rageNeed) T.awaken(run);
     if (skill > 0 && run.cd.rockfall <= 0 && guard % 15 === 0) { const a = run.advs.filter((x) => !x.dead && !x.out && !x.fly)[3]; if (a) T.cast(run, "rockfall", ...T.advPos(a)); }
     if (skill > 0 && run.cd.roll <= 0 && guard % 15 === 0) { const a = run.advs.filter((x) => !x.dead && !x.out && !x.fly)[5]; if (a) T.cast(run, "roll", ...T.advPos(a)); }
   }

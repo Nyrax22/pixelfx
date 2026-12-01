@@ -124,3 +124,49 @@ export function pad() {
     return [px.canvas(), 13, 5];
   });
 }
+
+// ---------------------------------------------------------------- painted towers
+import arrow1 from "../assets/t_arrow1.png";
+import arrow2 from "../assets/t_arrow2.png";
+import arrow3 from "../assets/t_arrow3.png";
+import tesla1 from "../assets/t_tesla1.png";
+import tesla2 from "../assets/t_tesla2.png";
+import tesla3 from "../assets/t_tesla3.png";
+import { createFx, createFrame, clearFrame, composite } from "../../../src/core/index.js";
+import * as brazier from "../../../src/fx/fire/brazier.js";
+
+const img = (src) => { const i = new Image(); i.src = src; return i; };
+const ART = { arrow: [arrow1, arrow2, arrow3].map(img), tesla: [tesla1, tesla2, tesla3].map(img) };
+/** The painted sprite for a tower, or null when this kind is drawn by hand. */
+export const towerArt = (id, lvl) => { const i = ART[id]?.[lvl - 1]; return i && i.complete && i.naturalWidth ? i : null; };
+
+// the flame vent is a burning brazier from the effect library, crimson at the top level
+const BLOOD_FIRE = ["#2a0610", "#5a0a18", "#9a1020", "#d81c30", "#ff3a4a", "#ff7a6a", "#ffc0a0", "#ffe8d8", "#ffffff"];
+const fires = {};
+/** A canvas holding the brazier at game time t (shared by every flame vent of that level). */
+export function fireCanvas(lvl, t) {
+  const k = lvl === 3 ? 3 : 1;
+  let F = fires[k];
+  if (!F) {
+    const [w, h] = brazier.meta.size, [ox, oy] = brazier.meta.origin;
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    F = fires[k] = { fx: createFx(brazier, { x: ox, y: oy, seed: 3 + k, ...(k === 3 ? { palette: BLOOD_FIRE } : {}) }), frame: createFrame(w, h), cv, img: cv.getContext("2d").createImageData(w, h), t: -1, ox, oy };
+  }
+  const q = Math.floor(t * 20) / 20;
+  if (q !== F.t) {
+    F.fx.update(F.t < 0 ? 1 : Math.max(0, q - F.t)); F.t = q;
+    clearFrame(F.frame);
+    F.fx.draw(F.frame);
+    F.img.data.fill(0);
+    composite(F.frame, F.img.data, null);
+    F.cv.getContext("2d").putImageData(F.img, 0, 0);
+  }
+  return F;
+}
+/** A small picture of a tower for menus. */
+export function towerIcon(id, lvl = 1) {
+  const a = towerArt(id, lvl);
+  if (a) { const c = document.createElement("canvas"); c.width = a.naturalWidth; c.height = a.naturalHeight; c.getContext("2d").drawImage(a, 0, 0); return c; }
+  if (id === "flame") { const F = fireCanvas(lvl, 1.2), c = document.createElement("canvas"); c.width = 80; c.height = 110; c.getContext("2d").drawImage(F.cv, -16, -20); return c; }
+  return towerBody(id, lvl)[0];
+}

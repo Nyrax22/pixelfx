@@ -5,7 +5,7 @@ import * as S from "./sim.js"; // the old rules: only the prologue's battle stil
 import * as T from "./td.js";
 import { Renderer, cloneCanvas, critterIcon } from "./render.js";
 import { cardIcon, chibi } from "./sprites.js";
-import { towerBody } from "./towers.js";
+import { towerBody, towerIcon } from "./towers.js";
 import * as A from "./audio.js";
 import { save, load } from "./save.js";
 import { playPrologue } from "./prologue.js";
@@ -99,7 +99,7 @@ function syncHud() {
   $("livesN").textContent = Math.max(0, run.heart.hp);
   $("bloodN").textContent = run.blood;
   const left = run.advs.filter((a) => !a.dead && !a.out).length + run.spawnQ.length;
-  $("waveText").innerHTML = `<b>${run.night}</b>번째 밤 · 웨이브 <b>${Math.min(run.wave, run.waveTotal)}</b>/${run.waveTotal}` + (left ? ` · <span class="foes">남은 적 <b>${left}</b></span>` : "");
+  $("waveText").innerHTML = `DAY <b>${run.night}</b> · WAVE <b>${Math.min(run.wave, run.waveTotal)}</b>/${run.waveTotal}` + (left ? ` · <span class="foes">적 <b>${left}</b></span>` : "");
   $("waveProg").style.width = (100 * run.wave) / run.waveTotal + "%";
   const sig = run.relics.join(",");
   if (sig !== hudSig) {
@@ -116,6 +116,9 @@ function syncHud() {
     b.classList.toggle("on", aiming === k);
     b.querySelector("i").textContent = cd > 0 ? Math.ceil(cd) : "";
   }
+  { const b = $("ab-awaken"), f = run.awakeT > 0 ? run.awakeT / TD.awaken.dur : run.rage / run.rageNeed;
+    b.style.setProperty("--fill", f); b.classList.toggle("full", run.rage >= run.rageNeed && run.awakeT <= 0); b.classList.toggle("on", run.awakeT > 0);
+    if (run.rage >= run.rageNeed && !seen.has("awakeHint")) { seen.add("awakeHint"); hint("각성 게이지 MAX! 각성 버튼(E)으로 모든 함정 공속 2배"); } }
   // the horn by the gate: call the next wave
   const wb = $("waveBtn");
   const canCall = run.phase === "build" || (run.phase === "wave" && !run.spawnQ.length && run.nextT > 0 && run.wave < run.waveTotal);
@@ -129,7 +132,7 @@ function syncHud() {
     const full = TD.waveGap, left = run.phase === "build" ? 0 : run.nextT;
     wb.style.setProperty("--cd", run.phase === "build" ? "360deg" : (1 - left / full) * 360 + "deg");
     const bonus = run.phase === "wave" ? Math.round(left * TD.earlyBonus) : 0;
-    wb.querySelector("small").textContent = run.phase === "build" ? "시작" : bonus > 0 ? `+${bonus}` : "";
+    wb.querySelector("small").textContent = run.phase === "build" ? "START" : bonus > 0 ? `+${bonus}` : "";
     wb.title = previewText();
   }
   // the open build ring follows its spot when the camera moves
@@ -138,7 +141,7 @@ function syncHud() {
 function previewText() {
   const p = run.preview;
   if (!p) return "";
-  return `다음: ${p.band} · ` + p.groups.map(([c, n]) => `${TD.enemies[c].name} ${n}`).join(", ");
+  return `다음 웨이브 · ` + p.groups.map(([c, n]) => `${TD.enemies[c].name} ${n}`).join(", ");
 }
 
 // ---------------------------------------------------------------- building: the ring on a spot
@@ -162,7 +165,7 @@ function renderPreview() {
   const sig = run.wave + ":" + (p?.band ?? "");
   if (sig === prevSig || !p) return;
   prevSig = sig;
-  el.innerHTML = `<div class="nh">다음 웨이브 <b>${run.wave + 1}</b></div>`;
+  el.innerHTML = `<div class="nh">NEXT · WAVE <b>${run.wave + 1}</b></div>`;
   const row = el.appendChild(h("div", "faces"));
   const tally = {};
   for (const [c, n] of p.groups) tally[c] = (tally[c] ?? 0) + n;
@@ -173,27 +176,27 @@ function renderPreview() {
     f.title = TD.enemies[c].name;
   }
 }
-const MODES = [["first", "선두"], ["strong", "강한 적"], ["last", "후미"]];
+const MODES = [["first", "맨 앞"], ["strong", "체력 높은 적"], ["last", "맨 뒤"]];
 function showInfo(tw) {
   const D = TD.towers[tw.id], L = D.lv[tw.lvl - 1], el = $("info");
   el.hidden = false;
   el.innerHTML = "";
   const head = el.appendChild(h("div", "ih"));
-  head.appendChild(cloneCanvas(towerBody(tw.id, tw.lvl)[0]));
-  head.appendChild(h("div", "", `<b>${esc(D.name)}</b> <span class="lv">${"★".repeat(tw.lvl)}${"☆".repeat(3 - tw.lvl)}</span><br><small>처치 ${tw.kills}</small>`));
+  head.appendChild(cloneCanvas(towerIcon(tw.id, tw.lvl)));
+  head.appendChild(h("div", "", `<b>${esc(D.name)}</b> <span class="lv">${"★".repeat(tw.lvl)}${"☆".repeat(3 - tw.lvl)}</span><br><small>Lv.${tw.lvl} · 처치 ${tw.kills}</small>`));
   const st = [];
   if (L.dmg) st.push(`피해 <b>${L.dmg}</b>`);
-  if (L.every) st.push(`<b>${L.every}</b>초마다`);
+  if (L.every) st.push(`공속 <b>${L.every}</b>초`);
   if (L.r) st.push(`범위 <b>${L.r}</b>`);
   if (L.chain) st.push(`연쇄 <b>${L.chain}</b>`);
-  if (L.count) st.push(`슬라임 <b>${L.count}</b> · 체력 ${L.hp}`);
-  if (L.burn) st.push(`화상 ${L.burn}/초`);
-  if (L.bleed) st.push(`출혈 ${L.bleed}/초`);
+  if (L.count) st.push(`슬라임 <b>${L.count}</b> · HP ${L.hp}`);
+  if (L.burn) st.push(`화상 ${L.burn}/s`);
+  if (L.bleed) st.push(`출혈 ${L.bleed}/s`);
   if (L.pierce) st.push("관통");
   el.appendChild(h("div", "is", st.join(" · ")));
   if (tw.id === "arrow" || tw.id === "tesla") {
     const row = el.appendChild(h("div", "im"));
-    row.appendChild(h("span", "", "노림:"));
+    row.appendChild(h("span", "", "타겟"));
     for (const [m, label] of MODES) {
       const b = row.appendChild(h("button", (tw.mode ?? "first") === m ? "on" : "", label));
       b.onclick = (ev) => { ev.stopPropagation(); T.setMode(run, tw.spot, m); A.sfx("hover"); showInfo(tw); };
@@ -210,13 +213,13 @@ function openRing(spot) {
   const [x, y] = T.wpXY(T.SPOTS[spot].w);
   const opts = [];
   if (!tw) {
-    for (const id of Object.keys(TD.towers)) opts.push({ icon: ICON(id), cost: T.costOf(run, id, 1), label: TD.towers[id].name, desc: TD.towers[id].desc, go: () => T.build(run, spot, id), range: TD.towers[id].lv[0].r, wall: TD.towers[id].where === "wall" });
+    for (const id of Object.keys(TD.towers)) opts.push({ icon: id, cost: T.costOf(run, id, 1), label: TD.towers[id].name, desc: TD.towers[id].desc, go: () => T.build(run, spot, id), range: TD.towers[id].lv[0].r, wall: TD.towers[id].where === "wall" });
     R.sel = { spot };
   } else {
     const D = TD.towers[tw.id];
-    if (tw.lvl < 3) opts.push({ icon: "up", cost: T.costOf(run, tw.id, tw.lvl + 1), label: `강화 ${tw.lvl + 1}단계`, desc: upgradeText(tw), go: () => T.upgrade(run, spot), range: D.lv[tw.lvl].r, wall: D.where === "wall" });
-    else opts.push({ icon: "max", label: "최대 강화", desc: `${D.name} · 처치 ${tw.kills}`, go: null });
-    opts.push({ icon: "sell", cost: -Math.floor(tw.spent * TD.sellBack), label: "부수기", desc: "피를 일부 돌려받는다", go: () => T.sell(run, spot) });
+    if (tw.lvl < 3) opts.push({ icon: "up", cost: T.costOf(run, tw.id, tw.lvl + 1), label: `업그레이드 → Lv.${tw.lvl + 1}`, desc: upgradeText(tw), go: () => T.upgrade(run, spot), range: D.lv[tw.lvl].r, wall: D.where === "wall" });
+    else opts.push({ icon: "max", label: "MAX", desc: `최대 레벨 · 처치 ${tw.kills}`, go: null });
+    opts.push({ icon: "sell", cost: -Math.floor(tw.spent * TD.sellBack), label: "판매", desc: `피 ${Math.floor(tw.spent * TD.sellBack)} 환급`, go: () => T.sell(run, spot) });
     const L = D.lv[tw.lvl - 1];
     R.sel = { spot, x, y: D.where === "wall" ? y - 10 : y, r: L.r };
     showInfo(tw);
@@ -228,7 +231,7 @@ function openRing(spot) {
     if (o.icon === "up") b.innerHTML = "<em>▲</em>";
     else if (o.icon === "sell") b.innerHTML = "<em>✕</em>";
     else if (o.icon === "max") b.innerHTML = "<em>★</em>";
-    else b.appendChild(cloneCanvas(cardIcon(o.icon)));
+    else b.appendChild(cloneCanvas(towerIcon(o.icon, 1)));
     if (o.cost != null) b.appendChild(h("b", "", o.cost < 0 ? "+" + -o.cost : String(o.cost)));
     b.onpointerenter = () => { $("ringTip").innerHTML = `<b>${esc(o.label)}</b><br>${esc(o.desc)}`; if (o.range) R.sel = { ...R.sel, x, y: o.wall ? y - 10 : y, r: o.range }; };
     b.onclick = (ev) => {
@@ -237,7 +240,7 @@ function openRing(spot) {
       if (o.cost > run.blood) { A.sfx("deny"); shakeEl(b); shakeEl($("bloodBox")); return; }
       // a touch screen has no hover: the first tap explains, the second builds
       if (ev.pointerType !== "mouse" && b.dataset.armed !== "1" && o.icon !== "sell") { ring.querySelectorAll(".rb").forEach((q) => (q.dataset.armed = "")); b.dataset.armed = "1"; b.onpointerenter(); return; }
-      if (o.go()) { A.sfx(o.icon === "sell" ? "coin" : "place"); if (!seen.has("built") && run.phase === "build") hint("준비되면 성문 옆 해골을 눌러 웨이브를 불러요"); seen.add("built"); closeRing(); }
+      if (o.go()) { A.sfx(o.icon === "sell" ? "coin" : "place"); if (!seen.has("built") && run.phase === "build") hint("준비됐으면 ☠ 버튼을 눌러 웨이브 시작!"); seen.add("built"); closeRing(); }
     };
     ring.appendChild(b);
   });
@@ -251,8 +254,8 @@ function upgradeText(tw) {
   if (b.r && b.r !== a.r) parts.push(`범위 ${a.r}→${b.r}`);
   if (b.chain) parts.push(`연쇄 ${a.chain}→${b.chain}`);
   if (b.count) parts.push(`슬라임 ${a.count}→${b.count}`);
-  if (b.bleed) parts.push("출혈 추가");
-  if (b.pierce) parts.push("관통 추가");
+  if (b.bleed) parts.push("+출혈");
+  if (b.pierce) parts.push("+관통");
   return parts.join(" · ");
 }
 function placeRing() {
@@ -295,7 +298,7 @@ $("cv").addEventListener("pointermove", (ev) => {
     if (!press.grabbed && Math.hypot(ev.clientX - press.sx, ev.clientY - press.sy) > 6) {
       const r = T.grab(run, press.id);
       if (r.ok) { press.grabbed = true; A.sfx("grab"); closeRing(); if (!seenGrab) { seenGrab = true; hint(""); } }
-      else { if (r.why === "cd") { R.onText(x, y - 30, "손이 아직 지쳐 있다", "warn"); A.sfx("deny"); } press = null; return; }
+      else { if (r.why === "cd") { R.onText(x, y - 30, "쿨타임!", "warn"); A.sfx("deny"); } press = null; return; }
     }
     if (press.grabbed) {
       T.holdAt(run, x, y + 12);
@@ -336,20 +339,29 @@ function useAbility(k) {
   if (!run || mode !== "run") return;
   A.initAudio();
   closeRing();
-  if (k === "grab") { hint("침입자를 꾹 눌러 끌었다가 놓으면 던져요. 벽과 바닥에 세게 박을수록 크게 다쳐요"); return; }
+  if (k === "grab") { hint("적을 꾹 눌러 끌고, 놓아서 던지세요 · 벽에 세게 박거나 함정으로 던지면 콤보!"); return; }
   if (run.cd[k] > 0) { A.sfx("deny"); shakeEl($("ab-" + k)); return; }
   aiming = aiming === k ? null : k;
   R.aim = null;
-  if (aiming) hint(k === "roll" ? "길 위 아무 곳이나 누르세요: 바위가 성문 쪽으로 굴러가며 모두 튕겨 내요" : "길 위 아무 곳이나 누르세요: 천장이 무너져 돌이 쏟아져요");
+  if (aiming) hint(k === "roll" ? "길을 탭: 바위가 입구 쪽으로 굴러가며 적을 쓸어버려요" : "길을 탭: 천장이 무너져 돌이 쏟아져요");
   else hint("");
 }
 for (const k of ["grab", "rockfall", "roll"]) $("ab-" + k).onclick = () => useAbility(k);
+function doAwaken() {
+  if (!run || mode !== "run") return;
+  A.initAudio();
+  if (T.awaken(run)) return;
+  A.sfx("deny"); shakeEl($("ab-awaken"));
+  if (run.rage < run.rageNeed) R.onText(...T.wpXY(T.HEART_WP), "게이지 부족", "warn");
+}
+$("ab-awaken").onclick = doAwaken;
 $("waveBtn").onclick = () => { if (run && T.callWave(run)) { closeRing(); } };
 addEventListener("keydown", (ev) => {
   if (mode !== "run" || !run || modalOpen) return;
   if (ev.key === "Escape") { closeRing(); aiming = null; R.aim = null; hint(""); }
   if (ev.key === "1") useAbility("rockfall");
   if (ev.key === "2") useAbility("roll");
+  if (ev.key === "e" || ev.key === "E" || ev.key === "ㄷ") doAwaken();
   if (ev.key === "w" || ev.key === "W" || ev.key === "ㅈ") $("waveBtn").click();
   if (ev.key === " ") { ev.preventDefault(); toggleSpeed(); }
 });
@@ -373,16 +385,16 @@ function handle(e) {
       R.onText(e.x, e.y - 40, `+${e.bounty}`, "blood");
       break;
     }
-    case "heartHit": A.sfx("heartHit"); if (!seen.has("leak")) { seen.add("leak"); hint("침입자가 심장에 닿으면 심장이 깎여요. 0이 되면 끝이에요"); } break;
-    case "spawn": if (e.boss) banner("봉인 기사 단장", "백 년 전 그날의 기사가 돌아왔다"); break;
+    case "heartHit": A.sfx("heartHit"); if (!seen.has("leak")) { seen.add("leak"); hint("적이 심장에 닿으면 ♥가 깎여요. 0이 되면 게임 오버"); } break;
+    case "spawn": if (e.boss) banner("BOSS · 봉인 기사 단장", "100년 전 심장을 봉인한 바로 그 기사"); break;
     case "wave": {
       A.sfx("horn");
-      banner(e.band, `${e.n}/${e.of}번째 웨이브 · ${e.party.length}명`);
-      if (e.n === 1 && !seen.has("grabHint")) { seen.add("grabHint"); setTimeout(() => { if (!seenGrab) hint("침입자를 꾹 눌러 끌었다가 놓아 보세요: 심장의 손이 던져요"); }, 3500); }
+      banner(`WAVE ${e.n}`, `${e.band} · 적 ${e.party.length}`);
+      if (e.n === 1 && !seen.has("grabHint")) { seen.add("grabHint"); setTimeout(() => { if (!seenGrab) hint("TIP · 적을 꾹 눌러 끌었다 놓으면 던져져요. 가시판 위로 던지면 꽂기 콤보!"); }, 3500); }
       break;
     }
-    case "early": A.sfx("coin"); toast(`웨이브를 일찍 불러 피 <b>+${e.amount}</b>`); break;
-    case "interest": toast(`고인 피 <b>+${e.amount}</b>`); break;
+    case "early": A.sfx("coin"); toast(`조기 소집 보너스 <b>+${e.amount}</b>`); break;
+    case "interest": toast(`이자 <b>+${e.amount}</b>`); break;
     case "place": A.sfx("place"); break;
     case "upgrade": A.sfx("power"); break;
     case "summon": A.sfx("summon"); break;
@@ -395,13 +407,15 @@ function handle(e) {
     case "pyre": A.sfx("fire"); break;
     case "heal": break;
     case "streak": {
-      const W = { 2: "더블!", 3: "트리플!", 4: "쿼드라!" };
-      streakText((W[e.n] ?? (e.n >= 8 ? "공포 그 자체" : "학살!")) + (e.bonus ? ` +${e.bonus}` : ""), e.n);
+      const W = { 2: "더블 킬", 3: "트리플 킬", 4: "쿼드라 킬", 5: "펜타 킬" };
+      streakText((W[e.n] ?? (e.n >= 10 ? "언스토퍼블" : "학살")) + (e.bonus ? ` +${e.bonus}` : ""), e.n);
       A.sfx("combo", Math.min(10, e.n));
       break;
     }
     case "relic": A.sfx("chime"); setTimeout(showRelic, 600); break;
-    case "night": banner(`${e.n}번째 밤`, "토벌대가 더 많이, 더 단단하게 온다"); A.sfx("wave"); break;
+    case "combo": A.sfx("thudBig"); A.sfx("coin"); R.onText(e.x, e.y - 24, `+${e.bonus}`, "blood"); if (!seen.has("comboTip")) { seen.add("comboTip"); toast("<b>함정 콤보!</b> 던진 적을 함정에 꽂으면 추가 피해 + 보너스 피"); } break;
+    case "awaken": A.sfx("roar"); A.sfx("boomBig"); banner("각성", "8초 동안 모든 함정 공속 2배"); break;
+    case "night": banner(`DAY ${e.n}`, "적이 더 많고 더 강해져요"); A.sfx("wave"); break;
     case "waveClear": save(meta, run); break;
     case "end": setTimeout(showEnd, 1400); break;
   }
@@ -420,8 +434,8 @@ function showRelic() {
   if (run.phase !== "relic") return;
   openModal((m) => {
     const pn = m.appendChild(h("div", "panel"));
-    pn.appendChild(h("h2", "", "심장이 깨어난다"));
-    pn.appendChild(h("div", "sub", "되찾은 힘 하나를 고르세요 · 이번 판 내내 유지돼요"));
+    pn.appendChild(h("h2", "", "강화 선택"));
+    pn.appendChild(h("div", "sub", "1개를 골라요 · 이번 판 동안 계속 적용"));
     const row = pn.appendChild(h("div", "choices"));
     run.offer.forEach((id, i) => {
       const r = TD.relics.find((q) => q.id === id);
@@ -434,29 +448,30 @@ function showMenu() {
   menuPause = true;
   openModal((m) => {
     const pn = m.appendChild(h("div", "panel"));
-    pn.appendChild(h("h2", "", "잠시 멈춤"));
+    pn.appendChild(h("h2", "", "일시정지"));
     const row = pn.appendChild(h("div", "col"));
-    row.appendChild(h("button", "btn", "계속하기")).onclick = () => { menuPause = false; closeModal(); };
-    row.appendChild(h("button", "btn ghost", "도움말")).onclick = () => showHelp(() => showMenu());
-    row.appendChild(h("button", "btn ghost", "오프닝 다시 보기")).onclick = () => { menuPause = false; startPrologue(() => startRun()); };
-    const re = row.appendChild(h("button", "btn red", "처음부터 다시"));
-    re.onclick = () => { if (re.dataset.a) { menuPause = false; closeModal(); startRun(); } else { re.dataset.a = 1; re.textContent = "정말요? 한 번 더 누르면 다시 시작"; } };
+    row.appendChild(h("button", "btn", "계속")).onclick = () => { menuPause = false; closeModal(); };
+    row.appendChild(h("button", "btn ghost", "플레이 방법")).onclick = () => showHelp(() => showMenu());
+    row.appendChild(h("button", "btn ghost", "오프닝 보기")).onclick = () => { menuPause = false; startPrologue(() => startRun()); };
+    const re = row.appendChild(h("button", "btn red", "재시작"));
+    re.onclick = () => { if (re.dataset.a) { menuPause = false; closeModal(); startRun(); } else { re.dataset.a = 1; re.textContent = "한 번 더 누르면 재시작"; } };
   });
 }
 function showHelp(back) {
   openModal((m) => {
     const pn = m.appendChild(h("div", "panel"));
-    pn.appendChild(h("h2", "", "던전의 규칙"));
-    pn.appendChild(h("div", "", `<div style="text-align:left;line-height:1.7;font-size:15px">
-      ♥ 침입자가 심장에 닿으면 심장이 깎여요. 0이 되면 다시 봉인당해요.<br>
-      ● 길가의 빛나는 자리를 눌러 함정을 짓고, 다시 눌러 강화하거나 부숴요.<br>
-      ◆ 침입자를 쓰러뜨리면 피가 들어오고, 그 피로 계속 짓고 강화해요.<br>
-      ☠ 성문 위 해골을 누르면 다음 웨이브를 일찍 불러요. 남은 시간만큼 피를 더 줘요.<br>
-      ✋ 침입자를 꾹 눌러 끌었다 놓으면 심장의 손이 던져요. 벽과 바닥에 세게 박을수록 크게 다쳐요.<br>
-      ▼ 낙석과 굴림돌은 버튼을 누르고 길을 눌러 써요.<br>
-      ✦ 3웨이브마다 되찾은 힘 하나를 골라요.<br>
-      <span class="legend">단축키: 1 낙석 · 2 굴림돌 · W 웨이브 부르기 · Space 속도 · Esc 취소</span></div>`));
-    pn.appendChild(h("div", "row")).appendChild(h("button", "btn", "알겠어")).onclick = () => { closeModal(); back?.(); };
+    pn.appendChild(h("h2", "", "플레이 방법"));
+    pn.appendChild(h("div", "", `<div style="text-align:left;line-height:1.8;font-size:15px">
+      <b>목표</b> · 적이 ♥심장에 닿지 못하게 18웨이브를 버티세요.<br>
+      <b>설치</b> · 빈 받침대를 탭 → 함정 선택. 다시 탭하면 업그레이드 / 판매.<br>
+      <b>피</b> · 적을 처치하면 들어오는 자원. 설치와 업그레이드에 써요.<br>
+      <b>☠ 조기 소집</b> · 다음 웨이브를 바로 부르고 남은 시간만큼 보너스.<br>
+      <b>✋ 던지기</b> · 적을 꾹 눌러 끌고 놓아서 던지기. 세게 박을수록 큰 피해.<br>
+      <b>함정 콤보</b> · 던진 적을 가시판에 꽂거나 화염·번개 범위로 날리면 추가 피해 + 보너스 피.<br>
+      <b>각성</b> · 처치와 콤보로 게이지를 채워 발동 → 8초간 모든 함정 공속 2배, 던지기 쿨타임 거의 0.<br>
+      <b>강화 카드</b> · 3웨이브마다 1개 선택.<br>
+      <span class="legend">단축키 · 1 낙석 · 2 굴림돌 · E 각성 · W 웨이브 · Space 배속 · Esc 취소</span></div>`));
+    pn.appendChild(h("div", "row")).appendChild(h("button", "btn", "확인")).onclick = () => { closeModal(); back?.(); };
   });
 }
 function showEnd() {
@@ -469,11 +484,11 @@ function showEnd() {
   A.sfx(r.win ? "fanfare" : "stamp");
   openModal((m) => {
     const pn = m.appendChild(h("div", "panel"));
-    pn.appendChild(h("div", "stamp" + (r.win ? " win" : ""), r.win ? "복수 완료" : "봉인"));
-    pn.appendChild(h("div", "sub", r.win ? "왕국의 토벌대는 다시는 이 산을 넘지 못한다" : "사슬이 다시 심장을 휘감았다… 하지만 봉인은 영원하지 않다"));
+    pn.appendChild(h("div", "stamp" + (r.win ? " win" : ""), r.win ? "VICTORY" : "DEFEAT"));
+    pn.appendChild(h("div", "sub", r.win ? "모든 토벌대를 막아냈어요. 던전의 복수 완료!" : "심장이 다시 봉인됐어요. 함정 조합을 바꿔서 다시 도전!"));
     const st = pn.appendChild(h("div", "stats"));
-    st.innerHTML = `<span>버틴 웨이브</span><b>${r.wave}/${run.waveTotal}</b><span>쓰러뜨린 침입자</span><b>${r.kills}명</b><span>되찾은 힘</span><b>${r.relics}개</b><span>최고 기록</span><b>${meta.best}웨이브</b>`;
-    pn.appendChild(h("div", "row")).appendChild(h("button", "btn", "다시 깨어나기")).onclick = () => { closeModal(); startRun(); };
+    st.innerHTML = `<span>웨이브</span><b>${r.wave}/${run.waveTotal}</b><span>처치</span><b>${r.kills}명</b><span>강화</span><b>${r.relics}개</b><span>최고 기록</span><b>${meta.best}웨이브</b>`;
+    pn.appendChild(h("div", "row")).appendChild(h("button", "btn", "다시 하기")).onclick = () => { closeModal(); startRun(); };
   });
 }
 function showTitle() {
@@ -485,12 +500,12 @@ function showTitle() {
   openModal((m) => {
     const pn = m.appendChild(h("div", "panel titlePanel"));
     pn.appendChild(h("h1", "logoText", "던전이 살아있다"));
-    pn.appendChild(h("div", "sub", "봉인된 심장의 복수"));
-    if (meta.best) pn.appendChild(h("div", "sub", `최고 기록 ${meta.best}웨이브 · ${meta.wins ?? 0}번 복수`));
+    pn.appendChild(h("div", "sub", "살아 있는 던전 디펜스"));
+    if (meta.best) pn.appendChild(h("div", "sub", `최고 기록 WAVE ${meta.best} · 승리 ${meta.wins ?? 0}회`));
     const row = pn.appendChild(h("div", "col"));
-    row.appendChild(h("button", "btn big", "깨어나기")).onclick = () => { closeModal(); startRun(); };
+    row.appendChild(h("button", "btn big", "게임 시작")).onclick = () => { closeModal(); startRun(); };
     row.appendChild(h("button", "btn ghost", "오프닝 보기")).onclick = () => startPrologue(() => startRun());
-    row.appendChild(h("button", "btn ghost", "도움말")).onclick = () => showHelp(() => showTitle());
+    row.appendChild(h("button", "btn ghost", "플레이 방법")).onclick = () => showHelp(() => showTitle());
   });
 }
 
@@ -499,7 +514,7 @@ function startRun() {
   document.body.classList.remove("meta");
   run = T.newRun();
   begin();
-  hint("길가에 빛나는 자리를 눌러 함정을 지으세요. 준비되면 성문 위 해골을 눌러 첫 웨이브를 불러요");
+  hint("빈 받침대를 눌러 함정을 설치하세요");
 }
 function begin() {
   closeModal(); closeRing();
@@ -531,7 +546,7 @@ function frame(ts) {
     while (simDt > 1e-6) { const s = Math.min(simDt, 1 / 30); T.step(run, s); simDt -= s; }
     for (const e of run.events) { R.onEvent(e, run); handle(e); }
     run.events.length = 0;
-    if (run.phase !== lastPhase) { lastPhase = run.phase; if (run.phase === "wave" && (hintText.startsWith("길가") || hintText.startsWith("준비되면"))) hint(""); }
+    if (run.phase !== lastPhase) { lastPhase = run.phase; if (run.phase === "wave" && (hintText.startsWith("빈 받침대") || hintText.startsWith("준비됐으면"))) hint(""); }
     A.setMusic("night", 60 + (1 - run.heart.hp / run.heart.max) * 90);
     R.follow = R.portrait && selSpot == null && !aiming;
     if (R.portrait && selSpot != null) { const [sx, sy] = T.wpXY(T.SPOTS[selSpot].w); R.camOverride = { x: sx, y: sy - 30, z: R.vw / 230, speed: 6, td: true }; } else if (R.camOverride?.td) R.camOverride = null;
@@ -579,7 +594,7 @@ function boot() {
   fit();
   requestAnimationFrame(frame);
   if (!meta.seenPrologue || (meta.prologueV ?? 1) < 2) startPrologue(() => startRun());
-  else if (run && run.td && run.phase !== "end") { resumeRun(run); toast("지난 판을 이어서 해요"); }
+  else if (run && run.td && run.phase !== "end") { resumeRun(run); toast("이어하기"); }
   else if (/autostart/.test(location.search)) startRun();
   else showTitle();
 }

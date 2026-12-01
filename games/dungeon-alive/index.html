@@ -47,7 +47,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .ft.fear { color: #c8b0ff; font-size: 13px; }
 .ft.warn { color: var(--gold); }
 .ft.shriek { color: #ffb0d0; font-size: 13px; }
-.ft.combo { font-family: var(--title); font-weight: 800; color: var(--gold); font-size: clamp(30px, 5vw, 44px); -webkit-text-stroke: 1.5px #3a1a00; animation: pop 1s ease-out forwards; }
+.ft.combo { font-family: var(--title); font-weight: 800; color: var(--gold); font-size: clamp(22px, 3.4vw, 32px); -webkit-text-stroke: 1.5px #3a1a00; animation: pop 1s ease-out forwards; }
 .ft.combo.mega { color: #ff5a6a; font-size: clamp(38px, 7vw, 64px); -webkit-text-stroke: 2px #2a0008; text-shadow: 0 4px 0 #000, 0 0 24px #ff2a4a; }
 @keyframes rise { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -34px; } }
 @keyframes pop { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0; } 15% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; } 30% { transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; margin-top: -20px; } }
@@ -239,7 +239,7 @@ textarea.save { width: 100%; height: 90px; background: #060405; color: #c8c0e0; 
 .grow { flex: 1; }
 #ring { position: absolute; z-index: 8; width: 0; height: 0; }
 #ring .rb { position: absolute; left: 0; top: 0; width: 52px; height: 52px; margin: -26px 0 0 -26px; transform: translate(var(--dx), var(--dy)); background: #120a0a; border: 2px solid #000; box-shadow: inset 0 0 0 2px #6a1e26, 0 3px 0 #000; display: grid; place-items: center; animation: ringIn .16s ease-out; padding: 0; }
-#ring .rb canvas { width: 36px; height: 36px; image-rendering: pixelated; }
+#ring .rb canvas { height: 42px; width: auto; max-width: 46px; object-fit: contain; image-rendering: pixelated; }
 #ring .rb em { font-style: normal; font-size: 24px; color: #ffd0c0; }
 #ring .rb b { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); background: #000; color: #ff7a7a; font-size: 12px; padding: 0 4px; font-family: var(--title); }
 #ring .rb.poor { filter: grayscale(.8) brightness(.6); }
@@ -296,6 +296,11 @@ body.meta #hud, body.meta #abil, body.cine #abil, body.cine #waveBtn { visibilit
 #info .im button.on { background: #5a1018; box-shadow: inset 0 0 0 1px #ff5a6a; color: #fff; }
 @media (max-width: 700px) { #waveBar { display: none; } #info { min-width: 0; max-width: 62vw; font-size: 12px; } #nextWave .face canvas { height: 22px; } }
 body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; }
+
+.ab.awk { background: linear-gradient(to top, #c8101e calc(var(--fill, 0) * 100%), #2a0a10 0); }
+.ab.awk.full { animation: awk 0.8s infinite; box-shadow: inset 0 0 0 2px #ffd0d0, 0 0 22px #ff203a, 0 4px 0 #000; }
+.ab.awk.on { background: linear-gradient(to top, #ff3a4a calc(var(--fill, 0) * 100%), #4a0a14 0); box-shadow: inset 0 0 0 2px #fff, 0 0 26px #ff203a, 0 4px 0 #000; }
+@keyframes awk { 50% { transform: scale(1.1); } }
 </style>
 </head>
 <body>
@@ -319,9 +324,10 @@ body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; 
     <div id="nextWave" hidden></div>
     <div id="info" hidden></div>
     <div id="abil">
-      <button class="ab" id="ab-grab" title="심장의 손: 침입자를 끌어서 던지기"><span>✋</span><i></i><u>손</u></button>
+      <button class="ab" id="ab-grab" title="심장의 손: 침입자를 끌어서 던지기"><span>✋</span><i></i><u>던지기</u></button>
       <button class="ab" id="ab-rockfall" title="낙석 (1)"><span>▼</span><i></i><u>낙석</u></button>
       <button class="ab" id="ab-roll" title="굴림돌 (2)"><span>●</span><i></i><u>굴림돌</u></button>
+      <button class="ab awk" id="ab-awaken" title="각성 (E)"><span>♥</span><i></i><u>각성</u></button>
     </div>
     <div id="banner"></div>
     <div id="hint"></div>

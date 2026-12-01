@@ -52,7 +52,7 @@ export function newRun(seed = (Math.random() * 2 ** 31) | 0) {
     relics: [], mods: {}, offer: null, kills: 0, leaked: 0, events: [], result: null,
     cd: { grab: 0, rockfall: 0, roll: 0 }, streak: { n: 0, t: 0, best: 0 }, speed: 1,
     // the renderer reads these from the old rules; keep them harmless
-    rage: 0, rageNeed: 1, mercy: [], day: 1,
+    rage: 0, rageNeed: TD.awaken.need, awakeT: 0, mercy: [], day: 1,
   };
   run.preview = makeWave(run, 0);
   return run;
@@ -203,6 +203,7 @@ function deal(run, a, amount, el, src = {}) {
 function kill(run, a, src) {
   a.dead = true; a.hp = 0;
   run.kills++;
+  run.rage = Math.min(run.rageNeed, run.rage + 1);
   const [x, y] = advPos(a);
   const gain = Math.round(a.bounty * (has(run, "bounty") ? 1.3 : 1));
   run.blood += gain;
@@ -259,7 +260,7 @@ export function fling(run, vx, vy) {
   const f = a.fly, sp = Math.hypot(vx, vy), max = TD.abilities.grab.flingMax, k = sp > max ? max / sp : 1;
   const heavy = a.cls === "warrior" ? 0.8 : 1;
   f.vx = vx * k * heavy; f.vy = vy * k * heavy; f.held = false; f.ground = false; f.t = 0;
-  run.cd.grab = TD.abilities.grab.cd - (has(run, "quickHand") ? 2.5 : 0);
+  run.cd.grab = run.awakeT > 0 ? 0.6 : TD.abilities.grab.cd - (has(run, "quickHand") ? 2.5 : 0);
   run.events.push({ t: "fling", id: a.id, x: f.x, y: f.y, speed: sp * k });
   return true;
 }
@@ -290,6 +291,9 @@ function flyAdv(run, a, dt) {
       f.vx *= 0.75;
     }
   }
+  // our signature: throw them into your own traps
+  if (!f.held && f.t > 0.05) trapCombo(run, a, f, air);
+  if (!targetable(a)) { a.fly = null; return; }
   if (f.y > MAP.H + 20) return kill(run, a, {});
   if (!air || f.t > 5) {
     const w = routeAt(f.x, f.y, 60) ?? routeAt(f.x, f.y);
@@ -298,6 +302,50 @@ function flyAdv(run, a, dt) {
     a.frozenT = Math.max(a.frozenT, 0.7); a.dazeT = Math.max(a.dazeT, 0.7);
     run.events.push({ t: "land", id: a.id });
   }
+}
+function combo(run, a, kind, text, x, y) {
+  const bonus = TD.awaken.comboBlood;
+  run.blood += bonus;
+  run.rage = Math.min(run.rageNeed, run.rage + TD.awaken.perCombo);
+  run.combos = (run.combos ?? 0) + 1;
+  run.events.push({ t: "combo", kind, text, bonus, x, y, id: a.id });
+}
+function trapCombo(run, a, f, air) {
+  f.combo ??= [];
+  for (const t of run.cards) {
+    if (f.combo.includes(t.uid)) continue;
+    const L = TD.towers[t.id].lv[t.lvl - 1], [tx, ty] = wpXY(t.w);
+    if (t.id === "spike" && !air && Math.abs(f.x - tx) < 18 && Math.abs(f.y - ty) < 12) {
+      // slammed down onto the spikes
+      f.combo.push(t.uid); t.fireT = run.t;
+      combo(run, a, "spike", "꽂기!", tx, ty);
+      run.events.push({ t: "trap", id: "spike", w: t.w, targets: [a.id] });
+      deal(run, a, L.dmg * 3, "true", { tower: t, big: true });
+      if (targetable(a)) { a.bleedT = 4; a.bleedDps = Math.max(a.bleedDps, 4 + (L.bleed ?? 0)); }
+    } else if (t.id === "flame" && Math.hypot(f.x - tx, f.y - 10 - ty) < L.r * 0.8) {
+      f.combo.push(t.uid); t.fireT = run.t;
+      combo(run, a, "flame", "화형!", f.x, f.y);
+      run.events.push({ t: "trap", id: "flame", w: t.w, targets: [a.id], r: L.r });
+      deal(run, a, L.dmg * 2, "fire", { tower: t });
+      if (targetable(a)) { a.burnT = 5; a.burnDps = Math.max(a.burnDps, L.burn * 2.5); }
+    } else if (t.id === "tesla" && Math.hypot(f.x - tx, f.y - 10 - (ty - 46)) < L.r * 0.7) {
+      // a body in the air turns into a lightning rod: the arc jumps from it to everyone near
+      f.combo.push(t.uid); t.fireT = run.t;
+      combo(run, a, "tesla", "감전!", f.x, f.y);
+      const tg = [a, ...run.advs.filter((o) => o !== a && targetable(o) && dist(o, f.x, f.y) < 80).slice(0, L.chain + 2)];
+      run.events.push({ t: "trap", id: "tesla", w: t.w, targets: tg.map((o) => o.id) });
+      for (const o of tg) deal(run, o, L.dmg * 1.5, "lightning", { tower: t });
+    }
+  }
+}
+/** The dungeon wakes: for a while every trap works twice as fast and the hand never tires. */
+export function awaken(run) {
+  if (run.phase !== "wave" || run.rage < run.rageNeed || run.awakeT > 0) return false;
+  run.rage = 0;
+  run.awakeT = TD.awaken.dur;
+  run.cd.grab = 0;
+  run.events.push({ t: "awaken" });
+  return true;
 }
 /** Ability by button: drop the ceiling or roll a boulder back up the road. */
 export function cast(run, kind, x, y) {
@@ -363,6 +411,7 @@ export function step(run, dt) {
   run.t += dt;
   for (const k in run.cd) run.cd[k] = Math.max(0, run.cd[k] - (k === "grab" && run.advs.some((a) => a.fly?.held) ? 0 : dt));
   if (run.streak.t > 0) { run.streak.t -= dt; if (run.streak.t <= 0) run.streak.n = 0; }
+  if (run.awakeT > 0) { run.awakeT -= dt; if (run.awakeT <= 0) run.events.push({ t: "awakeEnd" }); }
   stepRocks(run, dt);
   stepShots(run, dt);
   for (const t of run.cards) stepTower(run, t, dt);
@@ -474,7 +523,7 @@ function stepTower(run, t, dt) {
     return;
   }
   if (run.phase !== "wave") return;
-  t.cd -= dt;
+  t.cd -= dt * (run.awakeT > 0 ? TD.awaken.rate : 1);
   if (t.cd > 0) return;
   const [x, y] = wpXY(t.w);
   const wallY = D.where === "wall" ? y - 40 : y;
