@@ -307,20 +307,48 @@ body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; 
 @keyframes bump { 40% { transform: scale(1.35); color: #ff8a8a; } }
 #livesBox.hurt { animation: hurt .45s; } #livesBox.hurt b { color: #ff4a5a; }
 @keyframes hurt { 20% { transform: translateX(-4px) scale(1.15); } 40% { transform: translateX(4px); } 60% { transform: translateX(-2px); } }
+
+#hud { position: relative; padding-bottom: 12px; }
+#timer { font-family: var(--title); font-weight: 800; font-size: 28px; color: #fff; text-shadow: 0 2px 0 #000; letter-spacing: .04em; }
+#timer.late { color: #ff5a6a; animation: bump .5s infinite; }
+.stat.lv small { font-size: 13px; color: var(--dim); } .stat.lv b { color: #ffd25a; }
+.stat .sk { color: #c8b8b0; font-size: 18px; }
+#xpBar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: #140608; box-shadow: inset 0 1px 0 #000; }
+#xpBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8a0a18, #ff3a4a, #ffb08a); box-shadow: 0 0 10px #ff203a; transition: width .15s; }
+#bossBar { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: min(560px, 80vw); height: 14px; background: #1a0608; border: 2px solid #000; box-shadow: 0 0 0 2px #7a1a26; z-index: 6; }
+#bossBar i { display: block; height: 100%; width: 100%; background: linear-gradient(#ff5a6a, #a0102a); transition: width .2s; }
+#bossBar span { position: absolute; left: 50%; top: -20px; transform: translateX(-50%); font-family: var(--title); font-weight: 800; font-size: 15px; color: #ffd0c0; text-shadow: 0 2px 0 #000; white-space: nowrap; }
+#modal.lvl { background: rgba(10,0,4,.55); }
+.lvPanel { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+.lvTitle { font-family: var(--title); font-size: clamp(28px, 5vw, 44px); color: #ffe0a0; text-shadow: 0 0 20px #ff2a3a, 0 4px 0 #000; margin: 0 0 14px; animation: slam .35s cubic-bezier(.2,1.5,.4,1); }
+.lvTitle b { color: #ff5a6a; }
+.lvCard { position: relative; animation: cardIn .3s cubic-bezier(.2,1.4,.4,1) both; cursor: pointer; transition: transform .12s; }
+.lvCard:hover { transform: translateY(-6px) scale(1.04); box-shadow: inset 0 0 0 2px #ff5a6a, 0 0 24px #ff203a; }
+.lvCard canvas { height: 72px !important; width: auto !important; image-rendering: pixelated; margin: 6px auto; display: block; }
+.lvCard .tag { position: absolute; top: 6px; left: 6px; font-size: 11px; padding: 1px 6px; background: #000; color: #ffd25a; font-family: var(--title); letter-spacing: .05em; }
+.lvCard.k-build .tag { color: #7ad04a; } .lvCard.k-up .tag { color: #ff8a5a; } .lvCard.k-heal .tag { color: #ff9ab0; }
+@keyframes cardIn { from { transform: translateY(40px) scale(.7); opacity: 0; } }
+@media (max-width: 700px) { #timer { font-size: 20px; } .lvCard { width: 30vw !important; min-height: 170px; padding: 4px !important; } .lvCard canvas { height: 52px !important; } .lvCard .ds { font-size: 11px; } }
+
+#combo { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 14px; z-index: 6; font-family: var(--title); font-weight: 800; color: #ffd25a; text-shadow: 0 0 14px #ff2a3a, 0 3px 0 #000; transition: opacity .3s; opacity: 0; pointer-events: none; text-align: right; line-height: 1; font-size: 26px; }
+#combo small { display: block; font-size: 12px; color: #ffb0a0; letter-spacing: .15em; }
 </style>
 </head>
 <body>
 <div id="app">
   <header id="hud">
-    <div class="stat" id="livesBox" title="심장: 침입자가 닿을 때마다 깎여요"><span class="ico">♥</span><b id="livesN">20</b></div>
-    <div class="stat" id="bloodBox" title="피: 함정을 짓고 강화하는 데 써요"><span class="drop"></span><b id="bloodN">0</b></div>
-    <div id="waveText"></div>
-    <div id="waveBar"><i id="waveProg"></i></div>
+    <div class="stat" id="livesBox" title="심장: 적이 닿을 때마다 깎여요"><span class="ico">♥</span><b id="livesN">30</b></div>
+    <div class="stat lv" title="레벨"><small>Lv</small><b id="lvN">1</b></div>
+    <div class="stat kills" title="처치"><span class="sk">☠</span><b id="killN">0</b></div>
     <div id="relicBar"></div>
+    <span class="grow"></span>
+    <div id="timer">00:00</div>
     <span class="grow"></span>
     <button class="hbtn" id="speedBtn" title="속도 (Space)">1×</button>
     <button class="hbtn" id="muteBtn" title="소리">♪</button>
     <button class="hbtn" id="menuBtn" title="메뉴">☰</button>
+    <div id="xpBar"><i id="xpFill"></i></div>
+    <span id="bloodBox" hidden><span class="drop"></span><b id="bloodN"></b></span><span id="waveText" hidden></span><span id="waveProg" hidden></span>
   </header>
   <main id="stage">
     <canvas id="cv"></canvas>
@@ -328,6 +356,8 @@ body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; 
     <div id="ring" hidden></div>
     <button id="waveBtn" hidden title="다음 웨이브 부르기 (W)"><span>☠</span><small></small></button>
     <div id="nextWave" hidden></div>
+    <div id="bossBar" hidden><span></span><i></i></div>
+    <div id="combo"><b>0</b><small>COMBO</small></div>
     <div id="info" hidden></div>
     <div id="abil">
       <button class="ab" id="ab-grab" title="심장의 손: 침입자를 끌어서 던지기"><span>✋</span><i></i><u>던지기</u></button>

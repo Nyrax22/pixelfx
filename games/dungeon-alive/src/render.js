@@ -916,13 +916,13 @@ export class Renderer {
   }
   drawSpots(run) {
     const g = this.g, t = this.t, [pc, ox, oy] = pad();
-    const cheap = run.blood >= 60;
+    const cheap = run.phase === "place";
     for (const S of this.spots ?? []) {
       if (run.cards.some((c) => c.spot === S.i)) continue;
       const [x0, y] = wpXY(S.w), x = Math.round(x0), sel = this.sel?.spot === S.i, glow = 0.5 + 0.5 * Math.sin(t * 3 + S.i);
       g.drawImage(pc, x - ox, Math.round(y) - oy);
       // a ghostly hammer over the pad when a trap can be afforded
-      if (cheap && (run.phase === "build" || sel || glow > 0.2)) {
+      if (cheap) {
         const hy = Math.round(y - 16 - glow * 3);
         g.globalAlpha = sel ? 1 : 0.35 + glow * 0.45;
         g.fillStyle = "#0a0608"; g.fillRect(x - 5, hy - 1, 10, 6); g.fillRect(x - 1, hy + 4, 3, 7);

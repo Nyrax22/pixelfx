@@ -95,12 +95,15 @@ function streakText(text, n) {
 
 // ---------------------------------------------------------------- hud
 let hudSig = "";
+const mmss = (t) => { const v = Math.max(0, Math.floor(t)); return String(Math.floor(v / 60)).padStart(2, "0") + ":" + String(v % 60).padStart(2, "0"); };
 function syncHud() {
   $("livesN").textContent = Math.max(0, run.heart.hp);
-  $("bloodN").textContent = run.blood;
-  const left = run.advs.filter((a) => !a.dead && !a.out).length + run.spawnQ.length;
-  $("waveText").innerHTML = `DAY <b>${run.night}</b> · WAVE <b>${Math.min(run.wave, run.waveTotal)}</b>/${run.waveTotal}` + (left ? ` · <span class="foes">적 <b>${left}</b></span>` : "");
-  $("waveProg").style.width = (100 * run.wave) / run.waveTotal + "%";
+  $("killN").textContent = run.kills;
+  $("lvN").textContent = run.lvl;
+  { const c = $("combo"), n = run.streak.t > 0 ? run.streak.n : 0; c.style.opacity = n >= 5 ? 1 : 0; if (n >= 5) { c.querySelector("b").textContent = n; c.style.fontSize = Math.min(40, 20 + Math.log2(n) * 3) + "px"; } }
+  $("timer").textContent = mmss(run.t);
+  $("timer").classList.toggle("late", run.t > run.dur - 30 && run.t < run.dur);
+  $("xpFill").style.width = Math.min(100, (100 * run.xp) / run.xpNeed) + "%";
   const sig = run.relics.join(",");
   if (sig !== hudSig) {
     hudSig = sig;
@@ -108,7 +111,6 @@ function syncHud() {
     bar.innerHTML = "";
     for (const id of run.relics) { const r = TD.relics.find((q) => q.id === id); const e = h("span", "relic"); e.appendChild(cloneCanvas(cardIcon(r.icon))); e.title = `${r.name}: ${r.desc}`; e.onclick = () => toast(`<b>${esc(r.name)}</b> · ${esc(r.desc)}`); bar.appendChild(e); }
   }
-  // abilities: a sweep shows the cooldown
   for (const k of ["grab", "rockfall", "roll"]) {
     const b = $("ab-" + k), full = k === "grab" ? TD.abilities.grab.cd : TD.abilities[k].cd, cd = run.cd[k];
     b.style.setProperty("--cd", cd > 0 ? (cd / full) * 360 + "deg" : "0deg");
@@ -118,32 +120,13 @@ function syncHud() {
   }
   { const b = $("ab-awaken"), f = run.awakeT > 0 ? run.awakeT / TD.awaken.dur : run.rage / run.rageNeed;
     b.style.setProperty("--fill", f); b.classList.toggle("full", run.rage >= run.rageNeed && run.awakeT <= 0); b.classList.toggle("on", run.awakeT > 0);
-    if (run.rage >= run.rageNeed && !seen.has("awakeHint")) { seen.add("awakeHint"); hint("각성 게이지 MAX! 각성 버튼(E)으로 모든 함정 공속 2배"); } }
-  // the horn by the gate: call the next wave
-  const wb = $("waveBtn");
-  const canCall = run.phase === "build" || (run.phase === "wave" && !run.spawnQ.length && run.nextT > 0 && run.wave < run.waveTotal);
-  wb.hidden = !canCall || mode !== "run";
-  $("nextWave").hidden = wb.hidden;
-  if (!wb.hidden) renderPreview();
-  if (canCall) {
-    const [gx, gy] = T.wpXY(T.GATE_WP);
-    const [sx, sy] = toScreen(gx + 46, gy - 22);
-    wb.style.left = sx + "px"; wb.style.top = sy + "px";
-    const full = TD.waveGap, left = run.phase === "build" ? 0 : run.nextT;
-    wb.style.setProperty("--cd", run.phase === "build" ? "360deg" : (1 - left / full) * 360 + "deg");
-    const bonus = run.phase === "wave" ? Math.round(left * TD.earlyBonus) : 0;
-    wb.querySelector("small").textContent = run.phase === "build" ? "START" : bonus > 0 ? `+${bonus}` : "";
-    wb.title = previewText();
-  }
-  // the open build ring follows its spot when the camera moves
-  if (selSpot != null) placeRing();
+    if (run.rage >= run.rageNeed && !seen.has("awakeHint")) { seen.add("awakeHint"); hint("각성 게이지 MAX! 각성(E)으로 모든 함정 공속 2배"); } }
+  // the captain's health across the top
+  const bb = $("bossBar"), boss = run.boss && !run.boss.dead && !run.boss.out ? run.boss : null;
+  bb.hidden = !boss;
+  if (boss) { bb.querySelector("i").style.width = (100 * boss.hp) / boss.max + "%"; bb.querySelector("span").textContent = boss.name; }
+  $("waveBtn").hidden = true; $("nextWave").hidden = true;
 }
-function previewText() {
-  const p = run.preview;
-  if (!p) return "";
-  return `다음 웨이브 · ` + p.groups.map(([c, n]) => `${TD.enemies[c].name} ${n}`).join(", ");
-}
-
 // ---------------------------------------------------------------- building: the ring on a spot
 function spotAt(x, y) {
   let best = null, bd = R.portrait ? 34 : 22;
@@ -178,12 +161,12 @@ function renderPreview() {
 }
 const MODES = [["first", "맨 앞"], ["strong", "체력 높은 적"], ["last", "맨 뒤"]];
 function showInfo(tw) {
-  const D = TD.towers[tw.id], L = D.lv[tw.lvl - 1], el = $("info");
+  const D = TD.towers[tw.id], L = T.lvStats(tw.id, tw.lvl), el = $("info");
   el.hidden = false;
   el.innerHTML = "";
   const head = el.appendChild(h("div", "ih"));
   head.appendChild(cloneCanvas(towerIcon(tw.id, tw.lvl)));
-  head.appendChild(h("div", "", `<b>${esc(D.name)}</b> <span class="lv">${"★".repeat(tw.lvl)}${"☆".repeat(3 - tw.lvl)}</span><br><small>Lv.${tw.lvl} · 처치 ${tw.kills}</small>`));
+  head.appendChild(h("div", "", `<b>${esc(D.name)}</b> <span class="lv">${"★".repeat(tw.lvl)}${"☆".repeat(T.MAX_LVL - tw.lvl)}</span><br><small>Lv.${tw.lvl} · 처치 ${tw.kills}</small>`));
   const st = [];
   if (L.dmg) st.push(`피해 <b>${L.dmg}</b>`);
   if (L.every) st.push(`공속 <b>${L.every}</b>초`);
@@ -335,7 +318,12 @@ $("cv").addEventListener("pointerup", (ev) => {
     return;
   }
   const s = spotAt(x, y);
-  if (s != null) { if (selSpot === s) closeRing(); else openRing(s); return; }
+  if (run.phase === "place") {
+    if (s != null && T.place(run, s)) { A.sfx("whoosh"); hint(""); R.placing = null; }
+    else A.sfx("deny");
+    return;
+  }
+  if (s != null && T.towerAt(run, s)) { if (selSpot === s) closeRing(); else { selSpot = s; const tw = T.towerAt(run, s), [tx, ty] = T.wpXY(tw.w), L = T.lvStats(tw.id, tw.lvl); R.sel = { spot: s, x: tx, y: TD.towers[tw.id].where === "wall" ? ty - 10 : ty, r: L.r }; showInfo(tw); } return; }
   closeRing();
 });
 $("ring").addEventListener("pointerdown", (ev) => ev.stopPropagation());
@@ -378,50 +366,55 @@ addEventListener("pointerdown", () => A.initAudio());
 // ---------------------------------------------------------------- events: sound and words
 const TRAP_SFX = { tesla: "zap", flame: "fire", spike: "spike", arrow: "arrow" };
 const seen = new Set();
+// in a horde the same sound would fire dozens of times a second: space them out
+const sfxLast = {};
+const SFX_GAP = { hit: 0.06, squelch: 0.07, arrow: 0.08, spike: 0.1, zap: 0.12, fire: 0.15, thud: 0.06, drop: 0.05, death: 0.07 };
+const sfx = (n, arg) => { const now = performance.now() / 1000, gap = SFX_GAP[n] ?? 0; if (gap && now - (sfxLast[n] ?? 0) < gap) return; sfxLast[n] = now; A.sfx(n, arg); };
 function handle(e) {
   switch (e.t) {
-    case "dmg": if (!e.dot && Math.random() < 0.5) A.sfx("hit"); break;
-    case "trap": if (TRAP_SFX[e.id]) A.sfx(TRAP_SFX[e.id]); break;
-    case "shoot": A.sfx("arrow"); break;
-    case "shotHit": if (Math.random() < 0.6) A.sfx("hit"); break;
+    case "dmg": if (!e.dot && Math.random() < 0.5) sfx("hit"); break;
+    case "trap": if (TRAP_SFX[e.id]) sfx(TRAP_SFX[e.id]); break;
+    case "shoot": sfx("arrow"); break;
+    case "shotHit": if (Math.random() < 0.6) sfx("hit"); break;
     case "death": {
-      A.sfx("squelch");
-      R.onText(e.x, e.y - 40, `+${e.bounty}`, "blood");
-      bloodFly(e.x, e.y - 20, Math.min(5, 2 + Math.floor(e.bounty / 8)));
+      sfx("squelch");
+      bloodFly(e.x, e.y - 20, e.big ? 4 : 1);
       break;
     }
-    case "heartHit": A.sfx("heartHit"); { const b = $("livesBox"); b.classList.remove("hurt"); void b.offsetWidth; b.classList.add("hurt"); } if (!seen.has("leak")) { seen.add("leak"); hint("적이 심장에 닿으면 ♥가 깎여요. 0이 되면 게임 오버"); } break;
-    case "spawn": if (e.boss) banner("BOSS · 봉인 기사 단장", "100년 전 심장을 봉인한 바로 그 기사"); break;
+    case "heartHit": sfx("heartHit"); { const b = $("livesBox"); b.classList.remove("hurt"); void b.offsetWidth; b.classList.add("hurt"); } if (!seen.has("leak")) { seen.add("leak"); hint("적이 심장에 닿으면 ♥가 깎여요. 0이 되면 게임 오버"); } break;
+    case "spawn": break;
     case "wave": {
-      A.sfx("horn");
+      sfx("horn");
       banner(`WAVE ${e.n}`, `${e.band} · 적 ${e.party.length}`);
       if (e.n === 1 && !seen.has("grabHint")) { seen.add("grabHint"); setTimeout(() => { if (!seenGrab) hint("TIP · 적을 꾹 눌러 끌었다 놓으면 던져져요. 가시판 위로 던지면 꽂기 콤보!"); }, 3500); }
       break;
     }
-    case "early": A.sfx("coin"); toast(`조기 소집 보너스 <b>+${e.amount}</b>`); break;
+    case "early": sfx("coin"); toast(`조기 소집 보너스 <b>+${e.amount}</b>`); break;
     case "interest": toast(`이자 <b>+${e.amount}</b>`); break;
-    case "place": A.sfx("whoosh"); break;
-    case "upgrade": A.sfx("power"); break;
-    case "summon": A.sfx("summon"); break;
-    case "slam": A.sfx(e.v > 400 ? "thudBig" : "thud"); break;
-    case "bowl": A.sfx("thud"); break;
-    case "rumble": A.sfx("crumble"); break;
-    case "rockHit": A.sfx("thud"); break;
-    case "rockBreak": if (e.kind === "roll") A.sfx("crumble"); break;
-    case "tooHeavy": A.sfx("deny"); break;
-    case "pyre": A.sfx("fire"); break;
-    case "lash": A.sfx("claw"); A.sfx("thud"); break;
+    case "place": sfx("whoosh"); break;
+    case "upgrade": sfx("power"); break;
+    case "summon": sfx("summon"); break;
+    case "slam": sfx(e.v > 400 ? "thudBig" : "thud"); break;
+    case "bowl": sfx("thud"); break;
+    case "rumble": sfx("crumble"); break;
+    case "rockHit": sfx("thud"); break;
+    case "rockBreak": if (e.kind === "roll") sfx("crumble"); break;
+    case "tooHeavy": sfx("deny"); break;
+    case "pyre": sfx("fire"); break;
+    case "lash": sfx("claw"); sfx("thud"); break;
     case "heal": break;
     case "streak": {
-      const W = { 2: "더블 킬", 3: "트리플 킬", 4: "쿼드라 킬", 5: "펜타 킬" };
-      streakText((W[e.n] ?? (e.n >= 10 ? "언스토퍼블" : "학살")) + (e.bonus ? ` +${e.bonus}` : ""), e.n);
-      A.sfx("combo", Math.min(10, e.n));
+      streakText(`${e.n} 콤보!` + (e.n >= 100 ? " 학살" : e.n >= 50 ? " 언스토퍼블" : ""), Math.min(8, 3 + Math.floor(Math.log2(e.n / 5))));
+      sfx("combo", Math.min(10, e.n));
       break;
     }
-    case "relic": A.sfx("chime"); setTimeout(showRelic, 600); break;
-    case "combo": A.sfx("thudBig"); A.sfx("coin"); R.onText(e.x, e.y - 24, `+${e.bonus}`, "blood"); if (!seen.has("comboTip")) { seen.add("comboTip"); toast("<b>함정 콤보!</b> 던진 적을 함정에 꽂으면 추가 피해 + 보너스 피"); } break;
-    case "awaken": A.sfx("roar"); A.sfx("boomBig"); banner("각성", "8초 동안 모든 함정 공속 2배"); break;
-    case "night": banner(`DAY ${e.n}`, "적이 더 많고 더 강해져요"); A.sfx("wave"); break;
+    case "levelup": sfx("power"); setTimeout(showLevelUp, 120); break;
+    case "rush": banner(`${mmss(run.t)} · 돌격!`, `적 ${e.n}명이 한꺼번에 몰려와요`); sfx("horn"); break;
+    case "bossSpawn": banner(e.final ? "BOSS · 봉인 기사 단장" : "토벌대장 출현!", e.final ? "쓰러뜨리면 승리! 심장에 닿으면 끝" : "체력이 아주 높아요 · 함정 콤보로 녹이세요"); sfx("horn"); sfx("wave"); break;
+    case "healHeart": sfx("chime"); break;
+    case "combo": sfx("thudBig"); sfx("coin"); R.onText(e.x, e.y - 24, `+${e.bonus}`, "blood"); if (!seen.has("comboTip")) { seen.add("comboTip"); toast("<b>함정 콤보!</b> 던진 적을 함정에 꽂으면 추가 피해 + 보너스 피"); } break;
+    case "awaken": sfx("roar"); sfx("boomBig"); banner("각성", "8초 동안 모든 함정 공속 2배"); break;
+    case "night": banner(`DAY ${e.n}`, "적이 더 많고 더 강해져요"); sfx("wave"); break;
     case "waveClear": save(meta, run); break;
     case "end": setTimeout(showEnd, 1400); break;
   }
@@ -431,8 +424,8 @@ function handle(e) {
 let dropsLive = 0;
 function bloodFly(wx, wy, n) {
   if (dropsLive > 40) return;
-  const [sx, sy] = toScreen(wx, wy), st = $("stage").getBoundingClientRect(), box = $("bloodBox").getBoundingClientRect();
-  const tx = box.left + 10 - st.left, ty = box.top + box.height / 2 - st.top;
+  const [sx, sy] = toScreen(wx, wy), st = $("stage").getBoundingClientRect(), box = $("xpFill").getBoundingClientRect();
+  const tx = box.right - st.left, ty = box.top + box.height / 2 - st.top;
   for (let i = 0; i < n; i++) {
     const d = h("i", "bd");
     d.style.left = sx + "px"; d.style.top = sy + "px";
@@ -444,7 +437,7 @@ function bloodFly(wx, wy, n) {
       { transform: `translate(calc(-50% + ${ox}px), calc(-50% + ${oy}px)) scale(1.2)`, offset: 0.3 },
       { transform: `translate(calc(-50% + ${tx - sx}px), calc(-50% + ${ty - sy}px)) scale(.6)` },
     ], { duration: 520 + i * 70, easing: "cubic-bezier(.4,0,.7,1)" });
-    an.onfinish = () => { d.remove(); dropsLive--; A.sfx("drop"); const b = $("bloodBox"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); };
+    an.onfinish = () => { d.remove(); dropsLive--; if (Math.random() < 0.3) A.sfx("drop"); };
   }
 }
 R.onLand = () => A.sfx("build");
@@ -458,17 +451,36 @@ function relicCard(r) {
   e.appendChild(h("div", "ds", esc(r.desc)));
   return e;
 }
-function showRelic() {
-  if (run.phase !== "relic") return;
+function offerCard(o) {
+  const e = h("div", "card big relicCard lvCard k-" + o.kind);
+  e.appendChild(h("div", "stripe"));
+  let name, desc, tag, icon;
+  if (o.kind === "build") { const D = TD.towers[o.id]; tag = "NEW"; name = D.name; desc = D.desc + " · 받침대에 설치"; icon = towerIcon(o.id, 1); }
+  else if (o.kind === "up") { const D = TD.towers[o.id], a = T.lvStats(o.id, o.lv), b = T.lvStats(o.id, o.lv + 1); tag = `Lv.${o.lv} → ${o.lv + 1}`; name = D.name + " 강화"; desc = "모든 " + D.name + (b.dmg ? ` · 피해 ${a.dmg}→${b.dmg}` : "") + (b.count && b.count !== a.count ? ` · 슬라임 ${a.count}→${b.count}` : "") + (b.chain && b.chain !== a.chain ? ` · 연쇄 ${a.chain}→${b.chain}` : "") + (o.lv + 1 === 3 ? " · 외형 변화" : ""); icon = towerIcon(o.id, Math.min(3, o.lv + 1)); }
+  else if (o.kind === "heal") { tag = "HEAL"; name = "심장 재생"; desc = "♥ +10"; icon = cardIcon("mend"); }
+  else { const r = TD.relics.find((q) => q.id === o.id); tag = "PASSIVE"; name = r.name; desc = r.desc; icon = cardIcon(r.icon); }
+  e.appendChild(h("div", "tag", tag));
+  e.appendChild(cloneCanvas(icon));
+  e.appendChild(h("div", "nm", esc(name)));
+  e.appendChild(h("div", "ds", esc(desc)));
+  return e;
+}
+function showLevelUp() {
+  if (run.phase !== "levelup" || !run.offer) return;
   openModal((m) => {
-    const pn = m.appendChild(h("div", "panel"));
-    pn.appendChild(h("h2", "", "강화 선택"));
-    pn.appendChild(h("div", "sub", "1개를 골라요 · 이번 판 동안 계속 적용"));
+    m.classList.add("lvl");
+    const pn = m.appendChild(h("div", "panel lvPanel"));
+    pn.appendChild(h("h2", "lvTitle", `LEVEL UP! <b>Lv.${run.lvl}</b>`));
     const row = pn.appendChild(h("div", "choices"));
-    run.offer.forEach((id, i) => {
-      const r = TD.relics.find((q) => q.id === id);
-      const c = row.appendChild(relicCard(r));
-      c.onclick = () => { A.sfx("pick"); T.chooseRelic(run, i); closeModal(); save(meta, run); };
+    run.offer.forEach((o, i) => {
+      const c = row.appendChild(offerCard(o));
+      c.style.animationDelay = i * 0.07 + "s";
+      c.onclick = () => {
+        A.sfx("pick"); closeModal(); m.classList.remove("lvl");
+        const build = o.kind === "build";
+        T.choose(run, i);
+        if (build) { R.placing = o.id; hint(`${TD.towers[o.id].name} 설치 · 빛나는 받침대를 탭하세요`); }
+      };
     });
   });
 }
@@ -505,7 +517,7 @@ function showHelp(back) {
 function showEnd() {
   const r = run.result;
   if (!r) return;
-  meta.best = Math.max(meta.best ?? 0, r.wave);
+  meta.best = Math.max(meta.best ?? 0, Math.floor(r.time));
   meta.runs = (meta.runs ?? 0) + 1;
   if (r.win) meta.wins = (meta.wins ?? 0) + 1;
   save(meta, null);
@@ -513,9 +525,9 @@ function showEnd() {
   openModal((m) => {
     const pn = m.appendChild(h("div", "panel"));
     pn.appendChild(h("div", "stamp" + (r.win ? " win" : ""), r.win ? "VICTORY" : "DEFEAT"));
-    pn.appendChild(h("div", "sub", r.win ? "모든 토벌대를 막아냈어요. 던전의 복수 완료!" : "심장이 다시 봉인됐어요. 함정 조합을 바꿔서 다시 도전!"));
+    pn.appendChild(h("div", "sub", r.win ? "봉인 기사 단장을 쓰러뜨렸어요. 던전의 복수 완료!" : "심장이 다시 봉인됐어요. 다른 조합으로 다시 도전!"));
     const st = pn.appendChild(h("div", "stats"));
-    st.innerHTML = `<span>웨이브</span><b>${r.wave}/${run.waveTotal}</b><span>처치</span><b>${r.kills}명</b><span>강화</span><b>${r.relics}개</b><span>최고 기록</span><b>${meta.best}웨이브</b>`;
+    st.innerHTML = `<span>버틴 시간</span><b>${mmss(r.time)}</b><span>처치</span><b>${r.kills}명</b><span>레벨</span><b>${r.lvl}</b><span>최고 기록</span><b>${mmss(meta.best)}</b>`;
     pn.appendChild(h("div", "row")).appendChild(h("button", "btn", "다시 하기")).onclick = () => { closeModal(); startRun(); };
   });
 }
@@ -529,7 +541,7 @@ function showTitle() {
     const pn = m.appendChild(h("div", "panel titlePanel"));
     pn.appendChild(h("h1", "logoText", "던전이 살아있다"));
     pn.appendChild(h("div", "sub", "살아 있는 던전 디펜스"));
-    if (meta.best) pn.appendChild(h("div", "sub", `최고 기록 WAVE ${meta.best} · 승리 ${meta.wins ?? 0}회`));
+    if (meta.best) pn.appendChild(h("div", "sub", `최고 기록 ${mmss(meta.best)} · 승리 ${meta.wins ?? 0}회`));
     const row = pn.appendChild(h("div", "col"));
     row.appendChild(h("button", "btn big", "게임 시작")).onclick = () => { closeModal(); startRun(); };
     row.appendChild(h("button", "btn ghost", "오프닝 보기")).onclick = () => startPrologue(() => startRun());
@@ -542,7 +554,8 @@ function startRun() {
   document.body.classList.remove("meta");
   run = T.newRun();
   begin();
-  hint("빈 받침대를 눌러 함정을 설치하세요");
+  hint("적이 몰려와요! 꾹 눌러 끌어서 던지고, 레벨업마다 함정을 늘리세요");
+  setTimeout(() => { if (hintText.startsWith("적이 몰려")) hint(""); }, 6000);
 }
 function begin() {
   closeModal(); closeRing();
@@ -558,7 +571,7 @@ function resumeRun(saved) {
   run = saved;
   run.events = [];
   begin();
-  if (run.phase === "relic") setTimeout(showRelic, 300);
+  if (run.phase === "levelup") setTimeout(showLevelUp, 300);
 }
 
 // ---------------------------------------------------------------- the loop

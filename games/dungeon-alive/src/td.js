@@ -46,7 +46,8 @@ export function newRun(seed = (Math.random() * 2 ** 31) | 0) {
   const rooms = {};
   for (const z of Object.values(ZONES)) rooms[z.id] = { type: z.kind === "heart" ? "heart" : z.kind === "entrance" ? "entrance" : "hall", open: true };
   const run = {
-    td: 1, v: 4, seed, rs: seed >>> 0 || 1, phase: "build", night: 1, wave: 0, waveTotal: TD.nights * TD.wavesPerNight,
+    td: 1, v: 5, seed, rs: seed >>> 0 || 1, phase: "wave", night: 1, wave: 0, waveTotal: 0, dur: TD.horde.dur,
+    xp: 0, lvl: 1, xpNeed: TD.horde.xp0, spawnAcc: 0, events2: [], bossAt: [...TD.horde.bosses], rushAt: 30, placing: null, boss: null,
     blood: TD.start.blood, heart: { hp: TD.start.lives, max: TD.start.lives }, rooms,
     cards: [], monsters: [], advs: [], rocks: [], spawnQ: [], spawnT: 0, nextT: 0, t: 0, uid: 1,
     relics: [], mods: {}, offer: null, kills: 0, leaked: 0, events: [], result: null,
@@ -54,7 +55,11 @@ export function newRun(seed = (Math.random() * 2 ** 31) | 0) {
     // the renderer reads these from the old rules; keep them harmless
     rage: 0, rageNeed: TD.awaken.need, awakeT: 0, mercy: [], day: 1,
   };
-  run.preview = makeWave(run, 0);
+  // the dungeon starts with one crossbow and one spike plate so the first kills come at once
+  placeTower(run, TD.horde.startSpots[0], "arrow");
+  placeTower(run, TD.horde.startSpots[1], "spike");
+  run.events.length = 0;
+  run.preview = null;
   return run;
 }
 const mod = (run, k) => run.mods[k] ?? 0;
@@ -62,6 +67,30 @@ const has = (run, id) => run.relics.includes(id);
 
 // ---------------------------------------------------------------- building
 export const towerDef = (id) => TD.towers[id];
+export const MAX_LVL = 6;
+/** A tower's numbers at any level: the table for 1-3, then each level beyond hits harder and faster. */
+export function lvStats(id, lvl) {
+  const T = TD.towers[id].lv;
+  if (lvl <= 3) return T[lvl - 1];
+  const b = T[2], k = lvl - 3, o = { ...b };
+  if (b.dmg) o.dmg = Math.round(b.dmg * Math.pow(1.45, k));
+  if (b.every) o.every = +(b.every * Math.pow(0.9, k)).toFixed(2);
+  if (b.r) o.r = b.r + 6 * k;
+  if (b.chain) o.chain = b.chain + k;
+  if (b.hp) o.hp = Math.round(b.hp * Math.pow(1.4, k));
+  if (b.atk) o.atk = b.atk * Math.pow(1.4, k);
+  if (b.burn) o.burn = b.burn * Math.pow(1.4, k);
+  if (b.bleed) o.bleed = b.bleed * Math.pow(1.4, k);
+  return o;
+}
+function placeTower(run, spot, id) {
+  const S = SPOTS[spot];
+  const t = { uid: run.uid++, id, spot, w: S.w, lvl: 1, spent: 0, cd: 0.3, hp: 0, disabledT: 0, kills: 0 };
+  run.cards.push(t);
+  run.events.push({ t: "place", w: S.w, id, spot });
+  if (id === "nest") refillNest(run, t, true);
+  return t;
+}
 export function costOf(run, id, lvl) {
   const c = TD.towers[id].lv[lvl - 1].cost;
   return Math.round(c * (has(run, "cheap") ? 0.85 : 1));
@@ -101,7 +130,7 @@ export function sell(run, spot) {
 
 // slimes from a nest stand on the road next to it and hold the line
 function nestLv(run, t) {
-  const L = TD.towers.nest.lv[t.lvl - 1];
+  const L = lvStats("nest", t.lvl);
   return { ...L, hp: Math.round(L.hp * (has(run, "slimeHp") ? 1.7 : 1)), atk: L.atk * (has(run, "slimeHp") ? 1.4 : 1) };
 }
 function refillNest(run, t, now = false) {
@@ -207,15 +236,17 @@ function kill(run, a, src) {
   const [x, y] = advPos(a);
   const gain = Math.round(a.bounty * (has(run, "bounty") ? 1.3 : 1));
   run.blood += gain;
+  run.xp += TD.enemies[a.cls].xp ?? 1;
+  if (a.boss && a.final) run.bossDown = true;
+  if (a === run.boss) run.boss = null;
   const sk = run.streak;
   sk.n = sk.t > 0 ? sk.n + 1 : 1; sk.t = 2.2; sk.best = Math.max(sk.best, sk.n);
-  if (sk.n >= 3) { const bonus = sk.n >= 8 ? 15 : sk.n >= 5 ? 8 : 4; run.blood += bonus; run.events.push({ t: "streak", n: sk.n, bonus }); }
-  else if (sk.n === 2) run.events.push({ t: "streak", n: 2, bonus: 0 });
+  if ([10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000].includes(sk.n)) { run.rage = Math.min(run.rageNeed, run.rage + 3); run.events.push({ t: "streak", n: sk.n, bonus: 0 }); }
   const fv = a.fly ? [a.fly.vx, a.fly.vy] : null;
   a.fly = null;
   if (src.tower) src.tower.kills++;
   run.events.push({ t: "death", id: a.id, x, y, fv, cls: a.skin === "boss" ? "boss" : a.cls, boss: a.boss, big: a.scale > 1 || src.big, from: src.from ?? null, bounty: gain,
-    last: !run.spawnQ.length && run.advs.filter(active).length === 0 && run.wave === run.waveTotal });
+    last: !!(a.boss && a.final) });
   // burning bodies go up like torches
   if (a.burnT > 0 && has(run, "pyre")) {
     run.events.push({ t: "pyre", x, y });
@@ -225,7 +256,7 @@ function kill(run, a, src) {
 
 // ---------------------------------------------------------------- the heart's hand and the rock
 export function launch(run, a, vx, vy) {
-  if (!targetable(a)) return;
+  if (!targetable(a) || a.boss) return;
   const heavy = a.boss ? 0.15 : a.scale > 1 ? 0.45 : a.cls === "warrior" ? 0.8 : 1;
   const [x, y] = advPos(a);
   if (a.fly) { a.fly.vx += vx * heavy; a.fly.vy = Math.min(a.fly.vy, vy * heavy); a.fly.ground = false; return; }
@@ -314,7 +345,7 @@ function trapCombo(run, a, f, air) {
   f.combo ??= [];
   for (const t of run.cards) {
     if (f.combo.includes(t.uid)) continue;
-    const L = TD.towers[t.id].lv[t.lvl - 1], [tx, ty] = wpXY(t.w);
+    const L = lvStats(t.id, t.lvl), [tx, ty] = wpXY(t.w);
     if (t.id === "spike" && !air && Math.abs(f.x - tx) < 18 && Math.abs(f.y - ty) < 12) {
       // slammed down onto the spikes
       f.combo.push(t.uid); t.fireT = run.t;
@@ -421,47 +452,122 @@ function stepRocks(run, dt) {
 
 // ---------------------------------------------------------------- the step
 export function step(run, dt) {
-  if (run.phase === "end" || run.phase === "relic") return;
+  if (run.phase !== "wave") return;
   run.t += dt;
+  run.wave = Math.floor(run.t / 25); // the scaling clock the old rules called "wave"
   for (const k in run.cd) run.cd[k] = Math.max(0, run.cd[k] - (k === "grab" && run.advs.some((a) => a.fly?.held) ? 0 : dt));
   if (run.streak.t > 0) { run.streak.t -= dt; if (run.streak.t <= 0) run.streak.n = 0; }
   if (run.awakeT > 0) { run.awakeT -= dt; if (run.awakeT <= 0) run.events.push({ t: "awakeEnd" }); }
   stepRocks(run, dt);
   stepShots(run, dt);
   for (const t of run.cards) stepTower(run, t, dt);
-  if (run.phase !== "wave") return;
-
-  if (run.spawnQ.length) {
-    run.spawnT -= dt;
-    if (run.spawnT <= 0) {
-      const a = run.spawnQ.shift();
-      run.advs.push(a);
-      run.spawnT = a.cls === "rogue" ? 0.45 : a.scale > 1 ? 1.4 : 0.75;
-      run.events.push({ t: "spawn", id: a.id, cls: a.cls, boss: a.boss, name: a.name });
-      // the next wave's horn starts counting once this one is all in
-      if (!run.spawnQ.length && run.wave < run.waveTotal && !relicDue(run)) run.nextT = TD.waveGap;
-    }
-  } else if (run.nextT > 0) {
-    run.nextT -= dt;
-    if (run.nextT <= 0) { run.nextT = 0.0001; callWave(run); }
-  }
+  spawnHorde(run, dt);
   for (const a of run.advs) if (active(a)) stepAdv(run, a, dt);
   heartLash(run, dt);
   for (const m of run.monsters) if (m.hp > 0) stepMonster(run, m, dt);
   for (const m of run.monsters) if (m.hp <= 0) m.deadT -= dt;
   run.monsters = run.monsters.filter((m) => m.hp > 0 || m.deadT > 0);
-  run.advs = run.advs.filter((a) => active(a) || run.t - (a.goneT ??= run.t) < 2);
+  run.advs = run.advs.filter((a) => active(a) || run.t - (a.goneT ??= run.t) < 1);
 
   if (run.heart.hp <= 0) { run.heart.hp = 0; return finish(run, false); }
-  if (!run.spawnQ.length && !run.advs.some(active) && run.clearedAt !== run.wave) {
-    run.clearedAt = run.wave;
-    if (run.wave >= run.waveTotal) return finish(run, true);
-    const interest = has(run, "interest") ? Math.min(40, Math.floor(run.blood * 0.1)) : 0;
-    if (interest) { run.blood += interest; run.events.push({ t: "interest", amount: interest }); }
-    run.events.push({ t: "waveClear", n: run.wave });
-    if (relicDue(run)) offerRelic(run);
-    else if (run.nextT <= 0) run.nextT = Math.min(TD.waveGap, 8);
+  if (run.bossDown) return finish(run, true);
+  if (run.xp >= run.xpNeed) levelUp(run);
+}
+/** The horde: a stream that thickens with time, rushes every minute, captains at set times. */
+function spawnHorde(run, dt) {
+  const Hd = TD.horde, t = run.t, R = rng(run);
+  const hpK = 1 + t / Hd.hpEvery + Math.pow(t / Hd.hpQuad, 2);
+  const live = run.advs.filter(active).length;
+  if (t < run.dur) {
+    run.spawnAcc += dt * Math.min(Hd.rateMax, Hd.rate0 + t / Hd.rateEvery);
+    while (run.spawnAcc >= 1 && live < Hd.cap) {
+      run.spawnAcc -= 1;
+      const pool = [["rogue", 4], ["warrior", 3]];
+      if (t > 40) pool.push(["mage", 2]);
+      if (t > 90) pool.push(["cleric", 1.5]);
+      if (t > 150) pool.push(["knight", 0.35 + t / 600]);
+      const tot = pool.reduce((a, [, w]) => a + w, 0);
+      let r = R() * tot, cls = pool[0][0];
+      for (const [c, w] of pool) { if ((r -= w) <= 0) { cls = c; break; } }
+      addAdv(run, cls, hpK, R);
+    }
   }
+  // every minute a rush pours through the gate
+  if (t >= run.rushAt && t < run.dur) {
+    run.rushAt += Hd.rushEvery;
+    const n = Hd.rushBase + Math.floor(t / 60) * Hd.rushPer;
+    for (let i = 0; i < n; i++) addAdv(run, i % 4 === 3 ? "warrior" : "rogue", hpK * 0.8, R, i * 0.12);
+    run.events.push({ t: "rush", n, min: Math.round(t / 60) });
+  }
+  // captains: a knight-captain midway, the seal-knight commander at the end
+  if (run.bossAt.length && t >= run.bossAt[0]) {
+    const at = run.bossAt.shift(), final = !run.bossAt.length;
+    const a = addAdv(run, final ? "boss" : "captain", final ? 1 : hpK * 0.6, R);
+    a.final = final;
+    run.boss = a;
+    run.events.push({ t: "bossSpawn", final, name: a.name, id: a.id });
+  }
+}
+function addAdv(run, cls, hpK, R, delay = 0) {
+  const a = makeAdv(run, cls, hpK, Math.floor(R() * 3) - 1, R);
+  if (delay) { a.prog = 0; a.i = 0; a.waitT = delay; }
+  run.advs.push(a);
+  return a;
+}
+// ---------------------------------------------------------------- levels
+const OFFER_N = 3;
+function levelUp(run) {
+  run.xp -= run.xpNeed;
+  run.lvl++;
+  run.xpNeed = Math.round(TD.horde.xp0 + (run.lvl - 1) * TD.horde.xpStep + Math.pow(run.lvl - 1, 1.6) * TD.horde.xpCurve);
+  run.offer = makeOffer(run);
+  run.phase = "levelup";
+  run.events.push({ t: "levelup", lvl: run.lvl, options: run.offer });
+}
+export const freeSpots = (run) => SPOTS.filter((s) => !towerAt(run, s.i));
+function makeOffer(run) {
+  const R = rng(run), opts = [];
+  const free = freeSpots(run).length;
+  const kinds = Object.keys(TD.towers);
+  const have = kinds.filter((k) => run.cards.some((c) => c.id === k));
+  const cand = [];
+  if (free) for (const k of kinds) cand.push({ kind: "build", id: k, w: have.includes(k) ? 1.2 : 2.2 });
+  for (const k of have) { const lv = Math.min(...run.cards.filter((c) => c.id === k).map((c) => c.lvl)); if (lv < MAX_LVL) cand.push({ kind: "up", id: k, w: 2.4, lv }); }
+  for (const r of TD.relics) if (!run.relics.includes(r.id)) cand.push({ kind: "relic", id: r.id, w: run.lvl < 4 ? 0.5 : 1 });
+  cand.push({ kind: "heal", id: "heal", w: run.heart.hp < run.heart.max * 0.6 ? 2 : 0.2 });
+  // the first picks always offer a new trap: the dungeon has to grow before it gets clever
+  if (run.lvl <= 3 && free) { const b = cand.filter((c) => c.kind === "build"); opts.push(b.splice(Math.floor(R() * b.length), 1)[0]); }
+  while (opts.length < OFFER_N && cand.length) {
+    const pool = cand.filter((c) => !opts.some((o) => o.kind === c.kind && o.id === c.id));
+    if (!pool.length) break;
+    const tot = pool.reduce((a, c) => a + c.w, 0);
+    let r = R() * tot;
+    for (const c of pool) { if ((r -= c.w) <= 0) { opts.push(c); break; } }
+  }
+  return opts.map(({ kind, id, lv }) => ({ kind, id, lv }));
+}
+/** Take a level-up card. A new trap then waits for a build spot to be chosen. */
+export function choose(run, i) {
+  if (run.phase !== "levelup") return false;
+  const o = run.offer[i];
+  if (!o) return false;
+  run.offer = null;
+  if (o.kind === "build") { run.placing = o.id; run.phase = "place"; run.events.push({ t: "placing", id: o.id }); return true; }
+  if (o.kind === "up") for (const t of run.cards) if (t.id === o.id && t.lvl < MAX_LVL) { t.lvl++; run.events.push({ t: "upgrade", w: t.w, id: t.id, lvl: t.lvl, spot: t.spot }); if (t.id === "nest") { for (const m of run.monsters) if (m.owner === t.uid) { const L = nestLv(run, t); m.max = L.hp; m.hp = L.hp; m.atk = L.atk; } refillNest(run, t, true); } }
+  if (o.kind === "relic") { run.relics.push(o.id); if (o.id === "lives") { run.heart.max += 6; run.heart.hp += 6; } run.events.push({ t: "relicTaken", id: o.id }); }
+  if (o.kind === "heal") { run.heart.hp = Math.min(run.heart.max, run.heart.hp + 10); run.events.push({ t: "healHeart" }); }
+  run.phase = "wave";
+  if (run.xp >= run.xpNeed) levelUp(run);
+  return true;
+}
+/** Put the chosen new trap on a free spot. */
+export function place(run, spot) {
+  if (run.phase !== "place" || towerAt(run, spot) || !SPOTS[spot]) return false;
+  placeTower(run, spot, run.placing);
+  run.placing = null;
+  run.phase = "wave";
+  if (run.xp >= run.xpNeed) levelUp(run);
+  return true;
 }
 const relicDue = (run) => run.wave % TD.relicEvery === 0 && run.wave < run.waveTotal && run.relicAt !== run.wave;
 
@@ -472,6 +578,7 @@ function stepAdv(run, a, dt) {
   if (a.bleedT > 0) { a.bleedT -= dt; deal(run, a, a.bleedDps * dt, "true", { dot: true }); }
   if (!active(a)) return;
   if (a.fly) return flyAdv(run, a, dt);
+  if (a.waitT > 0) { a.waitT -= dt; return; }
   if (a.dazeT > 0) a.dazeT -= dt;
   if (a.slowT > 0) a.slowT -= dt;
   if (a.sticky > 0) a.sticky -= dt;
@@ -489,7 +596,7 @@ function stepAdv(run, a, dt) {
   // the heart
   if (a.i >= ROUTE.length - 2 || Math.hypot(WP[HEART_WP].x - x, WP[HEART_WP].y - y) < 34) {
     a.out = true;
-    run.heart.hp -= a.lives;
+    run.heart.hp -= a.final ? run.heart.hp : a.lives;
     run.leaked += a.lives;
     run.events.push({ t: "heartHit", id: a.id, amount: a.lives });
     return;
@@ -531,7 +638,7 @@ function stepMonster(run, m, dt) {
   deal(run, a, m.atk, "physical", {});
 }
 function stepTower(run, t, dt) {
-  const D = TD.towers[t.id], L = D.lv[t.lvl - 1];
+  const D = TD.towers[t.id], L = lvStats(t.id, t.lvl);
   if (t.id === "nest") {
     if (t.waiting > 0) t.waiting -= dt;
     else refillNest(run, t);
@@ -637,6 +744,6 @@ export function chooseRelic(run, i) {
 }
 function finish(run, win) {
   run.phase = "end";
-  run.result = { win, wave: run.wave, kills: run.kills, night: run.night, relics: run.relics.length, lives: run.heart.hp };
+  run.result = { win, wave: run.wave, kills: run.kills, night: run.night, relics: run.relics.length, lives: run.heart.hp, time: run.t, lvl: run.lvl };
   run.events.push({ t: "end", win });
 }

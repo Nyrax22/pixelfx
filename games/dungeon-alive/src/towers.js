@@ -2,7 +2,7 @@
 // reads at a glance: rough wood and stone, then iron and dressed stone, then black stone, crimson
 // and gold. Turret heads are separate sprites so the renderer can swing them toward a target.
 
-import { Pix } from "./sprites.js";
+import { Pix, cardIcon } from "./sprites.js";
 
 const INK = "#0a0608";
 const MAT = [
@@ -168,5 +168,6 @@ export function towerIcon(id, lvl = 1) {
   const a = towerArt(id, lvl);
   if (a) { const c = document.createElement("canvas"); c.width = a.naturalWidth; c.height = a.naturalHeight; c.getContext("2d").drawImage(a, 0, 0); return c; }
   if (id === "flame") { const F = fireCanvas(lvl, 1.2), c = document.createElement("canvas"); c.width = 80; c.height = 110; c.getContext("2d").drawImage(F.cv, -16, -20); return c; }
+  if (id === "spike") return cardIcon("spike");
   return towerBody(id, lvl)[0];
 }
