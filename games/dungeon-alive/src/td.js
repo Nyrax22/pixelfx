@@ -5,7 +5,7 @@
 
 import TD from "../data/td.json";
 import { WP, ZONES, HEART_WP, ENT_WP, GATE_WP, MAP, wpXY, nearestWp } from "./map.js";
-import { flyStep, hollowAt, ceilingAbove } from "./phys.js";
+import { flyStep, hollowAt, ceilingAbove, G } from "./phys.js";
 
 export { TD, WP, ZONES, HEART_WP, ENT_WP, GATE_WP, wpXY, hollowAt };
 
@@ -62,6 +62,7 @@ export function newRun(seed = (Math.random() * 2 ** 31) | 0) {
   placeTower(run, TD.horde.startSpots[1], "spike");
   run.events.length = 0;
   run.preview = null;
+  run.beast = newBeast(); run.mut = {}; run.input = {};
   for (let i = 0; i < 3; i++) nextMission(run);
   return run;
 }
@@ -486,6 +487,7 @@ export function step(run, dt) {
   stepShots(run, dt);
   for (const t of run.cards) stepTower(run, t, dt);
   spawnHorde(run, dt);
+  if (run.beast) stepBeast(run, dt);
   for (const a of run.advs) if (active(a)) stepAdv(run, a, dt);
   heartLash(run, dt);
   for (const m of run.monsters) if (m.hp > 0) stepMonster(run, m, dt);
@@ -600,8 +602,9 @@ function makeOffer(run) {
   for (const k of have) { const lv = Math.min(...run.cards.filter((c) => c.id === k).map((c) => c.lvl)); if (lv < MAX_LVL) cand.push({ kind: "up", id: k, w: 2.4, lv }); }
   for (const r of TD.relics) if (!run.relics.includes(r.id)) cand.push({ kind: "relic", id: r.id, w: run.lvl < 4 ? 0.5 : 1 });
   cand.push({ kind: "heal", id: "heal", w: run.heart.hp < run.heart.max * 0.6 ? 2 : 0.2 });
+  for (const m of TD.mutations) if (mutLv(run, m.id) < m.max) cand.push({ kind: "mut", id: m.id, w: 3.2, lv: mutLv(run, m.id) });
   // the first picks always offer a new trap: the dungeon has to grow before it gets clever
-  if (run.lvl <= 3 && free) { const b = cand.filter((c) => c.kind === "build"); opts.push(b.splice(Math.floor(R() * b.length), 1)[0]); }
+  if (run.lvl === 2 && free) { const b = cand.filter((c) => c.kind === "build"); opts.push(b.splice(Math.floor(R() * b.length), 1)[0]); }
   while (opts.length < OFFER_N && cand.length) {
     const pool = cand.filter((c) => !opts.some((o) => o.kind === c.kind && o.id === c.id));
     if (!pool.length) break;
@@ -621,6 +624,7 @@ export function choose(run, i) {
   if (o.kind === "up") for (const t of run.cards) if (t.id === o.id && t.lvl < MAX_LVL) { t.lvl++; run.events.push({ t: "upgrade", w: t.w, id: t.id, lvl: t.lvl, spot: t.spot }); if (t.id === "nest") { for (const m of run.monsters) if (m.owner === t.uid) { const L = nestLv(run, t); m.max = L.hp; m.hp = L.hp; m.atk = L.atk; } refillNest(run, t, true); } }
   if (o.kind === "relic") { run.relics.push(o.id); if (o.id === "lives") { run.heart.max += 6; run.heart.hp += 6; } run.events.push({ t: "relicTaken", id: o.id }); }
   if (o.kind === "heal") { run.heart.hp = Math.min(run.heart.max, run.heart.hp + 10); run.events.push({ t: "healHeart" }); }
+  if (o.kind === "mut") { run.mut[o.id] = mutLv(run, o.id) + 1; if (o.id === "size") run.beast.hp += 25; run.events.push({ t: "mutate", id: o.id }); }
   run.phase = "wave";
   if (run.xp >= run.xpNeed) levelUp(run);
   return true;
@@ -665,6 +669,21 @@ function stepAdv(run, a, dt) {
     run.leaked += a.lives;
     run.events.push({ t: "heartHit", id: a.id, amount: a.lives });
     return;
+  }
+  // the beast in reach: they turn on it
+  const bt = run.beast;
+  if (bt && bt.deadT <= 0) {
+    const r = a.ranged || 16 + 4 * a.scale, dx = bt.x - x;
+    if (Math.abs(dx) < r && Math.abs(bt.y - y) < 26) {
+      if (Math.abs(dx) > 0.5) a.face = dx > 0 ? 1 : -1;
+      if (a.cd <= 0) {
+        a.cd = a.rate;
+        run.events.push({ t: "advHit", id: a.id, cls: a.cls, beast: true });
+        if (a.ranged) run.events.push({ t: "advShot", id: a.id, x, y, tx: bt.x, ty: bt.y - 8 });
+        hurtBeast(run, a.atk * (1 + run.wave * 0.04), a);
+      }
+      if (!a.ranged || Math.abs(dx) < 16) return;
+    }
   }
   // slimes in the way: stop and fight (mages throw fire from further off)
   const reach = a.ranged || 16;
@@ -811,4 +830,152 @@ function finish(run, win) {
   run.phase = "end";
   run.result = { win, wave: run.wave, kills: run.kills, night: run.night, relics: run.relics.length, lives: run.heart.hp, time: run.t, lvl: run.lvl };
   run.events.push({ t: "end", win });
+}
+
+// ---------------------------------------------------------------- the beast: the dungeon's own body, played by hand
+const B = () => TD.beast;
+export const mutLv = (run, id) => run.mut?.[id] ?? 0;
+function newBeast() {
+  const [hx, hy] = wpXY(HEART_WP);
+  return { x: hx - 40, y: hy - 1, vx: 0, vy: 0, ground: false, face: -1, hp: TD.beast.hp, max: TD.beast.hp, atkT: 0, combo: 0, comboT: 0, dashT: 0, dashCd: 0, jumps: 0, held: null, hurtT: 0, deadT: 0, inv: 0, biteT: 0, whipT: 1, eatT: 0, step: 0 };
+}
+export const beastSize = (run) => 1 + mutLv(run, "size") * 0.14;
+const bOpen = (run, x, y) => hollowAt(run.rooms, x, y);
+/** Advance the beast one frame from the player's input. */
+function stepBeast(run, dt) {
+  const b = run.beast, In = run.input ?? {}, Bd = B(), s = beastSize(run);
+  b.max = Bd.hp + mutLv(run, "size") * 25;
+  if (b.deadT > 0) {
+    b.deadT -= dt;
+    if (b.deadT <= 0) { const nb = newBeast(); Object.assign(b, nb, { max: b.max, hp: b.max }); b.inv = 1.5; run.events.push({ t: "beastBorn", x: b.x, y: b.y }); }
+    In.jumpP = In.atkP = In.grabP = In.dashP = false;
+    return;
+  }
+  b.inv = Math.max(0, b.inv - dt); b.hurtT = Math.max(0, b.hurtT - dt); b.atkT = Math.max(0, b.atkT - dt); b.biteT = Math.max(0, b.biteT - dt);
+  b.dashCd = Math.max(0, b.dashCd - dt);
+  if (b.comboT > 0) { b.comboT -= dt; if (b.comboT <= 0) b.combo = 0; }
+  if (mutLv(run, "regen")) b.hp = Math.min(b.max, b.hp + mutLv(run, "regen") * 1.5 * dt);
+  // moving
+  const speed = Bd.speed * (run.awakeT > 0 ? 1.25 : 1);
+  let want = (In.right ? 1 : 0) - (In.left ? 1 : 0);
+  if (b.dashT > 0) { b.dashT -= dt; b.vx = b.face * Bd.dashSpeed; if (mutLv(run, "dashHit")) for (const a of run.advs) if (targetable(a) && !a.fly && !(b.dashHit ?? []).includes(a.id) && Math.abs(advPos(a)[0] - b.x) < 12 * s && Math.abs(advPos(a)[1] - b.y) < 20) { (b.dashHit ??= []).push(a.id); deal(run, a, 8 * mutLv(run, "dashHit") * (1 + run.wave * 0.05), "true", { big: true }); if (targetable(a)) launch(run, a, b.face * 220, -160); run.events.push({ t: "beastHit", x: advPos(a)[0], y: advPos(a)[1], big: true }); } }
+  else { b.vx += (want * speed - b.vx) * Math.min(1, dt * (b.ground ? 14 : 6)); if (want) b.face = want; }
+  if (In.dashP && b.dashCd <= 0) { b.dashT = Bd.dashTime; b.dashCd = Bd.dashCd; b.inv = Math.max(b.inv, Bd.dashTime + 0.05); b.dashHit = []; b.vy = Math.min(b.vy, 0); run.events.push({ t: "dash", x: b.x, y: b.y, face: b.face }); }
+  const maxJ = 1 + (mutLv(run, "jump2") ? 1 : 0);
+  if (b.ground) b.jumps = 0;
+  if (In.jumpP && b.jumps < maxJ) { b.vy = -Bd.jump * (b.jumps ? 0.85 : 1); b.ground = false; b.jumps++; run.events.push({ t: "jump", x: b.x, y: b.y, n: b.jumps }); }
+  // physics against the rock, with steps climbed automatically
+  const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n, H = 14 * s;
+  for (let i = 0; i < n; i++) {
+    if (b.dashT <= 0) b.vy += G * h; else b.vy = 0;
+    const nx = b.x + b.vx * h;
+    if (!bOpen(run, nx, b.y - 2) || !bOpen(run, nx, b.y - H)) {
+      let up = 0;
+      while (up < 9 && !(bOpen(run, nx, b.y - 2 - up) && bOpen(run, nx, b.y - H - up))) up++;
+      if (up < 9 && (b.ground || up < 4)) { b.x = nx; b.y -= up; } else b.vx = 0;
+    } else b.x = nx;
+    const ny = b.y + b.vy * h;
+    if (b.vy > 0 && !bOpen(run, b.x, ny)) { if (b.vy > 300) run.events.push({ t: "beastLand", x: b.x, y: b.y }); b.vy = 0; b.ground = true; let k = 0; while (k < 10 && !bOpen(run, b.x, b.y - 1)) { b.y--; k++; } }
+    else if (b.vy < 0 && !bOpen(run, b.x, ny - H)) b.vy = 0;
+    else {
+      // keep to the floor going down slopes and stairs
+      if (b.ground && b.vy >= 0) { let d = 0; while (d < 8 && bOpen(run, b.x, b.y + 1 + d)) d++; if (d < 8) { b.y += d; } else { b.ground = false; b.y = ny; } }
+      else { b.ground = false; b.y = ny; }
+    }
+  }
+  if (b.y > MAP.H) { b.hp = 0; beastDie(run); return; }
+  if (Math.abs(b.vx) > 20 && b.ground) b.step += dt * Math.abs(b.vx) * 0.12;
+  // the held intruder rides in the jaws
+  if (b.held) {
+    const a = run.advs.find((q) => q.id === b.held);
+    if (!a || !targetable(a) || !a.fly?.held) b.held = null;
+    else { a.fly.x = b.x + b.face * 12 * s; a.fly.y = b.y - 10 * s; a.fly.holdT = 0; a.face = -b.face; }
+  }
+  if (b.eatT > 0) { b.eatT -= dt; if (b.eatT <= 0) devourHeld(run); }
+  // attack: a three-bite combo; while holding someone, attack eats them
+  if (In.atkP && b.atkT <= 0 && b.eatT <= 0) {
+    if (b.held) b.eatT = 0.35;
+    else bite(run, b, s);
+  }
+  // grab / throw
+  if (In.grabP) {
+    if (b.held) throwHeld(run, In.aimX, In.aimY);
+    else {
+      const a = run.advs.filter((q) => targetable(q) && !q.boss && q.scale <= 1.2).map((q) => [q, advPos(q)]).filter(([, [x, y]]) => (x - b.x) * b.face > -6 && Math.abs(x - b.x) < 30 * s && Math.abs(y - b.y) < 26).sort((p, q) => Math.abs(p[1][0] - b.x) - Math.abs(q[1][0] - b.x))[0];
+      if (a) { a[0].fly = { x: a[1][0], y: a[1][1], vx: 0, vy: 0, t: 0, hit: [], held: true, holdT: 0, air: 0, kills: 0 }; a[0].next = null; a[0].prog = 0; b.held = a[0].id; run.events.push({ t: "grab", id: a[0].id, x: b.x, y: b.y }); }
+      else run.events.push({ t: "whiff", x: b.x, y: b.y });
+    }
+  }
+  // tentacles that whip on their own
+  if (mutLv(run, "whip")) {
+    b.whipT -= dt;
+    if (b.whipT <= 0) {
+      const tg = run.advs.filter((q) => targetable(q) && !q.fly && Math.hypot(advPos(q)[0] - b.x, advPos(q)[1] - b.y) < 70).slice(0, mutLv(run, "whip"));
+      if (tg.length) { b.whipT = 1.3; for (const a of tg) { const [x, y] = advPos(a); run.events.push({ t: "whip", x0: b.x, y0: b.y - 10 * s, x, y }); deal(run, a, 6 * (1 + 0.4 * (mutLv(run, "whip") - 1)) * (1 + run.wave * 0.05), "true", {}); } }
+      else b.whipT = 0.3;
+    }
+  }
+  In.jumpP = In.atkP = In.grabP = In.dashP = false;
+}
+function bite(run, b, s) {
+  const Bd = B(), step = b.combo % 3;
+  b.atkT = Bd.atkCd / (1 + mutLv(run, "frenzy") * 0.15) / (run.awakeT > 0 ? 1.4 : 1);
+  b.combo = step + 1; b.comboT = 0.7; b.biteT = 0.16;
+  const dmg = Bd.bite * (1 + mutLv(run, "jaw") * 0.25) * [1, 1.15, 1.9][step] * (1 + run.wave * 0.05) * (run.awakeT > 0 ? 1.5 : 1);
+  const reach = (22 + (step === 2 ? 6 : 0)) * s;
+  let hits = 0;
+  for (const a of run.advs) {
+    if (!targetable(a)) continue;
+    const [x, y] = advPos(a), dx = (x - b.x) * b.face;
+    if (dx < -6 || dx > reach || Math.abs(y - b.y) > 22 * s) continue;
+    hits++;
+    run.events.push({ t: "beastHit", x, y, big: step === 2 });
+    deal(run, a, dmg, "physical", { big: step === 2 });
+    if (mutLv(run, "leech")) b.hp = Math.min(b.max, b.hp + mutLv(run, "leech"));
+    if (targetable(a) && !a.boss) { if (step === 2) launch(run, a, b.face * (200 + 40 * s), -170); else { a.frozenT = Math.max(a.frozenT, 0.12); } }
+  }
+  if (step === 2 && mutLv(run, "spit")) {
+    run.shots ??= [];
+    const tg = run.advs.filter((q) => targetable(q) && (advPos(q)[0] - b.x) * b.face > 0).sort((p, q) => Math.abs(advPos(p)[0] - b.x) - Math.abs(advPos(q)[0] - b.x))[0];
+    if (tg) run.shots.push({ id: run.uid++, x: b.x + b.face * 10, y: b.y - 10 * s, tid: tg.id, dmg: 10 * mutLv(run, "spit") * (1 + run.wave * 0.05), speed: 380, t: 0, lvl: 5, tower: null, last: null });
+  }
+  run.events.push({ t: "bite", x: b.x + b.face * 14 * s, y: b.y - 8 * s, face: b.face, step, hits });
+}
+function throwHeld(run, ax, ay) {
+  const b = run.beast, a = run.advs.find((q) => q.id === b.held);
+  b.held = null;
+  if (!a || !a.fly) return;
+  let vx = b.face * 420, vy = -170;
+  if (ax != null) { const dx = ax - a.fly.x, dy = ay - a.fly.y, L = Math.hypot(dx, dy) || 1; vx = (dx / L) * 470; vy = (dy / L) * 470 - 90; }
+  fling(run, vx * (has(run, "heavyHand") ? 1.15 : 1), vy);
+}
+function devourHeld(run) {
+  const b = run.beast, a = run.advs.find((q) => q.id === b.held);
+  b.held = null;
+  if (!a || !targetable(a)) return;
+  const [x, y] = advPos(a);
+  a.fly = null;
+  b.hp = Math.min(b.max, b.hp + B().eatHeal);
+  run.xp += 3;
+  run.stats.devour++; run.stats.devourBy.beast = (run.stats.devourBy.beast ?? 0) + 1;
+  run.events.push({ t: "devour", kind: "beast", x, y, ax: x, ay: y, id: a.id, chain: 1, air: 0 });
+  kill(run, a, { devoured: true, big: true });
+  checkMissions(run);
+}
+/** An intruder strikes the beast. */
+function hurtBeast(run, dmg, from) {
+  const b = run.beast;
+  if (!b || b.deadT > 0 || b.inv > 0) return;
+  b.hp -= dmg * (1 - Math.min(0.5, mutLv(run, "size") * 0.08));
+  b.hurtT = 0.2;
+  run.events.push({ t: "beastHurt", x: b.x, y: b.y, amount: dmg });
+  if (mutLv(run, "spikes") && from && targetable(from)) deal(run, from, 4 * mutLv(run, "spikes") * (1 + run.wave * 0.05), "true", {});
+  if (b.hp <= 0) beastDie(run);
+}
+function beastDie(run) {
+  const b = run.beast;
+  if (b.held) { const a = run.advs.find((q) => q.id === b.held); if (a?.fly) a.fly.held = false; b.held = null; }
+  b.deadT = B().respawn; b.hp = 0;
+  run.heart.hp -= B().deathCost;
+  run.events.push({ t: "beastDie", x: b.x, y: b.y });
 }

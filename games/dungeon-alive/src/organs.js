@@ -12,6 +12,8 @@ const loadImg = (src) => { const i = new Image(); i.src = src; return i; };
 const ART = { spike: loadImg(mawUrl), arrow: loadImg(eyeUrl), flame: loadImg(sacUrl), tesla: loadImg(nerveUrl), nest: loadImg(broodUrl) };
 const ART_H = { spike: 28, arrow: 52, flame: 40, tesla: 48, nest: 32 };
 const ready = (i) => i && i.complete && i.naturalWidth > 0;
+/** A painted organ image when loaded (the beast borrows the maw for its head). */
+export const organArt = (id) => (ready(ART[id]) ? ART[id] : null);
 
 /** Draw a painted organ, alive: breathing, swelling on its beat, flinching when it strikes. */
 function drawPainted(g, o, x, y, t, front) {

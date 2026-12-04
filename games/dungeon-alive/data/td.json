@@ -221,7 +221,7 @@
     },
     "boss": {
       "name": "봉인 기사 단장",
-      "hp": 8000,
+      "hp": 6500,
       "speed": 20,
       "armor": 0.45,
       "mres": 0.3,
@@ -330,12 +330,6 @@
       "icon": "thorn"
     },
     {
-      "id": "quickHand",
-      "name": "굶주린 손",
-      "desc": "손아귀 대기 -2.5초",
-      "icon": "thorn"
-    },
-    {
       "id": "landslide",
       "name": "심한 경련",
       "desc": "천장 경련 돌 +4개 · 대기 -4초",
@@ -411,11 +405,11 @@
   },
   "horde": {
     "dur": 480,
-    "rate0": 1.3,
+    "rate0": 1.0,
     "rateEvery": 42,
     "rateMax": 7,
     "cap": 170,
-    "hpEvery": 70,
+    "hpEvery": 85,
     "hpQuad": 360,
     "rushEvery": 45,
     "rushBase": 14,
@@ -436,5 +430,90 @@
     "charges": 3,
     "regen": 1.4,
     "chainWindow": 3.5
-  }
+  },
+  "beast": {
+    "hp": 120,
+    "speed": 100,
+    "jump": 290,
+    "dashSpeed": 300,
+    "dashTime": 0.18,
+    "dashCd": 1.1,
+    "atkCd": 0.24,
+    "bite": 11,
+    "eatHeal": 12,
+    "respawn": 4,
+    "deathCost": 3
+  },
+  "mutations": [
+    {
+      "id": "jaw",
+      "name": "턱 근육",
+      "desc": "물기 피해 +25%",
+      "max": 5,
+      "icon": "spike"
+    },
+    {
+      "id": "frenzy",
+      "name": "광포한 연타",
+      "desc": "물기 속도 +15%",
+      "max": 4,
+      "icon": "scream"
+    },
+    {
+      "id": "size",
+      "name": "비대화",
+      "desc": "몸집 +14% · 체력 +25 · 받는 피해 감소",
+      "max": 3,
+      "icon": "mend"
+    },
+    {
+      "id": "whip",
+      "name": "촉수 채찍",
+      "desc": "주변 적을 촉수가 저절로 후려쳐요 (갈수록 더 많이)",
+      "max": 4,
+      "icon": "thorn"
+    },
+    {
+      "id": "spit",
+      "name": "위산 침",
+      "desc": "3번째 물기 때 위산 덩이를 뱉어요",
+      "max": 3,
+      "icon": "gas"
+    },
+    {
+      "id": "leech",
+      "name": "흡혈",
+      "desc": "물 때마다 체력 회복",
+      "max": 3,
+      "icon": "mend"
+    },
+    {
+      "id": "spikes",
+      "name": "가시 갑피",
+      "desc": "나를 때린 적이 가시에 찔려요",
+      "max": 3,
+      "icon": "wall"
+    },
+    {
+      "id": "jump2",
+      "name": "이단 도약",
+      "desc": "공중에서 한 번 더 뛰어요",
+      "max": 1,
+      "icon": "bat"
+    },
+    {
+      "id": "dashHit",
+      "name": "돌진 송곳니",
+      "desc": "돌진으로 들이받은 적을 날려 버려요",
+      "max": 3,
+      "icon": "roll"
+    },
+    {
+      "id": "regen",
+      "name": "재생 살",
+      "desc": "초당 체력 1.5 회복",
+      "max": 3,
+      "icon": "mend"
+    }
+  ]
 }

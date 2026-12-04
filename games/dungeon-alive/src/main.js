@@ -112,14 +112,15 @@ function syncHud() {
     bar.innerHTML = "";
     for (const id of run.relics) { const r = TD.relics.find((q) => q.id === id); const e = h("span", "relic"); e.appendChild(cloneCanvas(cardIcon(r.icon))); e.title = `${r.name}: ${r.desc}`; e.onclick = () => toast(`<b>${esc(r.name)}</b> · ${esc(r.desc)}`); bar.appendChild(e); }
   }
-  for (const k of ["grab", "rockfall", "roll"]) {
-    const b = $("ab-" + k), full = k === "grab" ? run.cd.grabRegen ?? 1.4 : TD.abilities[k].cd, cd = run.cd[k];
-    b.style.setProperty("--cd", cd > 0 ? (cd / full) * 360 + "deg" : "0deg");
-    b.classList.toggle("ready", cd <= 0);
-    b.classList.toggle("on", aiming === k);
-    b.querySelector("i").textContent = cd > 0 ? Math.ceil(cd) : "";
-  }
-  { const pips = $("ab-grab").querySelector("b"), hd = run.hand; pips.innerHTML = "●".repeat(hd.n) + "<s>" + "●".repeat(hd.max - hd.n) + "</s>"; }
+  { const bb = run.beast, d = $("pD");
+    if (bb) {
+      d.style.setProperty("--cd", bb.dashCd > 0 ? (bb.dashCd / TD.beast.dashCd) * 360 + "deg" : "0deg");
+      $("beastHp").style.width = Math.max(0, (100 * bb.hp) / bb.max) + "%";
+      $("beastBox").classList.toggle("dead", bb.deadT > 0);
+      $("beastBox").querySelector("small").textContent = bb.deadT > 0 ? `부활 ${Math.ceil(bb.deadT)}` : "괴물";
+      $("pG").querySelector("u").textContent = bb.held ? "던지기" : "잡기";
+      $("pA").querySelector("u").textContent = bb.held ? "삼키기" : "물기";
+    } }
   // the run's errands
   { const sig = run.missions.map((m) => m.id + ":" + T.missionProgress(run, m)).join("|");
     if (sig !== missionSig) { missionSig = sig; const el = $("missions"); el.innerHTML = `<div class="mh">이번 밤의 갈증</div>`; for (const m of run.missions) { const p = T.missionProgress(run, m); el.appendChild(h("div", "mi", `<span>${esc(m.text)}</span><b>${p}/${m.need}</b><i style="width:${(100 * p) / m.need}%"></i>`)); } } }
@@ -269,101 +270,62 @@ function advAt(x, y) {
   }
   return best;
 }
-let press = null, seenGrab = false;
+// ---- playing the beast: keyboard and mouse on a computer, an on-screen pad on a phone
+let seenGrab = false;
 const heldAdv = () => run?.advs.find((a) => a.fly?.held) ?? null;
-$("cv").addEventListener("pointerdown", (ev) => {
-  A.initAudio();
-  if (mode !== "run" || !run || aiming) return;
-  const [x, y] = worldFromEvent(ev), a = advAt(x, y);
-  if (!a) return;
-  press = { id: a.id, sx: ev.clientX, sy: ev.clientY, grabbed: false, samples: [[x, y, performance.now()]] };
-  try { $("cv").setPointerCapture(ev.pointerId); } catch {}
+const In = () => (run.input ??= {});
+const KEYS = { KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right" };
+const PRESS = { KeyW: "jumpP", ArrowUp: "jumpP", Space: "jumpP", KeyJ: "atkP", KeyK: "grabP", ShiftLeft: "dashP", ShiftRight: "dashP", KeyL: "dashP" };
+addEventListener("keydown", (ev) => {
+  if (mode !== "run" || !run || modalOpen) return;
+  if (KEYS[ev.code]) { In()[KEYS[ev.code]] = true; ev.preventDefault(); }
+  if (PRESS[ev.code] && !ev.repeat) { In()[PRESS[ev.code]] = true; ev.preventDefault(); }
+  if (ev.code === "KeyE") doAwaken();
+  if (ev.code === "Escape") { closeRing(); showMenu(); }
 });
+addEventListener("keyup", (ev) => { if (run && KEYS[ev.code]) In()[KEYS[ev.code]] = false; });
+addEventListener("blur", () => { if (run) { In().left = In().right = false; } });
+$("cv").addEventListener("contextmenu", (ev) => ev.preventDefault());
 $("cv").addEventListener("pointermove", (ev) => {
   if (mode !== "run" || !run) return;
-  const [x, y] = worldFromEvent(ev), now = performance.now();
-  if (press) {
-    if (!press.grabbed && Math.hypot(ev.clientX - press.sx, ev.clientY - press.sy) > 6) {
-      const r = T.grab(run, press.id);
-      if (r.ok) { press.grabbed = true; A.sfx("grab"); closeRing(); if (!seenGrab) { seenGrab = true; hint(""); } }
-      else { if (r.why === "cd") { R.onText(x, y - 30, "쿨타임!", "warn"); A.sfx("deny"); } press = null; return; }
-    }
-    if (press.grabbed) {
-      T.holdAt(run, x, y + 12);
-      press.samples.push([x, y, now]);
-      while (press.samples.length > 2 && now - press.samples[0][2] > 90) press.samples.shift();
-      // the arc this throw would take right now
-      const s0 = press.samples[0], s1 = press.samples[press.samples.length - 1], dtm = Math.max(16, s1[2] - s0[2]) / 1000;
-      const held = heldAdv();
-      if (held) R.throwAim = { x: held.fly.x, y: held.fly.y, vx: ((s1[0] - s0[0]) / dtm) * 1.15, vy: ((s1[1] - s0[1]) / dtm) * 1.15 };
-    }
-    return;
-  }
-  R.aim = aiming ? { kind: aiming, x, y: y + 6 } : null;
-  const a = !aiming && advAt(x, y);
-  R.clawHover = a ? a.id : null;
-  $("cv").classList.toggle("claw", !!a);
+  const [x, y] = worldFromEvent(ev);
+  In().aimX = x; In().aimY = y;
 });
-$("cv").addEventListener("pointerup", (ev) => {
+$("cv").addEventListener("pointerdown", (ev) => {
+  A.initAudio();
   const [x, y] = worldFromEvent(ev);
   if (mode === "prologue") return prologue?.tap(x, y);
   if (mode !== "run" || !run) return;
-  if (press) {
-    const p = press; press = null; R.throwAim = null;
-    if (p.grabbed) {
-      const s0 = p.samples[0], s1 = p.samples[p.samples.length - 1], dtm = Math.max(16, s1[2] - s0[2]) / 1000;
-      const vx = ((s1[0] - s0[0]) / dtm) * 1.15, vy = ((s1[1] - s0[1]) / dtm) * 1.15;
-      if (T.fling(run, vx, vy) && Math.hypot(vx, vy) > 200) A.sfx("whoosh");
-      return;
-    }
-  }
-  if (aiming) {
-    if (T.cast(run, aiming, x, y)) { A.sfx(aiming === "roll" ? "roll" : "crumble"); aiming = null; R.aim = null; hint(""); }
-    else A.sfx("deny");
-    return;
-  }
-  const s = spotAt(x, y);
   if (run.phase === "place") {
-    if (s != null && T.place(run, s)) { A.sfx("whoosh"); hint(""); R.placing = null; }
-    else A.sfx("deny");
+    const s2 = spotAt(x, y);
+    if (s2 != null && T.place(run, s2)) { A.sfx("whoosh"); hint(""); R.placing = null; } else A.sfx("deny");
     return;
   }
-  if (s != null && T.towerAt(run, s)) { if (selSpot === s) closeRing(); else { selSpot = s; const tw = T.towerAt(run, s), [tx, ty] = T.wpXY(tw.w), L = T.lvStats(tw.id, tw.lvl); R.sel = { spot: s, x: tx, y: TD.towers[tw.id].where === "wall" ? ty - 10 : ty, r: L.r }; showInfo(tw); } return; }
-  closeRing();
+  if (ev.pointerType === "touch") return; // phones use the pad
+  In().aimX = x; In().aimY = y;
+  if (ev.button === 2) In().grabP = true; else In().atkP = true;
 });
-$("ring").addEventListener("pointerdown", (ev) => ev.stopPropagation());
-function useAbility(k) {
-  if (!run || mode !== "run") return;
-  A.initAudio();
-  closeRing();
-  if (k === "grab") { hint("적을 꾹 눌러 끌고, 놓아서 던지세요 · 벽에 세게 박거나 함정으로 던지면 콤보!"); return; }
-  if (run.cd[k] > 0) { A.sfx("deny"); shakeEl($("ab-" + k)); return; }
-  aiming = aiming === k ? null : k;
-  R.aim = null;
-  if (aiming) hint(k === "roll" ? "길을 탭: 바위가 입구 쪽으로 굴러가며 적을 쓸어버려요" : "길을 탭: 천장이 무너져 돌이 쏟아져요");
-  else hint("");
+// the touch pad: hold arrows to walk, tap the rest
+function padHold(id, key) {
+  const el = $(id);
+  const on = (ev) => { ev.preventDefault(); A.initAudio(); if (run) In()[key] = true; el.classList.add("on"); };
+  const off = (ev) => { ev.preventDefault(); if (run) In()[key] = false; el.classList.remove("on"); };
+  el.addEventListener("pointerdown", on); el.addEventListener("pointerup", off); el.addEventListener("pointercancel", off); el.addEventListener("pointerleave", off);
 }
-for (const k of ["grab", "rockfall", "roll"]) $("ab-" + k).onclick = () => useAbility(k);
-// pixel icons on the ability buttons instead of emoji
-for (const [k, ic] of [["grab", "hand"], ["rockfall", "rockfall"], ["roll", "clot"], ["awaken", "mend"]]) { const sp = $("ab-" + k).querySelector("span"); sp.textContent = ""; sp.appendChild(cloneCanvas(cardIcon(ic), "abIcon")); }
+function padTap(id, key) {
+  const el = $(id);
+  el.addEventListener("pointerdown", (ev) => { ev.preventDefault(); A.initAudio(); if (run && mode === "run") { In()[key] = true; if (key === "grabP") In().aimX = null; } el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 120); });
+}
+padHold("pL", "left"); padHold("pR", "right");
+padTap("pJ", "jumpP"); padTap("pA", "atkP"); padTap("pG", "grabP"); padTap("pD", "dashP");
 function doAwaken() {
   if (!run || mode !== "run") return;
   A.initAudio();
   if (T.awaken(run)) return;
   A.sfx("deny"); shakeEl($("ab-awaken"));
-  if (run.rage < run.rageNeed) R.onText(...T.wpXY(T.HEART_WP), "게이지 부족", "warn");
 }
 $("ab-awaken").onclick = doAwaken;
-$("waveBtn").onclick = () => { if (run && T.callWave(run)) { closeRing(); } };
-addEventListener("keydown", (ev) => {
-  if (mode !== "run" || !run || modalOpen) return;
-  if (ev.key === "Escape") { closeRing(); aiming = null; R.aim = null; hint(""); }
-  if (ev.key === "1") useAbility("rockfall");
-  if (ev.key === "2") useAbility("roll");
-  if (ev.key === "e" || ev.key === "E" || ev.key === "ㄷ") doAwaken();
-  if (ev.key === "w" || ev.key === "W" || ev.key === "ㅈ") $("waveBtn").click();
-  if (ev.key === " ") { ev.preventDefault(); toggleSpeed(); }
-});
+{ const sp = $("ab-awaken").querySelector("span"); sp.textContent = ""; sp.appendChild(cloneCanvas(cardIcon("mend"), "abIcon")); }
 function toggleSpeed() { speed = speed === 1 ? 2 : 1; $("speedBtn").textContent = speed + "×"; }
 $("speedBtn").onclick = toggleSpeed;
 $("muteBtn").onclick = () => { A.initAudio(); A.setMuted(!A.isMuted()); $("muteBtn").textContent = A.isMuted() ? "♪̸" : "♪"; };
@@ -469,6 +431,7 @@ function offerCard(o) {
   if (o.kind === "build") { const D = TD.towers[o.id]; tag = "새 장기"; name = D.name; desc = D.desc; icon = organIcon(o.id, 1); }
   else if (o.kind === "up") { const D = TD.towers[o.id], a = T.lvStats(o.id, o.lv), b = T.lvStats(o.id, o.lv + 1); tag = `성장 ${o.lv}→${o.lv + 1}단계`; name = D.name; desc = "모든 " + D.name + "이 자라요" + (b.dmg ? ` · 피해 ${a.dmg}→${b.dmg}` : "") + (b.count && b.count !== a.count ? ` · 새끼 ${a.count}→${b.count}` : "") + (b.chain && b.chain !== a.chain ? ` · 전류 ${a.chain}→${b.chain}` : ""); icon = organIcon(o.id, o.lv + 1); }
   else if (o.kind === "heal") { tag = "재생"; name = "새 살"; desc = "심장 ♥ +10"; icon = cloneCanvas(cardIcon("mend")); }
+  else if (o.kind === "mut") { const m = TD.mutations.find((q) => q.id === o.id); tag = o.lv ? `괴물 변이 ${o.lv}→${o.lv + 1}` : "괴물 변이"; name = m.name; desc = m.desc; icon = cloneCanvas(cardIcon(m.icon)); }
   else { const r = TD.relics.find((q) => q.id === o.id); tag = "변이"; name = r.name; desc = r.desc; const org = RELIC_ORGAN[o.id]; icon = org ? organIcon(org, 3) : cloneCanvas(cardIcon(r.icon)); }
   e.appendChild(h("div", "tag", tag));
   e.appendChild(icon);
@@ -564,8 +527,8 @@ function startRun() {
   document.body.classList.remove("meta");
   run = T.newRun();
   begin();
-  hint("적을 꾹 눌러 끌어서 장기에 던지세요 · 통째로 삼켜요 · 날아가는 적도 다시 잡을 수 있어요");
-  setTimeout(() => { if (hintText.startsWith("적을 꾹")) hint(""); }, 7000);
+  hint(matchMedia("(pointer: coarse)").matches ? "◀ ▶ 이동 · 물기 3연타 · 잡아서 던지거나 삼키기 · 장기에 던지면 장기가 먹고 자라요" : "A/D 이동 · W 점프 · 클릭 물기 · 우클릭 잡기→던지기(마우스 방향) · 잡고 클릭하면 삼키기 · Shift 돌진");
+  setTimeout(() => { if (hintText.includes("이동")) hint(""); }, 9000);
 }
 function begin() {
   closeModal(); closeRing();
@@ -599,8 +562,9 @@ function frame(ts) {
     run.events.length = 0;
     if (run.phase !== lastPhase) { lastPhase = run.phase; if (run.phase === "wave" && (hintText.startsWith("빈 받침대") || hintText.startsWith("준비됐으면"))) hint(""); }
     A.setMusic("night", 60 + (1 - run.heart.hp / run.heart.max) * 90);
-    R.follow = R.portrait && selSpot == null && !aiming;
-    if (R.portrait && selSpot != null) { const [sx, sy] = T.wpXY(T.SPOTS[selSpot].w); R.camOverride = { x: sx, y: sy - 30, z: R.vw / 230, speed: 6, td: true }; } else if (R.camOverride?.td) R.camOverride = null;
+    R.follow = false;
+    if (run.beast && run.phase !== "place") { const bb = run.beast, [hx, hy] = T.wpXY(T.HEART_WP), bx = bb.deadT > 0 ? hx : bb.x, by = bb.deadT > 0 ? hy : bb.y; const touch = matchMedia("(pointer: coarse)").matches; R.camOverride = { x: bx + (bb.face ?? 1) * 24, y: by + (R.portrait ? 18 : touch ? 10 : -30), z: R.vw / (R.portrait ? 240 : 360), speed: 5, td: true, free: touch }; }
+    else if (R.camOverride?.td) R.camOverride = null;
     R.update(dt * (paused ? 0 : speed * feel || 0));
     R.draw(run);
     R.present(run, dt);

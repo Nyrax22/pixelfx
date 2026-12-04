@@ -20,9 +20,19 @@ export function play(seed, { skill = 1 } = {}) {
     if (run.phase === "place") { T.place(run, T.freeSpots(run)[0].i); continue; }
     T.step(run, dt); t += dt;
     run.events.length = 0;
-    if (skill > 0 && guard % 30 === 0 && run.hand.n > 0) {
-      const a = run.advs.find((x) => !x.dead && !x.out && !x.fly && x.scale <= 1);
-      if (a && T.grab(run, a.id).ok) { const [x, y] = T.advPos(a); T.holdAt(run, x, y - 24); T.fling(run, (seed + guard) % 2 ? 420 : -420, -160); }
+    // a so-so player at the controls of the beast: chase the nearest intruder on its floor and bite
+    if (skill > 0) {
+      const b = run.beast, In = (run.input = run.input ?? {});
+      In.left = In.right = false;
+      if (b && b.deadT <= 0) {
+        const near = run.advs.filter((x) => !x.dead && !x.out).map((x) => [x, T.advPos(x)]).sort((p, q) => Math.hypot(p[1][0] - b.x, (p[1][1] - b.y) * 3) - Math.hypot(q[1][0] - b.x, (q[1][1] - b.y) * 3))[0];
+        if (near) {
+          const [ax, ay] = near[1], dx = ax - b.x;
+          if (Math.abs(ay - b.y) < 24) { if (Math.abs(dx) > 14) { In.right = dx > 0; In.left = dx < 0; } else { b.face = dx > 0 ? 1 : -1; if (guard % 6 === 0) In.atkP = true; } if (guard % 90 === 0) { In.grabP = true; } if (b.held && guard % 90 === 20) { In.grabP = true; In.aimX = b.x + b.face * 60; In.aimY = b.y - 30; } }
+          else { const up = ay < b.y; In.right = (up ? -1 : 1) * (b.x < 320 ? -1 : 1) > 0; In.left = !In.right; }
+          if (guard % 70 === 0) In.dashP = true;
+        }
+      }
     }
     if (skill > 0 && run.rage >= run.rageNeed) T.awaken(run);
     if (skill > 0 && run.cd.rockfall <= 0 && guard % 15 === 0) { const a = run.advs.filter((x) => !x.dead && !x.out && !x.fly)[3]; if (a) T.cast(run, "rockfall", ...T.advPos(a)); }

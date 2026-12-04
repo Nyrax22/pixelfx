@@ -46,7 +46,7 @@ import { ceilingAbove } from "./phys.js";
 import { towerBody, pad, towerArt, fireCanvas } from "./towers.js";
 import { ROUTE } from "./td.js";
 import { createFlesh } from "./flesh.js";
-import { drawOrgan, drawNode } from "./organs.js";
+import { drawOrgan, drawNode, organArt } from "./organs.js";
 import { G as GRAV, hollowAt as openAt } from "./phys.js";
 import { paintCave, decoZone } from "./cave.js";
 import { chibi, cardIcon, diaryPage, INK } from "./sprites.js";
@@ -515,6 +515,16 @@ export class Renderer {
       case "combo": { this.floatText(e.x, e.y - 48, e.text, "combo"); this.stop(0.07); this.shake = Math.max(this.shake, 0.4); this.punch(e.x, e.y - 10, 0.3, 0.18); this.spawn("hitSpark", e.x, e.y - 10, { palette: e.kind === "tesla" ? PAL.lightning : e.kind === "flame" ? PAL.fire : PAL.blood, height: 18 }, "over"); break; }
       case "awaken": { this.awake = true; this.flash = 0.5; this.flashColor = "255,40,60"; this.shake = 0.9; this.stop(0.12); this.slowmo(0.5); this.heartHurt = 0.4; this.heartGlow = 1; break; }
       case "awakeEnd": this.awake = false; break;
+      case "bite": { this.bites ??= []; this.bites.push({ x: e.x, y: e.y, f: e.face, step: e.step, age: 0 }); if (e.hits) { this.stop(e.step === 2 ? 0.07 : 0.035); this.shake = Math.max(this.shake, e.step === 2 ? 0.35 : 0.15); } break; }
+      case "beastHit": { this.spawn("hitSpark", e.x, e.y - 14, { palette: PAL.blood, height: e.big ? 16 : 10 }, "over"); this.splat(e.x, e.y - 10, e.big ? 40 : 18, 0, -0.3, e.big ? 12 : 7); break; }
+      case "beastHurt": { this.redPulse = Math.max(this.redPulse, 0.3); this.shake = Math.max(this.shake, 0.12); break; }
+      case "beastDie": { this.spawn("bigBoom", e.x, e.y - 10, {}, "over"); this.splat(e.x, e.y - 8, 200, 0, -0.4, 24); this.shake = 0.8; this.flash = 0.4; this.flashColor = "255,40,60"; this.slowmo(0.8); break; }
+      case "beastBorn": { this.spawn("summonRise", e.x, e.y, { palette: PAL.blood.slice(0, 7) }, "over", 1); this.light(e.x, e.y - 10, 50, "255,60,80", 0.6); break; }
+      case "dash": { for (let i = 0; i < 6; i++) this.embers.push({ x: e.x - e.face * i * 3, y: e.y - 6 - Math.random() * 10, vx: -e.face * 40, vy: -10, age: 0, life: 0.3, dust: true }); break; }
+      case "jump": { if (e.n > 1) this.rings.push({ x: e.x, y: e.y - 4, r: 16, age: 0, dur: 0.3, color: "255,90,110" }); break; }
+      case "beastLand": { this.spawn("poof", e.x, e.y - 2, { palette: ["#1a1214", "#2e2428", "#4a3c40", "#6a5c60", "#8a7c80", "#b0a4a8"] }, "over"); this.shake = Math.max(this.shake, 0.2); break; }
+      case "whip": { this.bolt(e.x0, e.y0, e.x, e.y - 14, "#c8303e", 0.14); this.spawn("hitSpark", e.x, e.y - 14, { palette: PAL.blood, height: 10 }, "over"); break; }
+      case "whiff": break;
       case "devour": { this.spawn("hitSpark", e.x, e.y - 14, { palette: PAL.blood, height: 22 }, "over"); this.splat(e.x, e.y - 8, 90, 0, -0.5, 16); this.shake = Math.max(this.shake, 0.5); this.stop(0.09); this.punch(e.x, e.y - 10, 0.3, 0.2); this.light(e.x, e.y - 14, 40, "255,40,60", 0.4); if (e.spot != null) this.towerFx[e.spot] ??= { kind: "up", t: 0.25, done: true }; break; }
       case "lash": { this.flesh.lash(e.x, e.y); this.spawn("bluntHit", e.x, e.y - 14, {}, "over"); this.splat(e.x, e.y - 10, 30, 0, -0.3, 10); this.shake = Math.max(this.shake, 0.35); this.stop(0.05); this.heartGlow = 1; break; }
       case "upgrade": { if (e.spot != null) this.towerFx[e.spot] = { kind: "up", t: 0 }; break; }
@@ -725,12 +735,21 @@ export class Renderer {
     const advs = run.advs.filter((a) => !a.dead && !a.out).sort((p, q) => this.advXY(p)[1] - this.advXY(q)[1]);
     for (const a of advs) this.drawAdv(a, run);
     for (const r of run.rocks ?? []) this.drawRock(r);
-    if (run.td) { this.drawTowerFront(run); this.drawThrowAim(run); }
+    if (run.td) { this.drawBeast(run); this.drawTowerFront(run); this.drawThrowAim(run); }
     this.drawHand(run);
     for (const s of this.shots) this.drawShot(s);
     for (const f of this.floaters) this.drawFloater(f);
     for (const c of this.corpses) this.drawCorpse(c);
     for (const c of this.claws) this.drawClaw(c);
+    if (this.bites) {
+      for (const bt of this.bites) {
+        bt.age += 1 / 60;
+        const k = bt.age / 0.15, r = (bt.step === 2 ? 18 : 13) * (0.6 + k * 0.5);
+        g.strokeStyle = `rgba(255,${bt.step === 2 ? 200 : 90},${bt.step === 2 ? 120 : 100},${1 - k})`; g.lineWidth = bt.step === 2 ? 3 : 2;
+        g.beginPath(); g.arc(bt.x - bt.f * 6, bt.y, r, bt.f > 0 ? -1.1 : Math.PI - 1.1 + 0.0, bt.f > 0 ? 1.1 : Math.PI + 1.1); g.stroke();
+      }
+      this.bites = this.bites.filter((bt) => bt.age < 0.15);
+    }
 
     // darkness with holes for every light
     this.drawDark(run, pulse);
@@ -941,6 +960,57 @@ export class Renderer {
       // how full it is: food eaten toward its next growth
       if (tw.feed > 0) { const f = Math.min(1, tw.feed / (tw.feedNeed ?? 3)); g.fillStyle = "#000"; g.fillRect(x - 8, y + 8.5, 16, 2); g.fillStyle = "#c8ff4a"; g.fillRect(x - 8, y + 8.5, 16 * f, 2); }
     }
+  }
+  /** The beast: a hunched body of raw meat on four legs, the maw for a head, tendrils on its back. */
+  drawBeast(run) {
+    const b = run.beast;
+    if (!b || b.deadT > 0) {
+      if (b?.deadT > 0) { const [hx, hy] = wpXY(HEART_WP); const k = 1 - b.deadT / 4; this.g.strokeStyle = `rgba(255,60,80,${0.4 + 0.4 * Math.sin(this.t * 8)})`; this.g.lineWidth = 1; this.g.beginPath(); this.g.arc(hx - 40, hy - 10, 6 + k * 10, 0, Math.PI * 2 * k); this.g.stroke(); }
+      return;
+    }
+    const g = this.g, s = 1 + (run.mut?.size ?? 0) * 0.14, f = b.face, x = b.x, y = b.y;
+    const run2 = Math.abs(b.vx) > 20 && b.ground, st = b.step, bob = run2 ? Math.abs(Math.sin(st * 2)) * 1.5 : Math.sin(this.t * 3) * 0.5;
+    const hurt = b.hurtT > 0, blink = b.inv > 0 && Math.floor(this.t * 20) % 2;
+    if (blink) return;
+    g.save();
+    g.translate(x, y); g.scale(f * s, s);
+    // shadow
+    g.fillStyle = "rgba(0,0,0,0.45)"; g.beginPath(); g.ellipse(0, 1, 13, 2.2, 0, 0, Math.PI * 2); g.fill();
+    // legs: two pairs, scuttling
+    for (const [lx, ph] of [[-8, 0], [-3, Math.PI], [5, Math.PI / 2], [9, Math.PI * 1.5]]) {
+      const sw = run2 ? Math.sin(st * 2 + ph) * 4 : 0, lift = run2 ? Math.max(0, Math.cos(st * 2 + ph)) * 2.5 : 0;
+      g.strokeStyle = "#0a0306"; g.lineWidth = 3.4; g.beginPath(); g.moveTo(lx, -7 - bob); g.quadraticCurveTo(lx - 3 + sw * 0.5, -3 - lift, lx + sw, -lift); g.stroke();
+      g.strokeStyle = "#5a1424"; g.lineWidth = 2.2; g.beginPath(); g.moveTo(lx, -7 - bob); g.quadraticCurveTo(lx - 3 + sw * 0.5, -3 - lift, lx + sw, -lift); g.stroke();
+      g.fillStyle = "#e8dcc8"; g.fillRect(lx + sw - 0.5, -lift - 0.5, 1.6, 1);
+    }
+    // tendrils on the back, more with the whip mutation
+    const nT = 2 + (run.mut?.whip ?? 0);
+    for (let i = 0; i < nT; i++) {
+      const bx = -10 + i * 2, a = -2.2 + i * 0.35 + Math.sin(this.t * 3 + i) * 0.25, L = 10 + i * 2;
+      g.strokeStyle = "#0a0306"; g.lineWidth = 2.6; g.beginPath(); g.moveTo(bx, -12 - bob); g.quadraticCurveTo(bx + Math.cos(a) * L * 0.6 + 3, -12 - bob + Math.sin(a) * L * 0.6, bx + Math.cos(a) * L, -12 - bob + Math.sin(a) * L); g.stroke();
+      g.strokeStyle = "#7a1a2a"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(bx, -12 - bob); g.quadraticCurveTo(bx + Math.cos(a) * L * 0.6 + 3, -12 - bob + Math.sin(a) * L * 0.6, bx + Math.cos(a) * L, -12 - bob + Math.sin(a) * L); g.stroke();
+    }
+    // body: a lump of meat
+    g.fillStyle = "#0a0306"; g.beginPath(); g.ellipse(-2, -11 - bob, 12, 8, -0.1, 0, Math.PI * 2); g.fill();
+    g.fillStyle = hurt ? "#ff8a8a" : "#6a1828"; g.beginPath(); g.ellipse(-2, -11 - bob, 11, 7, -0.1, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#8a2a3a"; g.beginPath(); g.ellipse(-4, -14 - bob, 6, 3, -0.2, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 4; i++) { g.fillStyle = "#c8505e"; g.fillRect(-9 + i * 4, -16 - bob + (i % 2), 1, 1); }
+    // the head: the painted maw, snapping when it bites
+    const maw = organArt("spike"), bite = b.biteT > 0 ? b.biteT / 0.16 : 0;
+    if (maw) {
+      const H = 13, W = (maw.naturalWidth / maw.naturalHeight) * H;
+      g.save(); g.translate(9, -10 - bob); g.scale(-1, 1 + bite * 0.35); g.rotate(-bite * 0.15);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(maw, -W * 0.3, -H * 0.6, W, H);
+      if (hurt) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; g.drawImage(maw, -W * 0.3, -H * 0.6, W, H); }
+      g.restore();
+    }
+    // a glowing eye
+    g.fillStyle = run.awakeT > 0 ? "#ffe060" : "#ff3a4a"; g.fillRect(4, -16 - bob, 2, 1.5);
+    g.restore();
+    this.lights.push({ x, y: y - 12 * s, r: 26 * s, color: run.awakeT > 0 ? "255,200,90" : "255,60,70", life: 0.03, max: 0.03 });
+    // health under the beast
+    this.bar(Math.round(x - 12), Math.round(y + 4), 24, b.hp / b.max, b.hp / b.max > 0.4 ? "#ff4a5a" : "#ff9a3a", 2);
   }
   /** Which way an organ should face: toward where the intruders come from at its spot. */
   faceAt(w) {
