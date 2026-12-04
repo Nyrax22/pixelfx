@@ -345,6 +345,16 @@ body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; 
 #xpBar { height: 7px !important; background: repeating-linear-gradient(90deg, #1a0408 0 18px, #240a0e 18px 20px) !important; }
 #combo { color: #ff6a6a !important; }
 .stamp { font-size: 54px !important; letter-spacing: .3em !important; }
+
+.ab .pips { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #ff4a5a; letter-spacing: 1px; text-shadow: 0 0 6px #ff203a, 0 1px 0 #000; white-space: nowrap; font-weight: 400; }
+.ab .pips s { text-decoration: none; color: #3a1418; text-shadow: none; }
+#missions { position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); top: 12px; z-index: 6; width: 210px; pointer-events: none; }
+#missions .mh { font-family: var(--title); font-size: 12px; color: #ff7a7a; letter-spacing: .1em; margin-bottom: 4px; text-shadow: 0 2px 0 #000; }
+#missions .mi { position: relative; background: #0e0406d8; border-radius: 10px 14px 9px 12px; box-shadow: inset 0 0 0 1px #4a1018; padding: 4px 8px 6px; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--text); overflow: hidden; }
+#missions .mi b { color: #c8ff4a; font-weight: 700; }
+#missions .mi i { position: absolute; left: 0; bottom: 0; height: 2px; background: #c8ff4a; box-shadow: 0 0 6px #a6f06a; }
+@media (max-width: 700px) { #missions { width: 150px; top: 8px; } #missions .mi { font-size: 10px; padding: 3px 6px 5px; } }
+body.meta #missions, body.cine #missions { visibility: hidden; }
 </style>
 </head>
 <body>
@@ -371,9 +381,10 @@ body.meta #nextWave, body.cine #nextWave, body.meta #info { visibility: hidden; 
     <div id="nextWave" hidden></div>
     <div id="bossBar" hidden><span></span><i></i></div>
     <div id="combo"><b>0</b><small>연속 처치</small></div>
+    <div id="missions"></div>
     <div id="info" hidden></div>
     <div id="abil">
-      <button class="ab" id="ab-grab" title="심장의 손: 침입자를 끌어서 던지기"><span>✋</span><i></i><u>손아귀</u></button>
+      <button class="ab" id="ab-grab" title="손아귀: 적을 끌어서 던지기 · 3번까지 연달아"><span>✋</span><i></i><b class="pips"></b><u>손아귀</u></button>
       <button class="ab" id="ab-rockfall" title="천장 경련 (1)"><span>▼</span><i></i><u>천장 경련</u></button>
       <button class="ab" id="ab-roll" title="핏덩이 토하기 (2)"><span>●</span><i></i><u>핏덩이</u></button>
       <button class="ab awk" id="ab-awaken" title="광란 (E)"><span>♥</span><i></i><u>광란</u></button>

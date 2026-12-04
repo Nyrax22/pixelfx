@@ -967,12 +967,26 @@ export class Renderer {
     const a = this.throwAim;
     if (!a) return;
     const g = this.g, sp = Math.hypot(a.vx, a.vy), k = sp > 560 ? 560 / sp : 1;
-    let x = a.x, y = a.y, vx = a.vx * k, vy = a.vy * k, hit = null;
+    let x = a.x, y = a.y, vx = a.vx * k, vy = a.vy * k, hit = null, eat = null;
+    const mouthOf = (t, px, py, air) => { const [tx, ty] = wpXY(t.w), top = t.id === "arrow" ? ty - 52 : t.id === "tesla" ? ty - 46 : ty - 30; if (Math.abs(px - tx) > 16 || py < top - 6 || py > ty + 6) return false; return !(t.id === "spike" && air && py < ty - 10); };
+    const pts = [];
     for (let i = 0; i < 90; i++) {
       vy += GRAV / 60; const nx = x + vx / 60, ny = y + vy / 60;
-      if (!openAt(run.rooms, nx, ny - 8) || !openAt(run.rooms, nx, ny)) { hit = [nx, ny, Math.hypot(vx, vy)]; break; }
+      const blocked = !openAt(run.rooms, nx, ny - 8) || !openAt(run.rooms, nx, ny);
+      if (i > 2) for (const t of run.cards) if (mouthOf(t, nx, ny, !blocked)) { eat = t; break; }
+      if (eat) break;
+      if (blocked) { hit = [nx, ny, Math.hypot(vx, vy)]; for (const t of run.cards) if (mouthOf(t, nx, ny, false)) eat = t; break; }
       x = nx; y = ny;
-      if (i % 3 === 0) { g.fillStyle = `rgba(255,${200 - i * 2},${180 - i * 2},${0.85 - i / 110})`; g.fillRect(Math.round(x) - 1, Math.round(y - 8) - 1, 2, 2); }
+      if (i % 3 === 0) pts.push([x, y, i]);
+    }
+    for (const [px, py, i] of pts) { g.fillStyle = eat ? `rgba(200,255,90,${0.95 - i / 110})` : `rgba(255,${200 - i * 2},${180 - i * 2},${0.85 - i / 110})`; g.fillRect(Math.round(px) - 1, Math.round(py - 8) - 1, 2, 2); }
+    if (eat) {
+      // the organ that would swallow this throw opens up and glows
+      const [tx, ty] = wpXY(eat.w), my = eat.id === "arrow" ? ty - 44 : eat.id === "tesla" ? ty - 38 : ty - 10, p = 0.5 + 0.5 * Math.sin(this.t * 14);
+      g.strokeStyle = `rgba(200,255,90,${0.6 + 0.4 * p})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(tx, my, 14 + p * 3, 9 + p * 2, 0, 0, Math.PI * 2); g.stroke();
+      this.lights.push({ x: tx, y: my, r: 30, color: "180,255,90", life: 0.03, max: 0.03 });
+      eat.fireT = run.t - 0.05; // the organ gapes
+      return;
     }
     if (hit) {
       const hard = hit[2] > 250, c = hard ? "#ff3a4a" : "#e8d8c8", r = 4 + Math.min(6, hit[2] / 80);

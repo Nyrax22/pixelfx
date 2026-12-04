@@ -20,7 +20,7 @@ export function play(seed, { skill = 1 } = {}) {
     if (run.phase === "place") { T.place(run, T.freeSpots(run)[0].i); continue; }
     T.step(run, dt); t += dt;
     run.events.length = 0;
-    if (skill > 0 && guard % 40 === 0 && run.cd.grab <= 0) {
+    if (skill > 0 && guard % 30 === 0 && run.hand.n > 0) {
       const a = run.advs.find((x) => !x.dead && !x.out && !x.fly && x.scale <= 1);
       if (a && T.grab(run, a.id).ok) { const [x, y] = T.advPos(a); T.holdAt(run, x, y - 24); T.fling(run, (seed + guard) % 2 ? 420 : -420, -160); }
     }

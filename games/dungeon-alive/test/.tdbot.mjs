@@ -33,6 +33,7 @@ __export(td_exports, {
   hollowAt: () => hollowAt,
   launch: () => launch,
   lvStats: () => lvStats,
+  missionProgress: () => missionProgress,
   newRun: () => newRun,
   place: () => place,
   sell: () => sell,
@@ -478,6 +479,11 @@ var td_default = {
       1,
       0
     ]
+  },
+  hand: {
+    charges: 3,
+    regen: 1.4,
+    chainWindow: 3.5
   }
 };
 
@@ -937,6 +943,12 @@ function newRun(seed = Math.random() * 2 ** 31 | 0) {
     cd: { grab: 0, rockfall: 0, roll: 0 },
     streak: { n: 0, t: 0, best: 0 },
     speed: 1,
+    hand: { n: td_default.hand.charges, max: td_default.hand.charges, t: 0 },
+    chain: { n: 0, t: 0 },
+    air: 0,
+    stats: { devour: 0, devourBy: {}, strikes: 0, airMax: 0, awakens: 0, bigThrow: 0, lashKills: 0 },
+    missions: [],
+    missionsDone: 0,
     // the renderer reads these from the old rules; keep them harmless
     rage: 0,
     rageNeed: td_default.awaken.need,
@@ -948,6 +960,7 @@ function newRun(seed = Math.random() * 2 ** 31 | 0) {
   placeTower(run, td_default.horde.startSpots[1], "spike");
   run.events.length = 0;
   run.preview = null;
+  for (let i = 0; i < 3; i++) nextMission(run);
   return run;
 }
 var has = (run, id) => run.relics.includes(id);
@@ -1230,7 +1243,7 @@ function launch(run, a, vx, vy) {
   a.prog = 0;
 }
 function grab(run, id) {
-  if (run.phase === "end" || run.cd.grab > 0 || run.advs.some((o) => o.fly?.held)) return { ok: false, why: "cd" };
+  if (run.phase === "end" || run.hand.n < 1 || run.advs.some((o) => o.fly?.held)) return { ok: false, why: "cd" };
   const a = run.advs.find((x2) => x2.id === id);
   if (!a || !targetable(a)) return { ok: false };
   if (a.boss || a.scale > 1.2) {
@@ -1238,7 +1251,15 @@ function grab(run, id) {
     return { ok: false, why: "heavy" };
   }
   const [x, y] = advPos(a);
-  a.fly = { x, y, vx: 0, vy: 0, t: 0, hit: [], held: true, holdT: 0 };
+  run.hand.n--;
+  const air = a.fly && !a.fly.held ? (a.fly.air ?? 0) + 1 : 0;
+  if (air) {
+    run.stats.airMax = Math.max(run.stats.airMax, air);
+    run.events.push({ t: "airGrab", n: air, x, y });
+    run.rage = Math.min(run.rageNeed, run.rage + air);
+    checkMissions(run);
+  }
+  a.fly = { x, y, vx: 0, vy: 0, t: 0, hit: [], held: true, holdT: 0, air, kills: 0 };
   a.next = null;
   a.prog = 0;
   run.events.push({ t: "grab", id, x, y });
@@ -1270,7 +1291,7 @@ function fling(run, vx, vy) {
   f.held = false;
   f.ground = false;
   f.t = 0;
-  run.cd.grab = run.awakeT > 0 ? 0.6 : td_default.abilities.grab.cd - (has(run, "quickHand") ? 2.5 : 0);
+  f.thrownAt = run.t;
   run.events.push({ t: "fling", id: a.id, x: f.x, y: f.y, speed: sp * k });
   return true;
 }
@@ -1304,6 +1325,15 @@ function flyAdv(run, a, dt) {
       f.hit.push(o.id);
       run.events.push({ t: "bowl", id: o.id, x: ox, y: oy });
       deal(run, o, sp * 0.035 * heavy, "true", {});
+      if (!targetable(o)) {
+        f.kills = (f.kills ?? 0) + 1;
+        if (f.kills === 3) {
+          run.stats.strikes++;
+          run.events.push({ t: "strike", x: ox, y: oy });
+          run.xp += 3;
+          checkMissions(run);
+        }
+      }
       if (targetable(o)) launch(run, o, f.vx * 0.7, -140 - sp * 0.15);
       f.vx *= 0.75;
     }
@@ -1348,10 +1378,16 @@ function trapCombo(run, a, f, air) {
         a.prog = 0;
       }
     } else {
-      run.events.push({ t: "devour", kind: t.id, x: tx, y: ty, ax: f.x, ay: f.y, id: a.id, spot: t.spot });
-      run.xp += 2;
+      const ch = run.chain;
+      ch.n = ch.t > 0 ? ch.n + 1 : 1;
+      ch.t = td_default.hand.chainWindow;
+      run.events.push({ t: "devour", kind: t.id, x: tx, y: ty, ax: f.x, ay: f.y, id: a.id, spot: t.spot, chain: ch.n, air: f.air ?? 0 });
+      run.xp += 2 * ch.n + (f.air ?? 0) * 2;
+      run.stats.devour++;
+      run.stats.devourBy[t.id] = (run.stats.devourBy[t.id] ?? 0) + 1;
       kill(run, a, { tower: t, big: true, devoured: true });
-      feed(run, t, 1);
+      feed(run, t, 1 + Math.floor((ch.n - 1) / 2));
+      checkMissions(run);
     }
     return;
   }
@@ -1393,8 +1429,10 @@ function awaken(run) {
   if (run.phase !== "wave" || run.rage < run.rageNeed || run.awakeT > 0) return false;
   run.rage = 0;
   run.awakeT = td_default.awaken.dur;
-  run.cd.grab = 0;
+  run.hand.n = run.hand.max;
   run.events.push({ t: "awaken" });
+  run.stats.awakens++;
+  checkMissions(run);
   return true;
 }
 function cast(run, kind, x, y) {
@@ -1473,7 +1511,23 @@ function step(run, dt) {
   if (run.phase !== "wave") return;
   run.t += dt;
   run.wave = Math.floor(run.t / 25);
-  for (const k in run.cd) run.cd[k] = Math.max(0, run.cd[k] - (k === "grab" && run.advs.some((a) => a.fly?.held) ? 0 : dt));
+  for (const k in run.cd) if (k !== "grab") run.cd[k] = Math.max(0, run.cd[k] - dt);
+  {
+    const h = run.hand, regen = td_default.hand.regen / (has(run, "quickHand") ? 1.6 : 1) / (run.awakeT > 0 ? 3 : 1);
+    if (h.n < h.max) {
+      h.t += dt;
+      if (h.t >= regen) {
+        h.n++;
+        h.t = 0;
+      }
+    } else h.t = 0;
+    run.cd.grab = h.n >= 1 ? 0 : regen - h.t;
+    run.cd.grabRegen = regen;
+  }
+  if (run.chain.t > 0) {
+    run.chain.t -= dt;
+    if (run.chain.t <= 0) run.chain.n = 0;
+  }
   if (run.streak.t > 0) {
     run.streak.t -= dt;
     if (run.streak.t <= 0) run.streak.n = 0;
@@ -1545,6 +1599,44 @@ function addAdv(run, cls, hpK, R, delay = 0) {
   }
   run.advs.push(a);
   return a;
+}
+var MISSIONS = [
+  { id: "dev5", text: "\uC7A5\uAE30\uC5D0 5\uBA85 \uBA39\uC774\uAE30", key: "devour", need: 5 },
+  { id: "dev15", text: "\uC7A5\uAE30\uC5D0 15\uBA85 \uBA39\uC774\uAE30", key: "devour", need: 15 },
+  { id: "dev40", text: "\uC7A5\uAE30\uC5D0 40\uBA85 \uBA39\uC774\uAE30", key: "devour", need: 40 },
+  { id: "maw3", text: "\uC774\uBE68\uC5D0 3\uBA85 \uBA39\uC774\uAE30", key: "by:spike", need: 3, organ: "spike" },
+  { id: "eye3", text: "\uB208\uC54C\uC5D0 3\uBA85 \uBA39\uC774\uAE30", key: "by:arrow", need: 3, organ: "arrow" },
+  { id: "sac3", text: "\uC704\uC0B0 \uC8FC\uBA38\uB2C8\uC5D0 3\uBA85 \uBA39\uC774\uAE30", key: "by:flame", need: 3, organ: "flame" },
+  { id: "nerve3", text: "\uC2E0\uACBD \uB2E4\uBC1C\uC5D0 3\uBA85 \uBA39\uC774\uAE30", key: "by:tesla", need: 3, organ: "tesla" },
+  { id: "brood3", text: "\uC54C\uC9D1\uC5D0 3\uBA85 \uBA39\uC774\uAE30", key: "by:nest", need: 3, organ: "nest" },
+  { id: "strike", text: "\uD55C \uBC88 \uB358\uC838\uC11C 3\uBA85 \uC4F0\uB7EC\uB728\uB9AC\uAE30", key: "strikes", need: 1 },
+  { id: "strike3", text: "\uB358\uC9C0\uAE30 \uBAB0\uC0B4 3\uBC88", key: "strikes", need: 3 },
+  { id: "air2", text: "\uACF5\uC911\uC5D0\uC11C \uB2E4\uC2DC \uC7A1\uAE30 2\uC5F0\uC18D", key: "airMax", need: 2 },
+  { id: "air3", text: "\uACF5\uC911\uC5D0\uC11C \uB2E4\uC2DC \uC7A1\uAE30 3\uC5F0\uC18D", key: "airMax", need: 3 },
+  { id: "awk2", text: "\uAD11\uB780 2\uBC88 \uC77C\uC73C\uD0A4\uAE30", key: "awakens", need: 2 },
+  { id: "chain4", text: "\uC5F0\uC18D \uD3EC\uC2DD \xD74", key: "chainMax", need: 4 }
+];
+var statOf = (run, key) => key.startsWith("by:") ? run.stats.devourBy[key.slice(3)] ?? 0 : run.stats[key] ?? 0;
+function nextMission(run) {
+  const R = rng(run), have = new Set(run.missions.flatMap((m2) => [m2.id, m2.key])), done = run.doneIds ??= [];
+  const own = new Set(run.cards.map((c) => c.id));
+  const pool = MISSIONS.filter((m2) => !have.has(m2.id) && !have.has(m2.key) && !done.includes(m2.id) && (!m2.organ || own.has(m2.organ)) && !(m2.need > 5 && run.missionsDone < 2 && m2.key === "devour"));
+  if (!pool.length) return;
+  const m = pool[Math.floor(R() * pool.length)];
+  run.missions.push({ id: m.id, text: m.text, key: m.key, need: m.need, base: m.key === "airMax" || m.key === "chainMax" ? 0 : statOf(run, m.key) });
+}
+var missionProgress = (run, m) => Math.min(m.need, statOf(run, m.key) - m.base);
+function checkMissions(run) {
+  run.stats.chainMax = Math.max(run.stats.chainMax ?? 0, run.chain.n);
+  for (const m of [...run.missions]) {
+    if (missionProgress(run, m) < m.need) continue;
+    run.missions = run.missions.filter((q) => q !== m);
+    run.doneIds.push(m.id);
+    run.missionsDone++;
+    run.events.push({ t: "mission", text: m.text });
+    run.xp = Math.max(run.xp, run.xpNeed);
+    nextMission(run);
+  }
 }
 var OFFER_N = 3;
 function levelUp(run) {
@@ -1873,7 +1965,7 @@ function play(seed, { skill = 1 } = {}) {
     step(run, dt);
     t += dt;
     run.events.length = 0;
-    if (skill > 0 && guard % 40 === 0 && run.cd.grab <= 0) {
+    if (skill > 0 && guard % 30 === 0 && run.hand.n > 0) {
       const a = run.advs.find((x) => !x.dead && !x.out && !x.fly && x.scale <= 1);
       if (a && grab(run, a.id).ok) {
         const [x, y] = advPos(a);

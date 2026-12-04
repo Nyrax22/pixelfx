@@ -431,5 +431,10 @@
       1,
       0
     ]
+  },
+  "hand": {
+    "charges": 3,
+    "regen": 1.4,
+    "chainWindow": 3.5
   }
 }

@@ -95,7 +95,7 @@ function streakText(text, n) {
 }
 
 // ---------------------------------------------------------------- hud
-let hudSig = "";
+let hudSig = "", missionSig = "";
 const mmss = (t) => { const v = Math.max(0, Math.floor(t)); return String(Math.floor(v / 60)).padStart(2, "0") + ":" + String(v % 60).padStart(2, "0"); };
 function syncHud() {
   $("livesN").textContent = Math.max(0, run.heart.hp);
@@ -113,12 +113,16 @@ function syncHud() {
     for (const id of run.relics) { const r = TD.relics.find((q) => q.id === id); const e = h("span", "relic"); e.appendChild(cloneCanvas(cardIcon(r.icon))); e.title = `${r.name}: ${r.desc}`; e.onclick = () => toast(`<b>${esc(r.name)}</b> · ${esc(r.desc)}`); bar.appendChild(e); }
   }
   for (const k of ["grab", "rockfall", "roll"]) {
-    const b = $("ab-" + k), full = k === "grab" ? TD.abilities.grab.cd : TD.abilities[k].cd, cd = run.cd[k];
+    const b = $("ab-" + k), full = k === "grab" ? run.cd.grabRegen ?? 1.4 : TD.abilities[k].cd, cd = run.cd[k];
     b.style.setProperty("--cd", cd > 0 ? (cd / full) * 360 + "deg" : "0deg");
     b.classList.toggle("ready", cd <= 0);
     b.classList.toggle("on", aiming === k);
     b.querySelector("i").textContent = cd > 0 ? Math.ceil(cd) : "";
   }
+  { const pips = $("ab-grab").querySelector("b"), hd = run.hand; pips.innerHTML = "●".repeat(hd.n) + "<s>" + "●".repeat(hd.max - hd.n) + "</s>"; }
+  // the run's errands
+  { const sig = run.missions.map((m) => m.id + ":" + T.missionProgress(run, m)).join("|");
+    if (sig !== missionSig) { missionSig = sig; const el = $("missions"); el.innerHTML = `<div class="mh">이번 밤의 갈증</div>`; for (const m of run.missions) { const p = T.missionProgress(run, m); el.appendChild(h("div", "mi", `<span>${esc(m.text)}</span><b>${p}/${m.need}</b><i style="width:${(100 * p) / m.need}%"></i>`)); } } }
   { const b = $("ab-awaken"), f = run.awakeT > 0 ? run.awakeT / TD.awaken.dur : run.rage / run.rageNeed;
     b.style.setProperty("--fill", f); b.classList.toggle("full", run.rage >= run.rageNeed && run.awakeT <= 0); b.classList.toggle("on", run.awakeT > 0);
     if (run.rage >= run.rageNeed && !seen.has("awakeHint")) { seen.add("awakeHint"); hint("광란 준비 완료! ♥ 버튼(E)을 누르면 모든 장기가 두 배로 날뛰어요"); } }
@@ -403,6 +407,9 @@ function handle(e) {
     case "tooHeavy": sfx("deny"); break;
     case "pyre": sfx("fire"); break;
     case "lash": sfx("claw"); sfx("thud"); break;
+    case "airGrab": sfx("grab"); sfx("whoosh"); R.onText(e.x, e.y - 46, `공중 ×${e.n}!`, "combo"); break;
+    case "strike": sfx("thudBig"); R.onText(e.x, e.y - 50, "몰살!", "combo mega"); break;
+    case "mission": sfx("fanfare"); banner("갈증 해소", e.text + " · 변이 하나 더"); break;
     case "heal": break;
     case "streak": {
       streakText(e.n >= 100 ? `${e.n}명 · 학살` : e.n >= 50 ? `${e.n}명 · 포식 광란` : `${e.n}명 연속!`, Math.min(8, 3 + Math.floor(Math.log2(e.n / 5))));
@@ -415,7 +422,7 @@ function handle(e) {
     case "healHeart": sfx("chime"); break;
     case "combo": sfx("thudBig"); sfx("coin"); R.onText(e.x, e.y - 24, `+${e.bonus}`, "blood"); if (!seen.has("comboTip")) { seen.add("comboTip"); toast("<b>함정 콤보!</b> 던진 적을 함정에 꽂으면 추가 피해 + 보너스 피"); } break;
     case "awaken": sfx("roar"); sfx("boomBig"); banner("광란", "8초 동안 모든 장기가 두 배로 날뛴다"); break;
-    case "devour": sfx("squelch"); sfx("thudBig"); R.onText(e.x, e.y - 40, "삼켰다!", "combo"); if (!seen.has("devourTip")) { seen.add("devourTip"); toast("<b>삼켰다!</b> 던져서 먹인 장기는 자라요 · 장기 밑의 초록 막대가 차면 다음 단계"); } break;
+    case "devour": sfx("squelch"); sfx("thudBig"); R.onText(e.x, e.y - 40, e.chain > 1 ? `포식 ×${e.chain}!` : "삼켰다!", e.chain > 2 ? "combo mega" : "combo"); if (e.air) R.onText(e.x, e.y - 62, `공중 포식 +${e.air * 2}`, "synergy"); if (!seen.has("devourTip")) { seen.add("devourTip"); toast("<b>삼켰다!</b> 던져서 먹인 장기는 자라요 · 장기 밑의 초록 막대가 차면 다음 단계"); } break;
     case "night": banner(`DAY ${e.n}`, "적이 더 많고 더 강해져요"); sfx("wave"); break;
     case "waveClear": save(meta, run); break;
     case "end": setTimeout(showEnd, 1400); break;
@@ -555,7 +562,7 @@ function startRun() {
   document.body.classList.remove("meta");
   run = T.newRun();
   begin();
-  hint("적을 꾹 눌러 끌어서 장기에 던져 보세요 · 통째로 삼켜요");
+  hint("적을 꾹 눌러 끌어서 장기에 던지세요 · 통째로 삼켜요 · 날아가는 적도 다시 잡을 수 있어요");
   setTimeout(() => { if (hintText.startsWith("적을 꾹")) hint(""); }, 7000);
 }
 function begin() {
