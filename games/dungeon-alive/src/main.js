@@ -344,6 +344,8 @@ function useAbility(k) {
   else hint("");
 }
 for (const k of ["grab", "rockfall", "roll"]) $("ab-" + k).onclick = () => useAbility(k);
+// pixel icons on the ability buttons instead of emoji
+for (const [k, ic] of [["grab", "hand"], ["rockfall", "rockfall"], ["roll", "clot"], ["awaken", "mend"]]) { const sp = $("ab-" + k).querySelector("span"); sp.textContent = ""; sp.appendChild(cloneCanvas(cardIcon(ic), "abIcon")); }
 function doAwaken() {
   if (!run || mode !== "run") return;
   A.initAudio();

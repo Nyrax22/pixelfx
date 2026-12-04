@@ -931,7 +931,7 @@ export class Renderer {
     for (const tw of run.cards) {
       const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy), sel = this.sel?.spot === tw.spot;
       g.save(); this.towerTransform(tw, x, y);
-      drawOrgan(g, { id: tw.id, lvl: tw.lvl, since: run.t - (tw.fireT ?? -9), aim: tw.aim, uid: tw.uid }, x, y, this.t, false);
+      drawOrgan(g, { id: tw.id, lvl: tw.lvl, since: run.t - (tw.fireT ?? -9), aim: tw.aim, uid: tw.uid, face: this.faceAt(tw.w) }, x, y, this.t, false);
       g.restore();
       const gl = this.flesh.glowOf(tw.uid) + (this.awake ? 0.15 : 0);
       if (gl > 0) this.lights.push({ x, y: y - 20, r: 22 + gl * 40, color: "255,40,60", life: 0.03, max: 0.03 });
@@ -941,6 +941,12 @@ export class Renderer {
       // how full it is: food eaten toward its next growth
       if (tw.feed > 0) { const f = Math.min(1, tw.feed / (tw.feedNeed ?? 3)); g.fillStyle = "#000"; g.fillRect(x - 8, y + 8.5, 16, 2); g.fillStyle = "#c8ff4a"; g.fillRect(x - 8, y + 8.5, 16 * f, 2); }
     }
+  }
+  /** Which way an organ should face: toward where the intruders come from at its spot. */
+  faceAt(w) {
+    this.faceMemo ??= new Map();
+    if (!this.faceMemo.has(w)) { const i = ROUTE.indexOf(w), A = WP[ROUTE[Math.max(0, i - 3)]], B = WP[ROUTE[Math.min(ROUTE.length - 1, i + 3)]]; this.faceMemo.set(w, B.x >= A.x ? 1 : -1); }
+    return this.faceMemo.get(w);
   }
   /** Built traps drop in from above and land with a thud; upgrades swell and settle. */
   towerTransform(tw, x, y) {
@@ -1002,7 +1008,7 @@ export class Renderer {
       if (tw.id !== "spike") continue;
       const [fx, fy] = wpXY(tw.w), x = Math.round(fx), y = Math.round(fy);
       g.save(); this.towerTransform(tw, x, y);
-      drawOrgan(g, { id: tw.id, lvl: tw.lvl, since: run.t - (tw.fireT ?? -9), aim: null, uid: tw.uid }, x, y, this.t, true);
+      drawOrgan(g, { id: tw.id, lvl: tw.lvl, since: run.t - (tw.fireT ?? -9), aim: null, uid: tw.uid, face: this.faceAt(tw.w) }, x, y, this.t, true);
       g.restore();
     }
     // globs of blood the eyes spit

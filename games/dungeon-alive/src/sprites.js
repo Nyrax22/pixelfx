@@ -306,6 +306,14 @@ ICONS.nest = (px) => {
   for (const [x, y, r] of [[7, 14, 3], [13, 12, 4], [18, 15, 3]]) { px.oval(x, y, r, r, "#1a2a10"); px.oval(x, y, r - 1, r - 1, "#7ac83a"); px.rect(x - 1, y - 1, 1, 1, "#d8ffa0"); }
   px.rect(2, 22, 20, 2, "#0a0e06");
 };
+ICONS.hand = (px) => {
+  // a clawed hand of black-red flesh, fingers spread
+  px.oval(12, 15, 6, 6, "#5a1424"); px.oval(11, 14, 4, 4, "#8a2a3a");
+  for (const [x0, a] of [[7, -0.5], [10, -0.15], [14, 0.15], [17, 0.5]]) for (let k = 0; k < 8; k++) { const x = Math.round(x0 + Math.sin(a) * k), y = 10 - k; px.set(x, y, k > 5 ? "#e8dcc8" : "#5a1424"); px.set(x + 1, y, k > 5 ? "#a8987e" : "#3a0a14"); }
+  for (let k = 0; k < 5; k++) { px.set(5 - k * 0.6, 15 - k, "#5a1424"); }
+  px.rect(10, 19, 5, 4, "#3a0a14"); px.set(12, 14, "#ff3a4a");
+};
+ICONS.clot = (px) => { px.oval(12, 13, 9, 9, "#2a0610"); px.oval(12, 13, 8, 8, "#7a1020"); px.oval(10, 11, 4, 3, "#b8202e"); px.set(9, 10, "#ffb0b0"); for (const [x, y] of [[15, 17], [7, 15], [16, 9]]) px.set(x, y, "#3a0408"); px.rect(4, 22, 16, 1, "#3a0408"); };
 ICONS.pro_pillar = (px) => { px.rect(8, 2, 8, 20, "#ff8a2a"); px.rect(10, 0, 4, 22, "#ffe26b"); px.rect(11, 0, 2, 22, "#fff6d0"); };
 
 export function cardIcon(id) {

@@ -2,6 +2,50 @@
 // stalk, an acid sac, a knot of nerves, a brood sac. All drawn by hand here in one palette, animated
 // every frame, bigger and stranger with each level. World units; the canvas has 2 pixels per unit.
 
+import mawUrl from "../assets/o_maw.png";
+import eyeUrl from "../assets/o_eye.png";
+import sacUrl from "../assets/o_sac.png";
+import nerveUrl from "../assets/o_nerve.png";
+import broodUrl from "../assets/o_brood.png";
+const loadImg = (src) => { const i = new Image(); i.src = src; return i; };
+// painted organs (one per kind) and the height each stands at, in world units
+const ART = { spike: loadImg(mawUrl), arrow: loadImg(eyeUrl), flame: loadImg(sacUrl), tesla: loadImg(nerveUrl), nest: loadImg(broodUrl) };
+const ART_H = { spike: 28, arrow: 52, flame: 40, tesla: 48, nest: 32 };
+const ready = (i) => i && i.complete && i.naturalWidth > 0;
+
+/** Draw a painted organ, alive: breathing, swelling on its beat, flinching when it strikes. */
+function drawPainted(g, o, x, y, t, front) {
+  const im = ART[o.id], L = o.lvl, ph = o.uid * 1.7, hit = o.since < 0.25 ? 1 - o.since / 0.25 : 0;
+  if (o.id === "spike" && !front) return [x, y];
+  const H = ART_H[o.id] * (0.92 + (L - 1) * 0.07), W = (im.naturalWidth / im.naturalHeight) * H;
+  const breath = Math.sin(t * 2.2 + ph) * 0.03, beat = Math.pow(Math.max(0, Math.sin(t * 5 + ph)), 6) * 0.05;
+  let sx = 1 + beat - breath * 0.5, sy = 1 + breath + beat, rot = 0;
+  if (o.id === "spike") { sy = 1 + hit * 0.35 - (hit > 0.6 ? 0 : hit * 0.1); sx = 1 + hit * 0.12; }
+  if (o.id === "flame") { sx -= hit * 0.12; sy += hit * 0.15; }
+  if (o.id === "arrow") rot = Math.sin(t * 1.3 + ph) * 0.05 - hit * 0.08;
+  if (o.id === "tesla") rot = Math.sin(t * 1.7 + ph) * 0.03;
+  g.save();
+  g.translate(x, y + 2);
+  if (o.face < 0) g.scale(-1, 1);
+  g.rotate(rot);
+  g.scale(sx, sy);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(im, -W / 2, -H, W, H);
+  // later stages: the flesh glows from inside
+  if (L >= 3 || hit > 0.3) { g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.min(0.5, (L >= 3 ? 0.08 + (L - 3) * 0.06 : 0) + hit * 0.35); g.drawImage(im, -W / 2, -H, W, H); }
+  g.restore();
+  if (o.id === "arrow") {
+    // the iris follows its prey: a dark pupil drawn over the painted eye
+    const ex = x + Math.sin(rot) * H * 0.82, ey = y + 2 - H * 0.84 * sy, [ax, ay] = o.aim ?? [ex + 10, ey + 6], dl = Math.hypot(ax - ex, ay - ey) || 1;
+    const r = H * 0.055;
+    g.fillStyle = hit > 0.4 ? "#ff3a4a" : "#081008"; g.beginPath(); g.ellipse(ex + ((ax - ex) / dl) * r, ey + ((ay - ey) / dl) * r * 0.6, r * 0.8, r * 1.1, 0, 0, Math.PI * 2); g.fill();
+    return [ex + ((ax - ex) / dl) * r * 2, ey];
+  }
+  if (o.id === "tesla") return [x, y - H * 0.85];
+  if (o.id === "flame") return [x, y - H * 0.8];
+  return [x, y - H * 0.4];
+}
+
 export const FLESH = { ink: "#0a0306", dark: "#2a0610", mid: "#5a1424", lite: "#8a2a3a", hi: "#c8505e", bone: "#e8dcc8", boneD: "#a8987e", gum: "#9a2a3a" };
 const F = FLESH;
 
@@ -45,6 +89,7 @@ function root(g, x, y, w, t) {
  * Returns the point the organ attacks from.
  */
 export function drawOrgan(g, o, x, y, t, front = false) {
+  if (ready(ART[o.id])) return drawPainted(g, o, x, y, t, front);
   const L = o.lvl, k = 1 + (L - 1) * 0.11, ph = o.uid * 1.7, hit = o.since < 0.25 ? 1 - o.since / 0.25 : 0;
   const beat = Math.pow(Math.max(0, Math.sin(t * 5 + ph)), 6);
   if (o.id === "spike") {
@@ -144,6 +189,8 @@ export function drawOrgan(g, o, x, y, t, front = false) {
 
 /** A canvas picture of an organ for cards and panels. */
 export function organIcon(id, lvl = 1) {
+  const im = ART[id];
+  if (ready(im)) { const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext("2d"); g.drawImage(im, 0, 0); if (lvl >= 3) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.12 * (lvl - 2); g.drawImage(im, 0, 0); } return c; }
   const c = document.createElement("canvas"); c.width = 120; c.height = 120;
   const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   const sc = id === "spike" ? 3.6 : id === "nest" ? 3 : 2.1; g.scale(sc, sc);
