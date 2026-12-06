@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Powder Panic: Avalanche Escape</title>
+<link rel="preload" href="fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>{{CSS}}</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <div id="frost"></div>
+  <div id="flash"></div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div id="score">0</div>
+        <div id="dist">0 m</div>
+      </div>
+      <div class="danger">
+        <div class="danger-label">AVALANCHE</div>
+        <div class="danger-bar"><div id="danger-fill"></div><div id="danger-wave"></div><div id="danger-me"></div></div>
+      </div>
+      <div class="hud-right">
+        <div class="coin-pill"><i class="coin-ico"></i><span id="coins">0</span></div>
+        <button id="pause-btn" class="icon-btn" aria-label="Pause"><span></span><span></span></button>
+      </div>
+    </div>
+    <div id="mult"></div>
+    <div id="powers"></div>
+    <div id="popups"></div>
+    <div id="smalls"></div>
+    <div id="warn"></div>
+    <div id="hint"></div>
+    <div id="banner"><b></b><span></span></div>
+  </div>
+
+  <div id="logo-only" class="hidden"><div class="logo"><div class="l1">POWDER</div><div class="l2">PANIC</div><div class="tag">AVALANCHE ESCAPE</div></div></div>
+
+  <div id="menu" class="screen hidden">
+    <div class="logo"><div class="l1">POWDER</div><div class="l2">PANIC</div><div class="tag">AVALANCHE ESCAPE</div></div>
+    <div class="menu-mid">
+    <div class="menu-stats">
+      <div class="stat"><small>BEST</small><b id="m-best">0</b></div>
+      <div class="stat"><small>COINS</small><b><i class="coin-ico"></i><span id="m-coins">0</span></b></div>
+      <div class="stat"><small>RANK</small><b id="m-rank">x1</b></div>
+    </div>
+    <button id="play-btn" class="btn btn-play">PLAY</button>
+    <div class="menu-row">
+      <button class="btn btn-blue" data-open="shop">🛒 SHOP</button>
+      <button class="btn btn-purple" data-open="missions">🎯 MISSIONS<i id="m-badge" class="badge hidden">!</i></button>
+      <button class="btn btn-gray btn-sq" data-open="settings" aria-label="Settings">⚙️</button>
+    </div>
+    </div>
+    <div id="controls" class="controls"></div>
+  </div>
+
+  <div id="shop" class="screen panel-screen hidden">
+    <div class="panel shop-panel">
+      <div class="panel-head"><h2>SHOP</h2><div class="coin-pill"><i class="coin-ico"></i><span id="s-coins">0</span></div></div>
+      <div class="tabs"><button data-tab="riders" class="on">RIDERS</button><button data-tab="boards">BOARDS</button><button data-tab="upgrades">UPGRADES</button></div>
+      <div id="shop-list" class="shop-list"></div>
+      <button class="btn btn-gray back">BACK</button>
+    </div>
+  </div>
+
+  <div id="missions" class="screen panel-screen hidden">
+    <div class="panel">
+      <div class="panel-head"><h2>MISSIONS</h2></div>
+      <div class="rank-box"><div class="rank-badge" id="rank-badge">x1</div><div><b>SCORE MULTIPLIER</b><div class="stars" id="stars"></div><small>Finish 3 missions to rank up</small></div></div>
+      <div id="mission-list" class="mission-list"></div>
+      <button class="btn btn-gray back">BACK</button>
+    </div>
+  </div>
+
+  <div id="settings" class="screen panel-screen hidden">
+    <div class="panel narrow">
+      <div class="panel-head"><h2>SETTINGS</h2></div>
+      <div class="set-row"><span>Music</span><button class="toggle" data-set="music"></button></div>
+      <div class="set-row"><span>Sound FX</span><button class="toggle" data-set="sfx"></button></div>
+      <div class="set-row"><span>Graphics</span><div class="seg" id="q-seg"><button data-q="low">LOW</button><button data-q="medium">MED</button><button data-q="high">HIGH</button></div></div>
+      <div class="set-row"><span>Tutorial</span><button class="btn btn-small btn-blue" id="replay-tut">REPLAY</button></div>
+      <button class="btn btn-gray back">BACK</button>
+    </div>
+  </div>
+
+  <div id="pause" class="screen panel-screen hidden">
+    <div class="panel narrow">
+      <div class="panel-head"><h2>PAUSED</h2></div>
+      <button class="btn btn-play" id="resume-btn">RESUME</button>
+      <div class="set-row"><span>Music</span><button class="toggle" data-set="music"></button></div>
+      <div class="set-row"><span>Sound FX</span><button class="toggle" data-set="sfx"></button></div>
+      <button class="btn btn-gray" id="quit-btn">QUIT RUN</button>
+    </div>
+  </div>
+
+  <div id="over" class="screen panel-screen hidden">
+    <div class="panel over-panel">
+      <div class="over-title">BURIED!</div>
+      <div id="o-best" class="new-best hidden">NEW BEST!</div>
+      <div class="o-score" id="o-score">0</div>
+      <div class="o-grid">
+        <div><small>DISTANCE</small><b id="o-dist">0 m</b></div>
+        <div><small>COINS</small><b><i class="coin-ico"></i><span id="o-coins">0</span></b></div>
+        <div><small>FLIPS</small><b id="o-flips">0</b></div>
+        <div><small>BEST COMBO</small><b id="o-combo">0</b></div>
+      </div>
+      <div id="o-missions" class="o-missions"></div>
+      <div class="o-ads">
+        <button class="btn btn-green hidden" id="revive-btn">▶ REVIVE <small>watch ad</small></button>
+        <button class="btn btn-gold hidden" id="double-btn">▶ DOUBLE COINS <small>watch ad</small></button>
+      </div>
+      <div class="o-row">
+        <button class="btn btn-gray" id="home-btn">HOME</button>
+        <button class="btn btn-play" id="again-btn">RIDE AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="loading"><div class="logo"><div class="l1">POWDER</div><div class="l2">PANIC</div></div><div class="load-bar"><div></div></div></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
