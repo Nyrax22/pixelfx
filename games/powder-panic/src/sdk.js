@@ -21,7 +21,7 @@ export const sdk = {
   env: "none",
   get ready() { return !!SDK; },
   async init() {
-    if (/[?&](nosdk|capture)/.test(location.search)) return;
+    if (__ARTIFACT__ || /[?&](nosdk|capture)/.test(location.search)) return;
     // never hold the first screen hostage: give the SDK at most 3.5 s in total
     await Promise.race([this._init(), new Promise((r) => setTimeout(r, 3500))]);
   },

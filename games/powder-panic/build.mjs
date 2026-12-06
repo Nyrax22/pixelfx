@@ -17,9 +17,11 @@ await esbuild.build({
   target: ["es2019"],
   outfile: `${out}/game.js`,
   legalComments: "none",
+  // ARTIFACT=1: a build for playing on a claude.ai page, where the CrazyGames SDK can't load
+  define: { __ARTIFACT__: process.env.ARTIFACT ? "true" : "false" },
 });
 const html = readFileSync("src/index.html", "utf8").replace("{{CSS}}", readFileSync("src/style.css", "utf8"));
-writeFileSync(`${out}/index.html`, html);
+writeFileSync(`${out}/index.html`, process.env.ARTIFACT ? html.replaceAll("<small>watch ad</small>", "<small>free</small>") : html);
 console.log("built", out);
 
 if (serve) {

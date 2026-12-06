@@ -7,7 +7,8 @@ import { sdk } from "./sdk.js";
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.floor(n).toLocaleString("en-US");
-const fakeAds = /[?&]fakeads/.test(location.search);
+// with no ad service (the claude.ai build), revive and double coins are simply granted
+const fakeAds = __ARTIFACT__ || /[?&]fakeads/.test(location.search);
 
 const lerp = (a, b, t) => a + (b - a) * t;
 function popKey(el, k) {
