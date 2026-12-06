@@ -52,14 +52,26 @@ async function boot() {
   startAttract();
   // warm up shaders before showing anything
   stage.render();
+  const q = new URLSearchParams(location.search);
   bar.style.width = '100%';
   show('splash', false);
   openMenu();
-  const q = new URLSearchParams(location.search);
   if (q.has('debug')) window.__sp = { G, S, bot: () => { const s = findShot(G.course, G.ball, G.t, { robust: true }); takeShot(s.angle, s.power); } };
   if (q.get('hole')) { const [w, h] = q.get('hole').split(',').map(Number); startCareer(w, h); }
   if (q.get('endless')) { const e = ENDLESS[+q.get('endless')]; G.mode = 'endless'; G.endless = { hearts: 3, cleared: 0, used: new Set(), coins: 0 }; beginHole({ theme: e.t, seed: e.s, diff: e.d, par: e.p, label: '1' }, null); }
   SDK.loadingStop();
+  if (q.has('capture')) {
+    window.__cap = {
+      G, frame: (dt) => { if (window.__advance) window.__advance(dt); frame(dt); },
+      menuHole: (w, h) => { G.mode = 'menu'; loadHole(holeSpec('career', w, h)); G.state = 'aim'; G.attract.wait = 999; },
+      logoOnly: () => { document.querySelector('#menu .buttons').style.visibility = 'hidden'; show('corner', false); },
+      hole: (w, h) => startCareer(w, h),
+      plan: () => findShot(G.course, G.ball, G.t + 0.9, { robust: true }),
+      aim: (a, p) => { const pp = (-0.65 + Math.sqrt(0.4225 + 1.4 * p)) / 0.7; G.drag = { x0: 0, y0: 0, x: 0, y: 0, angle: a, power: p }; show('power', true); $('powerbar').style.width = `${Math.round(pp * 100)}%`; aimPreview(a, p, pp); show('hint', false); },
+      shoot: (a, p) => { G.drag = null; aim.hide(); show('power', false); takeShot(a, p); },
+    };
+    return;
+  }
   let last = performance.now();
   const loop = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -815,9 +827,13 @@ function updateAim() {
   show('power', r.p > 0.02);
   $('powerbar').style.width = `${Math.round(r.p * 100)}%`;
   if (d.power <= 0) { aim.hide(); return; }
+  aimPreview(d.angle, d.power, r.p);
+}
+
+function aimPreview(angle, power, p) {
   // preview: simulate until the first contact, then a little further
   const b = { ...G.ball };
-  shoot(b, d.angle, d.power);
+  shoot(b, angle, power);
   const path = [];
   let hit = false, after = 0, t = G.t, travelled = 0, px = b.x, pz = b.z;
   const ev = (k) => { if (k !== 'land') hit = true; };
@@ -829,7 +845,7 @@ function updateAim() {
     if (hit) after++;
     if (after > 14 || travelled > 3.4 || b.rest || b.holed || b.hazard || b.oob) break;
   }
-  aim.show(G.ball, d.angle, r.p, path);
+  aim.show(G.ball, angle, p, path);
 }
 
 function takeShot(angle, power) {
