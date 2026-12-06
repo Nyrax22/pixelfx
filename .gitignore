@@ -3,3 +3,4 @@ dist/
 records/
 sheets/
 .DS_Store
+games/*/node_modules/
