@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a1610">
+<title>Dumpling Rumble</title>
+<link rel="preload" href="fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* VOICE: a noisy dim-sum kitchen: cheeky, bouncy, warm.
+   IDEA: takeout menu cards and bamboo steamer lids, stamped in chili red.
+   PICTURE: the live 3D kitchen arena fills the screen; menus sit on top like order slips.
+   COLOUR and TYPE: soy brown ink, steamed-bun white, chili red, egg-yolk yellow, scallion green; Fredoka.
+   LAYOUT: full-bleed canvas, HUD in corners, panels centred, scroll on small screens, safe-area padding. */
+@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(fonts/fredoka-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url(fonts/fredoka-latin-700-normal.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+:root{--ink:#2a1610;--ink2:#4a2a1e;--bun:#fff7ea;--bun2:#f6e6cc;--red:#ff4b2b;--red2:#d8321a;--yel:#ffc531;--grn:#5cc85a;--blu:#3db8ff;--f:Fredoka,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:#2a1610;color:var(--ink);font-family:var(--f);font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#labels,#floats{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:2}
+.hidden{display:none!important}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));animation:fade .2s ease-out}
+.dim{background:rgba(42,22,16,.55)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+.panel{position:relative;background:var(--bun);border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink),0 22px 50px rgba(0,0,0,.35);padding:clamp(14px,2.6vw,26px);width:min(960px,100%);max-height:100%;overflow:auto;animation:pop .28s cubic-bezier(.2,1.4,.4,1);-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.panel.narrow{width:min(460px,100%)}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+h2{font-weight:700;font-size:clamp(28px,4.6vw,42px);line-height:1.05;color:var(--ink)}
+.sub{color:#7a5a48;font-size:16px}
+.btn{pointer-events:auto;cursor:pointer;font-family:var(--f);font-weight:700;font-size:clamp(17px,2.2vw,21px);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:9px 18px;min-height:48px;box-shadow:0 5px 0 var(--ink);transition:transform .07s,box-shadow .07s,filter .12s;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:hover:not(:disabled){filter:brightness(1.07)}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
+.btn.red{background:var(--red);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.yel{background:var(--yel)}.btn.grn{background:var(--grn);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.btn.big{font-size:clamp(30px,5.4vw,46px);padding:8px clamp(36px,6vw,64px);border-radius:22px;border-width:4px;box-shadow:0 8px 0 var(--ink)}
+.btn.big:active{transform:translateY(6px);box-shadow:0 2px 0 var(--ink)}
+.btn.sm{font-size:16px;padding:6px 12px;min-height:44px;border-radius:13px}
+.btn.icon{width:52px;height:52px;padding:0;border-radius:16px;font-size:24px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn .tag{background:var(--ink);color:var(--yel);border-radius:8px;padding:1px 7px;font-size:.72em}
+.coin{display:inline-block;width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffc531 50%,#d98a00);border:2px solid var(--ink);vertical-align:-.15em;flex:none}
+.star{display:inline-block;width:1em;height:1em;background:var(--yel);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);flex:none}
+.star.off{background:rgba(42,22,16,.18)}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--bun);border:3px solid var(--ink);border-radius:30px;padding:5px 14px;font-weight:700;font-size:clamp(17px,2.4vw,21px);box-shadow:0 4px 0 var(--ink)}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+/* loading */
+#loading{background:radial-gradient(ellipse at 50% 40%,#ff8a3d,#d8321a 55%,#7a1e10);color:#fff;z-index:10}
+#loading .lg{font-size:clamp(46px,10vw,96px)}
+.bar{width:min(340px,70vw);height:22px;border:4px solid var(--ink);border-radius:14px;background:var(--bun);overflow:hidden;margin-top:26px;box-shadow:0 5px 0 var(--ink)}
+.bar i{display:block;height:100%;width:8%;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#ffd96b 14px 28px);transition:width .25s}
+#loading p{margin-top:14px;font-size:17px;opacity:.9}
+
+/* logo */
+.lg{font-weight:700;line-height:.88;text-align:center;color:var(--bun);letter-spacing:.01em;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 7px 0 var(--ink),0 14px 26px rgba(0,0,0,.25);transform:rotate(-3deg)}
+.lg b{display:block;color:var(--yel);font-weight:700}
+.lg small{display:block;font-size:.34em;color:#fff;letter-spacing:.04em;-webkit-text-stroke:2px var(--ink);margin-top:.3em;text-shadow:0 3px 0 var(--ink)}
+
+/* title */
+#title{justify-content:space-between;background:linear-gradient(180deg,rgba(42,22,16,.35),rgba(42,22,16,0) 30%,rgba(42,22,16,0) 60%,rgba(42,22,16,.45))}
+.ttop{display:flex;justify-content:space-between;align-items:center;width:100%;gap:10px}
+.tcenter{display:flex;flex-direction:column;align-items:center;gap:clamp(14px,3vh,26px)}
+#title .lg{font-size:clamp(54px,11vw,128px);animation:wob 3.2s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-1deg) scale(1.03)}}
+.tbtns{display:flex;flex-direction:column;align-items:center;gap:14px}
+.trow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.hint{color:#fff;font-size:15px;text-shadow:0 2px 0 var(--ink);text-align:center;opacity:.95}
+.hint kbd{font-family:var(--f);background:var(--bun);color:var(--ink);border:2px solid var(--ink);border-radius:7px;padding:0 6px;box-shadow:0 2px 0 var(--ink);margin:0 2px}
+
+/* career */
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.acard{border:3px solid var(--ink);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 5px 0 var(--ink)}
+.acard .ah{padding:12px 14px 10px;color:#fff;position:relative;min-height:84px}
+.acard .ah h3{font-size:24px;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.25);line-height:1.1}
+.acard .ah p{font-size:14px;opacity:.95;margin-top:3px;line-height:1.25}
+.acard .stg{display:flex;gap:8px;padding:10px}
+.sbtn{flex:1;cursor:pointer;border:3px solid var(--ink);border-radius:14px;background:var(--bun);padding:6px 4px 5px;font-family:var(--f);font-weight:700;font-size:18px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 0 var(--ink);min-height:62px}
+.sbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.sbtn .ss{display:flex;gap:1px;font-size:15px}
+.sbtn.locked{opacity:.45;cursor:default;background:#e8dcc8}
+.sbtn.next{background:var(--yel);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.sbtn .bots{font-size:12px;color:#7a5a48}
+
+/* shop */
+#shop{align-items:flex-start;justify-content:center}
+#shop .panel{width:min(520px,100%);margin-right:auto;max-height:100%}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs .btn{flex:1}
+.tabs .btn.on{background:var(--yel)}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px;margin-bottom:12px}
+.item{cursor:pointer;border:3px solid var(--ink);border-radius:16px;background:#fff;padding:8px 6px;text-align:center;box-shadow:0 4px 0 var(--ink);font-family:var(--f);font-weight:700;color:var(--ink);font-size:15px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:74px;justify-content:center}
+.item small{font-size:13px;color:#7a5a48;display:flex;align-items:center;gap:4px}
+.item.sel{background:var(--yel)}
+.item.eq{outline:3px dashed var(--red);outline-offset:-8px}
+.det{border-top:3px dashed rgba(42,22,16,.25);padding-top:12px}
+.det h3{font-size:26px;font-weight:700}
+.det .tg{display:inline-block;background:var(--red);color:#fff;border-radius:9px;padding:1px 9px;font-size:14px;margin-left:6px;vertical-align:4px}
+.det p{color:#6a4a38;font-size:16px;margin:4px 0 10px;line-height:1.35}
+.stat{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;margin:5px 0;font-size:15px}
+.stat .sb{height:14px;border:2px solid var(--ink);border-radius:8px;background:#efe2cc;overflow:hidden}
+.stat .sb i{display:block;height:100%;background:var(--red);border-radius:5px}
+.detb{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.htop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hmid{display:flex;flex-direction:column;align-items:center;gap:6px}
+#timer{font-size:clamp(22px,3.4vw,30px);font-weight:700;color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink)}
+#timer.ot{color:var(--yel);animation:pulse .6s infinite}
+#alive{display:flex;gap:5px;align-items:center}
+#alive i{width:20px;height:20px;border-radius:50% 50% 45% 45%;border:2.5px solid var(--ink);background:var(--bun);box-shadow:0 2px 0 var(--ink)}
+#alive i.out{opacity:.25;transform:scale(.8)}
+#pauseBtn{pointer-events:auto}
+#stageName{font-size:16px;text-align:right}
+#feed{position:absolute;left:max(10px,env(safe-area-inset-left));top:76px;display:flex;flex-direction:column;gap:6px;max-width:min(380px,70vw)}
+#feed div{background:rgba(255,247,234,.94);border:2.5px solid var(--ink);border-radius:12px;padding:4px 10px;font-size:15px;box-shadow:0 3px 0 var(--ink);animation:pop .25s ease-out;transition:opacity .4s}
+#feed b{color:var(--red2)}
+#feed .you{color:#1f7ad8}
+.hbot{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;gap:14px;pointer-events:none}
+#dashInd{width:74px;height:74px;border-radius:50%;border:4px solid var(--ink);background:conic-gradient(var(--yel) var(--p,100%),#e8dcc8 0);display:grid;place-items:center;box-shadow:0 5px 0 var(--ink);font-size:13px;font-weight:700;text-align:center;line-height:1}
+#dashInd span{background:var(--bun);border-radius:50%;width:52px;height:52px;display:grid;place-items:center;border:3px solid var(--ink)}
+#dashInd.ready{animation:pulse 1s infinite}
+#steamInd{background:var(--bun);border:3px solid var(--ink);border-radius:16px;padding:6px 12px;box-shadow:0 4px 0 var(--ink);text-align:center;min-width:98px}
+#steamInd b{display:block;font-size:28px;line-height:1}
+#steamInd small{font-size:12px;color:#7a5a48}
+#pwInd{background:var(--bun);border:3px solid var(--ink);border-radius:16px;padding:6px 12px;box-shadow:0 4px 0 var(--ink);font-size:15px;min-width:98px;text-align:center}
+#pwInd b{display:block;font-size:17px}
+#banner{position:absolute;top:22%;left:0;right:0;text-align:center;font-size:clamp(34px,7vw,70px);font-weight:700;color:var(--yel);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink);pointer-events:none;opacity:0;transform:scale(.6);transition:opacity .2s,transform .3s cubic-bezier(.2,1.6,.4,1)}
+#banner.on{opacity:1;transform:scale(1)}
+#banner small{display:block;font-size:.38em;color:#fff;-webkit-text-stroke:2px var(--ink)}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(90px,20vw,190px);font-weight:700;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 10px 0 var(--ink);pointer-events:none}
+#count.go{color:var(--yel)}
+#count span{animation:cnt .9s ease-out forwards}
+@keyframes cnt{0%{transform:scale(2.2);opacity:0}20%{transform:scale(1);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(.7);opacity:0}}
+#tut{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:min(700px,94vw);pointer-events:none}
+#tut div{background:var(--bun);border:3px solid var(--ink);border-radius:14px;padding:5px 12px;font-size:15px;box-shadow:0 4px 0 var(--ink);animation:pop .3s ease-out}
+#tut kbd{font-family:var(--f);background:var(--yel);border:2px solid var(--ink);border-radius:7px;padding:0 6px}
+.touch .kb{display:none}.tc{display:none}.touch .tc{display:inline}
+
+/* fighter labels */
+.lab{position:absolute;left:0;top:0;transform:translate(-50%,-100%);text-align:center;white-space:nowrap;font-weight:700;pointer-events:none;will-change:transform}
+.lab .n{font-size:12px;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;display:block;line-height:1.1}
+.lab .s{font-size:17px;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill;line-height:1}
+.lab.me .n{color:var(--yel);font-size:14px}
+/* floating text */
+.ft{position:absolute;left:0;top:0;font-weight:700;font-size:26px;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;white-space:nowrap;will-change:transform,opacity}
+.ft.big{font-size:40px;color:var(--yel)}
+.ft.splash{font-size:30px;color:#8fe0ff}
+.ft.power{font-size:26px;color:#a6f27a}
+.ft.coin{font-size:26px;color:var(--yel)}
+
+/* results */
+.place{font-size:clamp(70px,14vw,130px);font-weight:700;line-height:.9;text-align:center;color:var(--red);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 7px 0 var(--ink)}
+.place.p1{color:var(--yel)}
+.rstars{display:flex;justify-content:center;gap:8px;font-size:50px;margin:10px 0}
+.rstars .star{transform:scale(0);animation:spop .4s cubic-bezier(.2,1.8,.4,1) forwards}
+@keyframes spop{to{transform:scale(1)}}
+.rows{margin:12px 0;border-top:3px dashed rgba(42,22,16,.25)}
+.rows div{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:3px dashed rgba(42,22,16,.25);font-size:18px}
+.rows div b{display:flex;align-items:center;gap:6px}
+.rows .tot{font-size:22px}
+.rbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.center{text-align:center}
+.olist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.orow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 10px;border:2.5px solid var(--ink);border-radius:12px;background:#fff;font-size:16px}
+.orow.me{background:var(--yel)}
+.orow i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);display:inline-block;margin-right:6px;vertical-align:-2px}
+.setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:3px dashed rgba(42,22,16,.2);font-size:19px;gap:10px}
+.toggle.on{background:var(--grn);color:#fff}
+
+/* trophies */
+.tlist{display:flex;flex-direction:column;gap:8px}
+.tro{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;border:3px solid var(--ink);border-radius:16px;background:#fff;padding:8px 10px;box-shadow:0 4px 0 var(--ink)}
+.tro .ic{width:40px;height:40px;border-radius:12px;border:3px solid var(--ink);background:#e8dcc8;display:grid;place-items:center}
+.tro.done .ic{background:var(--yel)}
+.tro .ic i{width:22px;height:22px;background:var(--ink);clip-path:polygon(15% 0,85% 0,85% 30%,62% 58%,62% 75%,78% 75%,78% 100%,22% 100%,22% 75%,38% 75%,38% 58%,15% 30%);display:block}
+.tro.done .ic i{background:var(--red2)}
+.tro b{display:block;font-size:18px}.tro small{color:#7a5a48;font-size:14px;display:block}
+.tro .pb{height:9px;border:2px solid var(--ink);border-radius:6px;background:#efe2cc;overflow:hidden;margin-top:4px}.tro .pb i{display:block;height:100%;background:var(--grn)}
+.tro .rw{display:flex;align-items:center;gap:5px;font-size:16px;white-space:nowrap}
+#toasts{position:absolute;top:max(70px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;z-index:5;width:min(420px,92vw)}
+#toasts div{background:var(--yel);border:3px solid var(--ink);border-radius:16px;padding:8px 14px;box-shadow:0 5px 0 var(--ink);font-size:17px;animation:pop .3s cubic-bezier(.2,1.6,.4,1);transition:opacity .4s,transform .4s;display:flex;align-items:center;gap:8px}
+
+/* touch controls */
+#joy{position:fixed;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:4px solid rgba(255,247,234,.8);background:rgba(42,22,16,.25);display:none;z-index:3;pointer-events:none}
+#knob{position:absolute;left:30px;top:30px;width:52px;height:52px;border-radius:50%;background:var(--bun);border:4px solid var(--ink)}
+#dashBtn{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:110px;height:110px;border-radius:50%;border:5px solid var(--ink);background:conic-gradient(var(--red) var(--p,100%),#b89a88 0);color:#fff;font-family:var(--f);font-weight:700;font-size:22px;box-shadow:0 7px 0 var(--ink);z-index:3;display:none;text-shadow:0 2px 0 rgba(0,0,0,.3);touch-action:none}
+.touch.playing #dashBtn{display:block}
+.touch #dashInd{display:none}
+@media (max-width:600px){#feed{top:70px}#feed div{font-size:13px}.hbot{bottom:150px;justify-content:flex-start;padding-left:12px}#steamInd b{font-size:22px}#tut{bottom:auto;top:108px}}
+@media (orientation:landscape) and (max-height:500px){.panel{padding:12px}.lg{font-size:52px!important}.tcenter{gap:8px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="labels"></div>
+<div id="floats"></div>
+<div id="ui">
+  <div id="loading" class="screen">
+    <div class="lg">Dumpling<b>Rumble</b></div>
+    <div class="bar"><i id="loadBar"></i></div>
+    <p id="loadTxt">Steaming the buns…</p>
+  </div>
+
+  <div id="title" class="screen hidden">
+    <div class="ttop">
+      <span class="pill"><i class="coin"></i><span id="tCoins">0</span></span>
+      <div class="trow">
+        <span class="pill"><i class="star"></i><span id="tStars">0</span>/54</span>
+        <button class="btn icon" id="setBtn" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+      </div>
+    </div>
+    <div class="tcenter">
+      <div class="lg">Dumpling<b>Rumble</b><small>Bonk 'em into the soup!</small></div>
+      <div class="tbtns">
+        <button class="btn big red" id="playBtn">Play</button>
+        <div class="trow">
+          <button class="btn yel" id="quickBtn">Quick match</button>
+          <button class="btn" id="shopBtn">Kitchen</button>
+          <button class="btn" id="trophyBtn">Trophies <span class="tag hidden" id="trophyDot">!</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="hint"><span class="kb"><kbd>WASD</kbd> move &nbsp; <kbd>SPACE</kbd> dash &nbsp; <kbd>ESC</kbd> pause</span><span class="tc">Drag left side to move, tap right side to dash</span></div>
+  </div>
+
+  <div id="career" class="screen dim hidden">
+    <div class="panel">
+      <div class="ptop">
+        <button class="btn sm" data-back>Back</button>
+        <h2>Career</h2>
+        <span class="pill"><i class="star"></i><span id="cStars">0</span>/54</span>
+      </div>
+      <div class="agrid" id="agrid"></div>
+    </div>
+  </div>
+
+  <div id="shop" class="screen hidden">
+    <div class="panel">
+      <div class="ptop">
+        <button class="btn sm" data-back>Back</button>
+        <h2>Kitchen</h2>
+        <span class="pill"><i class="coin"></i><span id="sCoins">0</span></span>
+      </div>
+      <div class="tabs"><button class="btn sm on" data-tab="chars">Dumplings</button><button class="btn sm" data-tab="hats">Toppers</button></div>
+      <div class="igrid" id="igrid"></div>
+      <div class="det" id="det"></div>
+    </div>
+  </div>
+
+  <div id="trophies" class="screen dim hidden">
+    <div class="panel narrow" style="width:min(620px,100%)">
+      <div class="ptop"><button class="btn sm" data-back>Back</button><h2>Trophies</h2><span class="pill"><i class="coin"></i><span id="trCoins">0</span></span></div>
+      <div class="tlist" id="tlist"></div>
+    </div>
+  </div>
+  <div id="toasts"></div>
+
+  <div id="settings" class="screen dim hidden">
+    <div class="panel narrow">
+      <div class="ptop"><h2>Settings</h2><button class="btn sm" data-back>Done</button></div>
+      <div class="setrow">Music <button class="btn sm toggle" id="tMusic">On</button></div>
+      <div class="setrow">Sound effects <button class="btn sm toggle" id="tSfx">On</button></div>
+      <div class="setrow">Graphics <button class="btn sm" id="tGfx">Auto</button></div>
+      <div class="setrow">Progress <button class="btn sm" id="tReset">Reset</button></div>
+      <p class="sub" style="margin-top:12px">Keyboard: WASD or arrows to move, Space, J or Shift to dash. Mouse: hold left button to steer, right click to dash. Gamepads work too.</p>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="htop">
+      <button class="btn icon" id="pauseBtn" aria-label="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+      <div class="hmid"><div id="timer">0:00</div><div id="alive"></div></div>
+      <div id="stageName" class="pill"></div>
+    </div>
+    <div id="feed"></div>
+    <div id="banner"></div>
+    <div id="tut" class="hidden"></div>
+    <div class="hbot">
+      <div id="steamInd"><b id="steamV">0%</b><small>steam</small></div>
+      <div id="dashInd"><span>DASH<br>SPACE</span></div>
+      <div id="pwInd" class="hidden"></div>
+    </div>
+  </div>
+  <div id="count" class="hidden"></div>
+
+  <div id="out" class="screen dim hidden">
+    <div class="panel narrow center">
+      <h2>Splashed!</h2>
+      <p class="sub" id="outTxt"></p>
+      <div class="rbtns" style="margin-top:16px"><button class="btn" id="specBtn">Watch</button><button class="btn red" id="contBtn">Continue</button></div>
+    </div>
+  </div>
+  <button class="btn sm hidden" id="skipBtn" style="position:absolute;right:16px;bottom:20px;pointer-events:auto">Skip</button>
+
+  <div id="results" class="screen dim hidden">
+    <div class="panel narrow">
+      <div class="place" id="rPlace">1st</div>
+      <p class="center sub" id="rSub"></p>
+      <div class="rstars" id="rStars"></div>
+      <div class="rows" id="rRows"></div>
+      <div class="rbtns">
+        <button class="btn yel hidden" id="dblBtn"><span class="tag">AD</span> Double coins</button>
+      </div>
+      <div class="rbtns" style="margin-top:12px">
+        <button class="btn" id="rMenu">Menu</button>
+        <button class="btn" id="rRetry">Retry</button>
+        <button class="btn red" id="rNext">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause" class="screen dim hidden">
+    <div class="panel narrow center">
+      <h2>Paused</h2>
+      <div class="tbtns" style="margin-top:16px">
+        <button class="btn red big" id="resBtn">Resume</button>
+        <div class="trow"><button class="btn" id="restartBtn">Restart</button><button class="btn" id="quitBtn">Quit</button></div>
+        <div class="trow"><button class="btn sm toggle" id="pMusic">Music</button><button class="btn sm toggle" id="pSfx">Sound</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="joy"><div id="knob"></div></div>
+<button id="dashBtn">DASH</button>
+<script>
+// show progress while the game script downloads
+(function(){var b=document.getElementById('loadBar'),p=8,t=setInterval(function(){p+= (90-p)*0.08;b.style.width=p+'%';if(window.__gameReady)clearInterval(t)},80);})();
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>

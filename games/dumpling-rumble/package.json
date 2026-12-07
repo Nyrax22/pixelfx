@@ -1,0 +1,15 @@
+{
+  "name": "dumpling-rumble",
+  "version": "1.0.0",
+  "description": "Dumpling Rumble: a 3D knockout brawler for the browser",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "esbuild": "^0.25.10",
+    "three": "^0.186.1"
+  },
+  "private": true,
+  "type": "module"
+}
