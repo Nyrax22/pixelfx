@@ -828,7 +828,7 @@ class Battle {
     }
     ctx.restore();
     if (this.cur === u && (this.state === 'control' || this.state === 'turnStart')) {
-      const ay = Y - u.hh - 20 - Math.abs(Math.sin(this.t * 5)) * 4;
+      const ay = Y - (u.hat !== 'none' ? 25 : 19) * u.scale - 19 - Math.abs(Math.sin(this.t * 5)) * 3;
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(X - 4, ay); ctx.lineTo(X + 4, ay); ctx.lineTo(X, ay + 5); ctx.fill();
       ctx.fillStyle = u.style.ui; ctx.beginPath(); ctx.moveTo(X - 2.5, ay + 0.8); ctx.lineTo(X + 2.5, ay + 0.8); ctx.lineTo(X, ay + 3.6); ctx.fill();
     }
@@ -861,7 +861,7 @@ class Battle {
       const len = [0.45, 0.7, 1.0][lvl] || 0.45;
       if (w.kind === 'shot') {
         ctx.fillStyle = 'rgba(255,255,255,0.7)';
-        for (let i = 3; i < 40; i += 3) ctx.fillRect(Math.round(m.x + m.ax * i * 3), Math.round(m.y + m.ay * i * 3), 1, 1);
+        for (let i = 3; i < 40; i += 3) ctx.fillRect(Math.round(m.x + m.ax * i * 3) - 1, Math.round(m.y + m.ay * i * 3) - 1, 2, 2);
       } else {
         const sp = lerp(SPEED_MIN, SPEED_MAX, this.power || 0.05);
         let x = m.x, y = m.y, vx = m.ax * sp, vy = m.ay * sp; const g = G_SHOT * (w.grav != null ? w.grav : 1);
@@ -869,14 +869,14 @@ class Battle {
         for (let i = 0; i < len * 60; i++) {
           vy += g * dt; x += vx * dt; y += vy * dt;
           if (this.terrain.solid(x, y)) break;
-          if (i % 4 === 0) { ctx.fillStyle = 'rgba(255,255,255,' + (0.9 - i / (len * 60) * 0.7) + ')'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+          if (i % 4 === 0) { const a = 0.95 - i / (len * 60) * 0.6; ctx.fillStyle = 'rgba(34,20,42,' + a * 0.6 + ')'; ctx.fillRect(Math.round(x) - 1, Math.round(y), 3, 2); ctx.fillStyle = 'rgba(255,255,255,' + a + ')'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
         }
       }
     }
   }
 
   drawTag(ctx, u, toS, ui) {
-    const s = toS(u.x, u.y - u.hh - 6);
+    const s = toS(u.x, u.y - (u.hat !== 'none' ? 25 : 19) * u.scale);
     if (s.x < -60 || s.x > this.cw + 60 || s.y < -40 || s.y > this.ch + 40) return;
     const hp = Math.max(0, Math.round(u.shownHp));
     ctx.font = Math.round(11 * ui) + 'px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
