@@ -16,7 +16,13 @@ const setLoad = (p, t) => { $('loadBar').style.width = p + '%'; if (t) $('loadTx
 
 /* ---------------- renderer & scene ---------------- */
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) {
+  window.__gameReady = true;
+  setLoad(100, 'This game needs WebGL (3D graphics). Turn on hardware acceleration in your browser settings, or try another browser.');
+  throw e;
+}
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
