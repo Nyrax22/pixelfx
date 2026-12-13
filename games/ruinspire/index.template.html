@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>폐허의 탑</title>
-<meta name="claude:search" content="A real-time deckbuilding roguelike card battler prototype in pixel art: climb a ruined tower floor by floor, tap attack and skill cards as they refill, dodge on the beat, stagger and interrupt perilous attacks, trigger fever time, level up mid-fight and pick skills, chase golden treasure bats, and watch the hero act out every move against slimes, bats, ghosts and a skull lord. Three heroes to unlock, ascension difficulty levels, a daily challenge, achievements that unlock new cards and relics, potions, relics, shops and random bosses. Night ruins, warm bronze hero, glowing spell effects; similar to card-battle roguelikes.">
+<meta name="claude:search" content="A real-time deckbuilding roguelike card battler prototype in pixel art: climb a ruined tower floor by floor, tap attack and skill cards as they refill, read each monster's wind-up and dodge it yourself, punish the opening after its blow, stagger and interrupt perilous attacks, trigger fever time, level up mid-fight and pick skills, chase golden treasure bats, and watch the hero act out every move against slimes, bats, ghosts and a skull lord. Three heroes to unlock, ascension difficulty levels, a daily challenge, achievements that unlock new cards and relics, potions, relics, shops and random bosses. Night ruins, warm bronze hero, glowing spell effects; similar to card-battle roguelikes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
@@ -114,7 +114,11 @@ body.title #stage-wrap,body.title #stage{}
 #dodgebtn{min-width:104px;min-height:56px;padding:6px 18px;border-radius:16px;display:grid;place-items:center;line-height:1.1;font-weight:900;font-size:19px;color:#fff;background:linear-gradient(180deg,#4ac4ff,#2a62d8);box-shadow:0 4px 0 #163a86,0 0 20px rgba(80,170,255,.3);transition:transform .08s,filter .2s;touch-action:manipulation}
 #dodgebtn small{font-size:10px;font-weight:700;opacity:.75}
 #dodgebtn:active{transform:translateY(3px);box-shadow:0 1px 0 #163a86}
-#dodgebtn.now{background:linear-gradient(180deg,#8affea,#1fc4ac);color:#04302a;box-shadow:0 4px 0 #0d6a5c,0 0 34px rgba(120,255,230,.9);animation:warn .25s ease-in-out infinite}
+#dodgebtn{position:relative;overflow:hidden;isolation:isolate}
+#dodgebtn::after{content:"";position:absolute;inset:0;z-index:-1;background:rgba(4,10,30,.55);transform-origin:left;transform:scaleX(var(--cd,0));pointer-events:none}
+#dodgebtn.on{background:linear-gradient(180deg,#8affea,#1fc4ac);color:#04302a;box-shadow:0 4px 0 #0d6a5c,0 0 30px rgba(120,255,230,.85)}
+#dodgebtn.busy{filter:saturate(.55) brightness(.85)}
+#dodgebtn.ctr{box-shadow:0 4px 0 #163a86,0 0 0 3px #ffd24a,0 0 26px rgba(255,210,74,.85)}
 @media(max-width:600px){#hud{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0 6px 6px;gap:4px}.side{grid-auto-flow:column;align-items:center;padding:0}.side.l{justify-content:start}.side.r{position:absolute;right:8px;top:0}#energy{width:50px;height:50px;font-size:16px;padding-top:13px}#energy b{font-size:20px}#energy small{font-size:10px}#energy::before{inset:-5px}#dodgebtn{min-width:86px;min-height:48px;font-size:17px;padding:6px 12px}#dodgebtn small{display:none}#hand{grid-row:2}}
 
 /* cards */
@@ -294,7 +298,6 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
   #heroui{width:80px}
   #hand .card{transform:rotate(calc(var(--r) * 2deg)) translateY(calc(var(--a) * 2px))}
   #hint{font-size:12px}
-  #ring.def span{translate:-22% 0}
   #combo{left:19.5%}#stage #seq{left:19.5%}
 }
 
@@ -330,13 +333,6 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .cbrow{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"q n" "q d";gap:1px 14px;align-items:center;text-align:left;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .cbseq{grid-area:q;display:flex;gap:3px;align-items:center}.cbseq .tg{font-size:12px;padding:2px 7px}.cbseq i{font-style:normal;color:var(--dim)}
 .cbrow b{grid-area:n;color:var(--gold)}.cbrow span{grid-area:d;font-size:13px;color:var(--dim)}
-#ring{position:absolute;width:0;height:0;pointer-events:none;--s:3;z-index:2}
-#ring b,#ring i{position:absolute;left:0;top:0;width:clamp(34px,5vw,56px);aspect-ratio:1;border-radius:50%;translate:-50% -50%}
-#ring b{border:3px solid rgba(255,255,255,.9);box-shadow:0 0 12px rgba(255,255,255,.6),inset 0 0 8px rgba(255,255,255,.4);scale:var(--s)}
-#ring i{border:3px solid var(--gold);background:rgba(255,207,90,.15);box-shadow:0 0 14px rgba(255,207,90,.7)}
-#ring span{position:absolute;left:0;top:calc(clamp(34px,5vw,56px) * .5 + 14px);translate:-50% 0;white-space:nowrap;font:900 13px "Noto Sans KR";color:#fff;text-shadow:0 1px 3px #000}
-#ring.perfect i,#ring.perfect b{border-color:#fff;background:rgba(255,255,255,.45);scale:1.3;transition:scale .1s}
-#ring.good i{border-color:var(--teal)}#ring.miss{opacity:.3}
 .float.perfect{color:#fff;font-size:clamp(22px,4vw,38px);text-shadow:0 0 18px rgba(255,220,120,.95),0 2px 0 #000}
 .float.good{color:var(--teal);font-size:clamp(16px,3vw,26px)}
 #rewardcards .card{animation:flip .55s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i) * .22s + .15s)}
@@ -352,10 +348,6 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 @keyframes ultpulse{50%{box-shadow:0 0 26px rgba(255,140,40,.95),0 0 0 2px #ffe08a}}
 #banner.ult{color:#fff;font-size:clamp(34px,8vw,72px);text-shadow:0 0 40px rgba(255,90,30,1),0 0 12px rgba(255,200,80,1),0 4px 0 #000}
 #stage.ultflash::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 30% 70%,rgba(255,160,60,.55),rgba(255,60,20,.2) 50%,transparent 80%);animation:ouch .9s ease-out forwards}
-#ring.def span{top:auto;bottom:calc(clamp(34px,5vw,56px) * .5 + 30px)}
-#ring.def b{border-color:#ff6a6a;box-shadow:0 0 12px rgba(255,80,80,.7)}
-#ring.def i{border-color:var(--teal);background:rgba(70,214,200,.15);box-shadow:0 0 14px rgba(70,214,200,.7)}
-#ring.def.perfect i,#ring.def.perfect b{border-color:#fff;background:rgba(120,255,230,.45);scale:1.3}
 .herocard .hu{font-size:11px;color:#ffb08a;margin-top:2px}
 @media(max-width:600px){.side.l .pile{display:none}.ultbtn{min-width:72px;min-height:40px;padding:3px 8px}.herocard .hu{grid-column:2}}
 .rtabs{gap:6px}.rtab{min-height:40px;padding:6px 18px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-weight:700}
@@ -399,8 +391,6 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .eu.rage .nm{color:#ff8a8a}
 .intent.flee{color:#ffd24a;border-color:rgba(255,210,74,.6);font-size:12px;padding:3px 9px}
 .eu[data-t=flee] .atb i{background:linear-gradient(90deg,#d8a020,#ffe46a)}
-#ring.def.peril b{border-color:#ff2a2a;border-width:4px;box-shadow:0 0 18px rgba(255,30,30,.95)}
-#ring.def.peril span{color:#ffb0a8}
 .float.peril{color:#ff5a4a;font-size:clamp(15px,2.6vw,24px);text-shadow:0 0 12px rgba(255,30,30,.9),0 2px 0 #000}
 .float.lvup{color:#9affea;font-size:clamp(18px,3.2vw,30px);text-shadow:0 0 16px rgba(70,214,200,.95),0 2px 0 #000}
 #lvl{font-weight:900;font-size:12px;color:#9affea;padding:1px 8px;border-radius:999px;background:rgba(10,40,44,.8);border:1px solid rgba(70,214,200,.55);white-space:nowrap}
@@ -428,6 +418,22 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .build em b{color:var(--gold)}
 .howto b.red{color:#ff6a6a}.howto b.pink{color:#ff86c8}
 @media(max-width:600px){.skills{grid-template-columns:1fr;gap:8px}.skill{grid-template-columns:40px minmax(0,1fr);grid-template-areas:"i n" "i p" "i d" "i s";justify-items:start;text-align:left;padding:10px 12px;gap:2px 10px}.skill img{grid-area:i;width:36px;height:36px;align-self:center}.skill b{grid-area:n;font-size:15px}.skill .pips{grid-area:p}.skill span{grid-area:d}.skill small{grid-area:s}}
+/* free action combat: wind-ups, openings, the dodge */
+.eu.wind .intent{color:#fff;border-color:#ff4a4a;background:rgba(90,8,14,.94);box-shadow:0 0 18px rgba(255,50,50,.95);animation:tremble .08s linear infinite}
+.eu.wind[data-t=curse] .intent{border-color:#b46cff;background:rgba(40,10,70,.94);box-shadow:0 0 18px rgba(170,90,255,.95)}
+@keyframes tremble{25%{translate:-1.5px 0}75%{translate:1.5px 0}}
+.eu.wind .atb i{background:#fff;box-shadow:0 0 10px #ff5a5a}
+.eu .wn{display:none;font:900 30px/1 system-ui,sans-serif;color:#ff4a3a;-webkit-text-stroke:2px #2a0306;paint-order:stroke;text-shadow:0 0 12px rgba(255,60,40,.9);margin-bottom:-2px}
+.eu.wind .wn{display:block;animation:pop .2s ease-out}
+.eu.wind[data-t=curse] .wn{color:#c27bff;text-shadow:0 0 12px rgba(170,90,255,.9)}
+.eu.hot .wn{color:#fff;scale:1.3;text-shadow:0 0 16px #fff,0 0 26px rgba(255,80,60,.95)}
+.eu .opn{display:none;font-size:13px;font-weight:900;color:#ffe36e;letter-spacing:.5px;text-shadow:0 0 8px rgba(255,190,40,.9),0 1px 0 #000;margin-bottom:1px}
+.eu.open .opn{display:block;animation:pop .22s ease-out}
+.eu.open .intent{opacity:.55}
+@keyframes pop{0%{scale:.4;opacity:0}70%{scale:1.2}100%{scale:1;opacity:1}}
+#stage.slip #vignette{animation:slipv .5s ease-out}
+@keyframes slipv{0%{box-shadow:inset 0 0 0 4px rgba(140,255,230,.9),inset 0 0 120px rgba(90,255,220,.75)}100%{box-shadow:inset 0 0 0 0 rgba(140,255,230,0),inset 0 0 0 rgba(90,255,220,0)}}
+#hand.ctr .card.atk:not(.off){box-shadow:0 0 0 2px #ffd24a,0 0 20px rgba(255,210,74,.85)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -461,7 +467,6 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
     <div id="combo" hidden><small>연격</small><b>0</b><span></span></div>
     <div id="seq" hidden></div>
     <div id="fever" hidden><small>피버</small><span class="fb"><i></i></span></div>
-    <div id="ring" hidden><i></i><b></b><span></span></div>
     <div id="floats"></div>
     <div id="banner"></div>
   </div>
@@ -670,9 +675,9 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
     <h2>일시정지</h2>
     <div class="howto">
       <p><b>카드</b>를 누르면 바로 기술을 써요. 에너지와 카드는 계속 채워져요.</p>
-      <p>적 머리 위 <b>게이지</b>가 다 차면 공격이 와요. 원이 닿는 순간 <b>화면이나 회피 버튼</b>(Space)을 누르면 피하고 반격해요.</p>
-      <p>내 기술이 맞는 순간 <b>다음 카드</b>를 누르면 <b>완벽!</b> 동작을 끊고 바로 이어서 때려요.</p>
-      <p>쉬지 않고 때리면 적이 <b>그로기</b>에 빠져요. <b class="red">위험!</b> 공격을 준비할 때 그로기로 만들면 <b>차단</b>돼요.</p>
+      <p>게이지가 찬 적은 머리 위에 <b>!</b>를 띄우고 <b>뒤로 젖히며 빨개진 뒤</b> 덮쳐요. 언제 피할지는 내가 정해요: <b>!</b>가 하얗게 빛나는 닿기 직전에 <b>회피</b>(Space·화면 터치)하면 <b>완벽 회피!</b> 반격하고, 다음 카드가 <b>반격</b>(1.5배)이 돼요.</p>
+      <p>공격 직후의 적은 <b>빈틈!</b> 이때 때리면 더 아프고 그로기도 잘 쌓여요. 휘두르는 중엔 첫 타가 맞을 때까지 못 피하니 때를 잘 고르세요. 달려가는 중에 피하면 기술이 취소되고 카드는 돌아와요.</p>
+      <p>쉬지 않고 때리면 적이 <b>그로기</b>에 빠져요. <b class="red">위험!</b> 공격은 방어도로 못 막아요. 모으는 동안 그로기로 만들면 <b>차단</b>돼요.</p>
       <p>잘 싸우면 <b class="pink">피버</b> 게이지가 차요. 가득 차면 잠깐 에너지 3배, 피해 1.5배!</p>
       <p>적을 쓰러뜨려 <b>레벨 업</b>하면 스킬을 하나 골라요. 적을 누르면 <b>목표</b>가 바뀌어요.</p>
     </div>
