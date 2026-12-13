@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>촛불 정령</title>
+<meta name="claude:search" content="A pixel art survivor-style action game prototype: you steer a small candle spirit through a dark night while bats, slimes, ghosts and flaming skulls swarm in, and its spells fire automatically. Pick a new spell or upgrade at every level up and survive ten minutes until dawn. Dark indigo night, warm candlelight, glowing pixel effects; similar to bullet-heaven or horde-survival games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--night:#0c0915;--deep:#17112a;--gold:#ffc24a;--ember:#ff7a2a;--wax:#f6e6c8;--ink:#f6e6c8;--dim:#a99bc0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);overflow:hidden;font:16px/1.4 Jua,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+
+.layer{position:fixed;inset:0;display:grid;place-items:center;padding:16px;z-index:5}
+.dim{background:radial-gradient(ellipse at center,rgba(12,9,21,.35),rgba(12,9,21,.85))}
+
+/* title */
+#title{align-content:center;justify-items:center;text-align:center;gap:6px;background:radial-gradient(ellipse 70% 60% at 50% 55%,rgba(12,9,21,0) 0,rgba(12,9,21,.55) 60%,rgba(12,9,21,.92) 100%)}
+#title h1{margin:0;font-weight:400;font-size:clamp(46px,11vw,96px);line-height:1;color:var(--gold);text-shadow:0 0 24px rgba(255,160,40,.55),0 4px 0 #7a2d10}
+#title p{margin:0 0 18px;color:var(--wax);font-size:clamp(17px,3.6vw,22px)}
+.big{min-width:220px;min-height:56px;padding:12px 28px;border-radius:14px;background:var(--gold);color:#2a1206;font-size:22px;box-shadow:0 5px 0 #a45a12,0 0 30px rgba(255,170,60,.35);transition:transform .08s}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a45a12}
+.big:disabled{background:#4a3d5c;color:#c9bedb;box-shadow:0 5px 0 #2a2238;cursor:wait}
+.ghost{min-height:44px;padding:10px 20px;border-radius:12px;background:rgba(255,255,255,.08);color:var(--wax)}
+#loading{width:220px;height:6px;border-radius:3px;background:#2a2238;overflow:hidden;margin-top:14px}
+#loadfill{height:100%;width:0;background:var(--gold);transition:width .1s}
+.hint{color:var(--dim);font-size:15px;margin-top:16px}
+#best{color:var(--gold);font-size:15px;min-height:20px}
+#mute{position:fixed;right:12px;bottom:12px;z-index:6;min-height:44px;padding:8px 14px;border-radius:12px;background:rgba(23,17,42,.7);color:var(--dim);font-size:14px}
+
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3}
+#xp{position:absolute;left:0;right:0;top:0;height:8px;background:rgba(0,0,0,.55)}
+#xpfill{height:100%;width:0;background:linear-gradient(90deg,#7ad83a,#d6ff7a);box-shadow:0 0 10px #9cff5a;transition:width .15s}
+.top{position:absolute;left:12px;right:12px;top:14px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-shadow:0 2px 0 #000}
+#lv{font-size:22px;color:#d6ff7a}
+#timer{font-size:clamp(28px,6vw,40px);color:var(--wax);line-height:1}
+.right{justify-self:end;display:flex;gap:14px;align-items:center;font-size:19px}
+.right span{display:flex;gap:5px;align-items:center}
+.ico{width:12px;height:12px;border-radius:50%;display:inline-block}
+.ico.k{background:#c7b5e8;border-radius:2px;transform:rotate(45deg);width:10px;height:10px}
+.ico.c{background:var(--gold);box-shadow:inset -2px -2px 0 #b07a12}
+#pausebtn{pointer-events:auto;min-width:44px;min-height:44px;border-radius:10px;background:rgba(23,17,42,.6);font-size:16px;color:var(--wax)}
+#boss{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:min(420px,70vw);text-align:center;font-size:15px;color:#ffb0a0;text-shadow:0 2px 0 #000}
+#boss div{height:8px;margin-top:3px;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden}
+#bossfill{height:100%;width:100%;background:linear-gradient(90deg,#ff3b2a,#ff9a3a)}
+#skills{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:5px;max-width:calc(100% - 150px)}
+.sk{font-size:13px;padding:3px 8px;border-radius:8px;background:rgba(23,17,42,.72);color:var(--wax)}
+.sk b{color:var(--gold);font-weight:400}
+.sk.pv b{color:#9fe6ff}
+#banner{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);opacity:0;z-index:4;pointer-events:none;font-size:clamp(24px,5vw,38px);color:var(--gold);text-shadow:0 0 18px rgba(255,150,40,.6),0 3px 0 #000;white-space:nowrap}
+#banner.go{animation:ban 2.6s ease-out forwards}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}18%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+
+/* level up */
+#level{align-content:center;gap:14px}
+#level h2,.panel h2{margin:0;text-align:center;font-weight:400;font-size:clamp(30px,6vw,44px);color:var(--gold);text-shadow:0 0 18px rgba(255,170,60,.5),0 3px 0 #000;line-height:1.05}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:12px;justify-content:center;width:min(720px,100%)}
+.card{position:relative;text-align:left;display:grid;align-content:start;gap:6px;min-height:170px;padding:18px 16px 16px;border-radius:16px;background:linear-gradient(180deg,#2a1f45,#1a1430);border:2px solid #4d3d78;box-shadow:0 6px 0 #0a0712;transition:transform .1s,border-color .1s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--gold)}
+.card strong{font-weight:400;font-size:23px;color:var(--wax);line-height:1.1}
+.card .tag{font-size:14px;color:var(--gold)}
+.card .desc{font-size:16px;color:#cfc3e6;line-height:1.35}
+.card .key{position:absolute;right:12px;top:10px;font-size:14px;color:#7d6ba3}
+@media(max-width:620px){#cards{grid-template-columns:minmax(0,1fr)}.card{min-height:0;padding:14px}}
+
+/* panels */
+.panel{width:min(420px,100%);padding:26px 22px 22px;border-radius:20px;background:linear-gradient(180deg,#221a3a,#140f24);border:2px solid #3d2f62;display:grid;gap:14px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.panel p{margin:0;color:var(--dim)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div{padding:10px;border-radius:12px;background:rgba(255,255,255,.05);display:grid}
+.stats span{font-size:14px;color:var(--dim)}
+.stats b{font-weight:400;font-size:22px;color:var(--wax)}
+.ad{background:#3ad07a;color:#082a14;box-shadow:0 5px 0 #1d7a42,0 0 24px rgba(60,220,120,.3)}
+.ad:active{box-shadow:0 2px 0 #1d7a42}
+.ad small{display:block;font-size:13px;opacity:.75}
+.row{display:grid;gap:10px}
+@media(prefers-reduced-motion:reduce){#banner.go{animation:none;opacity:1}.card{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="게임 화면"></canvas>
+
+<div id="hud" hidden>
+  <div id="xp"><div id="xpfill"></div></div>
+  <div class="top">
+    <span id="lv">Lv 1</span>
+    <span id="timer">10:00</span>
+    <span class="right">
+      <span><i class="ico k"></i><span id="kills">0</span></span>
+      <span><i class="ico c"></i><span id="coins">0</span></span>
+      <button id="pausebtn" aria-label="일시정지">II</button>
+    </span>
+  </div>
+  <div id="boss" hidden>해골 군주<div><div id="bossfill"></div></div></div>
+  <div id="skills"></div>
+</div>
+<div id="banner" aria-live="polite"></div>
+
+<section id="title" class="layer">
+  <h1>촛불 정령</h1>
+  <p>꺼지지 마. 새벽까지 10분.</p>
+  <button id="start" class="big" disabled>불 붙이는 중…</button>
+  <div id="loading"><div id="loadfill"></div></div>
+  <div id="best"></div>
+  <div class="hint">이동: WASD · 방향키 · 화면 드래그<br>공격은 자동이에요</div>
+</section>
+
+<section id="level" class="layer dim" hidden>
+  <h2>레벨 업!</h2>
+  <div id="cards"></div>
+</section>
+
+<section id="pause" class="layer dim" hidden>
+  <div class="panel">
+    <h2>잠깐 멈춤</h2>
+    <button id="resume" class="big">계속하기</button>
+  </div>
+</section>
+
+<section id="over" class="layer dim" hidden>
+  <div class="panel">
+    <h2>불꽃이 꺼졌다</h2>
+    <div class="stats" id="overstats"></div>
+    <div class="row">
+      <button id="revive" class="big ad">광고 보고 부활<small>프로토타입: 광고 없이 바로 부활</small></button>
+      <button id="again" class="ghost">다시 하기</button>
+    </div>
+  </div>
+</section>
+
+<section id="win" class="layer dim" hidden>
+  <div class="panel">
+    <h2>새벽이 밝았다!</h2>
+    <p>밤새 꺼지지 않았어요.</p>
+    <div class="stats" id="winstats"></div>
+    <div class="row">
+      <button id="double" class="big ad">광고 보고 코인 2배<small>프로토타입: 광고 없이 바로 지급</small></button>
+      <button id="again2" class="ghost">한 번 더</button>
+    </div>
+  </div>
+</section>
+
+<button id="mute" aria-pressed="true">소리 켜짐</button>
+
+<script>/*BUNDLE*/</script>
+</body>
+</html>
