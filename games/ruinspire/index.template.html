@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>폐허의 탑</title>
-<meta name="claude:search" content="A deckbuilding roguelike card battler prototype in pixel art: climb a ruined tower floor by floor, play attack and skill cards, and watch the hero act out every move against slimes, bats, ghosts and a skull lord. Three heroes to unlock, ascension difficulty levels, a daily challenge, achievements that unlock new cards and relics, potions, relics, shops and random bosses. Night ruins, warm bronze hero, glowing spell effects; similar to card-battle roguelikes.">
+<meta name="claude:search" content="A real-time deckbuilding roguelike card battler prototype in pixel art: climb a ruined tower floor by floor, tap attack and skill cards as they refill, dodge on the beat, stagger and interrupt perilous attacks, trigger fever time, level up mid-fight and pick skills, chase golden treasure bats, and watch the hero act out every move against slimes, bats, ghosts and a skull lord. Three heroes to unlock, ascension difficulty levels, a daily challenge, achievements that unlock new cards and relics, potions, relics, shops and random bosses. Night ruins, warm bronze hero, glowing spell effects; similar to card-battle roguelikes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
@@ -374,6 +374,60 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .rrow.top1{border-color:rgba(255,210,74,.5);background:rgba(255,210,74,.08)}
 .rrow.me{border-color:var(--teal);background:rgba(70,214,200,.1)}
 .overrank{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:900;color:var(--gold)}
+/* fever, peril, levels, treasure */
+#fever{--f:0;position:absolute;left:50%;top:3%;translate:-50% 0;display:flex;align-items:center;gap:6px;pointer-events:none;z-index:2}
+#fever small{font:400 clamp(12px,1.7vw,17px) "Black Han Sans",sans-serif;color:#ffc6e4;text-shadow:0 1px 2px #000;letter-spacing:.04em}
+#fever .fb{position:relative;width:clamp(96px,22vw,230px);height:10px;border-radius:5px;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.18);overflow:hidden}
+#fever .fb i{position:absolute;inset:0 auto 0 0;width:calc(var(--f) * 100%);background:linear-gradient(90deg,#ff5aa8,#ffd24a);border-radius:5px;transition:width .15s}
+#fever.hot .fb{box-shadow:0 0 10px rgba(255,90,168,.7)}
+#fever.hot small{animation:blink .4s steps(2) infinite}
+#fever.on small{color:#fff;text-shadow:0 0 10px #ff3cac,0 0 4px #ffd24a,0 1px 0 #000}
+#fever.on .fb{box-shadow:0 0 14px rgba(255,90,168,.9),0 0 0 1px #ffd24a}
+#fever.on .fb i{background:linear-gradient(90deg,#ff3cac,#ffd24a,#7af0ff,#ff3cac);background-size:200% 100%;animation:fevsh .5s linear infinite;transition:none}
+@keyframes fevsh{to{background-position:-200% 0}}
+#stage.fever #vignette{background:radial-gradient(ellipse 75% 75% at 50% 55%,transparent 50%,rgba(255,60,172,.38) 100%);box-shadow:inset 0 0 0 3px rgba(255,210,74,.75),inset 0 0 36px rgba(255,90,168,.6);animation:fevglow .45s ease-in-out infinite alternate}
+@keyframes fevglow{to{box-shadow:inset 0 0 0 3px rgba(122,240,255,.75),inset 0 0 52px rgba(255,90,168,.85)}}
+#energy.fv{background:radial-gradient(circle at 35% 30%,#fff0fa,#ff9ad0 40%,#e0408a 100%);box-shadow:0 0 30px rgba(255,90,168,.95),inset 0 -4px 8px rgba(120,0,60,.4)}
+#banner.fever{color:#fff;font-size:clamp(34px,7.5vw,68px);text-shadow:0 0 30px #ff3cac,0 0 12px #ffd24a,0 4px 0 #000}
+#banner.rage{color:#ffd0c8;font-size:clamp(30px,6.5vw,60px);text-shadow:0 0 34px #ff2030,0 0 10px #ff6a3a,0 4px 0 #000}
+#banner.gold{color:#fff2b0;text-shadow:0 0 30px #ffb020,0 3px 0 #000}
+.intent.peril{color:#ff4a4a;border-color:#ff4a4a;background:rgba(60,4,8,.9);box-shadow:0 0 14px rgba(255,40,40,.8);animation:warn .5s ease-in-out infinite}
+.intent.peril em{font-style:normal;font-weight:900;font-size:11px;color:#fff;background:#e0202a;border-radius:5px;padding:1px 5px;margin-left:2px}
+.eu.peril .atb{height:8px;border-color:#ff4a4a;box-shadow:0 0 10px rgba(255,40,40,.7)}
+.eu.peril .atb i{background:repeating-linear-gradient(135deg,#ff3a3a 0 6px,#ff9a5a 6px 12px)}
+.eu.peril .pz{height:6px;box-shadow:0 0 8px rgba(255,200,80,.7)}
+.eu.rage .nm{color:#ff8a8a}
+.intent.flee{color:#ffd24a;border-color:rgba(255,210,74,.6);font-size:12px;padding:3px 9px}
+.eu[data-t=flee] .atb i{background:linear-gradient(90deg,#d8a020,#ffe46a)}
+#ring.def.peril b{border-color:#ff2a2a;border-width:4px;box-shadow:0 0 18px rgba(255,30,30,.95)}
+#ring.def.peril span{color:#ffb0a8}
+.float.peril{color:#ff5a4a;font-size:clamp(15px,2.6vw,24px);text-shadow:0 0 12px rgba(255,30,30,.9),0 2px 0 #000}
+.float.lvup{color:#9affea;font-size:clamp(18px,3.2vw,30px);text-shadow:0 0 16px rgba(70,214,200,.95),0 2px 0 #000}
+#lvl{font-weight:900;font-size:12px;color:#9affea;padding:1px 8px;border-radius:999px;background:rgba(10,40,44,.8);border:1px solid rgba(70,214,200,.55);white-space:nowrap}
+@media(max-width:600px){.floorbox{flex-direction:column;gap:1px;line-height:1}#floor{font-size:17px}#lvl{font-size:10px;padding:0 5px;line-height:14px}}
+#xpbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.06);pointer-events:none}
+#xpbar i{position:absolute;inset:0 auto 0 0;width:calc(var(--xp,0) * 100%);background:linear-gradient(90deg,#2ab8a8,#9affea);box-shadow:0 0 8px rgba(70,214,200,.9);transition:width .35s}
+#levelup{background:rgba(6,10,20,.62);backdrop-filter:blur(2px)}
+.lvpanel{width:min(820px,100%);animation:rise .3s ease-out}
+.lvpanel h2{color:#9affea;text-shadow:0 0 18px rgba(70,214,200,.7)}
+.skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
+.skill{display:grid;justify-items:center;align-content:start;gap:6px;padding:16px 12px;border-radius:16px;background:linear-gradient(180deg,#1c2a44,#121a2c);border:1px solid rgba(120,200,255,.3);text-align:center;transition:transform .12s,box-shadow .12s;animation:flip .45s cubic-bezier(.2,.9,.3,1.2) backwards}
+.skill:nth-child(2){animation-delay:.08s}.skill:nth-child(3){animation-delay:.16s}
+.skill:hover,.skill:focus-visible{transform:translateY(-4px);box-shadow:0 0 0 2px #9affea,0 12px 30px rgba(0,0,0,.5)}
+.skill img{width:44px;height:44px;image-rendering:pixelated}
+.skill b{font-size:17px}
+.skill span{font-size:13px;color:var(--ink);line-height:1.4}
+.skill small{font-size:11px;color:var(--dim)}
+.skill.owned{border-color:rgba(255,207,90,.55)}
+.pips{display:flex;gap:4px}.pips i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25)}
+.pips i.on{background:var(--gold);border-color:var(--gold)}
+.pips i.new{background:#9affea;border-color:#9affea;box-shadow:0 0 8px #9affea;animation:blink .5s steps(2) infinite}
+.build span{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.build em{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:12px;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.06)}
+.build em img{width:18px;height:18px;image-rendering:pixelated}
+.build em b{color:var(--gold)}
+.howto b.red{color:#ff6a6a}.howto b.pink{color:#ff86c8}
+@media(max-width:600px){.skills{grid-template-columns:1fr;gap:8px}.skill{grid-template-columns:40px minmax(0,1fr);grid-template-areas:"i n" "i p" "i d" "i s";justify-items:start;text-align:left;padding:10px 12px;gap:2px 10px}.skill img{grid-area:i;width:36px;height:36px;align-self:center}.skill b{grid-area:n;font-size:15px}.skill .pips{grid-area:p}.skill span{grid-area:d}.skill small{grid-area:s}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -388,10 +442,11 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
   <span class="goldbox"><i class="coin"></i><b id="gold">0</b></span>
   <div id="relics"></div>
   <div id="potions"></div>
-  <div class="floorbox"><span id="floor">1층</span><div id="pathbar"></div></div>
+  <div class="floorbox"><span id="floor">1층</span><span id="lvl">Lv 1</span><div id="pathbar"></div></div>
   <button id="speed" class="tbtn">속도 1x</button>
   <button id="pausebtn" class="tbtn" aria-label="일시정지" hidden>Ⅱ</button>
   <button id="deckbtn" class="tbtn">덱 <span id="deckn">10</span></button>
+  <div id="xpbar" aria-hidden="true"><i></i></div>
 </header>
 
 <main id="stage-wrap">
@@ -405,6 +460,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
     </div>
     <div id="combo" hidden><small>연격</small><b>0</b><span></span></div>
     <div id="seq" hidden></div>
+    <div id="fever" hidden><small>피버</small><span class="fb"><i></i></span></div>
     <div id="ring" hidden><i></i><b></b><span></span></div>
     <div id="floats"></div>
     <div id="banner"></div>
@@ -601,6 +657,14 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
   </div>
 </section>
 
+<section id="levelup" class="screen" hidden>
+  <div class="panel lvpanel">
+    <h2 id="lvtitle">레벨 업!</h2>
+    <p>스킬을 하나 고르세요. 같은 스킬은 3단계까지 강해져요.</p>
+    <div class="skills" id="skillopts"></div>
+  </div>
+</section>
+
 <section id="pause" class="screen" hidden>
   <div class="panel">
     <h2>일시정지</h2>
@@ -608,8 +672,9 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
       <p><b>카드</b>를 누르면 바로 기술을 써요. 에너지와 카드는 계속 채워져요.</p>
       <p>적 머리 위 <b>게이지</b>가 다 차면 공격이 와요. 원이 닿는 순간 <b>화면이나 회피 버튼</b>(Space)을 누르면 피하고 반격해요.</p>
       <p>내 기술이 맞는 순간 <b>다음 카드</b>를 누르면 <b>완벽!</b> 동작을 끊고 바로 이어서 때려요.</p>
-      <p>쉬지 않고 때리면 적이 <b>그로기</b>에 빠져요. 준비하던 공격이 끊기고 피해를 더 받아요.</p>
-      <p>적을 누르면 <b>목표</b>가 바뀌어요. 방어도는 3.5초 동안 유지돼요.</p>
+      <p>쉬지 않고 때리면 적이 <b>그로기</b>에 빠져요. <b class="red">위험!</b> 공격을 준비할 때 그로기로 만들면 <b>차단</b>돼요.</p>
+      <p>잘 싸우면 <b class="pink">피버</b> 게이지가 차요. 가득 차면 잠깐 에너지 3배, 피해 1.5배!</p>
+      <p>적을 쓰러뜨려 <b>레벨 업</b>하면 스킬을 하나 골라요. 적을 누르면 <b>목표</b>가 바뀌어요.</p>
     </div>
     <button id="resume" class="big">계속하기</button>
   </div>

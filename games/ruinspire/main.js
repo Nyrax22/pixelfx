@@ -74,6 +74,9 @@ import * as handsF from "../../src/fx/shadow/grasping-hands.js";
 import * as cloudF from "../../src/fx/nature/poison-cloud.js";
 import * as starfallF from "../../src/fx/arcane/star-fall.js";
 import * as boomFx from "../../src/fx/explosions/small-explosion.js";
+import * as exclaimFx from "../../src/fx/ui/exclamation.js";
+import * as burstFx from "../../src/fx/arcane/mana-burst.js";
+import * as collectFx from "../../src/fx/pickups/collect-burst.js";
 
 const $ = (id) => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -334,18 +337,20 @@ function stat(inst) {
   const c = CARDS[inst.id];
   return inst.up ? { ...c, ...c.up, name: c.name + "+" } : c;
 }
+// flat damage a card gains from skills and the style relics
+const flatBonus = (c) => 2 * sk("blade") + (c.tag === "slash" && has("edge") ? 3 : 0) + (c.tag === "pierce" && has("mark") ? 1 : 0) + (c.tag === "magic" && has("tome") ? 2 : 0);
 function cardText(inst, live = false) {
   const c = stat(inst), out = [];
   if (c.d) {
     let d = c.d;
-    if (live && B) { d = Math.max(0, d + B.hero.str + Math.min(B.combo || 0, RT.comboCap) * (comboPer() + (c.comboK || 0))); if (B.hero.weak) d = Math.floor(d * 0.75); }
+    if (live && B) { d = Math.max(0, d + B.hero.str + Math.min(B.combo || 0, RT.comboCap) * (comboPer() + (c.comboK || 0)) + flatBonus(c)); if (B.hero.weak) d = Math.floor(d * 0.75); if (B.feverT > 0) d = Math.floor(d * 1.5); }
     const dd = live && B && d !== c.d ? `<b class="${d > c.d ? "up" : "dn"}">${d}</b>` : `<b>${d}</b>`;
     const who = c.aoe ? "모든 적에게 " : c.random ? "무작위 적에게 " : c.chain ? "적 최대 3명에게 " : "";
     out.push(`${who}피해 ${dd}${c.n > 1 ? `×${c.n}` : ""}`);
   }
   if (c.comboK) out.push(`연격당 +${c.comboK} · 연격 소모`);
   if (c.comboAdd) out.push(`연격 +${c.comboAdd}`);
-  if (c.block) out.push(`방어도 <b>${c.block}</b>`);
+  if (c.block) out.push(`방어도 <b>${c.block + (live ? 3 * sk("iron") : 0)}</b>`);
   if (c.vuln) out.push(`취약 ${c.vuln}`);
   if (c.weak) out.push(`약화 ${c.weak}`);
   if (c.poison) out.push(`독 ${c.poison}`);
@@ -447,6 +452,13 @@ const RELICS = {
   metronome: { name: "박자 추", desc: "타이밍 '완벽!'이면 피해 +50%", icon: [starI, "purple"] },
   cloak: { name: "그림자 망토", desc: "완벽 회피의 반격 피해 +8", icon: [crystalI, "purple"], lock: "dodge10" },
   ultgem: { name: "분노의 보석", desc: "필살기 게이지가 50% 찬 채로 전투 시작", icon: [gemI, "orange"], lock: "ult5" },
+  // one per style: each pulls a deck toward a kind of card
+  edge: { name: "검성의 문장", desc: "베기 카드 피해 +3", icon: [starI, "red"], tag: "slash" },
+  mark: { name: "사냥꾼의 표식", desc: "찌르기 카드가 취약을 1 더 걸고 피해 +1", icon: [keyI, "orange"], tag: "pierce" },
+  anvil: { name: "거인의 모루", desc: "타격 카드의 그로기 피해 2배", icon: [crystalI, "orange"], tag: "blunt" },
+  tome: { name: "현자의 수정", desc: "마법 카드 피해 +2, 독 +1", icon: [gemI, "blue"], tag: "magic" },
+  aegis: { name: "반격의 방패", desc: "방어 카드를 쓰면 목표에게 얻은 방어도만큼 피해", icon: [heartI, "teal"], tag: "guard" },
+  bell: { name: "명상의 종", desc: "집중 카드를 쓰면 다음 공격 피해 2배", icon: [potionI, "gold"], tag: "focus" },
 };
 const ICONS = {};
 function bakeIcon(id, mod = RELICS[id].icon[0], ramp = RELICS[id].icon[1]) {
@@ -472,6 +484,29 @@ function bakeIcon(id, mod = RELICS[id].icon[0], ramp = RELICS[id].icon[1]) {
 }
 const has = (id) => !!(R && R.relics && R.relics.includes(id));
 const comboPer = () => (has("amulet") ? 2 : 1) * (M("frenzy") ? 2 : 1);
+
+// ---------- levels: fighting well earns experience, and every level a skill (up to three ranks each) ----------
+const SKILLS = {
+  blade: { name: "예리한 칼날", desc: (l) => `공격 카드 피해 +${2 * l}`, icon: [starI, "red"] },
+  mana: { name: "마나 순환", desc: (l) => `에너지가 ${20 * l}% 더 빨리 참`, icon: [potionI, "blue"] },
+  hands: { name: "빠른 손", desc: (l) => `카드가 ${25 * l}% 더 빨리 들어옴`, icon: [starI, "teal"] },
+  crit: { name: "급소 찌르기", desc: (l) => `치명타 확률 +${10 * l}%`, icon: [crystalI, "gold"] },
+  iron: { name: "강철 피부", desc: (l) => `방어도를 얻을 때마다 +${3 * l}`, icon: [crystalI, "blue"] },
+  riposte: { name: "반격술", desc: (l) => `완벽 회피의 반격 피해 +${7 * l}`, icon: [keyI, "purple"] },
+  shatter: { name: "파쇄", desc: (l) => `그로기 피해 +${35 * l}%`, icon: [crystalI, "orange"] },
+  leech: { name: "흡혈", desc: (l) => `적을 쓰러뜨리면 체력 ${3 * l} 회복`, icon: [gemI, "dark"] },
+  vigor: { name: "활력", desc: () => "최대 체력 +10, 체력 10 회복", icon: [heartI, "red"] },
+  flow: { name: "끊기지 않는 연격", desc: (l) => `연격이 ${(0.8 * l).toFixed(1)}초 더 이어짐`, icon: [gemI, "gold"] },
+  fury: { name: "투지", desc: (l) => `필살기 게이지가 ${30 * l}% 더 빨리 참`, icon: [gemI, "orange"] },
+  venom: { name: "독날", desc: (l) => `공격 카드가 독 ${l}을 걸음`, icon: [potionI, "green"] },
+  frenzy: { name: "열광", desc: (l) => `피버 게이지 +${30 * l}%, 피버 시간 +${l}초`, icon: [starI, "purple"] },
+  spikes: { name: "가시 방패", desc: (l) => `공격받으면 그 적에게 ${5 * l} 피해`, icon: [crystalI, "green"] },
+  echo: { name: "메아리", desc: (l) => `공격 카드가 ${15 * l}% 확률로 한 번 더 때림`, icon: [gemI, "purple"] },
+  pierce: { name: "관통", desc: (l) => `단일 공격 피해의 ${30 * l}%가 다른 적에게도`, icon: [keyI, "red"] },
+  blast: { name: "시체 폭발", desc: (l) => `적이 쓰러지면 다른 적 모두에게 피해 ${7 * l}`, icon: [starI, "orange"] },
+};
+const sk = (id) => (R && R.sk && R.sk[id]) || 0;
+const xpNeed = (lv) => 8 + (lv - 1) * 6;
 function gainRelic(id) {
   if (!R.relics.includes(id)) R.relics.push(id);
   floatAt(W / 2, 60, RELICS[id].name, "buff");
@@ -578,6 +613,10 @@ const ACH = {
   dodge10: { name: "그림자 걸음", desc: "완벽 회피를 모두 합쳐 10번", souls: 15, prog: () => [META.st.dodges || 0, 10] },
   ult5: { name: "필살의 일격", desc: "필살기를 모두 합쳐 5번 사용", souls: 15, prog: () => [META.st.ults || 0, 5] },
   break10: { name: "그로기 사냥꾼", desc: "적을 모두 합쳐 10번 그로기에 빠뜨리기", souls: 15, prog: () => [META.st.breaks || 0, 10] },
+  fever5: { name: "피버 중독", desc: "피버 타임을 모두 합쳐 5번", souls: 15, prog: () => [META.st.fevers || 0, 5] },
+  cut5: { name: "흐름을 끊다", desc: "위험 공격을 모두 합쳐 5번 차단", souls: 20, prog: () => [META.st.cuts || 0, 5] },
+  lv8: { name: "일취월장", desc: "한 판에 레벨 8 달성", souls: 20, test: () => (R.lv || 1) >= 8 },
+  treasure: { name: "보물 사냥꾼", desc: "도망가는 황금 박쥐 잡기", souls: 15, prog: () => [META.st.goldbats || 0, 1] },
   all3: { name: "만능", desc: "세 영웅으로 모두 탑 정복", souls: 150, prog: () => [Object.keys(HEROES).filter((h) => META.st.wins[h]).length, 3] },
 };
 function unlockText(id) {
@@ -784,7 +823,7 @@ async function usePotion(i) {
 // plain damage from something other than a card: block soaks it, vulnerable sharpens it
 function strike(e, d, cls = "dmg") {
   if (e.dead) return;
-  d = Math.floor(d * (e.vuln ? 1.5 : 1) * (e.broken ? 1.5 : 1) * (M("glass") ? 1.4 : 1));
+  d = Math.floor(d * (e.vuln ? 1.5 : 1) * (e.broken ? 1.5 : 1) * (M("glass") ? 1.4 : 1) * (B && B.feverT > 0 ? 1.5 : 1));
   const bl = Math.min(e.block, d);
   e.block -= bl;
   e.hp -= d - bl;
@@ -805,14 +844,16 @@ const ENEMIES = {
   eye: { name: "감시자의 눈", mod: eyeC, hp: [20, 24], dy: 0, top: 78, moves: [{ t: "atk", d: 9, fx: "zap" }, { t: "curse", vuln: 2 }] },
   frog: { name: "늪 개구리", mod: frogC, hp: [14, 17], dy: 0, top: 34, flip: true, moves: [{ t: "atk", d: 5 }, { t: "buff", str: 2 }] },
   jelly: { name: "유령 해파리", mod: jellyC, hp: [12, 15], dy: -46, top: 84, moves: [{ t: "atk", d: 2, n: 3, fx: "zap" }, { t: "def", b: 8 }] },
-  skull: { name: "불타는 해골", mod: skullC, hp: [40, 46], dy: 0, top: 84, elite: true, moves: [{ t: "atk", d: 11, fx: "breath" }, { t: "buff", str: 3 }, { t: "atk", d: 6, n: 2 }] },
-  wisp: { name: "도깨비불", mod: wispC, hp: [34, 38], dy: 0, top: 70, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap" }, { t: "curse", weak: 2, vuln: 2 }, { t: "def", b: 12 }] },
+  skull: { name: "불타는 해골", mod: skullC, hp: [40, 46], dy: 0, top: 84, elite: true, moves: [{ t: "atk", d: 11, fx: "breath" }, { t: "buff", str: 3 }, { t: "atk", d: 6, n: 2 }, { t: "atk", d: 20, fx: "breath", peril: "지옥불 숨결" }] },
+  wisp: { name: "도깨비불", mod: wispC, hp: [34, 38], dy: 0, top: 70, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap" }, { t: "curse", weak: 2, vuln: 2 }, { t: "def", b: 12 }, { t: "atk", d: 17, fx: "zap", peril: "도깨비 폭발" }] },
   boss: { name: "해골 군주", mod: skullC, hp: [145, 145], dy: 0, top: 150, scale: 2, boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"] },
-    moves: [{ t: "atk", d: 14, fx: "breath" }, { t: "def", b: 14, str: 3 }, { t: "atk", d: 6, n: 3 }, { t: "curse", vuln: 2, weak: 2 }], seq: true },
+    moves: [{ t: "atk", d: 14, fx: "breath" }, { t: "def", b: 14, str: 3 }, { t: "atk", d: 6, n: 3 }, { t: "curse", vuln: 2, weak: 2 }, { t: "atk", d: 27, fx: "breath", peril: "멸망의 불길" }], seq: true },
   slimeking: { name: "슬라임 왕", mod: slimeC, hp: [165, 165], dy: 0, top: 40, scale: 2.4, boss: true, opts: { palette: ["#120a02", "#3a2206", "#6a4a0c", "#a87a14", "#e0b828", "#ffe46a", "#fffbd2"], hop: 12 },
-    moves: [{ t: "atk", d: 9, poison: 3, fx: "acid" }, { t: "def", b: 12, str: 2 }, { t: "atk", d: 5, n: 3 }, { t: "atk", d: 19 }], seq: true },
+    moves: [{ t: "atk", d: 9, poison: 3, fx: "acid" }, { t: "def", b: 12, str: 2 }, { t: "atk", d: 5, n: 3 }, { t: "atk", d: 24, peril: "대지 압살" }], seq: true },
   eyelord: { name: "천 개의 눈", mod: eyeC, hp: [152, 152], dy: 0, top: 72, scale: 1.8, boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 40 },
-    moves: [{ t: "curse", vuln: 2, weak: 2 }, { t: "atk", d: 5, n: 3, fx: "zap" }, { t: "atk", d: 16, fx: "zap" }, { t: "def", b: 15, str: 3 }], seq: true },
+    moves: [{ t: "curse", vuln: 2, weak: 2 }, { t: "atk", d: 5, n: 3, fx: "zap" }, { t: "atk", d: 22, fx: "zap", peril: "파멸의 시선" }, { t: "def", b: 15, str: 3 }], seq: true },
+  // a treasure that won't fight: it flees when its gauge fills, and drops a fortune if caught
+  goldbat: { name: "황금 박쥐", mod: batC, hp: [15, 18], dy: -40, top: 58, treasure: true, opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8"], eyes: ["#5c3a08", "#fff6c8", "#ffffff", "#ffffff"] }, moves: [{ t: "flee" }] },
 };
 const BOSSES = ["boss", "slimeking", "eyelord"];
 const ENCOUNTERS = {
@@ -877,7 +918,8 @@ let shakeT = 0, shakeA = 0, ambient = null, fire = null;
 function newRun(heroId = "blade", asc = 0, daily = null, endless = false) {
   const H0 = HEROES[heroId];
   R = { hero: heroId, endless, ult: 0, asc: daily || endless ? 0 : asc, daily: !!daily, date: daily?.date, mods: daily ? daily.mods : [], floor: 0, deck: [], uid: 1, path: [], wins: 0, elites: 0,
-    gold: 40 + META.gold * 40, relics: [H0.relic], potions: [], revived: false, phoenix: false, boss: pick(BOSSES), st: { combo: 0, hit: 0, clutch: false, won: false }, newAch: [] };
+    gold: 40 + META.gold * 40, relics: [H0.relic], potions: [], revived: false, phoenix: false, boss: pick(BOSSES), st: { combo: 0, hit: 0, clutch: false, won: false }, newAch: [],
+    lv: 1, xp: 0, lvUp: 0, sk: {}, lvOffer: null, fever: 0 };
   R.max = H0.max + META.hp * 5 - (A(3) ? 6 : 0) - (M("fragile") ? 20 : 0);
   R.hp = R.max;
   for (const id of H0.deck) R.deck.push({ id, up: M("fragile"), uid: R.uid++ });
@@ -917,22 +959,30 @@ function makePath(seg = 0) {
 // played while another is still swinging waits its turn, two at most; a monster with a full gauge goes first.
 
 const RT = { eMax: 5, eEvery: 2, dEvery: 1.5, hand: 5, handCap: 7, queue: 2, chain: 3.2, blockT: 3.5, tick: 3, swapCd: 5, comboCap: 6 };
-const SPD = { slime: 3.1, bat: 2.5, ghost: 3.3, snake: 2.9, eye: 3.6, frog: 3, jelly: 2.7, skull: 3.2, wisp: 2.9, boss: 3.4, slimeking: 3.7, eyelord: 3.4 };
+const SPD = { slime: 3.1, bat: 2.5, ghost: 3.3, snake: 2.9, eye: 3.6, frog: 3, jelly: 2.7, skull: 3.2, wisp: 2.9, boss: 3.4, slimeking: 3.7, eyelord: 3.4, goldbat: 7.5 };
 function periodOf(e) {
   const f = R.floor || 1;
   let k = 1 + Math.min(0.2, f * 0.012) + (R.endless && f > 10 ? Math.min(0.35, (f - 10) * 0.012) : 0);
   if (has("clock")) k *= 0.88;
-  return ((SPD[e.id] || 3.6) * (e.intent.t === "atk" ? 1 : 0.75)) / k;
+  if (e.rage) k *= 1.2;
+  // a perilous blow takes longer to wind up: the window to cut it off
+  return ((SPD[e.id] || 3.6) * (e.intent.peril ? 1.45 : e.intent.t === "atk" ? 1 : 0.75)) / k;
 }
+const FEVER_T = 6;
 
-function startBattle(kind) {
+function startBattle(kind, forced) {
   const f = R.floor;
   const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? ENCOUNTERS.elite : f <= 3 ? ENCOUNTERS.easy : f > 14 && Math.random() < 0.4 ? ENCOUNTERS.hard : ENCOUNTERS.mid;
-  const ids = pick(pool), xs = SLOTS[ids.length];
+  let ids = forced || pick(pool);
+  // now and then a golden bat tags along: catch it before it flies off
+  const treasure = forced ? forced.includes("goldbat") : kind === "fight" && f >= 2 && ids.length < 3 && Math.random() < 0.13;
+  if (treasure && !forced) ids = [...ids, "goldbat"];
+  const xs = SLOTS[ids.length];
   buildBG(kind === "boss" ? 2 : (f - 1) % 10 >= 4 ? 1 : 0);
   B = {
     kind, energy: 2, maxE: RT.eMax, eT: 0, drawT: 0, busy: true, live: false, gen: 0, acting: false, foeTurn: false, cine: false,
     combo: 0, comboT: 0, seq: [], atkN: 0, gold: 0, queue: [], focus: null, swapT: 0, swapMode: false, tickT: 0, lampT: 0,
+    fever: R.fever || 0, feverT: 0, feverMax: FEVER_T, bell: false, actor: null, lvT: 0,
     hero: { block: 0, blockT: 0, str: 0, weak: 0, vuln: 0, poison: 0 },
     draw: shuffle(R.deck.map((c) => ({ ...c }))), hand: [], discard: [], exhaust: [],
     enemies: ids.map((id, i) => makeEnemy(id, xs[i], f)),
@@ -949,7 +999,8 @@ function startBattle(kind) {
   if (M("toxic")) { for (const e of B.enemies) e.poison += 4; B.hero.poison += 2; }
   if (has("ultgem")) R.ult = Math.max(R.ult, 50);
   if (has("orb")) B.energy = B.maxE;
-  for (const e of B.enemies) { e.period = periodOf(e); e.atb = rnd(0, 0.2); }
+  for (const e of B.enemies) { e.period = periodOf(e); e.atb = e.D.treasure ? 0 : rnd(0, 0.2); }
+  $("stage").classList.remove("fever");
   buildEnemyUI();
   renderAll();
   updateCombo();
@@ -957,8 +1008,9 @@ function startBattle(kind) {
     const b = B;
     await sleep(0.35);
     if (B !== b) return;
-    banner(kind === "boss" ? ENEMIES[R.boss].name : kind === "elite" ? "강적 등장" : "전투 시작!");
+    banner(kind === "boss" ? ENEMIES[R.boss].name : kind === "elite" ? "강적 등장" : treasure ? "황금 박쥐 출현!" : "전투 시작!", treasure ? "gold" : "");
     if ((META.st.rt || 0) < 2) { META.st.rt = (META.st.rt || 0) + 1; saveMeta(); showTip("실시간 전투", "카드를 누르면 바로 공격! 적 머리 위 게이지가 차면 공격이 와요. 원이 닿는 순간 화면을 눌러 피하세요", 5500); }
+    else if (treasure && (META.st.goldTips || 0) < 2) { META.st.goldTips = (META.st.goldTips || 0) + 1; saveMeta(); showTip("황금 박쥐", "게이지가 차면 도망가요! 박쥐를 눌러 목표로 삼고 잡으면 골드를 왕창 줘요", 4500); }
     B.combo = has("beads") ? 1 : 0;
     updateCombo();
     if (has("quartz")) gainBlock(10, 7);
@@ -972,7 +1024,7 @@ function startBattle(kind) {
 }
 function makeEnemy(id, x, floor) {
   // real-time fights run hot (dodges, staggers, chains), so the tower's monsters are hardier than their turn-based selves
-  let hpK = D0(id).boss ? 1.3 * (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 1.2 * (1 + floor * 0.075);
+  let hpK = D0(id).boss ? 1.5 * (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 1.35 * (1 + floor * 0.075);
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
   // past the tenth floor the endless tower compounds
   if (R && R.endless && floor > 10) hpK *= Math.pow(D0(id).boss ? 1.045 : 1.06, floor - 10);
@@ -982,6 +1034,7 @@ function makeEnemy(id, x, floor) {
   e.fx.update(rnd(0, 2));
   e.f = createFrame(D.mod.meta.size[0], D.mod.meta.size[1]);
   e.mi = D.seq ? 0 : ri(0, D.moves.length - 1);
+  if (D.moves[e.mi].peril) e.mi = 0;
   e.intent = D.moves[e.mi];
   // the gauge to its next move, and its footing: hit it enough and it reels
   e.atb = 0; e.period = 4.6; e.broken = 0; e.breaks = 0; e.poiseT = 0;
@@ -996,7 +1049,7 @@ function focusFoe() {
   if (!B.focus || B.focus.dead) B.focus = frontFoe();
   return B.focus;
 }
-const chainTime = () => RT.chain + (has("beads") ? 1.5 : 0);
+const chainTime = () => RT.chain + (has("beads") ? 1.5 : 0) + 0.8 * sk("flow");
 
 // one conductor per battle: a monster with a full gauge swings first, then the next card in line
 async function battleLoop() {
@@ -1012,7 +1065,9 @@ async function battleLoop() {
       // the hero comes home, the clock stops, and the blow comes
       b.foeTurn = true;
       if (Math.abs(hero.x - HOME) > 2) { hero.tx = HOME; await until(() => Math.abs(hero.x - HOME) < 2); }
+      b.actor = e;
       await enemyAct(e);
+      b.actor = null;
       b.foeTurn = false;
       nextIntent(e);
       renderAll();
@@ -1021,28 +1076,157 @@ async function battleLoop() {
     await resolveCard(b.queue.shift());
   }
 }
-function nextIntent(e) {
+function nextIntent(e, mi) {
   if (e.dead) return;
   const n = e.D.moves.length;
-  e.mi = e.D.seq ? (e.mi + 1) % n : Math.random() < 0.65 ? (e.mi + 1) % n : ri(0, n - 1);
+  e.mi = mi ?? (e.D.seq ? (e.mi + 1) % n : Math.random() < 0.65 ? (e.mi + 1) % n : ri(0, n - 1));
   e.intent = e.D.moves[e.mi];
   e.atb = 0;
   e.period = periodOf(e);
+  if (e.intent.peril) perilWarn(e);
   renderEnemies();
 }
+// a perilous blow is called out: it winds up slowly, off balance, and can be cut off with a stagger
+function perilWarn(e) {
+  if (!B || B.kind === "demo") return;
+  e.poise = Math.min(e.poise, Math.ceil(e.poiseMax * 0.6));
+  addFx(exclaimFx, Math.min(W - 14, e.x + 34), uiTop(e) + 42, { opts: { palette: ["#2a0406", "#5c0a10", "#9a1420", "#e02a30", "#ff5a4a", "#ff9a8a", "#ffe0d8", "#ffffff"] } });
+  floatAt(Math.min(W - 60, e.x), uiTop(e) < 60 ? uiTop(e) + 30 : uiTop(e) - 34, `위험! ${e.intent.peril}`, "peril");
+  snd("peril", 196, 0.5, "sawtooth", 0.05, 0.7);
+  setTimeout(() => snd("peril2", 196, 0.5, "sawtooth", 0.05, 0.7), 260);
+  if ((META.st.perilTips || 0) < 2) { META.st.perilTips = (META.st.perilTips || 0) + 1; saveMeta(); showTip("위험 공격!", "아주 아픈 공격이에요. 게이지가 차기 전에 몰아쳐 그로기로 끊거나, 닿는 순간 완벽하게 피하세요", 4500); }
+}
+// a boss at half health loses its temper: stronger, faster, and it goes straight for its worst
+function enrage(e) {
+  e.rage = true;
+  e.str += 2;
+  e.skin = SKIN.red; e.skinT = 1.2;
+  banner(`${e.D.name} 격노!`, "rage");
+  shake(0.6, 5);
+  slowT = Math.max(slowT, 0.4);
+  snd("rage", 110, 0.9, "sawtooth", 0.07, 0.5);
+  noise(0.4, 0.09);
+  if (!e.broken) {
+    const pi = e.D.moves.findIndex((m) => m.peril);
+    if (pi >= 0) nextIntent(e, pi);
+  }
+  e.period = periodOf(e);
+  renderEnemies();
+}
+
+// ---------- fever: a gauge filled by playing well; full, it bursts into a few seconds of everything at once ----------
+function gainFever(n) {
+  if (!B || B.kind === "demo" || !B.live || B.feverT > 0 || !alive().length) return;
+  B.fever = Math.min(100, B.fever + n * (1 + 0.3 * sk("frenzy")));
+  if (B.fever >= 100) startFever();
+}
+function startFever() {
+  B.fever = 100;
+  B.feverT = B.feverMax = FEVER_T + sk("frenzy");
+  banner("피버 타임!", "fever");
+  $("stage").classList.add("fever");
+  addFx(burstFx, HOME, FLOOR, { opts: { palette: ["#2a0420", "#5c0a44", "#a0207a", "#f0409a", "#ff86c8", "#ffd24a", "#fff4c0", "#ffffff"] } });
+  [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => snd("fv" + i, f, 0.12, "square", 0.04, 1.2), i * 55));
+  slowT = Math.max(slowT, 0.3);
+  META.st.fevers = (META.st.fevers || 0) + 1;
+  saveMeta();
+  checkAch();
+  if (META.st.fevers <= 2) showTip("피버 타임!", "잠깐 동안 에너지가 3배로 차고, 카드가 쏟아지고, 피해가 1.5배! 마구 때리세요", 3500);
+  renderAll();
+}
+function endFever() {
+  $("stage").classList.remove("fever");
+  if (!B || B.kind === "demo") return;
+  B.feverT = 0;
+  B.fever = 0;
+  if (!B.live) $("fever").hidden = true;
+  renderAll();
+}
+
+// ---------- experience and levels ----------
+function gainXP(n) {
+  if (!R || !R.hero || !B || B.kind === "demo") return;
+  R.xp += n;
+  let up = false;
+  while (R.xp >= xpNeed(R.lv)) { R.xp -= xpNeed(R.lv); R.lv++; R.lvUp++; up = true; }
+  if (up) {
+    addFx(levelFx, HOME, FLOOR, {});
+    floatAt(HOME, FLOOR - 96, `레벨 업! Lv ${R.lv}`, "lvup");
+    snd("lv", 659, 0.18, "triangle", 0.06, 1.5);
+    setTimeout(() => snd("lv2", 988, 0.3, "triangle", 0.06, 1.4), 120);
+    B.lvT = 0.6;
+    checkAch();
+  }
+  renderXP();
+}
+function renderXP() {
+  if (!R || !R.hero) return;
+  $("xpbar").style.setProperty("--xp", Math.min(1, R.xp / xpNeed(R.lv)).toFixed(3));
+  $("lvl").textContent = `Lv ${R.lv}`;
+}
+// three skills to choose from: the ones not yet at rank three, with a stopgap if all are
+function skillOffer() {
+  // skills already taken come up twice as often, so a build can grow
+  const open = Object.keys(SKILLS).filter((id) => sk(id) < 3), o = [];
+  for (const id of shuffle(open.flatMap((id) => (sk(id) ? [id, id] : [id])))) if (!o.includes(id) && o.length < 3) o.push(id);
+  for (const id of ["_heal", "_gold"]) if (o.length < 3) o.push(id);
+  return o;
+}
+const SKILL_X = { _heal: { name: "응급 처치", desc: () => "체력 20 회복", icon: [heartI, "green"] }, _gold: { name: "금화 자루", desc: () => "골드 +50", icon: [coinI, null] } };
+function skillHTML(id) {
+  const S = SKILLS[id] || SKILL_X[id], l = sk(id), x = !SKILLS[id];
+  const pips = x ? "" : `<span class="pips">${[1, 2, 3].map((i) => `<i class="${i <= l ? "on" : i === l + 1 ? "new" : ""}"></i>`).join("")}</span>`;
+  return `<button class="skill${l ? " owned" : ""}" data-sk="${id}">${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : "<img alt=\"\">"}<b>${esc(S.name)}</b>${pips}<span>${esc(S.desc(l + 1))}</span>${l ? `<small>지금: ${esc(S.desc(l))}</small>` : x ? "" : `<small>새 스킬</small>`}</button>`;
+}
+let lvDone = null;
+function showLevelUp() {
+  if (!R.lvOffer) R.lvOffer = skillOffer();
+  $("lvtitle").textContent = `레벨 업! Lv ${R.lv - R.lvUp + 1}`;
+  $("skillopts").innerHTML = R.lvOffer.map(skillHTML).join("");
+  $("tip").hidden = true;
+  showScreen("levelup");
+  [523, 784, 1046].forEach((f, i) => setTimeout(() => snd("lvo" + i, f, 0.14, "triangle", 0.05, 1.3), i * 80));
+  return new Promise((r) => (lvDone = r));
+}
+function takeSkill(id) {
+  if (id === "_heal") healHero(20);
+  else if (id === "_gold") { R.gold += 50; floatAt(HOME, FLOOR - 70, "+50G", "gold"); }
+  else {
+    R.sk[id] = sk(id) + 1;
+    if (id === "vigor") { R.max += 10; healHero(10); }
+  }
+  R.lvOffer = null;
+  R.lvUp = Math.max(0, R.lvUp - 1);
+  snd("take", 880, 0.2, "triangle", 0.06, 1.5);
+  renderTop();
+}
+$("skillopts").addEventListener("click", (ev) => {
+  const el = ev.target.closest(".skill");
+  if (!el || !R || !R.lvOffer) return;
+  takeSkill(el.dataset.sk);
+  showScreen(null);
+  if (B && scene === "battle") { renderAll(); updateCombo(); }
+  const done = lvDone;
+  lvDone = null;
+  if (done) done();
+});
 
 // the battle clock: it stops while a monster swings or an ultimate plays
 function battleTick(dt) {
   const b = B;
   if (b.foeTurn || b.cine || R.hp <= 0 || !alive().length) return;
+  // a level gained mid-fight is chosen at the first quiet moment: no blow coming, no ring to tap
+  if (R.lvUp > 0 && (b.lvT -= dt) <= 0 && !DT && !(TM && !TM.judged) && $("levelup").hidden) { showLevelUp(); return; }
   b.clock = (b.clock || 0) + dt;
+  const fv = b.feverT > 0;
+  if (fv && (b.feverT -= dt) <= 0) endFever();
   if (b.energy < b.maxE) {
-    b.eT += dt * (has("hourglass") ? 1.25 : 1);
+    b.eT += dt * (has("hourglass") ? 1.25 : 1) * (1 + 0.2 * sk("mana")) * (fv ? 3 : 1);
     if (b.eT >= RT.eEvery) { b.eT = 0; b.energy++; snd("en", 880, 0.05, "sine", 0.025, 1.2); renderAll(); }
   } else b.eT = 0;
   // cards come in while the hand is short
   if (b.hand.length < RT.hand && (b.draw.length || b.discard.length)) {
-    b.drawT += dt * (has("boots") ? 1.4 : 1) * (M("rush") ? 1.4 : 1);
+    b.drawT += dt * (has("boots") ? 1.4 : 1) * (M("rush") ? 1.4 : 1) * (1 + 0.25 * sk("hands")) * (fv ? 2.5 : 1);
     if (b.drawT >= RT.dEvery) { b.drawT = 0; drawOne(); renderAll(); }
   } else b.drawT = 0;
   // block holds a while, then breaks
@@ -1050,17 +1234,19 @@ function battleTick(dt) {
   if (b.swapT > 0) b.swapT = Math.max(0, b.swapT - dt);
   if (has("lantern") && (b.lampT += dt) >= 6) { b.lampT = 0; gainBlock(4); renderHero(); }
   // the chain fades when the hand goes quiet
-  if ((b.combo > (has("beads") ? 1 : 0) || b.seq.length) && !b.acting && !b.queue.length && (b.comboT -= dt) <= 0) dropCombo();
+  if ((b.combo > (has("beads") ? 1 : 0) || b.seq.length) && !b.acting && !b.queue.length && !fv && (b.comboT -= dt) <= 0) dropCombo();
   // poison bites; weak and vulnerable wear off
   if ((b.tickT += dt) >= RT.tick) { b.tickT = 0; statusTick(); }
   for (const e of b.enemies) {
     if (e.dead) continue;
+    if (e.D.boss && !e.rage && e.hp <= e.max / 2) enrage(e);
     if (e.broken > 0) {
       if ((e.broken -= dt) <= 0) { e.broken = 0; e.poise = e.poiseMax; renderEnemies(); }
       continue;
     }
+    // winding up a perilous blow, it can't find its feet again
     if (e.poiseT > 0) e.poiseT -= dt;
-    else if (e.poise < e.poiseMax) e.poise = Math.min(e.poiseMax, e.poise + e.poiseMax * 0.3 * dt);
+    else if (e.poise < e.poiseMax && !e.intent.peril) e.poise = Math.min(e.poiseMax, e.poise + e.poiseMax * 0.3 * dt);
     if (e.atb < 1) e.atb = Math.min(1, e.atb + dt / e.period);
   }
 }
@@ -1140,7 +1326,14 @@ async function resolveCard(q) {
   updateCombo(true);
   checkAch();
   (c.exhaust ? B.exhaust : B.discard).push(inst);
-  if (c.block) gainBlock(c.block);
+  gainFever(5 + (B.lastJudge === "perfect" ? 6 : B.lastJudge === "good" ? 3 : 0));
+  if (c.block) {
+    const got = gainBlock(c.block);
+    // the shield bash relic: a guard card hits back as hard as it held
+    const t = has("aegis") && c.tag === "guard" ? focusFoe() : null;
+    if (t) { addFx(bluntFx, t.x, t.y - Math.min(30, t.D.top * 0.4), {}); strike(t, got); }
+  }
+  if (has("bell") && c.tag === "focus" && !B.bell) { B.bell = true; floatAt(HOME, FLOOR - 76, "다음 공격 2배", "buff"); }
   if (c.str) { B.hero.str += c.str; floatAt(hero.x, FLOOR - 64, `힘 +${c.str}`, "buff"); }
   if (c.energy) { B.energy = Math.min(B.maxE + 3, B.energy + c.energy); floatAt(hero.x, FLOOR - 64, `에너지 +${c.energy}`, "buff"); }
   if (c.heal && !c.d) healHero(c.heal);
@@ -1168,7 +1361,9 @@ function dropCombo(hit = false) {
 // footing: blows wear it down (blunt ones most); at zero the monster reels, its swing undone
 function poiseHit(e, p) {
   if (!B || B.kind === "demo" || e.dead || e.broken || !e.poiseMax) return;
-  e.poise -= p;
+  // a monster winding up something perilous is easier to knock off its feet
+  const cut = !!e.intent.peril && B.actor !== e;
+  e.poise -= p * (1 + 0.35 * sk("shatter")) * (cut ? 1.6 : 1);
   e.poiseT = 1.8;
   if (e.poise > 0) return;
   e.broken = e.D.boss ? 1.5 : 2;
@@ -1178,12 +1373,24 @@ function poiseHit(e, p) {
   e.atb = 0;
   e.block = 0;
   e.skin = SKIN.holy; e.skinT = 0.5;
-  floatAt(e.x, e.y - e.D.top - 22, "그로기!", "crit");
-  shake(0.25, 3);
-  slowT = Math.max(slowT, 0.18);
+  floatAt(e.x, e.y - e.D.top - 22, cut ? "차단!" : "그로기!", "crit");
+  shake(cut ? 0.4 : 0.25, cut ? 5 : 3);
+  slowT = Math.max(slowT, cut ? 0.45 : 0.18);
   snd("break", 140, 0.35, "square", 0.06, 0.4);
   noise(0.2, 0.08);
   gainUlt(6);
+  gainFever(15);
+  gainXP(2);
+  if (cut) {
+    // the blow it was gathering is lost: it starts over on its next move
+    addFx(collectFx, e.x, e.y - Math.min(40, e.D.top * 0.5) + 30, { opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8", "#ffffff"] } });
+    snd("cut", 1046, 0.3, "square", 0.05, 0.5);
+    gainUlt(15);
+    gainFever(25);
+    gainXP(3);
+    META.st.cuts = (META.st.cuts || 0) + 1;
+    nextIntent(e, (e.mi + 1) % e.D.moves.length);
+  }
   META.st.breaks = (META.st.breaks || 0) + 1;
   checkAch();
   renderEnemies();
@@ -1250,6 +1457,8 @@ async function doCombo(C, target) {
   const tg = target && !target.dead ? target : alive()[0], str = B.hero.str;
   R.st.combos = (R.st.combos || 0) + 1;
   gainUlt(14);
+  gainFever(12);
+  gainXP(2);
   banner(`콤보! ${C.name}`, "cbo");
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => snd("cb" + i, f, 0.14, "square", 0.045, 1.2), i * 70));
   shake(0.2, 2);
@@ -1301,10 +1510,12 @@ function swapCard(uid) {
 }
 
 function gainBlock(n, hold = RT.blockT) {
+  n += 3 * sk("iron");
   B.hero.block += n;
   B.hero.blockT = Math.max(B.hero.blockT || 0, hold);
   floatAt(HOME, FLOOR - 58, `+${n}`, "block");
   snd("block", 700, 0.12, "sine", 0.05, 0.6);
+  return n;
 }
 function healHero(n) {
   const before = R.hp;
@@ -1336,7 +1547,8 @@ async function performCard(c, target) {
   B.lastJudge = null;
   if (c.d && B.enemies && B.kind !== "demo") {
     B.atkN = (B.atkN || 0) + 1;
-    ctx.crit = (has("star") && B.atkN % 4 === 0) || Math.random() < 0.1 + (has("lens") ? 0.15 : 0);
+    ctx.crit = (has("star") && B.atkN % 4 === 0) || Math.random() < 0.1 + (has("lens") ? 0.15 : 0) + 0.1 * sk("crit");
+    if (B.bell) { ctx.boost = 2; B.bell = false; }
   }
   let hi = 0;
   const firstT = landed.length && c.d && B.kind !== "demo" ? landed[0].t : null;
@@ -1395,12 +1607,14 @@ async function performCard(c, target) {
 
 function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   if (e.dead) return;
-  let d = c.d + B.hero.str + ctx.combo * (comboPer() + (c.comboK || 0));
+  let d = c.d + B.hero.str + ctx.combo * (comboPer() + (c.comboK || 0)) + flatBonus(c);
   if (B.hero.weak) d *= 0.75;
   if (e.vuln) d *= 1.5;
   if (e.broken) d *= 1.5;
   if (ctx.crit) d *= 1.5;
   if (ctx.mult) d *= ctx.mult;
+  if (ctx.boost) d *= ctx.boost;
+  if (B.feverT > 0) d *= 1.5;
   if (M("glass")) d *= 1.4;
   d = Math.max(0, Math.floor(d));
   if (R.st && d > R.st.hit) { R.st.hit = d; checkAch(); }
@@ -1424,8 +1638,19 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   if (first && c.vuln) e.vuln += c.vuln;
   if (first && c.weak) e.weak += c.weak;
   if (first && c.poison) e.poison += c.poison + (has("venom") ? 2 : 0);
+  if (first && c.tag === "pierce" && has("mark")) e.vuln += 1;
+  if (first && c.tag === "magic" && has("tome")) e.poison += 1;
+  if (first && sk("venom") && B.kind !== "demo") e.poison += sk("venom");
+  const live = B.kind !== "demo" && c.id !== "ult";
+  // the echo: now and then a blow lands twice
+  if (first && live && sk("echo") && dmg > 0 && Math.random() < 0.15 * sk("echo")) {
+    const b = B;
+    sleep(0.22).then(() => { if (B === b && b.live && !e.dead) { floatAt(e.x + 10, e.y - e.D.top - 4, "메아리!", "good"); addFx(sparkFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, Math.max(1, Math.round(dmg * 0.8))); } });
+  }
   if (e.hp <= 0) killEnemy(e);
-  else poiseHit(e, d * (c.tag === "blunt" ? 1.7 : 1) * (ctx.crit ? 1.3 : 1) * ((ctx.mult || 1) > 1 ? 1.3 : 1));
+  else poiseHit(e, d * (c.tag === "blunt" ? (has("anvil") ? 3.4 : 1.7) : 1) * (ctx.crit ? 1.3 : 1) * ((ctx.mult || 1) > 1 ? 1.3 : 1));
+  // pierce: a single-target blow spills onto the others
+  if (live && c.needsTarget && sk("pierce") && dmg > 0) for (const o of alive()) if (o !== e) strike(o, Math.max(1, Math.round(dmg * 0.3 * sk("pierce"))));
   renderEnemies();
 }
 const SKIN = { ice: hex("#a8e8ff"), char: hex("#1a0c0e"), shock: hex("#8fd6ff"), holy: hex("#fff4c0"), shadow: hex("#3a1a70"), poison: hex("#58c43a"), red: hex("#ff2040") };
@@ -1439,18 +1664,38 @@ function killEnemy(e) {
   snd("die", 240, 0.3, "sawtooth", 0.05, 0.3);
   if (B.kind === "demo") return;
   addFx(coinDropFx, e.x, FLOOR, {});
-  const g = Math.round((e.D.boss ? 60 : e.D.elite ? ri(18, 26) : ri(6, 11)) * (has("purse") ? 1.5 : 1) * (A(6) ? 0.8 : 1) * (M("giant") ? 1.5 : 1));
+  const g = Math.round((e.D.boss ? 60 : e.D.elite ? ri(18, 26) : e.D.treasure ? ri(55, 75) : ri(6, 11)) * (has("purse") ? 1.5 : 1) * (A(6) ? 0.8 : 1) * (M("giant") ? 1.5 : 1));
   B.gold += g;
   floatAt(e.x, FLOOR - 20, `+${g}G`, "gold");
+  if (e.D.treasure) {
+    // caught: a shower of gold
+    addFx(collectFx, e.x, e.y + 20, { opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8", "#ffffff"] } });
+    for (const dx of [-18, 18]) addFx(coinDropFx, e.x + dx, FLOOR, {});
+    floatAt(e.x, e.y - e.D.top - 20, "보물 획득!", "perfect");
+    [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => snd("gb" + i, f, 0.1, "square", 0.04, 1.1), i * 60));
+    META.st.goldbats = (META.st.goldbats || 0) + 1;
+    saveMeta();
+    checkAch();
+    if (Math.random() < 0.5) { const p = gainPotion(); if (p) floatAt(e.x, e.y - e.D.top - 40, POTIONS[p].name, "buff"); }
+  }
   gainUlt(4);
+  gainFever(e.D.treasure ? 20 : 8);
+  gainXP(e.D.boss ? 20 : e.D.elite ? 8 : e.D.treasure ? 6 : 3);
   if (has("fang")) healHero(3);
+  if (sk("leech")) healHero(3 * sk("leech"));
+  // a corpse that bursts: it hurts the rest (and can set off a chain)
+  if (sk("blast") && alive().length) {
+    addFx(boomFx, e.x, FLOOR - 6, {});
+    shake(0.2, 2.5);
+    for (const o of alive()) strike(o, 7 * sk("blast"));
+  }
   // the last one falls in slow motion
   if (!alive().length) { slowT = 0.9; snd("final", 120, 0.6, "sawtooth", 0.06, 0.3); }
 }
 
 function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
-  d *= 1.2 + (R.floor || 0) * 0.03;
+  d *= 1.3 + (R.floor || 0) * 0.03;
   if (R.endless && R.floor > 10) d *= Math.pow(1.04, R.floor - 10);
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
   if (M("rush")) d *= 1.25;
@@ -1466,8 +1711,8 @@ async function defendPrompt(e, m, fast) {
   DT = { start: performance.now(), dur: dur * 1000, judged: null, e };
   const el = $("ring");
   el.hidden = false;
-  el.className = "def";
-  el.querySelector("span").textContent = (META.st.defs || 0) < 4 ? "닿는 순간 터치해 회피!" : "";
+  el.className = m.peril ? "def peril" : "def";
+  el.querySelector("span").textContent = m.peril ? "위험! 닿는 순간 회피" : (META.st.defs || 0) < 4 ? "닿는 순간 터치해 회피!" : "";
   await sleep((dur - lunge) * curK);
   e.ltx = -(e.x - HOME - 40) * (m.fx === "breath" || m.fx === "zap" ? 0.08 : 0.32);
   await sleep(lunge * curK);
@@ -1489,7 +1734,7 @@ function judgeDodge() {
 function gainUlt(n) {
   if (!R || !R.hero || !B || B.kind === "demo") return;
   const was = R.ult;
-  R.ult = Math.min(100, R.ult + n);
+  R.ult = Math.min(100, R.ult + n * (1 + 0.3 * sk("fury")));
   if (was < 100 && R.ult >= 100) { snd("ultready", 880, 0.4, "triangle", 0.06, 1.5); floatAt(HOME, FLOOR - 100, "필살기 준비!", "perfect"); }
   renderUlt();
 }
@@ -1555,23 +1800,28 @@ async function enemyAct(e) {
         snd("dodge", 1100, 0.12, "triangle", 0.05, 1.6);
         META.st.dodges = (META.st.dodges || 0) + 1;
         gainUlt(10);
+        gainFever(m.peril ? 22 : 12);
+        gainXP(m.peril ? 3 : 1);
         B.combo++;
         R.st.combo = Math.max(R.st.combo, B.combo);
         B.comboT = chainTime();
         updateCombo(true);
         await sleep(0.12);
-        if (!e.dead) { addFx(sparkFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, 4 + B.hero.str + (has("cloak") ? 8 : 0)); floatAt(e.x, e.y - e.D.top - 10, "반격", "buff"); }
+        // slipping a perilous blow opens the monster wide: the riposte lands double
+        if (!e.dead) { addFx(m.peril ? critFx : sparkFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, (4 + B.hero.str + (has("cloak") ? 8 : 0) + 7 * sk("riposte")) * (m.peril ? 2 : 1), m.peril ? "crit" : "dmg"); floatAt(e.x, e.y - e.D.top - 10, m.peril ? "간파!" : "반격", "buff"); }
         e.ltx = 0;
         checkAch();
         if (e.dead && !alive().length) return;
         await sleep(m.n > 1 ? 0.15 : 0.3);
         continue;
       }
-      if (j === "good") { d = Math.floor(d * 0.5); floatAt(HOME, FLOOR - 82, "막기!", "good"); gainUlt(6); addFx(blockFx, HOME, FLOOR, {}); }
+      if (j === "good") { d = Math.floor(d * 0.5); floatAt(HOME, FLOOR - 82, "막기!", "good"); gainUlt(6); gainFever(5); addFx(blockFx, HOME, FLOOR, {}); }
       addFx(d >= 12 ? critFx : bluntFx, HOME + 2, FLOOR - 22, { flip: true });
+      if (m.peril) shake(0.4, 5);
       hurtHero(d);
-      if (has("thorns") && !e.dead) {
-        strike(e, 3);
+      const spikes = (has("thorns") ? 3 : 0) + 5 * sk("spikes");
+      if (spikes && !e.dead) {
+        strike(e, spikes);
         if (e.dead) { e.ltx = 0; if (!alive().length) return; }
       }
       if (m.poison) { B.hero.poison += m.poison; floatAt(HOME, FLOOR - 74, `독 ${m.poison}`, "poison"); }
@@ -1599,6 +1849,17 @@ async function enemyAct(e) {
     if (m.weak) { B.hero.weak += m.weak; floatAt(HOME, FLOOR - 70, `약화 ${m.weak}`, "debuff"); }
     if (m.vuln) { B.hero.vuln += m.vuln; floatAt(HOME, FLOOR - 82, `취약 ${m.vuln}`, "debuff"); }
     await sleep(0.4);
+  } else if (m.t === "flee") {
+    // the treasure gets away
+    floatAt(e.x, e.y - e.D.top - 10, "도망쳤다!", "info");
+    snd("flee", 900, 0.35, "triangle", 0.04, 2.2);
+    e.ltx = W - e.x + 40;
+    await sleep(0.45);
+    e.dead = true;
+    e.fled = true;
+    e.fade = 0;
+    e.ltx = 0;
+    if (B.focus === e) B.focus = null;
   }
   renderAll();
 }
@@ -1632,6 +1893,9 @@ async function winBattle() {
   B.queue = [];
   B.swapMode = false;
   endTiming();
+  // the fever gauge carries over to the next fight, unless it was just spent
+  R.fever = B.feverT > 0 ? 0 : Math.floor(B.fever);
+  endFever();
   hero.tx = HOME;
   renderAll();
   await sleep(0.8);
@@ -1639,6 +1903,8 @@ async function winBattle() {
   snd("win", 523, 0.2, "triangle", 0.06, 1.5);
   setTimeout(() => snd("win2", 784, 0.3, "triangle", 0.06, 1.5), 140);
   await sleep(1.1);
+  // levels earned in the last moments are chosen before the spoils
+  while (R.lvUp > 0) await showLevelUp();
   R.wins++;
   if (R.hp <= 5) R.st.clutch = true;
   if (has("ember")) healHero(6);
@@ -1670,6 +1936,7 @@ async function die() {
   B.queue = [];
   B.swapMode = false;
   endTiming();
+  endFever();
   if (has("phoenix") && !R.phoenix) {
     R.phoenix = true;
     await sleep(0.3);
@@ -1714,7 +1981,7 @@ async function die() {
 // ---------- stage fx helpers ----------
 
 function addFx(mod, x, y, o = {}) {
-  const fx = createFx(mod, { x, y, flip: !!o.flip, seed: ri(1, 99) });
+  const fx = createFx(mod, { x, y, flip: !!o.flip, seed: ri(1, 99), ...(o.opts || {}) });
   const s = o.scale || 1, f = s !== 1 ? createFrame(Math.ceil(mod.meta.size[0]), Math.ceil(mod.meta.size[1]), 0, 0) : null;
   let t = 0;
   const item = {
@@ -1798,7 +2065,8 @@ function draw() {
     const s = e.D.scale || 1, [ox, oy] = e.D.mod.meta.origin;
     let tint = e.flash > 0 ? 0xffffffff : e.skinT > 0 ? e.skin : 0, tk = e.flash > 0 ? 0.85 : e.skinT > 0 ? 0.55 * Math.min(1, e.skinT / 0.3) : 0;
     const warn = !tint && B.live && !e.dead && !e.broken && e.atb > 0.82 && e.intent.t === "atk";
-    if (warn) { tint = SKIN.red; tk = 0.22 + 0.18 * Math.sin(heroT * 28); }
+    if (warn) { tint = SKIN.red; tk = (e.intent.peril ? 0.35 : 0.22) + 0.18 * Math.sin(heroT * 28); }
+    else if (!tint && e.rage && !e.dead) { tint = SKIN.red; tk = 0.12 + 0.08 * Math.sin(heroT * 7); }
     const wob = e.broken > 0 ? Math.round(Math.sin(heroT * 22) * 1.5) : 0;
     blit(e.f, frame, Math.round(e.x + e.lx - ox * s) + wob, Math.round(e.y - oy * s), s, tint, tk, e.fade);
   }
@@ -1853,9 +2121,10 @@ const ICON = {
 function intentHTML(e) {
   if (e.broken) return `<span class="intent stun"><b>기절</b></span>`;
   const m = e.intent;
+  if (m.t === "flee") return `<span class="intent flee"><b>도망 준비</b></span>`;
   if (m.t === "atk") {
     const d = enemyDmg(e, m);
-    return `<span class="intent atk">${ICON.atk}<b>${d}${m.n > 1 ? `×${m.n}` : ""}</b></span>`;
+    return `<span class="intent atk${m.peril ? " peril" : ""}">${ICON.atk}<b>${d}${m.n > 1 ? `×${m.n}` : ""}</b>${m.peril ? "<em>위험</em>" : ""}</span>`;
   }
   if (m.t === "def") return `<span class="intent def">${ICON.def}<b>${m.b}</b></span>`;
   if (m.t === "buff") return `<span class="intent buff">${ICON.buff}</span>`;
@@ -1890,6 +2159,7 @@ function sizeEnemyUI() {
   const n = B.enemies.length, gap = n > 1 ? SLOTS[n][1] - SLOTS[n][0] : 140;
   $("eui").style.setProperty("--bw", Math.min(200, Math.round($("stage").clientWidth * (gap / W) * 0.92)) + "px");
 }
+const uiTop = (e) => Math.max(28, FLOOR - e.D.top * (e.D.scale || 1) + (e.D.boss ? 30 : 0));
 function positionEnemyUI() {
   if (!B) return;
   const els = $("eui").children;
@@ -1898,7 +2168,7 @@ function positionEnemyUI() {
     if (!el) return;
     const s = e.D.scale || 1;
     el.style.left = ((e.x + e.lx) / W) * 100 + "%";
-    el.style.setProperty("--top", ((FLOOR - e.D.top * s + (e.D.boss ? 30 : 0)) / H) * 100 + "%");
+    el.style.setProperty("--top", (uiTop(e) / H) * 100 + "%");
     if (e.atb !== undefined && B.kind !== "demo") {
       el.style.setProperty("--atb", e.atb.toFixed(3));
       el.style.setProperty("--pz", Math.max(0, e.poise / e.poiseMax).toFixed(3));
@@ -1919,6 +2189,8 @@ function renderEnemies() {
     el.classList.toggle("dead", e.dead);
     el.classList.toggle("focus", !!many && e === fo);
     el.classList.toggle("broken", e.broken > 0);
+    el.classList.toggle("peril", !!e.intent.peril && !e.broken);
+    el.classList.toggle("rage", !!e.rage);
     el.dataset.t = e.intent.t;
     el.querySelector(".int").innerHTML = e.dead ? "" : intentHTML(e);
     el.querySelector(".bar i").style.width = (Math.max(0, e.hp) / e.max) * 100 + "%";
@@ -1946,6 +2218,7 @@ function renderTop() {
   $("hp").textContent = `${R.hp}/${R.max}`;
   $("hpfill").style.width = (R.hp / R.max) * 100 + "%";
   $("floor").textContent = `${Math.max(1, R.floor)}층`;
+  renderXP();
   $("deckn").textContent = R.deck.length;
   $("gold").textContent = R.gold ?? 0;
   const rs = (R.relics || []).join();
@@ -1980,7 +2253,7 @@ function cardHTML(inst, i, live) {
 function renderHand(force) {
   if (!B) return;
   const n = B.hand.length;
-  const sig = B.hand.map((c) => c.uid + (canPlay(c) ? "y" : "n")).join() + "|" + B.hero.str + B.hero.weak + "|" + Math.min(B.combo || 0, RT.comboCap) + "|" + Object.keys(ART).length + "|" + (B.seq || []).join() + "|" + (B.queue || []).map((q) => (q.ult ? "u" : q.inst.uid)).join() + B.swapMode;
+  const sig = B.hand.map((c) => c.uid + (canPlay(c) ? "y" : "n")).join() + "|" + B.hero.str + B.hero.weak + "|" + Math.min(B.combo || 0, RT.comboCap) + "|" + Object.keys(ART).length + "|" + (B.seq || []).join() + "|" + (B.queue || []).map((q) => (q.ult ? "u" : q.inst.uid)).join() + B.swapMode + (B.feverT > 0) + JSON.stringify(R.sk || {});
   if (sig === handSig && !force) return;
   handSig = sig;
   const hand = $("hand"), tpl = document.createElement("template"), old = new Map([...hand.children].map((el) => [el.dataset.uid, el]));
@@ -2014,13 +2287,20 @@ function syncLive() {
   if (!B || scene !== "battle" || B.kind === "demo" || !B.queue) return;
   const en = LV.en || (LV.en = $("energy")), sw = LV.sw || (LV.sw = $("swapbtn")), cb = LV.cb || (LV.cb = $("combo")), db = LV.db || (LV.db = $("dodgebtn")), hb = LV.hb || (LV.hb = $("hblk"));
   en.style.setProperty("--e", (B.energy >= B.maxE ? 1 : B.eT / RT.eEvery).toFixed(3));
+  en.classList.toggle("fv", B.feverT > 0);
   const cd = B.swapT > 0 ? B.swapT / (RT.swapCd * (has("glove") ? 0.5 : 1)) : 0;
   sw.style.setProperty("--cd", cd.toFixed(3));
   const off = !B.live || cd > 0;
   if (sw.disabled !== off) sw.disabled = off;
-  cb.style.setProperty("--ct", Math.max(0, Math.min(1, B.comboT / chainTime())).toFixed(3));
+  cb.style.setProperty("--ct", B.feverT > 0 ? "1" : Math.max(0, Math.min(1, B.comboT / chainTime())).toFixed(3));
   db.classList.toggle("now", !!(DT && !DT.judged));
   hb.classList.toggle("fading", B.hero.block > 0 && B.hero.blockT < 1.2);
+  // the fever gauge: filling, then burning down
+  const fe = LV.fe || (LV.fe = $("fever")), on = B.feverT > 0, show = !!B.live;
+  if (fe.hidden === show) fe.hidden = !show;
+  fe.style.setProperty("--f", (on ? B.feverT / B.feverMax : B.fever / 100).toFixed(3));
+  fe.classList.toggle("on", on);
+  fe.classList.toggle("hot", !on && B.fever >= 75);
 }
 function renderAll() {
   if (!R) return;
@@ -2063,6 +2343,7 @@ $("dodgebtn").addEventListener("click", () => {
 });
 addEventListener("keydown", (e) => {
   if (scene !== "battle" || !B || demo || B.kind === "demo") return;
+  if (!lvM.hidden) { const k = "123".indexOf(e.key); if (k >= 0) $("skillopts").children[k]?.click(); return; }
   if (e.key === "p" || e.key === "P" || e.key === "Escape") {
     if (e.key === "Escape" && B.swapMode) { B.swapMode = false; renderAll(); return; }
     if (paused) setPause(false);
@@ -2218,11 +2499,13 @@ function victory() {
   showScreen("win");
 }
 function runStats(souls) {
-  return `<div><span>도달한 층</span><b>${R.endless ? R.floor + "층" : R.floor + " / 10"}</b></div><div><span>최대 연격</span><b>${R.st.combo}</b></div><div><span>최대 피해</span><b>${R.st.hit}</b></div>
-    <div><span>승리한 전투</span><b>${R.wins}</b></div><div><span>유물</span><b>${R.relics.length}개</b></div><div><span>얻은 영혼</span><b class="soul">+${souls}</b></div>`;
+  return `<div><span>도달한 층</span><b>${R.endless ? R.floor + "층" : R.floor + " / 10"}</b></div><div><span>레벨</span><b>Lv ${R.lv || 1}</b></div><div><span>최대 연격</span><b>${R.st.combo}</b></div>
+    <div><span>최대 피해</span><b>${R.st.hit}</b></div><div><span>유물</span><b>${R.relics.length}개</b></div><div><span>얻은 영혼</span><b class="soul">+${souls}</b></div>`;
 }
 function endExtra() {
   let h = "";
+  const sks = Object.entries(R.sk || {});
+  if (sks.length) h += `<div class="goal build"><small>이번 판의 스킬</small><span>${sks.map(([id, l]) => `<em>${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : ""}${esc(SKILLS[id].name)} <b>${l}</b></em>`).join("")}</span></div>`;
   if (R.newAch.length) h += `<div class="newach"><small>이번 판에 달성</small>${R.newAch.map((id) => `<span><b>${esc(ACH[id].name)}</b>${unlockText(id) ? ` → ${esc(unlockText(id))}` : ""}</span>`).join("")}</div>`;
   const g = nextGoal();
   if (g) h += `<div class="goal"><small>다음 목표</small><span>${g}</span></div>`;
@@ -2581,7 +2864,10 @@ function toTitle() {
   waits = [];
   hero.dead = false; hero.act = null; hero.x = hero.tx = HOME;
   $("eui").innerHTML = "";
+  $("fever").hidden = true;
+  $("stage").classList.remove("fever");
   paused = false;
+  lvDone = null;
   setDress("blade");
   demo = true;
   startDemo();
@@ -2670,8 +2956,8 @@ function startDemo() {
 // ---------- pause: a real-time fight holds still while paused, or while a list is open over it ----------
 
 let paused = false;
-const deckM = $("deckmodal"), cbM = $("cbmodal");
-const halted = () => scene === "battle" && !demo && !!B && B.kind !== "demo" && (paused || !deckM.hidden || !cbM.hidden);
+const deckM = $("deckmodal"), cbM = $("cbmodal"), lvM = $("levelup");
+const halted = () => scene === "battle" && !demo && !!B && B.kind !== "demo" && (paused || !deckM.hidden || !cbM.hidden || !lvM.hidden);
 function setPause(on) {
   if (on && !(scene === "battle" && B && B.live && !demo)) return;
   paused = on;
@@ -2729,6 +3015,7 @@ async function boot() {
   await bakeAllArt();
   for (const id of Object.keys(RELICS)) { await new Promise((r) => setTimeout(r, 0)); try { bakeIcon(id); } catch (err) { console.warn("icon", id, err); } }
   for (const [id, p] of Object.entries(POTIONS)) { await new Promise((r) => setTimeout(r, 0)); try { bakeIcon("p:" + id, potionI, p.ramp); } catch (err) { console.warn("icon", id, err); } }
+  for (const [id, S] of Object.entries({ ...SKILLS, ...SKILL_X })) { await new Promise((r) => setTimeout(r, 0)); try { bakeIcon("s:" + id, S.icon[0], S.icon[1]); } catch (err) { console.warn("icon", id, err); } }
   window.__art = performance.now();
   if (B && scene === "battle") renderHand(true);
   if (R && R.hero) renderTop();
@@ -2748,5 +3035,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => judgeDodge(), get DT() { return DT; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), tap: () => judgeTap(), get TM() { return TM; }, swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), tmLeft: () => (TM ? realLeft() : null), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
+window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => judgeDodge(), get DT() { return DT; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), tap: () => judgeTap(), get TM() { return TM; }, swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), tmLeft: () => (TM ? realLeft() : null), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p) };
 boot();
