@@ -321,6 +321,22 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 #ring.def.perfect i,#ring.def.perfect b{border-color:#fff;background:rgba(120,255,230,.45);scale:1.3}
 .herocard .hu{font-size:11px;color:#ffb08a;margin-top:2px}
 @media(max-width:600px){.side.l .pile{display:none}.ultbtn{min-width:72px;min-height:40px;padding:3px 8px}.herocard .hu{grid-column:2}}
+.rtabs{gap:6px}.rtab{min-height:40px;padding:6px 18px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-weight:700}
+.rtab.on{background:var(--gold);color:#2a1600;border-color:var(--gold)}
+.nickrow{display:flex;gap:8px;align-items:center;width:min(420px,100%)}
+.nickrow label{font-size:13px;color:var(--dim);font-weight:700;white-space:nowrap}
+.nickrow input{flex:1;min-height:42px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font:inherit;-webkit-user-select:text;user-select:text}
+.nickrow input:focus{outline:2px solid var(--gold)}
+.ranklist{display:grid;gap:6px;width:min(520px,100%);max-height:46vh;overflow:auto;padding:2px}
+.rrow{display:grid;grid-template-columns:34px 34px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-align:left}
+.rrow em{font-style:normal;font-weight:900;font-size:18px;text-align:center;color:var(--dim)}
+.rrow img{width:30px;height:34px;image-rendering:pixelated}
+.rrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rrow span{font-size:12px;color:var(--dim)}
+.rrow i{font-style:normal;font-weight:900;color:var(--gold);font-size:17px}
+.rrow.top1 em{color:#ffd24a}.rrow.top2 em{color:#d8e0ea}.rrow.top3 em{color:#e0a060}
+.rrow.top1{border-color:rgba(255,210,74,.5);background:rgba(255,210,74,.08)}
+.rrow.me{border-color:var(--teal);background:rgba(70,214,200,.1)}
+.overrank{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:900;color:var(--gold)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -385,6 +401,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
     <div class="row">
       <button id="metabtn" class="ghost soulbtn">영혼 강화 <b id="soulsn">0</b></button>
       <button id="achbtn" class="ghost soulbtn">도전과제 <b id="achn">0</b></button>
+      <button id="rankbtn" class="ghost soulbtn">랭킹</button>
     </div>
     <div id="best"></div>
     <div class="how">카드를 눌러 기술을 쓰고, 적의 머리 위 표시로 다음 행동을 읽으세요.</div>
@@ -426,6 +443,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
     <h2>쓰러졌다</h2>
     <div class="stats" id="overinfo"></div>
     <div id="overextra" class="extra"></div>
+    <div id="overrank" class="overrank" hidden><span id="rankline"></span><button class="ghost" onclick="document.getElementById('rankbtn').click()">랭킹 보기</button></div>
     <div class="row">
       <button id="revive" class="big ad">광고 보고 부활<small>프로토타입: 광고 없이 바로 부활</small></button>
       <button id="again" class="ghost">처음부터</button>
@@ -531,6 +549,16 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
     <p>한 턴 안에 이 순서로 카드를 내면 콤보가 터져요. 완성되는 카드에는 <b class="goldtxt">콤보!</b> 표시가 떠요.</p>
     <div class="cblist" id="cblist"></div>
     <button id="cbclose" class="big">닫기</button>
+  </div>
+</section>
+
+<section id="rankmodal" class="screen" hidden>
+  <div class="panel">
+    <h2>무한의 탑 랭킹</h2>
+    <div class="row rtabs"><button class="rtab on" data-t="online">온라인</button><button class="rtab" data-t="mine">내 기록</button></div>
+    <div class="nickrow"><label for="nickin">닉네임</label><input id="nickin" maxlength="12" autocomplete="off"><button id="nicksave" class="ghost">저장</button></div>
+    <div class="ranklist" id="ranklist"></div>
+    <button id="rankclose" class="big">닫기</button>
   </div>
 </section>
 

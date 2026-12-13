@@ -628,6 +628,100 @@ function nextGoal() {
   return best ? best.html : "";
 }
 
+// ---------- ranking: how high the endless tower was climbed ----------
+// online: the artifact's shared store when this page runs as a Claude artifact; everywhere: the player's own records
+
+let RK = { db: null, user: null, uid: null, tried: false };
+let nick = "";
+try { nick = localStorage.getItem("rs-nick") || ""; } catch {}
+if (!nick) nick = "용사" + String(Math.floor(1000 + Math.random() * 9000));
+const cleanNick = (s) => String(s).replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 12);
+async function rankInit() {
+  if (RK.tried) return RK.db;
+  RK.tried = true;
+  try {
+    if (!window.claude || typeof window.claude.use !== "function") return null;
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    RK.db = db; RK.user = user;
+    if (user) RK.uid = await user.id();
+    if (!RK.uid) RK.db = null;
+  } catch { RK.db = null; }
+  return RK.db;
+}
+function localRecord(floor, heroId, rid) {
+  // a revived run keeps one entry: replace it instead of adding another
+  const L = (META.st.runsE || []).filter((r) => !rid || r.rid !== rid);
+  L.push({ floor, hero: heroId, date: today(), rid });
+  L.sort((a, b) => b.floor - a.floor);
+  META.st.runsE = L.slice(0, 10);
+  saveMeta();
+}
+async function submitRank(floor, heroId) {
+  const db = await rankInit();
+  if (!db) return null;
+  const ref = db.doc("ranks/" + RK.uid);
+  try {
+    const cur = await ref.get();
+    const old = cur.exists ? cur.data() : null;
+    if (!old || floor > (old.floor || 0) || old.name !== nick) {
+      const best = old && old.floor > floor ? old : { floor, hero: heroId, ts: Date.now() };
+      await ref.set({ name: nick, floor: best.floor, hero: best.hero, ts: best.ts });
+    }
+    return await myPlace();
+  } catch { return null; }
+}
+async function fetchBoard() {
+  const db = await rankInit();
+  if (!db) return null;
+  const timer = new Promise((r) => setTimeout(() => r("timeout"), 10000));
+  try {
+    const snap = await Promise.race([db.collection("ranks").orderBy("floor", "desc").limit(100).get(), timer]);
+    if (snap === "timeout") return "timeout";
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => typeof r.floor === "number");
+  } catch { return null; }
+}
+async function myPlace() {
+  const rows = await fetchBoard();
+  if (!Array.isArray(rows)) return null;
+  const i = rows.findIndex((r) => r.id === RK.uid);
+  return i < 0 ? null : i + 1;
+}
+const heroPic = (id) => (PORTRAIT[id] ? `<img src="${PORTRAIT[id]}" alt="">` : "");
+async function showRanking(tab = "online") {
+  $("rankmodal").hidden = false;
+  $("nickin").value = nick;
+  for (const b of document.querySelectorAll(".rtab")) b.classList.toggle("on", b.dataset.t === tab);
+  const list = $("ranklist");
+  if (tab === "mine") {
+    const L = META.st.runsE || [];
+    list.innerHTML = L.length ? L.map((r, i) => `<div class="rrow"><em>${i + 1}</em>${heroPic(r.hero)}<b>${esc(HEROES[r.hero]?.name || "")}</b><span>${esc(r.date)}</span><i>${r.floor}층</i></div>`).join("") : `<p>아직 기록이 없어요. 무한의 탑에 올라 보세요!</p>`;
+    return;
+  }
+  list.innerHTML = `<p>불러오는 중…</p>`;
+  const rows = await fetchBoard();
+  if (rows === "timeout") { list.innerHTML = `<p>랭킹 서버가 아직 대답하지 않아요. 잠시 뒤 다시 열어 주세요.</p>`; return; }
+  if (!rows) { list.innerHTML = `<p>여기서는 온라인 랭킹에 연결할 수 없어요. 「내 기록」에서 내 최고 기록을 볼 수 있어요.</p>`; return; }
+  if (!rows.length) { list.innerHTML = `<p>아직 아무도 기록을 남기지 않았어요. 첫 번째 주인공이 되어 보세요!</p>`; return; }
+  list.innerHTML = rows.map((r, i) => `<div class="rrow ${r.id === RK.uid ? "me" : ""} ${i < 3 ? "top" + (i + 1) : ""}"><em>${i + 1}</em>${heroPic(r.hero)}<b></b><span>${esc(HEROES[r.hero]?.name || "")}</span><i>${Math.floor(r.floor)}층</i></div>`).join("");
+  // names come from other players: text only
+  [...list.querySelectorAll(".rrow b")].forEach((el, i) => (el.textContent = cleanNick(rows[i].name || "") || "이름 없음"));
+}
+$("rankbtn").addEventListener("click", () => showRanking("online"));
+$("rankclose").addEventListener("click", () => ($("rankmodal").hidden = true));
+for (const b of document.querySelectorAll(".rtab")) b.addEventListener("click", () => showRanking(b.dataset.t));
+$("nicksave").addEventListener("click", async () => {
+  const v = cleanNick($("nickin").value);
+  if (!v) return;
+  nick = v;
+  try { localStorage.setItem("rs-nick", nick); } catch {}
+  showTip("닉네임 저장", nick);
+  const db = await rankInit();
+  if (db) {
+    const ref = db.doc("ranks/" + RK.uid);
+    try { const cur = await ref.get(); if (cur.exists) { const o = cur.data(); await ref.set({ name: nick, floor: o.floor, hero: o.hero, ts: o.ts }); showRanking("online"); } } catch {}
+  }
+});
+
 // ---------- potions ----------
 
 const POTIONS = {
@@ -1462,6 +1556,14 @@ async function die() {
   const souls = earnSouls(false);
   $("overinfo").innerHTML = runStats(souls);
   $("overextra").innerHTML = endExtra();
+  $("overrank").hidden = !R.endless;
+  if (R.endless && R.floor > (R.ranked || 0)) {
+    R.ranked = R.floor;
+    R.rid ||= Date.now();
+    localRecord(R.floor, R.hero, R.rid);
+    $("rankline").textContent = "랭킹에 기록하는 중…";
+    submitRank(R.floor, R.hero).then((place) => { $("rankline").textContent = place ? `온라인 랭킹 ${place}위!` : `내 기록에 ${R.floor}층을 남겼어요`; });
+  }
   $("revive").hidden = !!R.revived;
   showScreen("over");
 }
@@ -2407,5 +2509,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { set speed(v) { SPEED = v; }, dodge: () => judgeDodge(), get DT() { return DT; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), tap: () => judgeTap(), get TM() { return TM; }, swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), endTurn: () => endTurn(), get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
+window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => judgeDodge(), get DT() { return DT; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), tap: () => judgeTap(), get TM() { return TM; }, swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), endTurn: () => endTurn(), get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
 boot();
