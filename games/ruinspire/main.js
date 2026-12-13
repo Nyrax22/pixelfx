@@ -1082,7 +1082,7 @@ function startBattle(kind, forced) {
       META.st.rt = (META.st.rt || 0) + 1;
       saveMeta();
       if (first) coachTip("실시간 전투", "카드를 누르면 바로 공격! 적이 공격하면 주인공 둘레의 링이 줄어들어요. 링이 노랗게 바뀌고 「지금!」이 뜨면 회피(Space·화면 터치)! 초록일 때 누르면 완벽 회피예요.", "tline");
-      else coachTip("완벽 방어", "공격이 닿기 직전에 방어 카드를 쓰면 튕겨내고 반격해요. 이름표에 「회피만!」이 뜬 공격은 막을 수 없어요");
+      else coachTip("방어 타이밍", "방어 카드는 누르는 순간 막아요. 공격이 오면 방어 카드가 빛나고, 링이 노래지면 「지금!」 그때 쓰면 완벽 방어! 튕겨내고 반격해요. 빨간 링(회피만!)은 막을 수 없어요");
     }
     else if (treasure && (META.st.goldTips || 0) < 2) { META.st.goldTips = (META.st.goldTips || 0) + 1; saveMeta(); coachTip("황금 박쥐", "게이지가 차면 도망가요! 박쥐를 눌러 목표로 삼고 잡으면 골드를 왕창 줘요"); }
     B.combo = has("beads") ? 1 : 0;
@@ -1296,6 +1296,7 @@ function battleTick(dt) {
   hero.dAge += hdt;
   b.rclock = (b.rclock || 0) + hdt;
   if (ringFlash > 0) ringFlash = Math.max(0, ringFlash - hdt);
+  if (guardFlash > 0) guardFlash = Math.max(0, guardFlash - hdt);
   if (hero.iT > 0 && (hero.iT -= hdt) <= 0) { hero.iT = 0; if (!hero.act) hero.tx = HOME; }
   if (b.dodgeCd > 0) b.dodgeCd -= hdt;
   if (b.ctrT > 0) b.ctrT -= hdt;
@@ -1387,20 +1388,38 @@ function canPlay(inst) {
   const c = stat(inst);
   return !!B && !!B.live && !c.unplay && c.cost <= B.energy;
 }
-// a tapped card pays now and waits in line; the conductor plays it out
+// a tapped card pays now and waits in line; the conductor plays it out. a guard card is the exception: its guard
+// goes up the instant it is tapped, whatever is still in line, so a block is timed by the player and nothing else
+const pureGuard = (c) => !!(c.block && !c.d);
 function playCard(uid, target) {
   if (!B || !B.live) return false;
   const idx = B.hand.findIndex((c) => c.uid === uid);
   if (idx < 0) return false;
-  const inst = B.hand[idx], c = stat(inst);
-  if (!canPlay(inst) || B.queue.length >= RT.queue) return false;
+  const inst = B.hand[idx], c = stat(inst), guard = pureGuard(c) && B.kind !== "demo";
+  if (!canPlay(inst) || (B.queue.length >= RT.queue && !guard)) return false;
   B.energy -= c.cost;
   B.hand.splice(idx, 1);
-  B.queue.push({ inst, target: target || null });
+  const q = { inst, target: target || null };
+  if (guard) q.pre = raiseGuard(c);
+  B.queue.push(q);
   B.swapMode = false;
   snd("play", 300, 0.08, "triangle", 0.04, 1.6);
   renderAll();
   return true;
+}
+// the guard goes up: block now, and a blow that lands in the next moment glances off (a perfect block)
+function raiseGuard(c) {
+  const b = B;
+  // tapped just after a blow already landed: say so, so the next one comes sooner
+  if (b.hitAt !== undefined && (b.rclock || 0) - b.hitAt < 0.5 && !b.lateSaid) { b.lateSaid = true; floatAt(hero.x, FLOOR - 96, "늦었어요! 링이 닿기 직전에", "info"); }
+  const got = gainBlock(c.block);
+  b.guardT = DG.guard;
+  b.guardAt = b.rclock || 0;
+  guardFlash = 0.22;
+  // a blow landing this very instant is caught by it
+  if (b.pend && guardable(b.pend.m)) { const p = b.pend; b.pend = null; parried(p.e, p.m); }
+  renderHero();
+  return got;
 }
 async function resolveCard(q) {
   if (q.ult) return resolveUlt();
@@ -1410,13 +1429,8 @@ async function resolveCard(q) {
   renderQueue();
   const guardNow = !!(c.block && !c.d && B.kind !== "demo");
   let got = 0;
-  if (guardNow) {
-    got = gainBlock(c.block);
-    B.guardT = DG.guard;
-    // a blow landing this very instant is caught by it
-    if (B.pend && guardable(B.pend.m)) { const p = B.pend; B.pend = null; parried(p.e, p.m); }
-    renderHero();
-  }
+  // (a guard tapped from the hand went up already, at the tap)
+  if (guardNow) got = q.pre ?? raiseGuard(c);
   const r = await performCard(c, target);
   if (r) {
     if (r === "cancel") {
@@ -2022,9 +2036,11 @@ function landHit(e, m) {
     return;
   }
   const d = enemyDmg(e, m);
-  // a dodge that ran out just before the blow: too early, by how much
-  const gap = (B.rclock || 0) - (B.dodgeAt ?? -9);
-  if (gap > DG.iframe && gap < DG.iframe + 0.8) floatAt(hero.x, FLOOR - 96, "너무 빨라요! 링이 노래지면", "info");
+  // a dodge or a guard that ran out just before the blow: too early, by how much; a guard against what no guard holds
+  const now = B.rclock || 0, gap = now - (B.dodgeAt ?? -9), gg = now - (B.guardAt ?? -9);
+  if (m.peril && gg < DG.guard + 0.6) floatAt(hero.x, FLOOR - 96, "위험 공격은 회피만!", "info");
+  else if (gap > DG.iframe && gap < DG.iframe + 0.8 && gap <= gg) floatAt(hero.x, FLOOR - 96, "너무 빨라요! 링이 노래지면", "info");
+  else if (gg > DG.guard && gg < DG.guard + 0.8) floatAt(hero.x, FLOOR - 96, "방어가 빨랐어요! 링이 노래지면", "info");
   B.hitAt = B.rclock || 0;
   B.lateSaid = false;
   if (m.fx === "acid") addFx(acidFx, hero.x + 4, FLOOR, { scale: 1 });
@@ -2155,7 +2171,8 @@ function hurtHero(d, poison = false, pierce = false) {
     const bl = Math.min(B.hero.block, d);
     B.hero.block -= bl;
     dmg = d - bl;
-    if (bl && !dmg) { floatAt(HOME, FLOOR - 58, "막음", "blocked"); snd("tink", 1200, 0.1, "square", 0.04, 0.8); renderAll(); return; }
+    if (bl && !dmg) { floatAt(HOME, FLOOR - 58, `막음 ${bl}`, "blocked"); snd("tink", 1200, 0.1, "square", 0.04, 0.8); renderAll(); return; }
+    if (bl) floatAt(HOME + 14, FLOOR - 72, `막음 ${bl}`, "blocked");
   }
   R.hp = Math.max(0, R.hp - dmg);
   B.taken = (B.taken || 0) + dmg;
@@ -2388,6 +2405,7 @@ function draw() {
   drawHero(heroLayer);
   dress(heroLayer);
   merge(heroLayer, frame);
+  drawGuard();
   for (const f of fxs) f.draw(frame);
   composite(frame, img.data, BG);
   let sx = 0, sy = 0;
@@ -2403,7 +2421,7 @@ function draw() {
 // one blow comes at a time, so one ring: white while it gathers, yellow once a dodge would slip it, green for a
 // perfect one; teal when the hero's block would take the whole blow anyway, red when nothing but a dodge will do
 const RING = { r0: 15, k: 54, max: 86 };
-let ringFlash = 0, ringCol = 0, ringTag = "";
+let ringFlash = 0, ringCol = 0, ringTag = "", guardFlash = 0, handCue = "", btnCue = "";
 function blowLeft(e) {
   // real seconds until the blow lands: the dodge runs on the player's own clock, whatever the game's speed
   if (!e || e.dead || e.broken) return null;
@@ -2426,7 +2444,7 @@ function circlePx(cx, cy, r, col, a, glow, dash = 0) {
 }
 function drawRing() {
   const b = B, tag = $("ringtag");
-  let show = "";
+  let show = "", cue = "", dcue = "";
   if (b && scene === "battle" && b.kind !== "demo" && b.live && !hero.dead && !b.cine) {
     const cx = Math.round(hero.x) + 2, cy = FLOOR - 17;
     const e = b.tok, left = blowLeft(e);
@@ -2442,6 +2460,9 @@ function drawRing() {
       if (inGood || m.peril) circlePx(cx, cy, r + 1, col, inGood ? 230 : 120, 0);
       ringCol = col;
       if (inGood && hero.iT <= 0) show = "now";
+      // the guard cards in hand light up for a blow a guard can take, gold in the window; the dodge button too
+      cue = guardable(m) ? (inGood ? "now" : "on") : "";
+      dcue = inGood && hero.iT <= 0 ? "now" : "";
     }
     // the blow arrives: the ring snaps shut in a flash
     if (ringFlash > 0) {
@@ -2449,6 +2470,8 @@ function drawRing() {
       circlePx(cx, cy, RING.r0 + (1 - k) * 10, ringCol || rgba(255, 255, 255), Math.round(255 * k), rgba(80, 80, 60));
     }
   }
+  if (cue !== handCue) { handCue = cue; const hd = LV.hd || (LV.hd = $("hand")); if (cue) hd.dataset.cue = cue; else delete hd.dataset.cue; }
+  if (dcue !== btnCue) { btnCue = dcue; const db = LV.db || (LV.db = $("dodgebtn")); if (dcue) db.dataset.cue = dcue; else delete db.dataset.cue; }
   if (show !== ringTag) {
     ringTag = show;
     tag.hidden = !show;
@@ -2460,6 +2483,23 @@ function drawRing() {
   }
 }
 
+// the hero's guard: a bright shield in front of him while a guard card's catch window is open, a faint one while block holds
+function drawGuard() {
+  const b = B;
+  if (!b || scene !== "battle" || b.kind === "demo" || !b.live || hero.dead || b.cine) return;
+  const win = b.guardT > 0;
+  if (!win && !(b.hero.block > 0)) return;
+  const C = frame.color, L = frame.light, cx = Math.round(hero.x) + 3, cy = FLOOR - 17;
+  const grow = win ? Math.round((guardFlash / 0.22) * 8) : 0, rx = 13 + grow, ry = 17 + grow;
+  const col = win ? rgba(214, 255, 246) : rgba(70, 214, 200), a = win ? 255 : 110;
+  for (let k = 0; k < (win ? 2 : 1); k++) for (let i = 0; i <= 40; i++) {
+    const t = -1.1 + (i / 40) * 2.2, x = Math.round(cx + Math.cos(t) * (rx - k)), y = Math.round(cy + Math.sin(t) * (ry - k));
+    if (x < 0 || y < 0 || x >= W || y >= H) continue;
+    const j = y * W + x;
+    put(C, j, (a << 24) | (col & 0xffffff));
+    if (win) addL(L, j, rgba(24, 80, 70));
+  }
+}
 // a shot from a monster to the hero: a hot core in a halo
 function drawShot(e) {
   const m = e.intent, s = e.D.scale || 1, p = 1 - Math.max(0, e.stT) / e.lungeT;
@@ -2836,7 +2876,7 @@ function cardHTML(inst, i, live) {
   const c = stat(inst), playable = !live || canPlay(inst), mid = live && B ? (B.hand.length - 1) / 2 : i;
   const ahead = live && B && B.seq ? [...B.seq, ...B.queue.filter((q) => !q.ult).map((q) => stat(q.inst).tag).filter(Boolean)].slice(-3) : null;
   const cb = ahead && playable ? comboFor(ahead, c.tag) : null;
-  return `<button class="card r${c.rar} ${c.kind === "공격" ? "atk" : c.kind === "능력" ? "pow" : "skl"} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${live && B && B.swapMode ? "swap" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
+  return `<button class="card r${c.rar} ${c.kind === "공격" ? "atk" : c.kind === "능력" ? "pow" : "skl"}${pureGuard(c) ? " gd" : ""} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${live && B && B.swapMode ? "swap" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
     <span class="cost">${c.unplay ? "–" : c.cost}</span>
     ${cb ? `<span class="cbadge">콤보! ${esc(cb.name)}</span>` : ""}
     <span class="art">${artOf(c.id) ? `<img src="${artOf(c.id)}" data-art="${c.id}" alt="">` : ""}</span>
@@ -2983,7 +3023,7 @@ $("hand").addEventListener("click", (ev) => {
   if (!inst) return;
   if (B.swapMode) return swapCard(uid);
   const c = stat(inst);
-  const why = c.unplay ? "쓸 수 없는 카드예요 · 교체로 버리세요" : c.cost > B.energy ? "에너지가 부족해요" : B.queue.length >= RT.queue ? "앞의 기술이 끝나길 기다리는 중" : "";
+  const why = c.unplay ? "쓸 수 없는 카드예요 · 교체로 버리세요" : c.cost > B.energy ? "에너지가 부족해요" : B.queue.length >= RT.queue && !pureGuard(c) ? "앞의 기술이 끝나길 기다리는 중" : "";
   if (why) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); floatAt(HOME, FLOOR - 90, why, "info"); return; }
   // the card is thrown up off the hand as it goes
   const r = el.getBoundingClientRect(), ghost = el.cloneNode(true);
@@ -3026,8 +3066,13 @@ const ROOM = {
   event: { name: "???", desc: "무슨 일이 생길지 모른다", cls: "event" },
   boss: { name: "보스", desc: "탑의 꼭대기", cls: "boss" },
 };
-// each kind of room, in a picture: its monster, a campfire, a coin, a chest, a question
-function roomPic(k) {
+// each kind of room, in a picture: a painted token (tools/art.py), one per boss; until those are in, its
+// monster, a campfire, a coin, a chest, a question
+const ROOMART = {};
+const roomKey = (k) => (k === "boss" ? "boss-" + R.boss : k);
+function roomPic(k, big) {
+  const art = ROOMART[roomKey(k)]?.[big ? "l" : "s"];
+  if (art) return `<img class="art" src="${art}" alt="">`;
   if (k === "event") return `<em>?</em>`;
   const id = { fight: "slime", elite: "skull", boss: R.boss }[k];
   if (id) return `<img src="${foePic(id)}" alt="">`;
@@ -3054,8 +3099,8 @@ function showPath0() {
     const o = R.path[f - 1] || [], st = f <= R.floor ? "done" : f === next ? "next" : "later";
     const name = (k) => (k === "boss" ? bossName : ROOM[k].name);
     const inner = st === "next"
-      ? o.map((k, i) => `<button class="room ${ROOM[k].cls}" data-k="${k}" data-i="${i}" style="--d:${i * 0.06}s"><i class="ric">${roomPic(k)}</i><b>${name(k)}</b><span>${ROOM[k].desc}</span></button>`).join("")
-      : o.map((k, i) => `<i class="node ${ROOM[k].cls} ${st === "done" && R.taken && R.taken[f - 1] === i ? "took" : ""}" title="${name(k)}">${roomPic(k)}</i>`).join("") + (f % 10 === 0 && st !== "next" ? `<b class="bn">${bossName}</b>` : "");
+      ? o.map((k, i) => `<button class="room ${ROOM[k].cls}" data-k="${k}" data-i="${i}" style="--d:${i * 0.06}s"><i class="ric" data-room="${roomKey(k)}" data-sz="l">${roomPic(k, true)}</i><b>${name(k)}</b><span>${ROOM[k].desc}</span></button>`).join("")
+      : o.map((k, i) => `<i class="node ${ROOM[k].cls} ${st === "done" && R.taken && R.taken[f - 1] === i ? "took" : ""}" data-room="${roomKey(k)}" data-sz="s" title="${name(k)}">${roomPic(k)}</i>`).join("") + (f % 10 === 0 && st !== "next" ? `<b class="bn">${bossName}</b>` : "");
     rows.push(`<div class="fl ${st} ${f % 10 === 0 ? "top" : ""} ${f === R.floor ? "cur" : ""}"><span class="fn">${f}</span>${f === R.floor ? me : "<i class=\"me0\"></i>"}<div class="opts">${inner}</div></div>`);
   }
   // above the ten in view the tower goes on: floors fading into the clouds, and over the box, no top to it
@@ -3692,7 +3737,7 @@ const HINTS = [
   "위쪽 막대는 적이 공격해 오는 순서표예요. 숫자는 남은 초!",
   "링이 청록색이면 내 방어도로 다 막을 수 있는 공격이에요.",
   "공격이 닿기 직전에 회피하면 완벽 회피! 곧바로 반격할 수 있어요.",
-  "닿기 직전에 방어 카드를 쓰면 완벽 방어! 튕겨내고 반격해요.",
+  "방어 카드는 누르는 순간 막아요. 노란 링일 때 쓰면 완벽 방어!",
   "이름표에 「회피만!」이 뜬 공격은 막을 수 없어요. 꼭 피하세요!",
   "콤보 목록의 순서대로 카드를 이어 쓰면 콤보가 터져요.",
   "필살기 게이지가 다 차면 불꽃 버튼이나 U 키!",
@@ -3735,6 +3780,10 @@ function applyArt(P) {
   }
   for (const [k, url] of Object.entries(P.bg || {})) loadBg(+k.slice(2), url);
   if (P.tower) document.documentElement.style.setProperty("--tower", `url(${P.tower})`);
+  if (P.rooms) {
+    Object.assign(ROOMART, P.rooms);
+    for (const el of document.querySelectorAll("[data-room]")) { const a = ROOMART[el.dataset.room]?.[el.dataset.sz]; if (a) el.innerHTML = `<img class="art" src="${a}" alt="">`; }
+  }
   if (P.cards && B && scene === "battle" && B.kind !== "demo") renderAll();
 }
 function loadBg(theme, url) {

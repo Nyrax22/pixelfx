@@ -14,7 +14,14 @@ const fonts = `@font-face{font-family:"Galmuri11";src:${font("Galmuri11.woff2")}
 // the painted pictures (tools/art.py): the title's backdrop goes in the page, the rest in art.js, fetched after
 // the first screen is up
 const art = join(here, "art"), png = (f) => `data:image/png;base64,${readFileSync(join(art, f)).toString("base64")}`;
-const first = existsSync(join(art, "bg0.png")) ? `window.__ART0=${JSON.stringify({ bg: { bg0: png("bg0.png") } })};` : "";
+// (the map's room tokens are small, and the map comes soon after the title: they go in the page too)
+const rooms = {};
+if (existsSync(join(art, "rooms"))) for (const f of readdirSync(join(art, "rooms")).sort()) {
+  const m = f.match(/^(.+)-([sl])\.png$/);
+  if (m) (rooms[m[1]] = rooms[m[1]] || {})[m[2]] = png("rooms/" + f);
+}
+const first0 = { ...(existsSync(join(art, "bg0.png")) ? { bg: { bg0: png("bg0.png") } } : {}), ...(Object.keys(rooms).length ? { rooms } : {}) };
+const first = Object.keys(first0).length ? `window.__ART0=${JSON.stringify(first0)};` : "";
 const pack = { cards: {}, bg: {} };
 if (existsSync(join(art, "cards"))) for (const f of readdirSync(join(art, "cards")).sort()) if (f.endsWith(".png")) pack.cards[f.slice(0, -4)] = png("cards/" + f);
 for (const k of ["bg1", "bg2", "bg3", "bg4", "bg5"]) if (existsSync(join(art, k + ".png"))) pack.bg[k] = png(k + ".png");

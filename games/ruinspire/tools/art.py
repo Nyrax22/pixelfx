@@ -80,6 +80,21 @@ BGS = {
     "bg5": "the open summit of an endless tower among the stars, floating broken stone platforms, a purple nebula "
            "and galaxies, cosmic palette",
 }
+# the rooms on the tower map, as round tokens: a picture for each kind of room, and one for each boss
+ROOM_STYLE = ("pixel art, detailed 16-bit fantasy RPG game icon, {s}, centered and filling the picture, strong clear "
+              "silhouette, dramatic rim lighting, glowing, rich saturated colors, plain dark background, no text, "
+              "no letters, no border, no frame")
+ROOMS = {
+    "fight": "two crossed steel swords with bright sparks where they meet, red glow behind them",
+    "elite": "a fierce horned demon skull with glowing red eyes, wreathed in dark red flames",
+    "rest": "a cozy campfire with bright orange flames and glowing embers on a ring of stones",
+    "shop": "a leather pouch overflowing with shiny gold coins",
+    "treasure": "an ornate golden treasure chest, slightly open, golden light pouring out",
+    "event": "a glowing blue crystal ball with swirling mysterious mist inside",
+    "boss-boss": "a skeleton king with a jagged purple crown and glowing violet eyes, purple magic aura",
+    "boss-slimeking": "a giant glossy golden yellow slime king wearing a small crown, menacing grin",
+    "boss-eyelord": "a monstrous floating red eyeball surrounded by many smaller eyes, dark crimson aura",
+}
 TITLE = ("pixel art, 16-bit fantasy game title key art, a colossal ruined stone tower rising endlessly into the "
          "clouds and a starry night sky, glowing purple windows along its height, a lone small hero with a sword "
          "on a cliff in the foreground looking up at it, epic scale, moonlight, deep blue and purple palette, "
@@ -89,6 +104,7 @@ TITLE = ("pixel art, 16-bit fantasy game title key art, a colossal ruined stone 
 def jobs():
     out = {f"card-{k}": CARD_STYLE.format(s=v) for k, v in CARDS.items()}
     out.update({k: BG_STYLE.format(s=v) for k, v in BGS.items()})
+    out.update({f"room-{k}": ROOM_STYLE.format(s=v) for k, v in ROOMS.items()})
     out["title"] = TITLE
     return out
 
@@ -123,7 +139,7 @@ def gen(names):
     todo = [n for n in (names or J) if n in J]
     steps = int(os.environ.get("STEPS", "4"))
     with ThreadPoolExecutor(4) as ex:
-        for line in ex.map(lambda n: gen_one(n, J[n], 8 if n.startswith("bg") or n == "title" else steps, acct), todo):
+        for line in ex.map(lambda n: gen_one(n, J[n], 8 if n.startswith(("bg", "room-")) or n == "title" else steps, acct), todo):
             print(line, flush=True)
 
 
@@ -167,6 +183,7 @@ BGDARK = {"bg3": 0.32, "bg4": 0.24, "bg1": 0.22}
 def px(names):
     from PIL import Image
     os.makedirs(os.path.join(OUT, "cards"), exist_ok=True)
+    os.makedirs(os.path.join(OUT, "rooms"), exist_ok=True)
     J = jobs()
     for n in names or J:
         src = os.path.join(RAW, n + ".jpg")
@@ -181,6 +198,16 @@ def px(names):
             hf = wf * 84 / 132
             q = pixelize(im, (132, 84), (l, brightest_band(im, l, wf, hf), wf, hf), 48)
             dst = os.path.join(OUT, "cards", n[5:] + ".png")
+        elif n.startswith("room-"):
+            # a map token (32 px, 40 for a boss) and the bigger one on the choice at hand (52 px), both trimmed a
+            # little so the subject fills the round frame the page puts around it
+            k = n[5:]
+            for tag, side, cols in (("s", 40 if k.startswith("boss-") else 32, 40), ("l", 52, 56)):
+                q = pixelize(im, (side, side), (0.09, 0.09, 0.82, 0.82), cols, sat=1.1)
+                dst = os.path.join(OUT, "rooms", f"{k}-{tag}.png")
+                q.save(dst, optimize=True)
+                print(n, tag, os.path.getsize(dst), "bytes")
+            continue
         elif n.startswith("bg"):
             # the stage: 640 x 216, its floor line 30 px above the bottom
             q = pixelize(im, (640, 216), (0, BGTOP.get(n, 0.45), 1, 216 / 640), 128, dark=BGDARK.get(n, 0.18), sat=0.85)
