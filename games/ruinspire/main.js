@@ -443,6 +443,8 @@ const RELICS = {
   lantern: { name: "영혼 등불", desc: "매 턴 시작 시 방어도 3", icon: [potionI, "purple"] },
   glove: { name: "도박사의 장갑", desc: "매 턴 카드 교체 +1", icon: [keyI, "teal"] },
   metronome: { name: "박자 추", desc: "타이밍 '완벽!'이면 피해 +50%", icon: [starI, "purple"] },
+  cloak: { name: "그림자 망토", desc: "완벽 회피의 반격 피해 +8", icon: [crystalI, "purple"], lock: "dodge10" },
+  ultgem: { name: "분노의 보석", desc: "필살기 게이지가 50% 찬 채로 전투 시작", icon: [gemI, "orange"], lock: "ult5" },
 };
 const ICONS = {};
 function bakeIcon(id, mod = RELICS[id].icon[0], ramp = RELICS[id].icon[1]) {
@@ -506,14 +508,22 @@ const isOpen = (x) => !x.lock || !!META.ach[x.lock];
 const HEROES = {
   blade: { name: "검사", desc: "균형 잡힌 전사. 전투에서 이기면 체력을 회복해요.", max: 72, relic: "ember",
     deck: ["strike", "strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "double"],
-    aff: ["thrust", "dash", "cleave", "hammer", "scythe", "spin", "sweep", "shield", "uppercut", "pound", "stomp", "bulwark"] },
+    aff: ["thrust", "dash", "cleave", "hammer", "scythe", "spin", "sweep", "shield", "uppercut", "pound", "stomp", "bulwark"],
+    ult: { name: "검성 난무", desc: "모든 적에게 9씩 네 번 베기", fx: comboFx, d: 9, aoe: true } },
   mage: { name: "마도사", desc: "독과 광역 마법. 체력은 낮지만 무리를 녹여요.", max: 62, relic: "grimoire", lock: "floor5",
     deck: ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "missiles", "drain"],
-    aff: ["missiles", "chain", "clap", "nova", "ring", "drain", "lance", "fireball", "smite", "call", "meteor", "charge", "heal", "icicle", "plague", "starfall", "beam", "hands"] },
+    aff: ["missiles", "chain", "clap", "nova", "ring", "drain", "lance", "fireball", "smite", "call", "meteor", "charge", "heal", "icicle", "plague", "starfall", "beam", "hands"],
+    ult: { name: "유성 낙하", desc: "모든 적에게 18씩 두 번, 독 5", fx: meteorFx, d: 18, aoe: true, poison: 5 } },
   monk: { name: "권사", desc: "연격을 쌓아 한 번에 터뜨리는 격투가.", max: 68, relic: "beads", lock: "elite3",
     deck: ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "whip", "flow"],
-    aff: ["whip", "claw", "flurry", "combo", "uppercut", "flow", "storm", "haste", "rage", "finisher", "double", "dash", "shout", "burst"] },
+    aff: ["whip", "claw", "flurry", "combo", "uppercut", "flow", "storm", "haste", "rage", "finisher", "double", "dash", "shout", "burst"],
+    ult: { name: "백열권", desc: "무작위 적에게 6씩 일곱 번, 연격 +3", fx: flurryFx, d: 6, random: true, comboAdd: 3 } },
 };
+
+for (const h of Object.values(HEROES)) {
+  const u = h.ult, hits = (u.fx.act?.hits ?? []).filter((q) => q.target !== false);
+  Object.assign(u, { id: "ult", cost: 0, n: u.random ? hits.length : Math.max(1, hits.length), kind: "공격", tag: null, needsTarget: false });
+}
 
 // ---------- ascension: a harder tower for those who've topped it ----------
 
@@ -561,6 +571,10 @@ const ACH = {
   boss: { name: "정상 정복", desc: "보스를 처치", souls: 50, prog: () => [META.st.bosses, 1] },
   daily: { name: "오늘의 도전자", desc: "일일 도전에서 5층 도달", souls: 20, test: () => R.daily && R.floor >= 5 },
   asc3: { name: "승천자", desc: "승천 3 이상에서 탑 정복", souls: 100, test: () => R.st.won && R.asc >= 3 },
+  endless15: { name: "끝없는 계단", desc: "무한의 탑 15층 도달", souls: 30, test: () => R.endless && R.floor >= 15 },
+  endless30: { name: "하늘을 찌르다", desc: "무한의 탑 30층 도달", souls: 80, test: () => R.endless && R.floor >= 30 },
+  dodge10: { name: "그림자 걸음", desc: "완벽 회피를 모두 합쳐 10번", souls: 15, prog: () => [META.st.dodges || 0, 10] },
+  ult5: { name: "필살의 일격", desc: "필살기를 모두 합쳐 5번 사용", souls: 15, prog: () => [META.st.ults || 0, 5] },
   all3: { name: "만능", desc: "세 영웅으로 모두 탑 정복", souls: 150, prog: () => [Object.keys(HEROES).filter((h) => META.st.wins[h]).length, 3] },
 };
 function unlockText(id) {
@@ -712,6 +726,7 @@ const ENCOUNTERS = {
   easy: [["slime"], ["bat", "bat"], ["snake"], ["slime", "bat"]],
   mid: [["ghost", "bat"], ["eye"], ["slime", "slime", "bat"], ["snake", "frog"], ["jelly", "ghost"], ["eye", "bat"], ["frog", "frog"]],
   elite: [["skull"], ["wisp", "bat"], ["skull", "bat"]],
+  hard: [["eye", "ghost", "bat"], ["snake", "snake", "frog"], ["wisp"], ["jelly", "jelly", "ghost"], ["skull"]],
 };
 
 // ---------- tiny coroutine scheduler ----------
@@ -766,9 +781,9 @@ const hero = { x: 96, tx: HOME, act: null, hurtT: 0, flash: 0, ghost: 0, dead: f
 let fxs = []; // things that play out on the stage: { update(dt), draw(frame), done(), layer }
 let shakeT = 0, shakeA = 0, ambient = null, fire = null;
 
-function newRun(heroId = "blade", asc = 0, daily = null) {
+function newRun(heroId = "blade", asc = 0, daily = null, endless = false) {
   const H0 = HEROES[heroId];
-  R = { hero: heroId, asc: daily ? 0 : asc, daily: !!daily, date: daily?.date, mods: daily ? daily.mods : [], floor: 0, deck: [], uid: 1, path: [], wins: 0, elites: 0,
+  R = { hero: heroId, endless, ult: 0, asc: daily || endless ? 0 : asc, daily: !!daily, date: daily?.date, mods: daily ? daily.mods : [], floor: 0, deck: [], uid: 1, path: [], wins: 0, elites: 0,
     gold: 40 + META.gold * 40, relics: [H0.relic], potions: [], revived: false, phoenix: false, boss: pick(BOSSES), st: { combo: 0, hit: 0, clutch: false, won: false }, newAch: [] };
   R.max = H0.max + META.hp * 5 - (A(3) ? 6 : 0) - (M("fragile") ? 20 : 0);
   R.hp = R.max;
@@ -781,12 +796,12 @@ function newRun(heroId = "blade", asc = 0, daily = null) {
   META.st.runs++;
   saveMeta();
 }
-function makePath() {
-  // ten floors; each offers a choice of rooms
+function makePath(seg = 0) {
+  // ten floors; each offers a choice of rooms (the endless tower stacks another ten after every boss)
   const P = [];
   for (let f = 1; f <= 10; f++) {
     if (f === 10) { P.push(["boss"]); continue; }
-    if (f === 1) { P.push(["fight", "fight"]); continue; }
+    if (f === 1) { P.push(seg ? ["fight", "elite", "event"] : ["fight", "fight"]); continue; }
     const o = new Set();
     if (f === 5) o.add("treasure");
     if (f === 9) o.add("rest");
@@ -807,9 +822,9 @@ function makePath() {
 
 function startBattle(kind) {
   const f = R.floor;
-  const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? ENCOUNTERS.elite : f <= 3 ? ENCOUNTERS.easy : ENCOUNTERS.mid;
+  const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? ENCOUNTERS.elite : f <= 3 ? ENCOUNTERS.easy : f > 14 && Math.random() < 0.4 ? ENCOUNTERS.hard : ENCOUNTERS.mid;
   const ids = pick(pool), xs = SLOTS[ids.length];
-  buildBG(kind === "boss" ? 2 : f >= 5 ? 1 : 0);
+  buildBG(kind === "boss" ? 2 : (f - 1) % 10 >= 4 ? 1 : 0);
   B = {
     kind, turn: 0, energy: 3, maxE: 3, busy: true, sel: null, combo: 0, first: true, gold: 0,
     hero: { block: 0, str: 0, weak: 0, vuln: 0, poison: 0 },
@@ -825,6 +840,7 @@ function startBattle(kind) {
   if (has("frost")) for (const e of B.enemies) e.weak += 2;
   if (has("grimoire")) for (const e of B.enemies) e.poison += 3 + (has("venom") ? 2 : 0);
   if (M("toxic")) { for (const e of B.enemies) e.poison += 4; B.hero.poison += 2; }
+  if (has("ultgem")) R.ult = Math.max(R.ult, 50);
   buildEnemyUI();
   renderAll();
   updateCombo();
@@ -836,8 +852,10 @@ function startBattle(kind) {
   })();
 }
 function makeEnemy(id, x, floor) {
-  let hpK = D0(id).boss ? (A(7) ? 1.2 : 1) : 1 + floor * 0.075;
+  let hpK = D0(id).boss ? (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 1 + floor * 0.075;
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
+  // past the tenth floor the endless tower compounds
+  if (R && R.endless && floor > 10) hpK *= Math.pow(D0(id).boss ? 1.045 : 1.06, floor - 10);
   const D = ENEMIES[id], hp = Math.round(ri(D.hp[0], D.hp[1]) * hpK);
   const e = { id, D, x, y: FLOOR + D.dy, hp, max: hp, block: 0, str: 0, weak: 0, vuln: 0, poison: 0, lx: 0, ltx: 0, flash: 0, skin: 0, skinT: 0, dead: false, fade: 1, mi: 0, uid: Math.random() };
   e.fx = createFx(D.mod, { x: D.mod.meta.origin[0], y: D.mod.meta.origin[1], flip: !!D.flip, seed: ri(1, 99), ...(D.opts || {}) });
@@ -959,20 +977,36 @@ function judgeTap() {
   return true;
 }
 function drawRing() {
+  if (DT) {
+    const el = $("ring"), q = Math.max(0, (DT.start + DT.dur - performance.now()) / DT.dur);
+    el.style.left = (hero.x / W) * 100 + "%";
+    el.style.top = ((FLOOR - 24) / H) * 100 + "%";
+    el.style.setProperty("--s", (1 + q * 2.4).toFixed(3));
+    return;
+  }
   if (!TM) return;
   const el = $("ring"), e = TM.tg;
   if (e) { el.style.left = ((e.x + e.lx) / W) * 100 + "%"; el.style.top = ((e.y - Math.min(46, (e.D.top * (e.D.scale || 1)) * 0.45)) / H) * 100 + "%"; }
   const q = Math.max(0, realLeft() / Math.max(0.2, TM.total));
   el.style.setProperty("--s", (1 + q * 2.4).toFixed(3));
 }
-addEventListener("pointerdown", (e) => { if (TM && !TM.judged && !e.target.closest("#top,.screen,#mute")) { judgeTap(); e.preventDefault(); } }, { capture: true });
-addEventListener("keydown", (e) => { if (TM && (e.key === " " || e.key === "Enter")) { judgeTap(); e.preventDefault(); } });
+addEventListener("pointerdown", (e) => {
+  if (e.target.closest("#top,.screen,#mute")) return;
+  if (TM && !TM.judged) { judgeTap(); e.preventDefault(); }
+  else if (DT && !DT.judged) { judgeDodge(); e.preventDefault(); }
+}, { capture: true });
+addEventListener("keydown", (e) => {
+  if (e.key !== " " && e.key !== "Enter") return;
+  if (TM) { judgeTap(); e.preventDefault(); }
+  else if (DT) { judgeDodge(); e.preventDefault(); }
+});
 
 // ---------- combos ----------
 
 async function doCombo(C, target) {
   const tg = target && !target.dead ? target : alive()[0], str = B.hero.str;
   R.st.combos = (R.st.combos || 0) + 1;
+  gainUlt(20);
   banner(`콤보! ${C.name}`, "cbo");
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => snd("cb" + i, f, 0.14, "square", 0.045, 1.2), i * 70));
   shake(0.2, 2);
@@ -1078,8 +1112,8 @@ async function performCard(c, target) {
       const j = TM.judged;
       endTiming();
       B.lastJudge = j;
-      if (j === "perfect") { ctx.mult = has("metronome") ? 1.5 : 1.3; floatAt(hero.x + 30, FLOOR - 92, "완벽!", "perfect"); snd("perfect", 1320, 0.16, "square", 0.05, 1.3); slowT = Math.max(slowT, 0.12); }
-      else if (j === "good") { ctx.mult = 1.1; floatAt(hero.x + 30, FLOOR - 92, "좋아!", "good"); }
+      if (j === "perfect") { ctx.mult = has("metronome") ? 1.5 : 1.3; floatAt(hero.x + 30, FLOOR - 92, "완벽!", "perfect"); snd("perfect", 1320, 0.16, "square", 0.05, 1.3); slowT = Math.max(slowT, 0.12); if (c.id !== "ult") gainUlt(12); }
+      else if (j === "good") { ctx.mult = 1.1; floatAt(hero.x + 30, FLOOR - 92, "좋아!", "good"); if (c.id !== "ult") gainUlt(5); }
     }
     let who;
     if (c.aoe) who = alive();
@@ -1161,6 +1195,7 @@ function killEnemy(e) {
   const g = Math.round((e.D.boss ? 60 : e.D.elite ? ri(18, 26) : ri(6, 11)) * (has("purse") ? 1.5 : 1) * (A(6) ? 0.8 : 1) * (M("giant") ? 1.5 : 1));
   B.gold += g;
   floatAt(e.x, FLOOR - 20, `+${g}G`, "gold");
+  gainUlt(4);
   if (has("fang")) healHero(3);
   // the last one falls in slow motion
   if (!alive().length) { slowT = 0.9; snd("final", 120, 0.6, "sawtooth", 0.06, 0.3); }
@@ -1210,6 +1245,7 @@ async function endTurn() {
 function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
   d *= 1 + (R.floor || 0) * 0.025;
+  if (R.endless && R.floor > 10) d *= Math.pow(1.04, R.floor - 10);
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
   if (M("rush")) d *= 1.25;
   if (M("glass")) d *= 1.4;
@@ -1217,17 +1253,101 @@ function enemyDmg(e, m) {
   if (B.hero.vuln) d *= 1.5;
   return Math.floor(d);
 }
+// the enemy winds up; a ring closes on the hero, and a tap as it lands dodges or parries
+let DT = null;
+async function defendPrompt(e, m, fast) {
+  const dur = fast ? 0.42 : 0.62, lunge = 0.13;
+  DT = { start: performance.now(), dur: dur * 1000, judged: null, e };
+  const el = $("ring");
+  el.hidden = false;
+  el.className = "def";
+  el.querySelector("span").textContent = (META.st.defs || 0) < 4 ? "닿는 순간 터치해 회피!" : "";
+  await sleep((dur - lunge) * curK);
+  e.ltx = -(e.x - HOME - 40) * (m.fx === "breath" || m.fx === "zap" ? 0.08 : 0.32);
+  await sleep(lunge * curK);
+  const j = DT ? DT.judged : null;
+  DT = null;
+  el.hidden = true;
+  return j;
+}
+function judgeDodge() {
+  if (!DT || DT.judged) return;
+  const r = (DT.start + DT.dur - performance.now()) / 1000;
+  DT.judged = r <= 0.11 && r >= -0.06 ? "perfect" : r <= 0.24 && r > 0.11 ? "good" : "miss";
+  META.st.defs = (META.st.defs || 0) + 1;
+  $("ring").className = "def " + DT.judged;
+}
+
+// ---------- the ultimate: a gauge filled by skill, spent with one tap ----------
+
+function gainUlt(n) {
+  if (!R || !R.hero || !B || B.kind === "demo") return;
+  const was = R.ult;
+  R.ult = Math.min(100, R.ult + n);
+  if (was < 100 && R.ult >= 100) { snd("ultready", 880, 0.4, "triangle", 0.06, 1.5); floatAt(HOME, FLOOR - 100, "필살기 준비!", "perfect"); }
+  renderUlt();
+}
+function renderUlt() {
+  const b = $("ultbtn");
+  if (!R || !R.hero) return;
+  const u = HEROES[R.hero].ult;
+  b.style.setProperty("--u", R.ult + "%");
+  b.classList.toggle("ready", R.ult >= 100);
+  b.querySelector("b").textContent = R.ult >= 100 ? u.name : `${Math.floor(R.ult)}%`;
+  b.disabled = !B || B.busy;
+}
+async function useUlt() {
+  if (!B || B.busy || scene !== "battle" || !alive().length) return;
+  const u = HEROES[R.hero].ult;
+  if (R.ult < 100) { showTip(`필살기: ${u.name}`, `${u.desc}. 완벽 타이밍, 콤보, 회피로 게이지를 채우세요 (${Math.floor(R.ult)}%)`); return; }
+  R.ult = 0;
+  B.busy = true;
+  B.sel = null; B.swapMode = false;
+  META.st.ults = (META.st.ults || 0) + 1;
+  saveMeta();
+  renderAll();
+  banner(u.name, "ult");
+  $("stage").classList.add("ultflash");
+  setTimeout(() => $("stage").classList.remove("ultflash"), 900);
+  [262, 330, 392, 523, 659].forEach((f, i) => setTimeout(() => snd("ult" + i, f, 0.2, "sawtooth", 0.04, 1.3), i * 60));
+  slowT = 0.5;
+  await sleep(0.6);
+  await performCard(u, alive()[0]);
+  if (u.comboAdd) { B.combo += u.comboAdd; updateCombo(true); }
+  checkAch();
+  renderAll();
+  if (!alive().length) return winBattle();
+  B.busy = false;
+  renderAll();
+}
+$("ultbtn").addEventListener("click", useUlt);
+
 async function enemyAct(e) {
   const m = e.intent;
   if (m.t === "atk") {
     for (let i = 0; i < (m.n || 1); i++) {
       if (e.dead) return;
-      e.ltx = -(e.x - HOME - 40) * (m.fx === "breath" || m.fx === "zap" ? 0.08 : 0.32);
-      await sleep(0.13);
-      const d = enemyDmg(e, m);
+      const j = await defendPrompt(e, m, i > 0);
+      let d = enemyDmg(e, m);
       if (m.fx === "acid") addFx(acidFx, HOME + 4, FLOOR, { scale: 1 });
       else if (m.fx === "zap") addFx(zapFx, HOME + 4, FLOOR - 22, { flip: true });
       else if (m.fx === "breath") addFx(breathFx, e.x - 18 * (e.D.scale || 1), FLOOR - 40 * (e.D.scale || 1), { flip: true, life: 0.7 });
+      if (j === "perfect") {
+        // a clean dodge: no harm, and a riposte
+        hero.x = HOME - 20; hero.tx = HOME; hero.dodgeT = 0.3;
+        floatAt(HOME, FLOOR - 70, "회피!", "perfect");
+        snd("dodge", 1100, 0.12, "triangle", 0.05, 1.6);
+        META.st.dodges = (META.st.dodges || 0) + 1;
+        gainUlt(10);
+        await sleep(0.12);
+        if (!e.dead) { addFx(sparkFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, 4 + B.hero.str + (has("cloak") ? 8 : 0)); floatAt(e.x, e.y - e.D.top - 10, "반격", "buff"); }
+        e.ltx = 0;
+        checkAch();
+        if (e.dead && !alive().length) return;
+        await sleep(m.n > 1 ? 0.15 : 0.3);
+        continue;
+      }
+      if (j === "good") { d = Math.floor(d * 0.5); floatAt(HOME, FLOOR - 82, "막기!", "good"); gainUlt(6); addFx(blockFx, HOME, FLOOR, {}); }
       addFx(d >= 12 ? critFx : bluntFx, HOME + 2, FLOOR - 22, { flip: true });
       hurtHero(d);
       if (has("thorns") && !e.dead) {
@@ -1296,7 +1416,20 @@ async function winBattle() {
   if (R.hp <= 5) R.st.clutch = true;
   if (has("ember")) healHero(6);
   R.gold += B.gold;
-  if (B.kind === "boss") { META.st.bosses++; saveMeta(); return victory(); }
+  if (B.kind === "boss") {
+    META.st.bosses++;
+    saveMeta();
+    if (!R.endless) return victory();
+    // the endless tower: heal up, take a relic, and another ten floors rise
+    R.max += 5;
+    healHero(Math.round(R.max * 0.35));
+    R.hp = Math.min(R.max, R.hp);
+    R.boss = pick(BOSSES);
+    R.path.push(...makePath(R.floor / 10));
+    saveBest();
+    checkAch();
+    return showRelicChoice(`${R.floor}층 돌파! 유물을 고르세요`, relicPool(3, true), showPath);
+  }
   let relic = null;
   if (B.kind === "elite") { R.elites++; META.st.elites++; saveMeta(); R.max += 6; R.hp += 6; relic = relicPool(1)[0]; if (relic) R.relics.push(relic); }
   const pot = Math.random() < (B.kind === "elite" ? 0.6 : 0.35) + (has("belt") ? 0.25 : 0) ? gainPotion() : null;
@@ -1369,7 +1502,7 @@ function update(dt) {
   if (Math.abs(dx) > 0.5) hero.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 620);
   else hero.x = hero.tx;
   if (hero.act) hero.act.update(dt * 1.15 * (TM && TM.act === hero.act ? TM.k : 1));
-  hero.hurtT -= dt; hero.flash -= dt; hero.ghost -= dt;
+  hero.hurtT -= dt; hero.flash -= dt; hero.ghost -= dt; hero.dodgeT = (hero.dodgeT || 0) - dt;
   if (!frozen && B) for (const e of B.enemies) {
     e.fx.update(dt);
     e.lx += (e.ltx - e.lx) * Math.min(1, dt * 18);
@@ -1394,6 +1527,7 @@ function drawHero(f) {
   let q = { ...READY, crouch: READY.crouch + breathe, fy: READY.fy + breathe, by: READY.by + breathe };
   const moving = Math.abs(hero.tx - hero.x) > 1;
   if (moving) q = { ...q, lean: 4, crouch: 5, ffx: 10, fbx: -9, ghost: true };
+  if (hero.dodgeT > 0) q = { ...q, lean: -7, crouch: 7, ghost: true };
   if (hero.hurtT > 0) q = { ...q, lean: -5, crouch: 4, fx: 4, fy: -27, bx: 2, by: -25, hx: -2, ffx: 4, fbx: -9 };
   if (scene === "rest") q = { ...q, crouch: 9, fx: 8, fy: -10, bx: 10, by: -12, ffx: 6, fbx: -6 };
   const r = posed(q), bx = Math.round(hero.x), by = FLOOR, C = f.color;
@@ -1546,7 +1680,8 @@ function renderTop() {
   const rs = (R.relics || []).join();
   if ($("relics").dataset.sig !== rs + Object.keys(ICONS).length) { $("relics").dataset.sig = rs + Object.keys(ICONS).length; $("relics").innerHTML = (R.relics || []).map((id) => relicHTML(id)).join(""); }
   const bar = $("pathbar");
-  bar.innerHTML = R.path.map((_, i) => `<i class="${i + 1 < R.floor ? "done" : i + 1 === R.floor ? "now" : ""} ${i === 9 ? "boss" : ""}"></i>`).join("");
+  const base = Math.floor(Math.max(0, R.floor - 1) / 10) * 10;
+  bar.innerHTML = R.path.slice(base, base + 10).map((_, j) => { const i = base + j; return `<i class="${i + 1 < R.floor ? "done" : i + 1 === R.floor ? "now" : ""} ${j === 9 ? "boss" : ""}"></i>`; }).join("");
 }
 function renderHero() {
   $("heroui").hidden = !(B && scene === "battle" && !demo);
@@ -1600,6 +1735,7 @@ function renderAll() {
     $("swapbtn").disabled = B.busy || !B.swaps;
     $("swapbtn").classList.toggle("on", !!B.swapMode);
     $("swapn").textContent = B.swaps ?? 0;
+    renderUlt();
   }
 }
 $("hand").addEventListener("click", (ev) => {
@@ -1644,10 +1780,10 @@ function showPath() {
   B = null;
   fxs = [];
   $("hud").hidden = true;
-  buildBG(R.floor >= 5 ? 1 : 0);
+  buildBG(R.floor % 10 >= 5 ? 1 : 0);
   const next = R.floor + 1, opts = R.path[next - 1];
-  $("pathtitle").textContent = next === 10 ? "마지막 층" : `${next}층, 어디로 갈까?`;
-  $("pathsub").innerHTML = `${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">승천 ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">일일 도전</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · 꼭대기의 주인: <b>${esc(ENEMIES[R.boss].name)}</b>`;
+  $("pathtitle").textContent = next % 10 === 0 ? (R.endless ? `${next}층, 보스가 기다린다` : "마지막 층") : `${next}층, 어디로 갈까?`;
+  $("pathsub").innerHTML = `${R.endless ? `<b class="asc">무한의 탑</b> · ` : ""}${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">승천 ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">일일 도전</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · 꼭대기의 주인: <b>${esc(ENEMIES[R.boss].name)}</b>`;
   $("rooms").innerHTML = opts.map((k, i) => `<button class="room ${ROOM[k].cls}" data-k="${k}" style="--d:${i * 0.06}s"><b>${k === "boss" ? ENEMIES[R.boss].name : ROOM[k].name}</b><span>${ROOM[k].desc}</span></button>`).join("");
   renderTop();
   $("top").hidden = false;
@@ -1764,7 +1900,7 @@ function victory() {
   showScreen("win");
 }
 function runStats(souls) {
-  return `<div><span>도달한 층</span><b>${R.floor} / 10</b></div><div><span>최대 연격</span><b>${R.st.combo}</b></div><div><span>최대 피해</span><b>${R.st.hit}</b></div>
+  return `<div><span>도달한 층</span><b>${R.endless ? R.floor + "층" : R.floor + " / 10"}</b></div><div><span>최대 연격</span><b>${R.st.combo}</b></div><div><span>최대 피해</span><b>${R.st.hit}</b></div>
     <div><span>승리한 전투</span><b>${R.wins}</b></div><div><span>유물</span><b>${R.relics.length}개</b></div><div><span>얻은 영혼</span><b class="soul">+${souls}</b></div>`;
 }
 function endExtra() {
@@ -1772,6 +1908,7 @@ function endExtra() {
   if (R.newAch.length) h += `<div class="newach"><small>이번 판에 달성</small>${R.newAch.map((id) => `<span><b>${esc(ACH[id].name)}</b>${unlockText(id) ? ` → ${esc(unlockText(id))}` : ""}</span>`).join("")}</div>`;
   const g = nextGoal();
   if (g) h += `<div class="goal"><small>다음 목표</small><span>${g}</span></div>`;
+  if (R.endless) h += `<div class="goal"><small>무한의 탑 최고 기록</small><span>${META.st.endless || R.floor}층</span></div>`;
   if (R.daily) {
     const rec = META.daily[R.date] || {};
     h += `<div class="goal"><small>오늘의 도전 기록</small><span>${rec.floor || R.floor}층${rec.won ? " · 정복" : ""}</span></div>`;
@@ -1795,6 +1932,7 @@ function earnSouls(won) {
   return n;
 }
 function saveBest(won) {
+  if (R.endless) { META.st.endless = Math.max(META.st.endless || 0, R.floor); saveMeta(); return; }
   best.floor = Math.max(best.floor, R.floor);
   if (won) best.wins = (best.wins || 0) + 1;
   try { localStorage.setItem("rs-best", JSON.stringify(best)); } catch {}
@@ -2034,14 +2172,14 @@ function audioOn() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
   AC?.resume?.();
 }
-function startRun(heroId = "blade", asc = 0, daily = null) {
+function startRun(heroId = "blade", asc = 0, daily = null, endless = false) {
   audioOn();
   demo = false;
   document.body.classList.remove("title");
   waits = [];
   hero.act = null;
   hero.x = hero.tx = HOME;
-  newRun(heroId, asc, daily);
+  newRun(heroId, asc, daily, endless);
   setDress(heroId);
   if (artHero !== heroId) bakeAllArt();
   renderTop();
@@ -2066,10 +2204,13 @@ function bakePortrait(id) {
   c.getContext("2d").putImageData(im, 0, 0);
   PORTRAIT[id] = c.toDataURL();
 }
-let selHero = "blade", selAsc = 0;
+let selHero = "blade", selAsc = 0, selMode = "normal";
 try { const sv = JSON.parse(localStorage.getItem("rs-pick")) || {}; if (HEROES[sv.h]) selHero = sv.h; selAsc = sv.a || 0; } catch {}
-function showHeroSel() {
+function showHeroSel(mode = "normal") {
   audioOn();
+  selMode = mode;
+  $("heroseltitle").textContent = mode === "endless" ? "무한의 탑 · 영웅 선택" : "영웅 선택";
+  $("heroselsub").textContent = mode === "endless" ? `끝이 없는 탑. 10층마다 더 강한 보스가 나와요. 최고 기록 ${META.st.endless || 0}층` : "";
   if (!isOpen(HEROES[selHero])) selHero = "blade";
   const render = () => {
     $("heroes").innerHTML = Object.entries(HEROES).map(([id, h]) => {
@@ -2078,12 +2219,12 @@ function showHeroSel() {
         <span class="pic">${PORTRAIT[id] ? `<img src="${PORTRAIT[id]}" alt="">` : ""}</span>
         <b>${open ? esc(h.name) : "???"}</b>
         <span class="hd">${open ? esc(h.desc) : `해금: ${esc(ACH[h.lock].desc)}`}</span>
-        ${open ? `<span class="hs">체력 ${h.max} · ${esc(RELICS[h.relic].name)}${wins ? ` · 정복 ${wins}회` : ""}</span>` : ""}
+        ${open ? `<span class="hs">체력 ${h.max} · ${esc(RELICS[h.relic].name)}${wins ? ` · 정복 ${wins}회` : ""}</span><span class="hu">필살기 「${esc(h.ult.name)}」 ${esc(h.ult.desc)}</span>` : ""}
       </button>`;
     }).join("");
     const maxA = META.asc[selHero] || 0;
     selAsc = Math.max(0, Math.min(selAsc, maxA));
-    $("ascbox").hidden = !maxA;
+    $("ascbox").hidden = !maxA || selMode === "endless";
     $("ascn").textContent = selAsc ? `승천 ${selAsc}` : "보통";
     $("ascdesc").textContent = selAsc ? ASC.slice(1, selAsc + 1).reverse().slice(0, 1)[0] + (selAsc > 1 ? ` 외 ${selAsc - 1}개` : "") + ` · 영혼 +${selAsc * 20}%` : `탑을 정복하면 다음 단계가 열려요 (최대 ${maxA})`;
     $("ascdn").disabled = selAsc <= 0;
@@ -2103,7 +2244,8 @@ function showHeroSel() {
   $("ascup").onclick = () => { selAsc++; render(); };
   $("herogo").onclick = () => {
     try { localStorage.setItem("rs-pick", JSON.stringify({ h: selHero, a: selAsc })); } catch {}
-    startRun(selHero, selAsc);
+    if (selMode === "endless") startRun(selHero, 0, null, true);
+    else startRun(selHero, selAsc);
   };
   render();
   showScreen("herosel");
@@ -2132,6 +2274,7 @@ function syncTitle() {
   const n = Object.keys(ACH).filter((k) => META.ach[k]).length;
   $("achn").textContent = `${n}/${Object.keys(ACH).length}`;
   if (best.floor) $("best").textContent = `최고 기록 ${best.floor}층${best.wins ? ` · 정복 ${best.wins}회` : ""}`;
+  $("endlessinfo").textContent = META.st.endless ? `최고 ${META.st.endless}층` : "끝없는 도전";
 }
 function showDaily() {
   audioOn();
@@ -2151,7 +2294,8 @@ function showAchList() {
   }).join("");
   $("achmodal").hidden = false;
 }
-$("start").addEventListener("click", showHeroSel);
+$("start").addEventListener("click", () => showHeroSel("normal"));
+$("endlessbtn").addEventListener("click", () => showHeroSel("endless"));
 $("again").addEventListener("click", toTitle);
 $("again2").addEventListener("click", toTitle);
 $("dailybtn").addEventListener("click", showDaily);
@@ -2263,5 +2407,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { set speed(v) { SPEED = v; }, tap: () => judgeTap(), get TM() { return TM; }, swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), endTurn: () => endTurn(), get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
+window.__rs = { set speed(v) { SPEED = v; }, dodge: () => judgeDodge(), get DT() { return DT; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), tap: () => judgeTap(), get TM() { return TM; }, swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), endTurn: () => endTurn(), get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
 boot();
