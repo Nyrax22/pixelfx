@@ -155,6 +155,57 @@ h2{font-size:clamp(28px,5vw,40px)}
 
 #mute{position:fixed;right:10px;bottom:10px;z-index:9;min-height:40px;padding:6px 12px;border-radius:10px;background:rgba(20,20,40,.7);color:var(--dim);font-size:13px;font-weight:700}
 body:not(.title) #mute{display:none}
+/* new: gold, relics, combo, shop, events, souls */
+.goldbox{display:flex;align-items:center;gap:6px;font-weight:900;color:var(--gold);font-size:16px}
+i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c0,#ffd23f 45%,#c98400);box-shadow:0 0 8px rgba(255,210,63,.6)}
+#relics{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;max-width:34vw;scrollbar-width:none}
+.relic{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:2px}
+.relic img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.relic.big{width:auto;height:auto;min-width:180px;max-width:220px;display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:12px;border-radius:16px;background:linear-gradient(160deg,#2c2552,#16132c);transition:transform .12s,border-color .12s}
+.relic.big:hover{transform:translateY(-4px);border-color:var(--gold)}
+.relic.big img{grid-row:span 2;width:56px;height:56px}
+.relic.big b{font-size:16px;color:var(--ink)}.relic.big span{font-size:13px;color:var(--dim)}
+.relicopts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#tip{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:20;padding:10px 16px;border-radius:12px;background:rgba(14,14,30,.96);border:1px solid var(--line);display:grid;gap:2px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#tip span{color:var(--dim);font-size:13px}
+#combo{position:absolute;left:3%;top:6%;display:grid;justify-items:start;line-height:1;pointer-events:none;--heat:0}
+#combo small{font-weight:900;font-size:clamp(11px,1.4vw,15px);color:#ffd9b0}
+#combo b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(34px,6vw,64px);color:hsl(calc(45 - var(--heat) * 40) 100% calc(70% - var(--heat) * 10%));text-shadow:0 0 calc(10px + var(--heat) * 30px) rgba(255,110,40,calc(.4 + var(--heat) * .6)),0 3px 0 #000}
+#combo span{font-weight:900;font-size:clamp(11px,1.4vw,14px);color:var(--ink);background:rgba(0,0,0,.5);padding:2px 6px;border-radius:6px}
+#combo.bump b{animation:bump .3s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bump{from{transform:scale(1.7) rotate(-8deg)}}
+.float.gold{color:var(--gold);font-size:clamp(14px,2.2vw,20px)}
+.float.critlabel{color:#fff;font:900 clamp(12px,1.8vw,16px) "Noto Sans KR";background:#e2452e;padding:2px 8px;border-radius:6px;text-shadow:none}
+.loot{padding:8px 14px;border-radius:12px;background:rgba(255,207,90,.12);border:1px solid rgba(255,207,90,.4);font-weight:900}
+.loot.gold{color:var(--gold)}
+.goldtxt{color:var(--gold)}.soul{color:#9fd8ff}
+.panel.wide{width:min(980px,100%)}
+.wares{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:end}
+.ware{display:grid;gap:6px;justify-items:center;cursor:pointer}
+.ware .card{--cw:clamp(104px,15vw,140px);margin:0;pointer-events:none}
+.ware .relic.big{pointer-events:none}
+.ware .price{font-weight:900;color:var(--gold);padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.4)}
+.ware.poor .price{color:var(--red)}
+.ware.sold{opacity:.3;pointer-events:none}
+.ware:hover .card,.ware:hover .relic,.ware:hover .remove{transform:translateY(-4px)}
+.remove{width:150px;min-height:120px;padding:14px;border-radius:16px;display:grid;align-content:center;gap:4px;background:linear-gradient(160deg,#3a1a24,#16132c);border:1px solid var(--line);transition:transform .12s}
+.remove span{font-size:13px;color:var(--dim)}
+.evtext{max-width:480px;font-size:16px}
+.evopts{display:grid;gap:10px;width:min(460px,100%)}
+.evopt{min-height:56px;padding:12px 16px;border-radius:14px;text-align:left;display:grid;gap:2px;background:linear-gradient(160deg,#2c2552,#16132c);border:1px solid var(--line);transition:border-color .12s,transform .12s}
+.evopt:hover:not(:disabled){border-color:var(--gold);transform:translateX(4px)}
+.evopt span{font-size:13px;color:var(--gold)}
+.evopt:disabled{opacity:.4;cursor:default}
+.room.shop{background:linear-gradient(160deg,#4a3a10 0,#17142e 70%);border-color:rgba(255,207,90,.4)}
+.room.treasure{background:linear-gradient(160deg,#5a4a10 0,#17142e 70%);border-color:rgba(255,230,120,.6)}
+.room.event{background:linear-gradient(160deg,#1a3a4a 0,#17142e 70%)}
+.soulbtn b{color:#9fd8ff;margin-left:4px}
+.metalist{display:grid;gap:10px;width:min(480px,100%)}
+.metaup{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n c" "d c" "l c";text-align:left;gap:2px 12px;padding:12px 16px;border-radius:14px;background:linear-gradient(160deg,#1e2a4c,#13132a);border:1px solid var(--line)}
+.metaup b{grid-area:n}.metaup span{grid-area:d;font-size:13px;color:var(--dim)}.metaup i{grid-area:l;font-style:normal;color:#9fd8ff;letter-spacing:2px;font-size:12px}
+.metaup em{grid-area:c;align-self:center;font-style:normal;font-weight:900;color:#9fd8ff}
+.metaup.poor em{color:var(--red)}.metaup.max{opacity:.6}
+@media(max-width:700px){#relics{max-width:22vw}#speed{padding:6px 8px;font-size:12px}.goldbox{font-size:14px}}
 @media(max-aspect-ratio:4/5){
   :root{--handh:calc(100dvh - var(--top) - 76vw - 4px)}
   #stage-wrap{place-items:start;overflow:hidden}
@@ -177,7 +228,10 @@ body:not(.title) #mute{display:none}
     <div class="hpbar"><i id="hpfill"></i></div>
     <span id="hp">72/72</span>
   </div>
+  <span class="goldbox"><i class="coin"></i><b id="gold">0</b></span>
+  <div id="relics"></div>
   <div class="floorbox"><span id="floor">1층</span><div id="pathbar"></div></div>
+  <button id="speed" class="tbtn">속도 1x</button>
   <button id="deckbtn" class="tbtn">덱 <span id="deckn">10</span></button>
 </header>
 
@@ -190,6 +244,7 @@ body:not(.title) #mute{display:none}
       <div class="bar"><i id="hhpfill"></i><span id="hhp"></span><em class="blk" id="hblk" hidden></em></div>
       <div class="chips" id="hchips"></div>
     </div>
+    <div id="combo" hidden><small>연격</small><b>0</b><span></span></div>
     <div id="floats"></div>
     <div id="banner"></div>
   </div>
@@ -212,7 +267,10 @@ body:not(.title) #mute{display:none}
   <div class="inner">
     <h1>폐허의 탑</h1>
     <p>카드 한 장, 기술 하나. 10층 꼭대기까지 올라가라.</p>
-    <button id="start" class="big" disabled>탑에 오르기</button>
+    <div class="row">
+      <button id="start" class="big" disabled>탑에 오르기</button>
+      <button id="metabtn" class="ghost soulbtn">영혼 강화 <b id="soulsn">0</b></button>
+    </div>
     <div id="best"></div>
     <div class="how">카드를 눌러 기술을 쓰고, 적의 머리 위 표시로 다음 행동을 읽으세요.</div>
   </div>
@@ -228,6 +286,7 @@ body:not(.title) #mute{display:none}
 <section id="reward" class="screen" hidden>
   <div class="panel">
     <h2>승리!</h2>
+    <div id="rewardloot" class="row"></div>
     <p>덱에 넣을 카드를 한 장 고르세요.</p>
     <div class="cardrow" id="rewardcards"></div>
     <button id="skip" class="ghost">건너뛰기</button>
@@ -265,6 +324,50 @@ body:not(.title) #mute{display:none}
     <button id="again2" class="big">다시 오르기</button>
   </div>
 </section>
+
+<section id="shop" class="screen" hidden>
+  <div class="panel wide">
+    <h2>떠돌이 상인</h2>
+    <p>가진 골드 <b class="goldtxt" id="shopgold">0</b></p>
+    <div class="wares" id="shopitems"></div>
+    <button id="shopleave" class="big">떠나기</button>
+  </div>
+</section>
+
+<section id="event" class="screen" hidden>
+  <div class="panel">
+    <h2 id="evtitle"></h2>
+    <p id="evtext" class="evtext"></p>
+    <div class="evopts" id="evopts"></div>
+  </div>
+</section>
+
+<section id="relicpick" class="screen" hidden style="background:linear-gradient(180deg,rgba(6,6,16,0) 30%,rgba(6,6,16,.85) 75%);backdrop-filter:none;place-items:end center">
+  <div class="panel">
+    <h2 id="relictitle">유물</h2>
+    <div class="relicopts" id="relicopts"></div>
+    <button id="relicskip" class="ghost">건너뛰기</button>
+  </div>
+</section>
+
+<section id="pickmodal" class="screen" hidden>
+  <div class="panel wide">
+    <h2 id="picktitle">카드 고르기</h2>
+    <div class="cardrow" id="picklist"></div>
+    <button id="pickcancel" class="ghost">취소</button>
+  </div>
+</section>
+
+<section id="metamodal" class="screen" hidden>
+  <div class="panel">
+    <h2>영혼 강화</h2>
+    <p>쓰러져도 영혼은 남아요. 가진 영혼 <b class="soul" id="metasouls">0</b></p>
+    <div class="metalist" id="metalist"></div>
+    <button id="metaclose" class="big">닫기</button>
+  </div>
+</section>
+
+<div id="tip" hidden></div>
 
 <section id="deckmodal" class="screen" hidden>
   <div class="panel">

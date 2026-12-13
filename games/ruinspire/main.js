@@ -57,6 +57,15 @@ import * as poisonFx from "../../src/fx/status/poisoned.js";
 import * as levelFx from "../../src/fx/ui/level-up.js";
 import * as dissolveFx from "../../src/fx/spawn/disintegrate.js";
 import * as campfireFx from "../../src/fx/fire/campfire.js";
+import * as gemI from "../../src/fx/pickups/gem-spin.js";
+import * as crystalI from "../../src/fx/pickups/crystal-shard.js";
+import * as heartI from "../../src/fx/pickups/heart-pickup.js";
+import * as keyI from "../../src/fx/pickups/key-glint.js";
+import * as potionI from "../../src/fx/pickups/potion.js";
+import * as starI from "../../src/fx/pickups/power-star.js";
+import * as coinI from "../../src/fx/pickups/coin-spin.js";
+import * as coinDropFx from "../../src/fx/spawn/coin-drop.js";
+import * as chestFx from "../../src/fx/pickups/chest-open.js";
 
 const $ = (id) => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -241,6 +250,9 @@ const CARDS = {
   charge: { name: "기 모으기", cost: 0, fx: chargeFx, energy: 2, exhaust: true, up: { energy: 3 }, rar: 3 },
   call: { name: "번개 소환", cost: 3, fx: callFx, d: 6, up: { d: 8 }, rar: 3 },
   meteor: { name: "운석 낙하", cost: 3, fx: meteorFx, d: 9, aoe: true, up: { d: 12 }, rar: 3 },
+  finisher: { name: "결정타", cost: 2, fx: hammerFx, d: 6, comboK: 3, up: { d: 9, comboK: 4 }, rar: 2 },
+  flow: { name: "흐름", cost: 0, fx: hasteFx, comboAdd: 2, draw: 1, up: { draw: 2 }, rar: 1 },
+  storm: { name: "칼날 폭풍", cost: 1, fx: spinFx, d: 3, aoe: true, comboK: 2, up: { d: 5 }, rar: 2 },
 };
 const RAR = ["기본", "일반", "고급", "희귀"];
 
@@ -261,11 +273,13 @@ function cardText(inst, live = false) {
   const c = stat(inst), out = [];
   if (c.d) {
     let d = c.d;
-    if (live && B) { d = Math.max(0, d + B.hero.str); if (B.hero.weak) d = Math.floor(d * 0.75); }
+    if (live && B) { d = Math.max(0, d + B.hero.str + (B.combo || 0) * (comboPer() + (c.comboK || 0))); if (B.hero.weak) d = Math.floor(d * 0.75); }
     const dd = live && B && d !== c.d ? `<b class="${d > c.d ? "up" : "dn"}">${d}</b>` : `<b>${d}</b>`;
     const who = c.aoe ? "모든 적에게 " : c.random ? "무작위 적에게 " : c.chain ? "적 최대 3명에게 " : "";
     out.push(`${who}피해 ${dd}${c.n > 1 ? `×${c.n}` : ""}`);
   }
+  if (c.comboK) out.push(`연격당 +${c.comboK}`);
+  if (c.comboAdd) out.push(`연격 +${c.comboAdd}`);
   if (c.block) out.push(`방어도 <b>${c.block}</b>`);
   if (c.vuln) out.push(`취약 ${c.vuln}`);
   if (c.weak) out.push(`약화 ${c.weak}`);
@@ -305,6 +319,88 @@ function bakeArt(id) {
   c2.getContext("2d").putImageData(id2, 0, 0);
   ART[id] = c2.toDataURL();
 }
+
+// ---------- relics ----------
+
+const RAMP = {
+  red: ["#2a0610", "#5c0c1e", "#9a1830", "#d8304a", "#ff6a7a", "#ffb0b8", "#fff0f2"],
+  blue: ["#06122a", "#0c2a5c", "#1c4f9a", "#3a86d8", "#6ac0ff", "#b8e6ff", "#f0faff"],
+  gold: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8"],
+  purple: ["#1a062a", "#3a0c5c", "#64209a", "#9a46d8", "#c27bff", "#e2b8ff", "#faf0ff"],
+  green: ["#062a10", "#0c5c22", "#1c9a3a", "#3ad858", "#7bff8a", "#c0ffc8", "#f0fff2"],
+  ice: ["#0a1a2a", "#16405c", "#2a7a9a", "#4ab8d8", "#8ae6ff", "#c8f6ff", "#ffffff"],
+  dark: ["#12040a", "#2e0814", "#561024", "#8a1c38", "#c23a58", "#ff7a90", "#ffe0e6"],
+  orange: ["#2a0e02", "#5c2006", "#9a3c0c", "#e06a1a", "#ff9a3a", "#ffd08a", "#fff4e0"],
+  teal: ["#04201e", "#0a4440", "#147a70", "#22b8a8", "#4ae6d4", "#a8fff2", "#f0fffc"],
+};
+const RELICS = {
+  ember: { name: "불꽃 심장", desc: "전투에서 이기면 체력 6 회복", icon: [heartI, "orange"], start: true },
+  ruby: { name: "붉은 루비", desc: "전투 시작 시 힘 +1", icon: [gemI, "red"] },
+  quartz: { name: "푸른 수정", desc: "전투 첫 턴에 방어도 10", icon: [crystalI, "blue"] },
+  star: { name: "별의 조각", desc: "매 턴 첫 공격은 반드시 치명타", icon: [starI, "gold"] },
+  lens: { name: "매의 눈", desc: "치명타 확률 +15%", icon: [crystalI, "gold"] },
+  amulet: { name: "연격 부적", desc: "연격 보너스가 2배", icon: [gemI, "purple"] },
+  fang: { name: "흡혈 송곳니", desc: "적을 쓰러뜨릴 때마다 체력 3 회복", icon: [gemI, "dark"] },
+  purse: { name: "금화 주머니", desc: "전투에서 얻는 골드 +50%", icon: [coinI, null] },
+  orb: { name: "마나 물약", desc: "전투 첫 턴 에너지 +2", icon: [potionI, "blue"] },
+  venom: { name: "독사의 병", desc: "독을 걸 때마다 +2", icon: [potionI, "green"] },
+  thorns: { name: "가시 갑옷", desc: "공격받을 때마다 공격한 적에게 3 피해", icon: [crystalI, "green"] },
+  frost: { name: "서리 결정", desc: "전투 시작 시 모든 적에게 약화 2", icon: [crystalI, "ice"] },
+  key: { name: "황금 열쇠", desc: "상점 가격 25% 할인", icon: [keyI, null] },
+  boots: { name: "바람의 별", desc: "매 턴 카드 1장 더 뽑기", icon: [starI, "teal"], rare: true },
+  phoenix: { name: "불사조 깃털", desc: "쓰러지면 한 번, 체력 절반으로 되살아남", icon: [potionI, "orange"], rare: true },
+  lantern: { name: "영혼 등불", desc: "매 턴 시작 시 방어도 3", icon: [potionI, "purple"] },
+};
+const ICONS = {};
+function bakeIcon(id) {
+  const [mod, ramp] = RELICS[id].icon, [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin;
+  const fx = createFx(mod, { x: ox, y: oy, seed: 3, ...(ramp ? { palette: RAMP[ramp] } : {}) });
+  fx.update(0.35);
+  const f = createFrame(w, h);
+  fx.draw(f);
+  const out = new Uint8ClampedArray(w * h * 4);
+  composite(f, out, null);
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (out[(y * w + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const pad = 2, cw = x1 - x0 + 1 + pad * 2, ch = y1 - y0 + 1 + pad * 2, S = Math.max(cw, ch);
+  const c = document.createElement("canvas");
+  c.width = S; c.height = S;
+  const id2 = new ImageData(w, h);
+  id2.data.set(out);
+  const tmp = document.createElement("canvas");
+  tmp.width = w; tmp.height = h;
+  tmp.getContext("2d").putImageData(id2, 0, 0);
+  c.getContext("2d").drawImage(tmp, x0 - pad - Math.floor((S - cw) / 2), y0 - pad - Math.floor((S - ch) / 2), S, S, 0, 0, S, S);
+  ICONS[id] = c.toDataURL();
+}
+const has = (id) => !!(R && R.relics && R.relics.includes(id));
+const comboPer = () => (has("amulet") ? 2 : 1);
+function gainRelic(id) {
+  if (!R.relics.includes(id)) R.relics.push(id);
+  floatAt(W / 2, 60, RELICS[id].name, "buff");
+  snd("relic", 880, 0.3, "triangle", 0.06, 1.5);
+  renderTop();
+}
+function relicPool(n, rare = false) {
+  const pool = Object.keys(RELICS).filter((k) => !RELICS[k].start && !R.relics.includes(k) && (rare || !RELICS[k].rare || Math.random() < 0.3));
+  return shuffle(pool).slice(0, n);
+}
+function relicHTML(id, big = false) {
+  const r = RELICS[id];
+  return `<button class="relic${big ? " big" : ""}" data-rid="${id}" title="${esc(r.name)}: ${esc(r.desc)}">${ICONS[id] ? `<img src="${ICONS[id]}" alt="">` : ""}${big ? `<b>${esc(r.name)}</b><span>${esc(r.desc)}</span>` : ""}</button>`;
+}
+
+// ---------- souls: what carries over between runs ----------
+
+const META_UP = {
+  hp: { name: "강인함", desc: "시작 최대 체력 +5", max: 5, cost: (l) => 15 + l * 10 },
+  gold: { name: "유산", desc: "시작 골드 +40", max: 3, cost: (l) => 20 + l * 15 },
+  choose: { name: "선택받은 자", desc: "시작할 때 유물 3개 중 1개를 고름", max: 1, cost: () => 50 },
+  heal: { name: "모닥불 지기", desc: "모닥불 회복량 +10%", max: 3, cost: (l) => 20 + l * 15 },
+};
+let META = { souls: 0, hp: 0, gold: 0, choose: 0, heal: 0 };
+try { META = { ...META, ...(JSON.parse(localStorage.getItem("rs-meta")) || {}) }; } catch {}
+const saveMeta = () => { try { localStorage.setItem("rs-meta", JSON.stringify(META)); } catch {} };
 
 // ---------- enemies ----------
 
@@ -381,7 +477,8 @@ let fxs = []; // things that play out on the stage: { update(dt), draw(frame), d
 let shakeT = 0, shakeA = 0, ambient = null, fire = null;
 
 function newRun() {
-  R = { hp: 72, max: 72, floor: 0, deck: [], uid: 1, path: [], wins: 0 };
+  const max = 72 + META.hp * 5;
+  R = { hp: max, max, floor: 0, deck: [], uid: 1, path: [], wins: 0, elites: 0, gold: 40 + META.gold * 40, relics: ["ember"], revived: false, phoenix: false };
   for (const id of ["strike", "strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "double"]) R.deck.push({ id, up: false, uid: R.uid++ });
   R.path = makePath();
 }
@@ -392,10 +489,16 @@ function makePath() {
     if (f === 10) { P.push(["boss"]); continue; }
     if (f === 1) { P.push(["fight", "fight"]); continue; }
     const o = new Set();
-    o.add("fight");
-    if (f >= 3 && Math.random() < 0.7) o.add("elite");
-    if (f === 5 || f === 9 || (f > 2 && Math.random() < 0.35)) o.add("rest");
-    if (o.size < 2) o.add(Math.random() < 0.5 ? "fight" : "rest");
+    if (f === 5) o.add("treasure");
+    if (f === 9) o.add("rest");
+    const W8 = { fight: 40, event: 22, elite: f >= 3 ? 14 : 0, shop: f >= 3 ? 11 : 0, rest: f >= 4 ? 10 : 0, treasure: f >= 3 && f !== 5 ? 5 : 0 };
+    const want = f >= 3 && Math.random() < 0.45 ? 3 : 2;
+    let guard = 0;
+    while (o.size < want && guard++ < 50) {
+      let r = Math.random() * Object.values(W8).reduce((a, b) => a + b, 0);
+      for (const [k, w] of Object.entries(W8)) if ((r -= w) <= 0) { o.add(k); break; }
+    }
+    if (!o.has("fight") && !o.has("elite") && Math.random() < 0.6) o.add("fight");
     P.push([...o]);
   }
   return P;
@@ -409,7 +512,7 @@ function startBattle(kind) {
   const ids = pick(pool), xs = SLOTS[ids.length];
   buildBG(kind === "boss" ? 2 : f >= 5 ? 1 : 0);
   B = {
-    kind, turn: 0, energy: 3, maxE: 3, busy: true, sel: null,
+    kind, turn: 0, energy: 3, maxE: 3, busy: true, sel: null, combo: 0, first: true, gold: 0,
     hero: { block: 0, str: 0, weak: 0, vuln: 0, poison: 0 },
     draw: shuffle(R.deck.map((c) => ({ ...c }))), hand: [], discard: [], exhaust: [],
     enemies: ids.map((id, i) => makeEnemy(id, xs[i], f)),
@@ -419,8 +522,11 @@ function startBattle(kind) {
   scene = "battle";
   showScreen(null);
   $("hud").hidden = false;
+  if (has("ruby")) B.hero.str += 1;
+  if (has("frost")) for (const e of B.enemies) e.weak += 2;
   buildEnemyUI();
   renderAll();
+  updateCombo();
   (async () => {
     await sleep(0.5);
     if (kind === "boss") banner("해골 군주");
@@ -444,14 +550,19 @@ async function playerTurn() {
   if (!B || scene !== "battle") return;
   B.turn++;
   B.hero.block = 0;
-  B.energy = B.maxE;
+  B.energy = B.maxE + (B.turn === 1 && has("orb") ? 2 : 0);
+  B.combo = 0;
+  B.first = true;
+  updateCombo();
+  if (B.turn === 1 && has("quartz")) gainBlock(10);
+  if (has("lantern")) gainBlock(3);
   if (B.hero.poison > 0) {
     await sleep(0.2);
     hurtHero(B.hero.poison, true);
     B.hero.poison--;
     if (R.hp <= 0) return die();
   }
-  await drawCards(5);
+  await drawCards(5 + (has("boots") ? 1 : 0));
   B.busy = false;
   renderAll();
 }
@@ -488,6 +599,8 @@ async function playCard(uid, target) {
   renderAll();
   snd("play", 300, 0.08, "triangle", 0.04, 1.6);
   await performCard(c, target);
+  B.combo += 1 + (c.comboAdd || 0);
+  updateCombo(true);
   (c.exhaust ? B.exhaust : B.discard).push(inst);
   if (c.block) gainBlock(c.block);
   if (c.str) { B.hero.str += c.str; floatAt(hero.x, FLOOR - 64, `힘 +${c.str}`, "buff"); }
@@ -531,6 +644,11 @@ async function performCard(c, target) {
   }
   const act = createAct(mod, { x: ox, y: FLOOR, seed: ri(1, 99) });
   const landed = (a.hits ?? []).filter((h) => h.target !== false);
+  const ctx = { combo: B.combo || 0, crit: false };
+  if (c.d && B.enemies && B.kind !== "demo") {
+    ctx.crit = (has("star") && B.first) || Math.random() < 0.1 + (has("lens") ? 0.15 : 0);
+    B.first = false;
+  }
   let hi = 0;
   act.onHit = (h) => {
     if (h.shake) shake(h.shake, (h.amp ?? 2) * 0.8);
@@ -542,7 +660,7 @@ async function performCard(c, target) {
     else if (c.random) who = [pick(alive())].filter(Boolean);
     else who = [target && !target.dead ? target : alive()[0]].filter(Boolean);
     if (c.n === 1 && k > 0 && !c.chain) return;
-    for (const e of who) hitEnemy(e, c, h, k === 0 || c.random);
+    for (const e of who) hitEnemy(e, c, h, k === 0 || c.random, ctx);
   };
   hero.act = act;
   const lastHit = landed.length ? landed[landed.length - 1].t : null;
@@ -550,7 +668,7 @@ async function performCard(c, target) {
   const detach = loop ? 1.0 : lastHit !== null ? Math.min(span.to, lastHit + 0.55) : span.to;
   await until(() => act.t >= detach || (!loop && act.done()));
   // effects with no landed hits (or loops) resolve their damage now
-  if (c.d && !landed.length) for (const e of c.aoe ? alive() : [target ?? alive()[0]].filter(Boolean)) hitEnemy(e, c, {});
+  if (c.d && !landed.length) for (const e of c.aoe ? alive() : [target ?? alive()[0]].filter(Boolean)) hitEnemy(e, c, {}, true, ctx);
   if (c.heal && c.d) healHero(c.heal);
   hero.act = null;
   if (loop) act.stop();
@@ -559,12 +677,19 @@ async function performCard(c, target) {
   hero.tx = HOME;
 }
 
-function hitEnemy(e, c, h, first = true) {
+function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   if (e.dead) return;
-  let d = c.d + B.hero.str;
+  let d = c.d + B.hero.str + ctx.combo * (comboPer() + (c.comboK || 0));
   if (B.hero.weak) d *= 0.75;
   if (e.vuln) d *= 1.5;
+  if (ctx.crit) d *= 1.5;
   d = Math.max(0, Math.floor(d));
+  if (ctx.crit && first) {
+    addFx(critFx, e.x - 4, e.y - Math.min(40, e.D.top * 0.5), {});
+    floatAt(e.x, e.y - e.D.top - 14, "치명타!", "critlabel");
+    shake(0.2, 3);
+    snd("crit", 900, 0.18, "square", 0.05, 0.4);
+  }
   const blocked = Math.min(e.block, d);
   e.block -= blocked;
   const dmg = d - blocked;
@@ -572,12 +697,12 @@ function hitEnemy(e, c, h, first = true) {
   e.flash = 0.09;
   e.lx += (h.push ?? 1) * 7 * (e.D.boss ? 0.3 : 1);
   if (h.skin && SKIN[h.skin]) { e.skin = SKIN[h.skin]; e.skinT = 0.6; }
-  floatAt(e.x, e.y - e.D.top + 8, dmg ? String(dmg) : "막힘", dmg >= 15 ? "crit" : blocked && !dmg ? "blocked" : "dmg");
+  floatAt(e.x, e.y - e.D.top + 8, dmg ? String(dmg) : "막힘", ctx.crit || dmg >= 20 ? "crit" : blocked && !dmg ? "blocked" : "dmg");
   snd("hit", 160 + Math.random() * 60, 0.09, "square", 0.05, 0.5);
   noise(0.08, 0.05);
   if (first && c.vuln) e.vuln += c.vuln;
   if (first && c.weak) e.weak += c.weak;
-  if (first && c.poison) e.poison += c.poison;
+  if (first && c.poison) e.poison += c.poison + (has("venom") ? 2 : 0);
   if (e.hp <= 0) killEnemy(e);
   renderEnemies();
 }
@@ -590,6 +715,14 @@ function killEnemy(e) {
   const s = e.D.scale || 1;
   addFx(poofFx, e.x, FLOOR - 4, { scale: s });
   snd("die", 240, 0.3, "sawtooth", 0.05, 0.3);
+  if (B.kind === "demo") return;
+  addFx(coinDropFx, e.x, FLOOR, {});
+  const g = Math.round((e.D.boss ? 60 : e.D.elite ? ri(18, 26) : ri(6, 11)) * (has("purse") ? 1.5 : 1));
+  B.gold += g;
+  floatAt(e.x, FLOOR - 20, `+${g}G`, "gold");
+  if (has("fang")) healHero(3);
+  // the last one falls in slow motion
+  if (!alive().length) { slowT = 0.9; snd("final", 120, 0.6, "sawtooth", 0.06, 0.3); }
 }
 
 async function endTurn() {
@@ -616,6 +749,7 @@ async function endTurn() {
   if (!alive().length) return winBattle();
   for (const e of alive()) {
     await enemyAct(e);
+    if (!alive().length) return winBattle();
     if (R.hp <= 0) return die();
     if (e.weak) e.weak--;
     if (e.vuln) e.vuln--;
@@ -644,6 +778,11 @@ async function enemyAct(e) {
       else if (m.fx === "breath") addFx(breathFx, e.x - 18 * (e.D.scale || 1), FLOOR - 40 * (e.D.scale || 1), { flip: true, life: 0.7 });
       addFx(d >= 12 ? critFx : bluntFx, HOME + 2, FLOOR - 22, { flip: true });
       hurtHero(d);
+      if (has("thorns") && !e.dead) {
+        e.hp -= 3; e.flash = 0.08;
+        floatAt(e.x, e.y - e.D.top + 8, "3", "dmg");
+        if (e.hp <= 0) { killEnemy(e); renderEnemies(); e.ltx = 0; if (!alive().length) return; }
+      }
       if (m.poison) { B.hero.poison += m.poison; floatAt(HOME, FLOOR - 74, `독 ${m.poison}`, "poison"); }
       e.ltx = 0;
       await sleep(m.n > 1 ? 0.22 : 0.35);
@@ -703,13 +842,29 @@ async function winBattle() {
   setTimeout(() => snd("win2", 784, 0.3, "triangle", 0.06, 1.5), 140);
   await sleep(1.1);
   R.wins++;
+  if (has("ember")) healHero(6);
+  R.gold += B.gold;
   if (B.kind === "boss") return victory();
-  if (B.kind === "elite") { R.max += 6; R.hp += 6; }
-  showReward(B.kind === "elite");
+  let relic = null;
+  if (B.kind === "elite") { R.elites++; R.max += 6; R.hp += 6; relic = relicPool(1)[0]; if (relic) R.relics.push(relic); }
+  showReward(B.kind === "elite", B.gold, relic);
 }
 
 async function die() {
   B.busy = true;
+  if (has("phoenix") && !R.phoenix) {
+    R.phoenix = true;
+    await sleep(0.3);
+    R.hp = Math.round(R.max * 0.5);
+    addFx(levelFx, HOME, FLOOR, {});
+    banner("불사조의 가호");
+    snd("phoenix", 440, 0.6, "triangle", 0.07, 2);
+    floatAt(HOME, FLOOR - 60, `+${R.hp}`, "heal");
+    renderAll();
+    await sleep(0.8);
+    if (B.enemies.some((e) => !e.dead)) { B.busy = false; return playerTurn(); }
+    return;
+  }
   hero.dead = true;
   const act = createAct(dissolveFx, { x: hero.x, y: FLOOR, seed: 4 });
   hero.act = act;
@@ -717,7 +872,8 @@ async function die() {
   await sleep(2.2);
   hero.act = null;
   saveBest();
-  $("overinfo").innerHTML = `<div><span>도달한 층</span><b>${R.floor} / 10</b></div><div><span>승리한 전투</span><b>${R.wins}</b></div><div><span>덱</span><b>${R.deck.length}장</b></div>`;
+  const souls = earnSouls(false);
+  $("overinfo").innerHTML = `<div><span>도달한 층</span><b>${R.floor} / 10</b></div><div><span>승리한 전투</span><b>${R.wins}</b></div><div><span>얻은 영혼</span><b class="soul">+${souls}</b></div>`;
   $("revive").hidden = !!R.revived;
   showScreen("over");
 }
@@ -829,6 +985,7 @@ function draw() {
 
 function showScreen(id) {
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
+  if (id) $("combo").hidden = true;
 }
 function banner(text) {
   const b = $("banner");
@@ -929,6 +1086,9 @@ function renderTop() {
   $("hpfill").style.width = (R.hp / R.max) * 100 + "%";
   $("floor").textContent = `${Math.max(1, R.floor)}층`;
   $("deckn").textContent = R.deck.length;
+  $("gold").textContent = R.gold ?? 0;
+  const rs = (R.relics || []).join();
+  if ($("relics").dataset.sig !== rs + Object.keys(ICONS).length) { $("relics").dataset.sig = rs + Object.keys(ICONS).length; $("relics").innerHTML = (R.relics || []).map((id) => relicHTML(id)).join(""); }
   const bar = $("pathbar");
   bar.innerHTML = R.path.map((_, i) => `<i class="${i + 1 < R.floor ? "done" : i + 1 === R.floor ? "now" : ""} ${i === 9 ? "boss" : ""}"></i>`).join("");
 }
@@ -1011,6 +1171,9 @@ const ROOM = {
   fight: { name: "전투", desc: "평범한 괴물들", cls: "fight" },
   elite: { name: "강적", desc: "위험하지만 좋은 보상, 최대 체력 +6", cls: "elite" },
   rest: { name: "모닥불", desc: "쉬거나 카드를 강화", cls: "rest" },
+  shop: { name: "상점", desc: "골드로 카드와 유물을 산다", cls: "shop" },
+  treasure: { name: "보물", desc: "유물 하나를 고른다", cls: "treasure" },
+  event: { name: "???", desc: "무슨 일이 생길지 모른다", cls: "event" },
   boss: { name: "해골 군주", desc: "탑의 꼭대기", cls: "boss" },
 };
 function showPath() {
@@ -1034,11 +1197,15 @@ $("rooms").addEventListener("click", (e) => {
   const k = b.dataset.k;
   snd("go", 440, 0.12, "triangle", 0.05, 1.5);
   if (k === "rest") showRest();
+  else if (k === "shop") showShop();
+  else if (k === "treasure") showTreasure();
+  else if (k === "event") showEvent();
   else startBattle(k);
 });
 
 function rewardChoices(elite) {
   const pool = Object.values(CARDS).filter((c) => c.rar > 0);
+  if (elite === "shop") return pool;
   const out = [];
   while (out.length < 3) {
     const r = Math.random(), want = elite ? (r < 0.25 ? 3 : r < 0.75 ? 2 : 1) : r < 0.06 ? 3 : r < 0.4 ? 2 : 1;
@@ -1047,13 +1214,14 @@ function rewardChoices(elite) {
   }
   return out;
 }
-function showReward(elite) {
+function showReward(elite, gold = 0, relic = null) {
   scene = "reward";
   $("heroui").hidden = true;
   $("hud").hidden = true;
   const ids = rewardChoices(elite);
   $("rewardcards").innerHTML = ids.map((id, i) => cardHTML({ id, up: false, uid: -1 - i }, i, false)).join("");
   $("rewardcards").querySelectorAll(".card").forEach((el, i) => (el.dataset.id = ids[i]));
+  $("rewardloot").innerHTML = `<span class="loot gold">+${gold} 골드</span>${relic ? relicHTML(relic, true) : ""}`;
   renderTop();
   showScreen("reward");
 }
@@ -1073,7 +1241,7 @@ function showRest() {
   fxs = [];
   hero.x = hero.tx = HOME + 40;
   fire = createFx(campfireFx, { x: HOME + 92, y: FLOOR, seed: 2 });
-  const heal = Math.round(R.max * 0.3);
+  const heal = Math.round(R.max * (0.3 + META.heal * 0.1));
   $("resttext").textContent = `체력 ${heal} 회복하거나, 카드 한 장을 강화할 수 있어요.`;
   $("restheal").textContent = `쉬기 (+${heal})`;
   $("restheal").onclick = () => { healHero(heal); R.hp = Math.min(R.max, R.hp); leaveRest(); };
@@ -1112,16 +1280,236 @@ function victory() {
   saveBest(true);
   scene = "win";
   $("hud").hidden = true;
-  $("wininfo").innerHTML = `<div><span>승리한 전투</span><b>${R.wins}</b></div><div><span>남은 체력</span><b>${R.hp}/${R.max}</b></div><div><span>덱</span><b>${R.deck.length}장</b></div>`;
+  const souls = earnSouls(true);
+  $("wininfo").innerHTML = `<div><span>승리한 전투</span><b>${R.wins}</b></div><div><span>유물</span><b>${R.relics.length}개</b></div><div><span>얻은 영혼</span><b class="soul">+${souls}</b></div>`;
   showScreen("win");
 }
 let best = { floor: 0, wins: 0 };
 try { best = JSON.parse(localStorage.getItem("rs-best")) || best; } catch {}
+function earnSouls(won) {
+  if (R.soulsGiven) return R.soulsGiven;
+  const n = R.floor * 2 + R.elites * 4 + R.wins + (won ? 40 : 0);
+  R.soulsGiven = n;
+  META.souls += n;
+  saveMeta();
+  return n;
+}
 function saveBest(won) {
   best.floor = Math.max(best.floor, R.floor);
   if (won) best.wins = (best.wins || 0) + 1;
   try { localStorage.setItem("rs-best", JSON.stringify(best)); } catch {}
 }
+
+
+// ---------- combo meter ----------
+
+function updateCombo(bump = false) {
+  const el = $("combo");
+  if (!B || !B.combo || B.kind === "demo") { el.hidden = true; return; }
+  el.hidden = false;
+  el.querySelector("b").textContent = B.combo;
+  el.querySelector("span").textContent = `공격 +${B.combo * comboPer()}`;
+  el.style.setProperty("--heat", Math.min(1, B.combo / 8));
+  if (bump) {
+    el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+    snd("combo", 330 * Math.pow(1.06, Math.min(B.combo, 14)), 0.1, "triangle", 0.04);
+  }
+  renderHand(true);
+}
+
+// ---------- relic choice, card picking ----------
+
+function showRelicChoice(title, ids, then) {
+  scene = "relicpick";
+  $("relictitle").textContent = title;
+  $("relicopts").innerHTML = ids.length ? ids.map((id) => relicHTML(id, true)).join("") : "<p>남은 유물이 없어요.</p>";
+  $("relicskip").onclick = () => then();
+  $("relicopts").onclick = (e) => {
+    const b = e.target.closest(".relic");
+    if (!b) return;
+    gainRelic(b.dataset.rid);
+    then();
+  };
+  showScreen("relicpick");
+}
+function showPickCard(title, list, onPick, onCancel) {
+  $("picktitle").textContent = title;
+  $("picklist").innerHTML = list.map((c, i) => cardHTML(c, i, false).replace("<button", `<button data-puid="${c.uid}"`)).join("") || "<p>고를 카드가 없어요.</p>";
+  $("picklist").onclick = (e) => {
+    const el = e.target.closest(".card");
+    if (!el) return;
+    $("pickmodal").hidden = true;
+    onPick(R.deck.find((d) => d.uid === +el.dataset.puid));
+  };
+  $("pickcancel").onclick = () => { $("pickmodal").hidden = true; onCancel?.(); };
+  $("pickmodal").hidden = false;
+}
+
+// ---------- shop ----------
+
+const price = (n) => Math.round(n * (has("key") ? 0.75 : 1));
+function showShop() {
+  scene = "shop";
+  $("heroui").hidden = true;
+  const pool = shuffle(rewardChoices("shop").slice());
+  const cards = [];
+  for (const r of [1, 1, 2, 2, 3]) { const i = pool.findIndex((c) => c.rar === r); if (i >= 0) cards.push(pool.splice(i, 1)[0]); }
+  const relics = relicPool(2, true);
+  const stock = [
+    ...cards.map((c) => ({ kind: "card", id: c.id, cost: price([0, 50, 75, 150][c.rar] + ri(-5, 8)) })),
+    ...relics.map((id) => ({ kind: "relic", id, cost: price((RELICS[id].rare ? 220 : 150) + ri(-10, 15)) })),
+    { kind: "remove", cost: price(75) },
+  ];
+  const render = () => {
+    $("shopgold").textContent = R.gold;
+    $("shopitems").innerHTML = stock.map((it, i) => {
+      const inner = it.kind === "card" ? cardHTML({ id: it.id, up: false, uid: -10 - i }, i, false) : it.kind === "relic" ? relicHTML(it.id, true) : `<div class="remove"><b>카드 제거</b><span>덱에서 카드 한 장을 없앤다</span></div>`;
+      return `<div class="ware ${it.sold ? "sold" : ""} ${R.gold < it.cost ? "poor" : ""}" data-i="${i}">${inner}<span class="price">${it.sold ? "판매됨" : it.cost + "G"}</span></div>`;
+    }).join("");
+    renderTop();
+  };
+  $("shopitems").onclick = (e) => {
+    const w = e.target.closest(".ware");
+    if (!w) return;
+    const it = stock[+w.dataset.i];
+    if (it.sold || R.gold < it.cost) { snd("no", 150, 0.12, "square", 0.04); return; }
+    const pay = () => { R.gold -= it.cost; it.sold = true; snd("buy", 1100, 0.12, "square", 0.04, 1.3); render(); };
+    if (it.kind === "card") { R.deck.push({ id: it.id, up: false, uid: R.uid++ }); pay(); }
+    else if (it.kind === "relic") { gainRelic(it.id); pay(); }
+    else showPickCard("제거할 카드", R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); pay(); });
+  };
+  $("shopleave").onclick = showPath;
+  render();
+  showScreen("shop");
+}
+
+// ---------- treasure ----------
+
+async function showTreasure() {
+  scene = "treasure";
+  $("heroui").hidden = true;
+  showScreen(null);
+  fxs = [];
+  addFx(chestFx, W / 2 + 20, FLOOR, {});
+  snd("chest", 330, 0.5, "triangle", 0.05, 2);
+  await sleep(1.6);
+  showRelicChoice("보물 상자! 유물 하나를 고르세요", relicPool(3, true), showPath);
+}
+
+// ---------- events ----------
+
+const EVENTS = [
+  {
+    title: "속삭이는 샘", text: "맑은 물이 고인 샘이 반짝인다. 바닥에 금화가 잔뜩 깔려 있다.",
+    opts: [
+      { label: "물을 마신다", note: "체력 25 회복", go: () => healHero(25) },
+      { label: "금화를 던지며 소원을 빈다", note: "30골드 잃고 유물 1개", ok: () => R.gold >= 30, go: () => { R.gold -= 30; const r = relicPool(1)[0]; if (r) gainRelic(r); } },
+      { label: "지나간다", go: () => {} },
+    ],
+  },
+  {
+    title: "버려진 대장간", text: "아직 숯불이 남아 있는 모루. 누군가 급히 떠난 것 같다.",
+    opts: [
+      { label: "무기를 벼린다", note: "무작위 카드 2장 강화", go: () => { for (const c of shuffle(R.deck.filter((d) => !d.up)).slice(0, 2)) { c.up = true; floatAt(W / 2, 80, stat(c).name, "buff"); } } },
+      { label: "짐을 정리한다", note: "카드 1장 제거", pick: true, go: (done) => showPickCard("제거할 카드", R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); done(); }, done) },
+    ],
+  },
+  {
+    title: "해골 도박사", text: "\"동전 하나에 운명을 걸어 보겠나?\" 해골이 주사위를 굴린다.",
+    opts: [
+      { label: "50골드를 건다", note: "절반 확률로 130골드", ok: () => R.gold >= 50, go: () => { R.gold -= 50; if (Math.random() < 0.5) { R.gold += 130; floatAt(W / 2, 80, "+130G", "gold"); snd("win", 880, 0.3, "triangle", 0.05, 1.5); } else floatAt(W / 2, 80, "꽝!", "hurt"); } },
+      { label: "체력을 건다", note: "체력 10 잃고 희귀 카드 1장", go: () => { R.hp = Math.max(1, R.hp - 10); const c = pick(Object.values(CARDS).filter((c) => c.rar === 3)); R.deck.push({ id: c.id, up: false, uid: R.uid++ }); floatAt(W / 2, 80, c.name, "buff"); } },
+      { label: "거절한다", go: () => {} },
+    ],
+  },
+  {
+    title: "저주받은 제단", text: "검붉은 빛이 감도는 제단. 피를 바치면 힘을 준다고 적혀 있다.",
+    opts: [
+      { label: "피를 바친다", note: "최대 체력 -7, 유물 1개", go: () => { R.max -= 7; R.hp = Math.min(R.hp, R.max); const r = relicPool(1, true)[0]; if (r) gainRelic(r); } },
+      { label: "기도만 한다", note: "체력 10 회복", go: () => healHero(10) },
+    ],
+  },
+  {
+    title: "길 잃은 수련생", text: "검술을 배우고 싶다는 소년이 길을 막아선다.",
+    opts: [
+      { label: "가르쳐 준다", note: "고급 카드 1장 얻고 체력 -6", go: () => { R.hp = Math.max(1, R.hp - 6); const c = pick(Object.values(CARDS).filter((c) => c.rar === 2)); R.deck.push({ id: c.id, up: false, uid: R.uid++ }); floatAt(W / 2, 80, c.name, "buff"); } },
+      { label: "용돈을 준다", note: "20골드 잃고 최대 체력 +5", ok: () => R.gold >= 20, go: () => { R.gold -= 20; R.max += 5; R.hp += 5; } },
+    ],
+  },
+];
+function showEvent() {
+  scene = "event";
+  $("heroui").hidden = true;
+  const ev = pick(EVENTS);
+  $("evtitle").textContent = ev.title;
+  $("evtext").textContent = ev.text;
+  $("evopts").innerHTML = ev.opts.map((o, i) => {
+    const ok = !o.ok || o.ok();
+    return `<button class="evopt" data-i="${i}" ${ok ? "" : "disabled"}><b>${esc(o.label)}</b>${o.note ? `<span>${esc(o.note)}</span>` : ""}</button>`;
+  }).join("");
+  $("evopts").onclick = (e) => {
+    const b = e.target.closest(".evopt");
+    if (!b || b.disabled) return;
+    const o = ev.opts[+b.dataset.i];
+    snd("go", 520, 0.12, "triangle", 0.05, 1.4);
+    if (o.pick) o.go(() => { renderTop(); showPath(); });
+    else { o.go(); renderTop(); setTimeout(showPath, 500); }
+  };
+  renderTop();
+  showScreen("event");
+}
+
+// ---------- souls (title screen) ----------
+
+function syncSouls() {
+  $("soulsn").textContent = META.souls;
+}
+function showMeta() {
+  const render = () => {
+    $("metasouls").textContent = META.souls;
+    $("metalist").innerHTML = Object.entries(META_UP).map(([k, u]) => {
+      const l = META[k] || 0, done = l >= u.max, cost = done ? 0 : u.cost(l);
+      return `<button class="metaup ${done ? "max" : META.souls < cost ? "poor" : ""}" data-k="${k}" ${done ? "disabled" : ""}>
+        <b>${u.name}</b><span>${u.desc}</span><i>${"●".repeat(l)}${"○".repeat(u.max - l)}</i><em>${done ? "완료" : cost + " 영혼"}</em></button>`;
+    }).join("");
+    syncSouls();
+  };
+  $("metalist").onclick = (e) => {
+    const b = e.target.closest(".metaup");
+    if (!b || b.disabled) return;
+    const k = b.dataset.k, u = META_UP[k], l = META[k] || 0, cost = u.cost(l);
+    if (META.souls < cost) { snd("no", 150, 0.12, "square", 0.04); return; }
+    META.souls -= cost;
+    META[k] = l + 1;
+    saveMeta();
+    snd("up", 880, 0.2, "triangle", 0.05, 1.5);
+    render();
+  };
+  render();
+  $("metamodal").hidden = false;
+}
+$("metabtn").addEventListener("click", showMeta);
+$("metaclose").addEventListener("click", () => ($("metamodal").hidden = true));
+
+// ---------- speed, relic tips ----------
+
+const speedBtn = $("speed");
+const syncSpeed = () => (speedBtn.textContent = `속도 ${GAME_SPEED}x`);
+speedBtn.addEventListener("click", () => {
+  GAME_SPEED = GAME_SPEED === 1 ? 1.5 : GAME_SPEED === 1.5 ? 2 : 1;
+  try { localStorage.setItem("rs-speed", String(GAME_SPEED)); } catch {}
+  syncSpeed();
+});
+let tipT = 0;
+document.addEventListener("click", (e) => {
+  const r = e.target.closest(".relic:not(.big)");
+  if (!r) return;
+  const R0 = RELICS[r.dataset.rid], tip = $("tip");
+  tip.innerHTML = `<b>${esc(R0.name)}</b><span>${esc(R0.desc)}</span>`;
+  tip.hidden = false;
+  clearTimeout(tipT);
+  tipT = setTimeout(() => (tip.hidden = true), 2400);
+});
 
 // ---------- title + flow ----------
 
@@ -1134,7 +1522,10 @@ function startRun() {
   hero.act = null;
   hero.x = hero.tx = HOME;
   newRun();
-  showPath();
+  renderTop();
+  $("top").hidden = false;
+  if (META.choose) showRelicChoice("시작 유물을 고르세요", relicPool(3), showPath);
+  else showPath();
 }
 $("start").addEventListener("click", startRun);
 $("again").addEventListener("click", startRun);
@@ -1186,9 +1577,11 @@ function startDemo() {
 let last = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(1 / 20, (now - last) / 1000 || 0) * SPEED;
+  let dt = Math.min(1 / 20, (now - last) / 1000 || 0);
   last = now;
-  for (let k = 0; k < SPEED; k++) update(dt / SPEED);
+  if (slowT > 0) { slowT -= dt; dt *= 0.3; }
+  const k = SPEED * (scene === "battle" && !demo ? GAME_SPEED : 1), n = Math.ceil(k);
+  for (let i = 0; i < n; i++) update((dt * k) / n);
   draw();
 }
 
@@ -1216,6 +1609,8 @@ async function boot() {
   requestAnimationFrame(loop);
   $("start").disabled = false;
   window.__ready = performance.now();
+  syncSouls();
+  syncSpeed();
   if (best.floor) $("best").textContent = `최고 기록 ${best.floor}층${best.wins ? ` · 클리어 ${best.wins}회` : ""}`;
   // card art bakes in the background, starter cards first
   const order = ["strike", "defend", "double", ...Object.keys(CARDS).filter((k) => !["strike", "defend", "double"].includes(k))];
@@ -1223,9 +1618,11 @@ async function boot() {
     await new Promise((r) => setTimeout(r, 0));
     try { bakeArt(id); } catch (err) { console.warn("art", id, err); }
   }
+  for (const id of Object.keys(RELICS)) { await new Promise((r) => setTimeout(r, 0)); try { bakeIcon(id); } catch (err) { console.warn("icon", id, err); } }
   window.__art = performance.now();
   if (B && scene === "battle") renderHand(true);
 }
-let SPEED = 1;
-window.__rs = { set speed(v) { SPEED = v; }, playCard: (u, e) => playCard(u, e), endTurn: () => endTurn(), get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
+let SPEED = 1, slowT = 0, GAME_SPEED = 1;
+try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
+window.__rs = { set speed(v) { SPEED = v; }, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), endTurn: () => endTurn(), get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
 boot();
