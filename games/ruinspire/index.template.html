@@ -51,8 +51,8 @@ body.title #stage-wrap,body.title #stage{}
 .eu.targetable .hitbox{outline:2px dashed var(--gold);outline-offset:2px;background:rgba(255,207,90,.08);animation:pulse 1s infinite}
 @keyframes pulse{50%{background:rgba(255,207,90,.18)}}
 .eu.dead{opacity:0;transition:opacity .4s;pointer-events:none}
-.eu .top{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:4px}
-.eu .bot{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:max(92px,120%);padding-top:4px;display:grid;gap:2px;justify-items:center}
+.eu .top{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:4px;width:max-content;display:grid;justify-items:center}
+.eu .bot{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:var(--bw,max(84px,100%));padding-top:4px;display:grid;gap:2px;justify-items:center}
 .bar{position:relative;width:100%;height:12px;border-radius:6px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.15);overflow:visible}
 .bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#c62842,#ff5c6c);border-radius:6px;transition:width .25s}
 .bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:10px;font-weight:900;line-height:1;text-shadow:0 1px 2px #000}
@@ -61,11 +61,32 @@ body.title #stage-wrap,body.title #stage{}
 .chips{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
 .chip{font-size:10px;font-weight:900;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.6);white-space:nowrap}
 .chip.str{color:#ff9a6a}.chip.vuln{color:#ffb84a}.chip.weak{color:#9fb6ff}.chip.poison{color:var(--green)}
-.intent{display:inline-flex;align-items:center;gap:3px;padding:3px 8px 3px 5px;border-radius:999px;background:rgba(10,10,24,.85);border:1px solid var(--line);font-size:14px;animation:bob 1.6s ease-in-out infinite}
+.intent{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;padding:3px 8px 3px 5px;border-radius:999px;background:rgba(10,10,24,.85);border:1px solid var(--line);font-size:14px;animation:bob 1.6s ease-in-out infinite}
 .intent svg{width:18px;height:18px}
 .intent.atk{color:#ff6a6a}.intent.def{color:var(--teal)}.intent.buff{color:#ffb84a}.intent.curse{color:var(--violet)}
 .intent b{color:var(--ink)}
 @keyframes bob{50%{transform:translateY(-3px)}}
+.atb{width:100%;min-width:54px;height:6px;margin-top:3px;border-radius:3px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.14);overflow:hidden}
+.atb i{display:block;height:100%;width:calc(var(--atb,0) * 100%);background:#ff6a6a;border-radius:3px}
+.eu[data-t=def] .atb i{background:var(--teal)}.eu[data-t=buff] .atb i{background:#ffb84a}.eu[data-t=curse] .atb i{background:var(--violet)}
+.eu.soon .atb i{background:#fff;box-shadow:0 0 8px #fff}
+.eu.soon[data-t=atk] .intent{border-color:#ff6a6a;box-shadow:0 0 12px rgba(255,80,80,.75)}
+.eu.ready .intent{animation:warn .3s ease-in-out infinite}
+@keyframes warn{50%{transform:scale(1.14)}}
+.pz{width:100%;height:4px;border-radius:2px;background:rgba(0,0,0,.55);overflow:hidden}
+.pz i{display:block;height:100%;width:calc(var(--pz,1) * 100%);background:linear-gradient(90deg,#ffa020,#ffe36e)}
+.eu.broken .pz i{width:100%;background:#fff;animation:blink .25s steps(2) infinite}
+@keyframes blink{50%{opacity:.3}}
+.stun{position:absolute;left:50%;bottom:100%;translate:-50% 0;display:none;gap:5px;font-size:17px;line-height:1;color:#ffe36e;text-shadow:0 0 8px #ffb020,0 1px 0 #000;pointer-events:none}
+.stun i{font-style:normal;animation:spinstar .7s linear infinite}
+.stun i:nth-child(2){animation-delay:-.23s}.stun i:nth-child(3){animation-delay:-.46s}
+@keyframes spinstar{50%{translate:0 -6px;rotate:180deg}100%{rotate:360deg}}
+.eu.broken .stun{display:flex}
+.eu.broken .atb{opacity:.3}
+.intent.stun{color:#ffe36e;padding:3px 9px;animation:none}
+.eu.focus::before{content:"";position:absolute;left:50%;bottom:-8px;translate:-50% 0;width:120%;height:16px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,207,90,.65),rgba(255,207,90,0) 70%);pointer-events:none}
+.eu.focus .bar{box-shadow:0 0 0 2px var(--gold),0 0 10px rgba(255,207,90,.5)}
+#hblk.fading{animation:blink .3s steps(2) infinite}
 #heroui{position:absolute;left:25%;top:86.2%;transform:translateX(-50%);width:max(100px,15%);padding-top:4px;display:grid;gap:2px;justify-items:center}
 #heroui .bar i{background:linear-gradient(90deg,#d8304a,#ff8a5a)}
 @media(max-width:600px){.nm{display:none}.bar{height:10px}.intent{font-size:12px;padding:2px 6px 2px 4px}.intent svg{width:14px;height:14px}}
@@ -82,16 +103,19 @@ body.title #stage-wrap,body.title #stage{}
 /* the hand */
 #hud{position:fixed;left:0;right:0;bottom:0;height:var(--handh);z-index:4;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:10px;padding:0 12px 10px;background:linear-gradient(0deg,rgba(6,6,16,.95) 40%,rgba(6,6,16,0))}
 .side{display:grid;gap:8px;justify-items:center;padding-bottom:6px}
-#energy{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font:900 22px "Noto Sans KR";color:#2a1600;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffcf5a 40%,#e0861e 100%);box-shadow:0 0 24px rgba(255,190,70,.55),inset 0 -4px 8px rgba(120,50,0,.4);transition:filter .2s}
+#energy{--e:0;position:relative;width:72px;height:72px;border-radius:50%;display:flex;align-items:baseline;justify-content:center;padding-top:20px;gap:1px;font:900 22px "Noto Sans KR";color:#2a1600;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffcf5a 40%,#e0861e 100%);box-shadow:0 0 24px rgba(255,190,70,.55),inset 0 -4px 8px rgba(120,50,0,.4);transition:filter .2s}
 #energy.empty{filter:grayscale(.85) brightness(.6);box-shadow:none}
+#energy b{font-size:26px;line-height:1}#energy small{font-size:12px;opacity:.7}
+#energy::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(#fff2b0 calc(var(--e) * 360deg),rgba(255,255,255,.1) 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px))}
 .pile{font-size:12px;color:var(--dim);font-weight:700;display:flex;align-items:center;gap:5px;white-space:nowrap}
 .pile b{color:var(--ink);font-size:14px}
 #hand{position:relative;display:flex;justify-content:center;align-items:flex-end;height:100%;padding-bottom:4px}
-#hint{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:13px;color:var(--dim);font-weight:700;pointer-events:none;white-space:nowrap}
-#endturn{min-width:104px;min-height:56px;padding:10px 18px;border-radius:16px;font-weight:900;font-size:17px;color:#fff;background:linear-gradient(180deg,#ff8a4a,#e2452e);box-shadow:0 4px 0 #8f2412,0 0 24px rgba(255,100,60,.35);transition:transform .08s,filter .2s}
-#endturn:active{transform:translateY(3px);box-shadow:0 1px 0 #8f2412}
-#endturn:disabled{filter:grayscale(1) brightness(.55);cursor:default}
-@media(max-width:600px){#hud{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0 6px 6px;gap:4px}.side{grid-auto-flow:column;align-items:center;padding:0}.side.l{justify-content:start}.side.r{position:absolute;right:8px;top:0}#energy{width:50px;height:50px;font-size:16px}#endturn{min-width:86px;min-height:46px;font-size:15px;padding:8px 12px}#hand{grid-row:2}}
+#hint{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font-size:13px;color:var(--teal);font-weight:900;pointer-events:none;white-space:nowrap;text-shadow:0 1px 3px #000}
+#dodgebtn{min-width:104px;min-height:56px;padding:6px 18px;border-radius:16px;display:grid;place-items:center;line-height:1.1;font-weight:900;font-size:19px;color:#fff;background:linear-gradient(180deg,#4ac4ff,#2a62d8);box-shadow:0 4px 0 #163a86,0 0 20px rgba(80,170,255,.3);transition:transform .08s,filter .2s;touch-action:manipulation}
+#dodgebtn small{font-size:10px;font-weight:700;opacity:.75}
+#dodgebtn:active{transform:translateY(3px);box-shadow:0 1px 0 #163a86}
+#dodgebtn.now{background:linear-gradient(180deg,#8affea,#1fc4ac);color:#04302a;box-shadow:0 4px 0 #0d6a5c,0 0 34px rgba(120,255,230,.9);animation:warn .25s ease-in-out infinite}
+@media(max-width:600px){#hud{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0 6px 6px;gap:4px}.side{grid-auto-flow:column;align-items:center;padding:0}.side.l{justify-content:start}.side.r{position:absolute;right:8px;top:0}#energy{width:50px;height:50px;font-size:16px;padding-top:13px}#energy b{font-size:20px}#energy small{font-size:10px}#energy::before{inset:-5px}#dodgebtn{min-width:86px;min-height:48px;font-size:17px;padding:6px 12px}#dodgebtn small{display:none}#hand{grid-row:2}}
 
 /* cards */
 .card{--cw:clamp(96px,11.5vw,138px);position:relative;flex:none;width:var(--cw);aspect-ratio:5/7;margin-left:calc(var(--ov,0px) * -1);border-radius:14px;padding:6px;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);text-align:center;gap:2px;background:linear-gradient(180deg,#2a2550,#17142e);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 20px rgba(0,0,0,.5);transform-origin:50% 120%;transition:transform .14s,box-shadow .14s,filter .2s,opacity .2s;animation:deal .25s ease-out backwards;animation-delay:calc(var(--i) * 30ms)}
@@ -102,6 +126,8 @@ body.title #stage-wrap,body.title #stage{}
 .card.r2{border-color:rgba(120,190,255,.55)}.card.r3{border-color:rgba(255,207,90,.8);box-shadow:0 8px 20px rgba(0,0,0,.5),0 0 18px rgba(255,207,90,.35)}
 .card.off{filter:grayscale(.7) brightness(.6)}
 .card.nope{animation:nope .3s}
+.card.flying{position:fixed;margin:0;z-index:30;pointer-events:none;transform:none;animation:fly .36s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes fly{to{translate:0 -170px;scale:.5;opacity:0;filter:brightness(2.2)}}
 @keyframes nope{25%{translate:-6px}75%{translate:6px}}
 @keyframes deal{from{opacity:0;translate:0 40px}}
 .cost{position:absolute;left:-7px;top:-7px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:900 16px "Noto Sans KR";color:#2a1600;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffcf5a 45%,#d07a16);box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:1}
@@ -173,6 +199,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 #combo b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(34px,6vw,64px);color:hsl(calc(45 - var(--heat) * 40) 100% calc(70% - var(--heat) * 10%));text-shadow:0 0 calc(10px + var(--heat) * 30px) rgba(255,110,40,calc(.4 + var(--heat) * .6)),0 3px 0 #000}
 #combo span{font-weight:900;font-size:clamp(11px,1.4vw,14px);color:var(--ink);background:rgba(0,0,0,.5);padding:2px 6px;border-radius:6px}
 #combo.bump b{animation:bump .3s cubic-bezier(.2,1.6,.4,1)}
+#combo::after{content:"";display:block;width:clamp(60px,9vw,110px);height:5px;margin-top:5px;border-radius:3px;background:linear-gradient(90deg,#ff7a2a,#ffd24a) 0 0/calc(var(--ct,1) * 100%) 100% no-repeat,rgba(0,0,0,.55)}
 @keyframes bump{from{transform:scale(1.7) rotate(-8deg)}}
 .float.gold{color:var(--gold);font-size:clamp(14px,2.2vw,20px)}
 .float.critlabel{color:#fff;font:900 clamp(12px,1.8vw,16px) "Noto Sans KR";background:#e2452e;padding:2px 8px;border-radius:6px;text-shadow:none}
@@ -266,8 +293,8 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
   #hand .card{--cw:min(112px,27vw)}
   #heroui{width:80px}
   #hand .card{transform:rotate(calc(var(--r) * 2deg)) translateY(calc(var(--a) * 2px))}
-  #hint{display:none}
-  .eu .bot{width:max(70px,110%)}
+  #hint{font-size:12px}
+  #ring.def span{translate:-22% 0}
   #combo{left:19.5%}#stage #seq{left:19.5%}
 }
 
@@ -284,6 +311,16 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .hbtn b{color:var(--teal)}
 .hbtn.on{border-color:var(--teal);background:rgba(70,214,200,.2)}
 .hbtn:disabled{opacity:.4;cursor:default}
+#swapbtn{position:relative;overflow:hidden}
+#swapbtn::after{content:"";position:absolute;inset:0;background:rgba(70,214,200,.25);transform-origin:left;transform:scaleX(var(--cd,0));pointer-events:none}
+#queue{position:absolute;left:50%;top:-34px;translate:-50% 0;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:10px;background:rgba(0,0,0,.65);border:1px solid var(--line);pointer-events:none;z-index:3;white-space:nowrap}
+#queue small{font-size:11px;font-weight:900;color:var(--dim)}
+#queue i{font-style:normal;color:var(--dim)}
+#queue .qc{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700}
+#queue img{width:30px;height:19px;border-radius:4px;image-rendering:pixelated}
+#queue .u{font-style:normal;font-weight:900;color:#ffb84a;font-size:12px}
+.howto{display:grid;gap:8px;text-align:left;max-width:460px;font-size:14px;line-height:1.5}
+.howto p{margin:0;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05)}
 #seq{position:absolute;left:3%;top:calc(6% + clamp(70px,11vw,110px));display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:10px;background:rgba(0,0,0,.5);pointer-events:none}
 #seq small{font-size:11px;font-weight:900;color:var(--dim);margin-right:2px}
 #seq .tg{font-size:12px;padding:1px 6px}#seq i{color:var(--dim);font-style:normal;font-size:12px}
@@ -353,6 +390,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
   <div id="potions"></div>
   <div class="floorbox"><span id="floor">1층</span><div id="pathbar"></div></div>
   <button id="speed" class="tbtn">속도 1x</button>
+  <button id="pausebtn" class="tbtn" aria-label="일시정지" hidden>Ⅱ</button>
   <button id="deckbtn" class="tbtn">덱 <span id="deckn">10</span></button>
 </header>
 
@@ -375,17 +413,18 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 
 <section id="hud" hidden>
   <div class="side l">
-    <div id="energy" aria-label="에너지">3/3</div>
+    <div id="energy" aria-label="에너지"><b>3</b><small>/5</small></div>
     <div class="pile">뽑을 카드 <b id="drawn">0</b></div>
-    <button id="swapbtn" class="hbtn">교체 <b id="swapn">1</b></button>
+    <button id="swapbtn" class="hbtn">교체</button>
     <button id="ultbtn" class="ultbtn"><small>필살기</small><b>0%</b></button>
   </div>
   <div id="hand"></div>
   <div class="side r">
-    <button id="endturn">턴 종료</button>
+    <button id="dodgebtn">회피<small>Space</small></button>
     <div class="pile">버린 카드 <b id="discn">0</b></div>
     <button id="cbbtn" class="hbtn">콤보<span class="lbl"> 목록</span></button>
   </div>
+  <div id="queue" hidden></div>
   <div id="hint"></div>
 </section>
 
@@ -404,7 +443,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
       <button id="rankbtn" class="ghost soulbtn">랭킹</button>
     </div>
     <div id="best"></div>
-    <div class="how">카드를 눌러 기술을 쓰고, 적의 머리 위 표시로 다음 행동을 읽으세요.</div>
+    <div class="how">카드를 누르면 바로 공격! 적의 게이지가 차면 공격이 와요. 닿는 순간 눌러 피하세요.</div>
   </div>
 </section>
 
@@ -546,7 +585,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 <section id="cbmodal" class="screen" hidden>
   <div class="panel">
     <h2>콤보 목록</h2>
-    <p>한 턴 안에 이 순서로 카드를 내면 콤보가 터져요. 완성되는 카드에는 <b class="goldtxt">콤보!</b> 표시가 떠요.</p>
+    <p>연격이 끊기기 전에 이 순서로 카드를 내면 콤보가 터져요. 완성되는 카드에는 <b class="goldtxt">콤보!</b> 표시가 떠요.</p>
     <div class="cblist" id="cblist"></div>
     <button id="cbclose" class="big">닫기</button>
   </div>
@@ -559,6 +598,20 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
     <div class="nickrow"><label for="nickin">닉네임</label><input id="nickin" maxlength="12" autocomplete="off"><button id="nicksave" class="ghost">저장</button></div>
     <div class="ranklist" id="ranklist"></div>
     <button id="rankclose" class="big">닫기</button>
+  </div>
+</section>
+
+<section id="pause" class="screen" hidden>
+  <div class="panel">
+    <h2>일시정지</h2>
+    <div class="howto">
+      <p><b>카드</b>를 누르면 바로 기술을 써요. 에너지와 카드는 계속 채워져요.</p>
+      <p>적 머리 위 <b>게이지</b>가 다 차면 공격이 와요. 원이 닿는 순간 <b>화면이나 회피 버튼</b>(Space)을 누르면 피하고 반격해요.</p>
+      <p>내 기술이 맞는 순간 <b>다음 카드</b>를 누르면 <b>완벽!</b> 동작을 끊고 바로 이어서 때려요.</p>
+      <p>쉬지 않고 때리면 적이 <b>그로기</b>에 빠져요. 준비하던 공격이 끊기고 피해를 더 받아요.</p>
+      <p>적을 누르면 <b>목표</b>가 바뀌어요. 방어도는 3.5초 동안 유지돼요.</p>
+    </div>
+    <button id="resume" class="big">계속하기</button>
   </div>
 </section>
 

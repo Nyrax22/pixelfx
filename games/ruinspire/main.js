@@ -109,7 +109,7 @@ function sizeStage() {
   if (B) for (const e of B.enemies) e.x += d;
   if (fire) fire.options.x += d;
 }
-addEventListener("resize", () => { clearTimeout(sizeStage.t); sizeStage.t = setTimeout(sizeStage, 120); });
+addEventListener("resize", () => { clearTimeout(sizeStage.t); sizeStage.t = setTimeout(() => { sizeStage(); sizeEnemyUI(); }, 120); });
 
 // the dummy, dressed: bronze armour over a navy suit, an ember mark
 const DRESS = new Map();
@@ -338,12 +338,12 @@ function cardText(inst, live = false) {
   const c = stat(inst), out = [];
   if (c.d) {
     let d = c.d;
-    if (live && B) { d = Math.max(0, d + B.hero.str + (B.combo || 0) * (comboPer() + (c.comboK || 0))); if (B.hero.weak) d = Math.floor(d * 0.75); }
+    if (live && B) { d = Math.max(0, d + B.hero.str + Math.min(B.combo || 0, RT.comboCap) * (comboPer() + (c.comboK || 0))); if (B.hero.weak) d = Math.floor(d * 0.75); }
     const dd = live && B && d !== c.d ? `<b class="${d > c.d ? "up" : "dn"}">${d}</b>` : `<b>${d}</b>`;
     const who = c.aoe ? "모든 적에게 " : c.random ? "무작위 적에게 " : c.chain ? "적 최대 3명에게 " : "";
     out.push(`${who}피해 ${dd}${c.n > 1 ? `×${c.n}` : ""}`);
   }
-  if (c.comboK) out.push(`연격당 +${c.comboK}`);
+  if (c.comboK) out.push(`연격당 +${c.comboK} · 연격 소모`);
   if (c.comboAdd) out.push(`연격 +${c.comboAdd}`);
   if (c.block) out.push(`방어도 <b>${c.block}</b>`);
   if (c.vuln) out.push(`취약 ${c.vuln}`);
@@ -424,24 +424,26 @@ const RAMP = {
 const RELICS = {
   ember: { name: "불꽃 심장", desc: "전투에서 이기면 체력 6 회복", icon: [heartI, "orange"], start: true },
   ruby: { name: "붉은 루비", desc: "전투 시작 시 힘 +1", icon: [gemI, "red"] },
-  quartz: { name: "푸른 수정", desc: "전투 첫 턴에 방어도 10", icon: [crystalI, "blue"] },
-  star: { name: "별의 조각", desc: "매 턴 첫 공격은 반드시 치명타", icon: [starI, "gold"] },
+  quartz: { name: "푸른 수정", desc: "전투 시작 시 방어도 10 (7초 유지)", icon: [crystalI, "blue"] },
+  star: { name: "별의 조각", desc: "4번째 공격마다 반드시 치명타", icon: [starI, "gold"] },
   lens: { name: "매의 눈", desc: "치명타 확률 +15%", icon: [crystalI, "gold"] },
   amulet: { name: "연격 부적", desc: "연격 보너스가 2배", icon: [gemI, "purple"] },
   fang: { name: "흡혈 송곳니", desc: "적을 쓰러뜨릴 때마다 체력 3 회복", icon: [gemI, "dark"] },
   purse: { name: "금화 주머니", desc: "전투에서 얻는 골드 +50%", icon: [coinI, null] },
-  orb: { name: "마나 물약", desc: "전투 첫 턴 에너지 +2", icon: [potionI, "blue"] },
+  orb: { name: "마나 물약", desc: "에너지가 가득 찬 채로 전투 시작", icon: [potionI, "blue"] },
   venom: { name: "독사의 병", desc: "독을 걸 때마다 +2", icon: [potionI, "green"] },
   thorns: { name: "가시 갑옷", desc: "공격받을 때마다 공격한 적에게 3 피해", icon: [crystalI, "green"] },
   frost: { name: "서리 결정", desc: "전투 시작 시 모든 적에게 약화 2", icon: [crystalI, "ice"] },
   key: { name: "황금 열쇠", desc: "상점 가격 25% 할인", icon: [keyI, null], lock: "gold300" },
-  boots: { name: "바람의 별", desc: "매 턴 카드 1장 더 뽑기", icon: [starI, "teal"], rare: true },
+  boots: { name: "바람의 별", desc: "카드가 40% 더 빨리 들어옴", icon: [starI, "teal"], rare: true },
   phoenix: { name: "불사조 깃털", desc: "쓰러지면 한 번, 체력 절반으로 되살아남", icon: [heartI, "gold"], rare: true, lock: "relic6" },
   belt: { name: "물약 벨트", desc: "물약 칸 +1, 전투 후 물약이 더 자주 나옴", icon: [potionI, "red"], lock: "potion10" },
   grimoire: { name: "독의 마도서", desc: "전투 시작 시 모든 적에게 독 3", icon: [gemI, "green"], start: true },
-  beads: { name: "기의 염주", desc: "매 턴 연격 1로 시작", icon: [gemI, "gold"], start: true },
-  lantern: { name: "영혼 등불", desc: "매 턴 시작 시 방어도 3", icon: [potionI, "purple"] },
-  glove: { name: "도박사의 장갑", desc: "매 턴 카드 교체 +1", icon: [keyI, "teal"] },
+  beads: { name: "기의 염주", desc: "연격이 1 아래로 떨어지지 않고 1.5초 더 이어짐", icon: [gemI, "gold"], start: true },
+  lantern: { name: "영혼 등불", desc: "6초마다 방어도 4", icon: [potionI, "purple"] },
+  glove: { name: "도박사의 장갑", desc: "카드 교체 대기시간 절반", icon: [keyI, "teal"] },
+  hourglass: { name: "모래시계", desc: "에너지가 25% 더 빨리 참", icon: [crystalI, "gold"] },
+  clock: { name: "멈춘 시계", desc: "적의 행동 게이지가 12% 느리게 참", icon: [gemI, "ice"], lock: "break10" },
   metronome: { name: "박자 추", desc: "타이밍 '완벽!'이면 피해 +50%", icon: [starI, "purple"] },
   cloak: { name: "그림자 망토", desc: "완벽 회피의 반격 피해 +8", icon: [crystalI, "purple"], lock: "dodge10" },
   ultgem: { name: "분노의 보석", desc: "필살기 게이지가 50% 찬 채로 전투 시작", icon: [gemI, "orange"], lock: "ult5" },
@@ -527,7 +529,7 @@ for (const h of Object.values(HEROES)) {
 
 // ---------- ascension: a harder tower for those who've topped it ----------
 
-const ASC = ["", "적 체력 +10%", "강적과 보스의 공격 +15%", "시작 체력 -6", "모닥불 회복량 -10%", "일반 적의 공격 +1", "얻는 골드 -20%", "보스 체력 +20%", "시작 덱에 「상처」 1장", "적 체력 +10% 더", "보스가 매 턴 힘 +1"];
+const ASC = ["", "적 체력 +10%", "강적과 보스의 공격 +15%", "시작 체력 -6", "모닥불 회복량 -10%", "일반 적의 공격 +1", "얻는 골드 -20%", "보스 체력 +20%", "시작 덱에 「상처」 1장", "적 체력 +10% 더", "보스가 행동할 때마다 힘 +1"];
 const A = (n) => !!R && (R.asc || 0) >= n;
 
 // ---------- the daily climb: one hero, two twists, the same for everyone today ----------
@@ -538,7 +540,7 @@ const DMODS = {
   giant: { name: "거인의 탑", desc: "적 체력 +30%, 골드 +50%" },
   frenzy: { name: "연격 폭주", desc: "연격 보너스 2배" },
   hoard: { name: "보물 사냥꾼", desc: "무작위 유물 3개를 들고 시작" },
-  rush: { name: "속전속결", desc: "매 턴 카드 1장 더, 적의 공격 +25%" },
+  rush: { name: "속전속결", desc: "카드가 40% 더 빨리 들어옴, 적의 공격 +25%" },
   toxic: { name: "독의 탑", desc: "전투마다 모든 적에게 독 4, 나에게 독 2" },
   fragile: { name: "유리 몸", desc: "최대 체력 -20, 모든 카드가 강화된 채 시작" },
 };
@@ -560,7 +562,7 @@ const ACH = {
   floor3: { name: "첫 걸음", desc: "3층에 도달", souls: 10, test: () => R.floor >= 3 },
   floor5: { name: "탑의 중턱", desc: "5층에 도달", souls: 15, test: () => R.floor >= 5 },
   elite3: { name: "강적 사냥꾼", desc: "강적을 모두 합쳐 3번 처치", souls: 20, prog: () => [META.st.elites, 3] },
-  combo8: { name: "연격의 달인", desc: "한 턴에 연격 8", souls: 15, test: () => R.st.combo >= 8 },
+  combo8: { name: "연격의 달인", desc: "연격 8 달성", souls: 15, test: () => R.st.combo >= 8 },
   hit40: { name: "일격필살", desc: "한 번에 피해 40", souls: 15, test: () => R.st.hit >= 40 },
   poison5: { name: "독의 대가", desc: "독으로 적을 모두 합쳐 5번 처치", souls: 15, prog: () => [META.st.poisonKills, 5] },
   relic6: { name: "수집가", desc: "한 판에 유물 6개 보유", souls: 20, test: () => R.relics.length >= 6 },
@@ -575,6 +577,7 @@ const ACH = {
   endless30: { name: "하늘을 찌르다", desc: "무한의 탑 30층 도달", souls: 80, test: () => R.endless && R.floor >= 30 },
   dodge10: { name: "그림자 걸음", desc: "완벽 회피를 모두 합쳐 10번", souls: 15, prog: () => [META.st.dodges || 0, 10] },
   ult5: { name: "필살의 일격", desc: "필살기를 모두 합쳐 5번 사용", souls: 15, prog: () => [META.st.ults || 0, 5] },
+  break10: { name: "그로기 사냥꾼", desc: "적을 모두 합쳐 10번 그로기에 빠뜨리기", souls: 15, prog: () => [META.st.breaks || 0, 10] },
   all3: { name: "만능", desc: "세 영웅으로 모두 탑 정복", souls: 150, prog: () => [Object.keys(HEROES).filter((h) => META.st.wins[h]).length, 3] },
 };
 function unlockText(id) {
@@ -755,10 +758,9 @@ function renderPotions() {
 }
 async function usePotion(i) {
   const id = R.potions[i];
-  if (!id || !B || B.busy || scene !== "battle" || demo) return;
+  if (!id || !B || !B.live || scene !== "battle" || demo) return;
   R.potions.splice(i, 1);
   potSel = -1;
-  B.busy = true;
   META.st.potions++;
   saveMeta();
   renderPotions();
@@ -772,27 +774,24 @@ async function usePotion(i) {
     for (const e of alive()) strike(e, 14);
   } else if (id === "str") { addFx(rageFx, HOME, FLOOR, {}); B.hero.str += 2; floatAt(HOME, FLOOR - 64, "힘 +2", "buff"); }
   else if (id === "block") { addFx(blockFx, HOME, FLOOR, {}); gainBlock(14); }
-  else if (id === "energy") { addFx(chargeFx, HOME, FLOOR, { life: 0.8 }); B.energy += 2; }
+  else if (id === "energy") { addFx(chargeFx, HOME, FLOOR, { life: 0.8 }); B.energy = Math.min(B.maxE + 3, B.energy + 2); }
   else if (id === "poison") { for (const e of alive()) { e.poison += 7; e.skin = SKIN.poison; e.skinT = 0.6; floatAt(e.x, e.y - e.D.top, "독 7", "poison"); } }
   else if (id === "swift") await drawCards(3);
   else if (id === "fury") { B.combo += 4; updateCombo(true); }
   checkAch();
-  await sleep(0.3);
-  renderAll();
-  if (!alive().length) return winBattle();
-  B.busy = false;
   renderAll();
 }
 // plain damage from something other than a card: block soaks it, vulnerable sharpens it
 function strike(e, d, cls = "dmg") {
   if (e.dead) return;
-  d = Math.floor(d * (e.vuln ? 1.5 : 1) * (M("glass") ? 1.4 : 1));
+  d = Math.floor(d * (e.vuln ? 1.5 : 1) * (e.broken ? 1.5 : 1) * (M("glass") ? 1.4 : 1));
   const bl = Math.min(e.block, d);
   e.block -= bl;
   e.hp -= d - bl;
   e.flash = 0.08;
   floatAt(e.x, e.y - e.D.top + 8, String(d - bl), cls);
   if (e.hp <= 0) killEnemy(e);
+  else poiseHit(e, d);
   renderEnemies();
 }
 
@@ -913,6 +912,18 @@ function makePath(seg = 0) {
 }
 
 // ---------- battle ----------
+// the fight runs in real time. energy refills and cards come in on their own; every monster's gauge fills on
+// its own clock and a full gauge is an attack (a ring closes on the hero: tap as it lands to dodge). a card
+// played while another is still swinging waits its turn, two at most; a monster with a full gauge goes first.
+
+const RT = { eMax: 5, eEvery: 2, dEvery: 1.5, hand: 5, handCap: 7, queue: 2, chain: 3.2, blockT: 3.5, tick: 3, swapCd: 5, comboCap: 6 };
+const SPD = { slime: 3.1, bat: 2.5, ghost: 3.3, snake: 2.9, eye: 3.6, frog: 3, jelly: 2.7, skull: 3.2, wisp: 2.9, boss: 3.4, slimeking: 3.7, eyelord: 3.4 };
+function periodOf(e) {
+  const f = R.floor || 1;
+  let k = 1 + Math.min(0.2, f * 0.012) + (R.endless && f > 10 ? Math.min(0.35, (f - 10) * 0.012) : 0);
+  if (has("clock")) k *= 0.88;
+  return ((SPD[e.id] || 3.6) * (e.intent.t === "atk" ? 1 : 0.75)) / k;
+}
 
 function startBattle(kind) {
   const f = R.floor;
@@ -920,14 +931,16 @@ function startBattle(kind) {
   const ids = pick(pool), xs = SLOTS[ids.length];
   buildBG(kind === "boss" ? 2 : (f - 1) % 10 >= 4 ? 1 : 0);
   B = {
-    kind, turn: 0, energy: 3, maxE: 3, busy: true, sel: null, combo: 0, first: true, gold: 0,
-    hero: { block: 0, str: 0, weak: 0, vuln: 0, poison: 0 },
+    kind, energy: 2, maxE: RT.eMax, eT: 0, drawT: 0, busy: true, live: false, gen: 0, acting: false, foeTurn: false, cine: false,
+    combo: 0, comboT: 0, seq: [], atkN: 0, gold: 0, queue: [], focus: null, swapT: 0, swapMode: false, tickT: 0, lampT: 0,
+    hero: { block: 0, blockT: 0, str: 0, weak: 0, vuln: 0, poison: 0 },
     draw: shuffle(R.deck.map((c) => ({ ...c }))), hand: [], discard: [], exhaust: [],
     enemies: ids.map((id, i) => makeEnemy(id, xs[i], f)),
   };
   hero.x = hero.tx = HOME; hero.dead = false; hero.act = null;
   fxs = [];
   scene = "battle";
+  paused = false;
   showScreen(null);
   $("hud").hidden = false;
   if (has("ruby")) B.hero.str += 1;
@@ -935,18 +948,31 @@ function startBattle(kind) {
   if (has("grimoire")) for (const e of B.enemies) e.poison += 3 + (has("venom") ? 2 : 0);
   if (M("toxic")) { for (const e of B.enemies) e.poison += 4; B.hero.poison += 2; }
   if (has("ultgem")) R.ult = Math.max(R.ult, 50);
+  if (has("orb")) B.energy = B.maxE;
+  for (const e of B.enemies) { e.period = periodOf(e); e.atb = rnd(0, 0.2); }
   buildEnemyUI();
   renderAll();
   updateCombo();
   (async () => {
-    await sleep(0.5);
-    if (kind === "boss") banner(ENEMIES[R.boss].name);
-    else if (kind === "elite") banner("강적 등장");
-    await playerTurn();
+    const b = B;
+    await sleep(0.35);
+    if (B !== b) return;
+    banner(kind === "boss" ? ENEMIES[R.boss].name : kind === "elite" ? "강적 등장" : "전투 시작!");
+    if ((META.st.rt || 0) < 2) { META.st.rt = (META.st.rt || 0) + 1; saveMeta(); showTip("실시간 전투", "카드를 누르면 바로 공격! 적 머리 위 게이지가 차면 공격이 와요. 원이 닿는 순간 화면을 눌러 피하세요", 5500); }
+    B.combo = has("beads") ? 1 : 0;
+    updateCombo();
+    if (has("quartz")) gainBlock(10, 7);
+    await drawCards(RT.hand);
+    if (B !== b) return;
+    B.busy = false;
+    B.live = true;
+    renderAll();
+    battleLoop();
   })();
 }
 function makeEnemy(id, x, floor) {
-  let hpK = D0(id).boss ? (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 1 + floor * 0.075;
+  // real-time fights run hot (dodges, staggers, chains), so the tower's monsters are hardier than their turn-based selves
+  let hpK = D0(id).boss ? 1.3 * (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 1.2 * (1 + floor * 0.075);
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
   // past the tenth floor the endless tower compounds
   if (R && R.endless && floor > 10) hpK *= Math.pow(D0(id).boss ? 1.045 : 1.06, floor - 10);
@@ -957,46 +983,121 @@ function makeEnemy(id, x, floor) {
   e.f = createFrame(D.mod.meta.size[0], D.mod.meta.size[1]);
   e.mi = D.seq ? 0 : ri(0, D.moves.length - 1);
   e.intent = D.moves[e.mi];
+  // the gauge to its next move, and its footing: hit it enough and it reels
+  e.atb = 0; e.period = 4.6; e.broken = 0; e.breaks = 0; e.poiseT = 0;
+  e.poiseMax = e.poise = Math.round(Math.max(10, hp * (D.boss ? 0.35 : D.elite ? 0.5 : 0.7)));
   return e;
 }
 const alive = () => B.enemies.filter((e) => !e.dead);
 const D0 = (id) => ENEMIES[id];
+const readyFoe = () => alive().find((e) => e.atb >= 1 && !e.broken);
+const frontFoe = () => alive().sort((p, q) => p.x - q.x)[0] || null;
+function focusFoe() {
+  if (!B.focus || B.focus.dead) B.focus = frontFoe();
+  return B.focus;
+}
+const chainTime = () => RT.chain + (has("beads") ? 1.5 : 0);
 
-async function playerTurn() {
-  if (!B || scene !== "battle") return;
-  B.turn++;
-  B.hero.block = 0;
-  B.energy = B.maxE + (B.turn === 1 && has("orb") ? 2 : 0);
-  B.combo = has("beads") ? 1 : 0;
-  B.seq = [];
-  B.swaps = 1 + (has("glove") ? 1 : 0);
-  B.swapMode = false;
-  renderSeq();
-  B.first = true;
-  updateCombo();
-  if (B.turn === 1 && has("quartz")) gainBlock(10);
-  if (has("lantern")) gainBlock(3);
-  if (B.hero.poison > 0) {
-    await sleep(0.2);
-    hurtHero(B.hero.poison, true);
-    B.hero.poison--;
+// one conductor per battle: a monster with a full gauge swings first, then the next card in line
+async function battleLoop() {
+  const b = B, my = ++b.gen;
+  const on = () => B === b && b.live && b.gen === my;
+  while (on()) {
+    await until(() => !on() || R.hp <= 0 || !alive().length || !!readyFoe() || b.queue.length > 0);
+    if (!on()) return;
     if (R.hp <= 0) return die();
+    if (!alive().length) return winBattle();
+    const e = readyFoe();
+    if (e) {
+      // the hero comes home, the clock stops, and the blow comes
+      b.foeTurn = true;
+      if (Math.abs(hero.x - HOME) > 2) { hero.tx = HOME; await until(() => Math.abs(hero.x - HOME) < 2); }
+      await enemyAct(e);
+      b.foeTurn = false;
+      nextIntent(e);
+      renderAll();
+      continue;
+    }
+    await resolveCard(b.queue.shift());
   }
-  await drawCards(5 + (has("boots") ? 1 : 0) + (M("rush") ? 1 : 0));
-  B.busy = false;
+}
+function nextIntent(e) {
+  if (e.dead) return;
+  const n = e.D.moves.length;
+  e.mi = e.D.seq ? (e.mi + 1) % n : Math.random() < 0.65 ? (e.mi + 1) % n : ri(0, n - 1);
+  e.intent = e.D.moves[e.mi];
+  e.atb = 0;
+  e.period = periodOf(e);
+  renderEnemies();
+}
+
+// the battle clock: it stops while a monster swings or an ultimate plays
+function battleTick(dt) {
+  const b = B;
+  if (b.foeTurn || b.cine || R.hp <= 0 || !alive().length) return;
+  b.clock = (b.clock || 0) + dt;
+  if (b.energy < b.maxE) {
+    b.eT += dt * (has("hourglass") ? 1.25 : 1);
+    if (b.eT >= RT.eEvery) { b.eT = 0; b.energy++; snd("en", 880, 0.05, "sine", 0.025, 1.2); renderAll(); }
+  } else b.eT = 0;
+  // cards come in while the hand is short
+  if (b.hand.length < RT.hand && (b.draw.length || b.discard.length)) {
+    b.drawT += dt * (has("boots") ? 1.4 : 1) * (M("rush") ? 1.4 : 1);
+    if (b.drawT >= RT.dEvery) { b.drawT = 0; drawOne(); renderAll(); }
+  } else b.drawT = 0;
+  // block holds a while, then breaks
+  if (b.hero.block > 0 && (b.hero.blockT -= dt) <= 0) { b.hero.block = 0; renderHero(); }
+  if (b.swapT > 0) b.swapT = Math.max(0, b.swapT - dt);
+  if (has("lantern") && (b.lampT += dt) >= 6) { b.lampT = 0; gainBlock(4); renderHero(); }
+  // the chain fades when the hand goes quiet
+  if ((b.combo > (has("beads") ? 1 : 0) || b.seq.length) && !b.acting && !b.queue.length && (b.comboT -= dt) <= 0) dropCombo();
+  // poison bites; weak and vulnerable wear off
+  if ((b.tickT += dt) >= RT.tick) { b.tickT = 0; statusTick(); }
+  for (const e of b.enemies) {
+    if (e.dead) continue;
+    if (e.broken > 0) {
+      if ((e.broken -= dt) <= 0) { e.broken = 0; e.poise = e.poiseMax; renderEnemies(); }
+      continue;
+    }
+    if (e.poiseT > 0) e.poiseT -= dt;
+    else if (e.poise < e.poiseMax) e.poise = Math.min(e.poiseMax, e.poise + e.poiseMax * 0.3 * dt);
+    if (e.atb < 1) e.atb = Math.min(1, e.atb + dt / e.period);
+  }
+}
+function statusTick() {
+  const h = B.hero;
+  if (h.poison > 0) { hurtHero(h.poison, true); h.poison--; }
+  if (h.weak) h.weak--;
+  if (h.vuln) h.vuln--;
+  for (const e of alive()) {
+    if (e.poison > 0) {
+      e.hp -= e.poison;
+      floatAt(e.x, e.y - e.D.top + 8, String(e.poison), "poison");
+      e.poison--;
+      e.skin = SKIN.poison; e.skinT = 0.5;
+      if (e.hp <= 0) { killEnemy(e); META.st.poisonKills++; saveMeta(); checkAch(); }
+    }
+    if (e.weak) e.weak--;
+    if (e.vuln) e.vuln--;
+  }
   renderAll();
+}
+
+function drawOne() {
+  if (B.hand.length >= RT.handCap) return false;
+  if (!B.draw.length) {
+    if (!B.discard.length) return false;
+    B.draw = shuffle(B.discard);
+    B.discard = [];
+    floatAt(HOME, FLOOR - 70, "덱을 섞었다", "info");
+  }
+  B.hand.push(B.draw.pop());
+  snd("draw", 560, 0.05, "triangle", 0.03);
+  return true;
 }
 async function drawCards(n) {
   for (let i = 0; i < n; i++) {
-    if (!B.draw.length) {
-      if (!B.discard.length) break;
-      B.draw = shuffle(B.discard);
-      B.discard = [];
-      floatAt(HOME, FLOOR - 70, "덱을 섞었다", "info");
-    }
-    if (B.hand.length >= 10) break;
-    B.hand.push(B.draw.pop());
-    snd("draw", 520 + i * 40, 0.05, "triangle", 0.03);
+    if (!drawOne()) break;
     renderHand(true);
     await sleep(0.07);
   }
@@ -1005,42 +1106,87 @@ async function drawCards(n) {
 
 function canPlay(inst) {
   const c = stat(inst);
-  return B && !B.busy && !c.unplay && c.cost <= B.energy;
+  return !!B && !!B.live && !c.unplay && c.cost <= B.energy;
 }
-async function playCard(uid, target) {
+// a tapped card pays now and waits in line; the conductor plays it out
+function playCard(uid, target) {
+  if (!B || !B.live) return false;
   const idx = B.hand.findIndex((c) => c.uid === uid);
-  if (idx < 0) return;
+  if (idx < 0) return false;
   const inst = B.hand[idx], c = stat(inst);
-  if (!canPlay(inst)) return;
-  if (c.needsTarget && !target) target = alive()[0];
-  B.busy = true;
-  B.sel = null;
+  if (!canPlay(inst) || B.queue.length >= RT.queue) return false;
   B.energy -= c.cost;
   B.hand.splice(idx, 1);
-  renderAll();
+  B.queue.push({ inst, target: target || null });
+  B.swapMode = false;
   snd("play", 300, 0.08, "triangle", 0.04, 1.6);
+  renderAll();
+  return true;
+}
+async function resolveCard(q) {
+  if (q.ult) return resolveUlt();
+  const { inst } = q, c = stat(inst);
+  const target = c.needsTarget ? (q.target && !q.target.dead ? q.target : focusFoe()) : null;
+  B.acting = true;
+  renderQueue();
   await performCard(c, target);
-  B.combo += 1 + (c.comboAdd || 0) + (B.lastJudge === "perfect" ? 1 : 0);
+  if (c.comboK) {
+    // a finisher spends the chain
+    if (B.combo > 1) floatAt(HOME + 40, FLOOR - 104, `연격 ${B.combo} 폭발!`, "perfect");
+    B.combo = has("beads") ? 1 : 0;
+  } else B.combo += 1 + (c.comboAdd || 0) + (B.lastJudge === "perfect" ? 1 : 0);
   R.st.combo = Math.max(R.st.combo, B.combo);
+  B.comboT = chainTime();
   updateCombo(true);
   checkAch();
   (c.exhaust ? B.exhaust : B.discard).push(inst);
   if (c.block) gainBlock(c.block);
   if (c.str) { B.hero.str += c.str; floatAt(hero.x, FLOOR - 64, `힘 +${c.str}`, "buff"); }
-  if (c.energy) { B.energy += c.energy; floatAt(hero.x, FLOOR - 64, `에너지 +${c.energy}`, "buff"); }
+  if (c.energy) { B.energy = Math.min(B.maxE + 3, B.energy + c.energy); floatAt(hero.x, FLOOR - 64, `에너지 +${c.energy}`, "buff"); }
   if (c.heal && !c.d) healHero(c.heal);
   if (c.draw) await drawCards(c.draw);
-  if (c.tag && B.seq) {
+  if (c.tag) {
     const C = alive().length ? comboFor(B.seq, c.tag) : null;
     B.seq.push(c.tag);
     if (C) { B.seq = []; renderSeq(); await doCombo(C, target); }
     else if (B.seq.length > 3) B.seq.shift();
     renderSeq();
   }
+  B.acting = false;
+  B.comboT = chainTime();
   renderAll();
-  if (!alive().length) return winBattle();
-  B.busy = false;
-  renderAll();
+}
+function dropCombo(hit = false) {
+  if (!B || B.kind === "demo") return;
+  const base = has("beads") ? 1 : 0;
+  if (B.combo >= 3) floatAt(HOME + 40, FLOOR - 100, hit ? "연격이 끊겼다" : "연격 끝", "info");
+  B.combo = Math.min(B.combo, base);
+  B.seq = [];
+  renderSeq();
+  updateCombo();
+}
+// footing: blows wear it down (blunt ones most); at zero the monster reels, its swing undone
+function poiseHit(e, p) {
+  if (!B || B.kind === "demo" || e.dead || e.broken || !e.poiseMax) return;
+  e.poise -= p;
+  e.poiseT = 1.8;
+  if (e.poise > 0) return;
+  e.broken = e.D.boss ? 1.5 : 2;
+  e.breaks++;
+  e.poise = 0;
+  e.poiseMax = Math.round(e.poiseMax * 1.8);
+  e.atb = 0;
+  e.block = 0;
+  e.skin = SKIN.holy; e.skinT = 0.5;
+  floatAt(e.x, e.y - e.D.top - 22, "그로기!", "crit");
+  shake(0.25, 3);
+  slowT = Math.max(slowT, 0.18);
+  snd("break", 140, 0.35, "square", 0.06, 0.4);
+  noise(0.2, 0.08);
+  gainUlt(6);
+  META.st.breaks = (META.st.breaks || 0) + 1;
+  checkAch();
+  renderEnemies();
 }
 
 // ---------- timing: tap as the ring closes on the target ----------
@@ -1084,15 +1230,18 @@ function drawRing() {
   const q = Math.max(0, realLeft() / Math.max(0.2, TM.total));
   el.style.setProperty("--s", (1 + q * 2.4).toFixed(3));
 }
+// a tap on the stage (or the dodge button) answers whichever ring is closing; a card tapped as the hero's
+// own ring closes counts too, and goes next
 addEventListener("pointerdown", (e) => {
-  if (e.target.closest("#top,.screen,#mute")) return;
-  if (TM && !TM.judged) { judgeTap(); e.preventDefault(); }
-  else if (DT && !DT.judged) { judgeDodge(); e.preventDefault(); }
+  if (e.target.closest("#top,.screen,#mute,#tip")) return;
+  const card = e.target.closest("#hand .card"), area = e.target.closest("#stage") || e.target.closest("#dodgebtn");
+  if (DT && !DT.judged && area) { judgeDodge(); e.preventDefault(); }
+  else if (TM && !TM.judged && (area || card)) { judgeTap(); if (!card) e.preventDefault(); }
 }, { capture: true });
 addEventListener("keydown", (e) => {
   if (e.key !== " " && e.key !== "Enter") return;
-  if (TM) { judgeTap(); e.preventDefault(); }
-  else if (DT) { judgeDodge(); e.preventDefault(); }
+  if (DT) { judgeDodge(); e.preventDefault(); }
+  else if (TM) { judgeTap(); e.preventDefault(); }
 });
 
 // ---------- combos ----------
@@ -1100,7 +1249,7 @@ addEventListener("keydown", (e) => {
 async function doCombo(C, target) {
   const tg = target && !target.dead ? target : alive()[0], str = B.hero.str;
   R.st.combos = (R.st.combos || 0) + 1;
-  gainUlt(20);
+  gainUlt(14);
   banner(`콤보! ${C.name}`, "cbo");
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => snd("cb" + i, f, 0.14, "square", 0.045, 1.2), i * 70));
   shake(0.2, 2);
@@ -1133,30 +1282,27 @@ function showComboBook() {
 $("cbbtn").addEventListener("click", showComboBook);
 $("cbclose").addEventListener("click", () => ($("cbmodal").hidden = true));
 
-// ---------- swapping a card: once a turn, throw one away and draw another ----------
+// ---------- swapping a card: throw one away and draw another, then wait a little ----------
 
 $("swapbtn").addEventListener("click", () => {
-  if (!B || B.busy || !B.swaps) return;
+  if (!B || !B.live || B.swapT > 0) return;
   B.swapMode = !B.swapMode;
-  B.sel = null;
   renderAll();
 });
-async function swapCard(uid) {
+function swapCard(uid) {
   const idx = B.hand.findIndex((c) => c.uid === uid);
-  if (idx < 0 || !B.swaps) return;
-  B.busy = true;
+  if (idx < 0 || !B.live || B.swapT > 0) return;
   B.swapMode = false;
-  B.swaps--;
+  B.swapT = RT.swapCd * (has("glove") ? 0.5 : 1);
   B.discard.push(B.hand.splice(idx, 1)[0]);
   snd("swap", 420, 0.12, "triangle", 0.04, 0.6);
-  renderAll();
-  await drawCards(1);
-  B.busy = false;
+  drawOne();
   renderAll();
 }
 
-function gainBlock(n) {
+function gainBlock(n, hold = RT.blockT) {
   B.hero.block += n;
+  B.hero.blockT = Math.max(B.hero.blockT || 0, hold);
   floatAt(HOME, FLOOR - 58, `+${n}`, "block");
   snd("block", 700, 0.12, "sine", 0.05, 0.6);
 }
@@ -1186,11 +1332,11 @@ async function performCard(c, target) {
   }
   const act = createAct(mod, { x: ox, y: FLOOR, seed: ri(1, 99) });
   const landed = (a.hits ?? []).filter((h) => h.target !== false);
-  const ctx = { combo: B.combo || 0, crit: false, mult: 1 };
+  const ctx = { combo: Math.min(B.combo || 0, RT.comboCap), crit: false, mult: 1 };
   B.lastJudge = null;
   if (c.d && B.enemies && B.kind !== "demo") {
-    ctx.crit = (has("star") && B.first) || Math.random() < 0.1 + (has("lens") ? 0.15 : 0);
-    B.first = false;
+    B.atkN = (B.atkN || 0) + 1;
+    ctx.crit = (has("star") && B.atkN % 4 === 0) || Math.random() < 0.1 + (has("lens") ? 0.15 : 0);
   }
   let hi = 0;
   const firstT = landed.length && c.d && B.kind !== "demo" ? landed[0].t : null;
@@ -1206,7 +1352,7 @@ async function performCard(c, target) {
       const j = TM.judged;
       endTiming();
       B.lastJudge = j;
-      if (j === "perfect") { ctx.mult = has("metronome") ? 1.5 : 1.3; floatAt(hero.x + 30, FLOOR - 92, "완벽!", "perfect"); snd("perfect", 1320, 0.16, "square", 0.05, 1.3); slowT = Math.max(slowT, 0.12); if (c.id !== "ult") gainUlt(12); }
+      if (j === "perfect") { ctx.mult = has("metronome") ? 1.5 : 1.3; floatAt(hero.x + 30, FLOOR - 92, "완벽!", "perfect"); snd("perfect", 1320, 0.16, "square", 0.05, 1.3); slowT = Math.max(slowT, 0.12); if (c.id !== "ult") gainUlt(8); }
       else if (j === "good") { ctx.mult = 1.1; floatAt(hero.x + 30, FLOOR - 92, "좋아!", "good"); if (c.id !== "ult") gainUlt(5); }
     }
     let who;
@@ -1221,7 +1367,11 @@ async function performCard(c, target) {
   const lastHit = landed.length ? landed[landed.length - 1].t : null;
   const span = actSpan(mod);
   const detach = loop ? (c.foe ? 0.5 : 1.0) : lastHit !== null ? Math.min(span.to, lastHit + 0.55) : span.to;
-  await until(() => act.t >= detach || (!loop && act.done()));
+  // a perfect (or good) tap with a card waiting cuts the follow-through short: the next move starts at once
+  let cut = false;
+  const rush = () => !!(B && B.queue && B.queue.length && !readyFoe() && (B.lastJudge === "perfect" || B.lastJudge === "good"));
+  await until(() => act.t >= detach || (!loop && act.done()) || (!c.foe && lastHit !== null && act.t >= lastHit + 0.08 && (cut = rush())));
+  if (cut) floatAt(hero.x + 20, FLOOR - 112, "캔슬!", "good");
   if (c.foe) {
     // a spell that falls on them: it plays where they stand, then lands
     const who = c.aoe ? alive() : [target && !target.dead ? target : alive()[0]].filter(Boolean);
@@ -1240,7 +1390,7 @@ async function performCard(c, target) {
   if (loop) act.stop();
   if (!act.done()) fxs.push({ update: (dt) => act.update(dt), draw: (f) => act.draw(f, { body: false, target: false }), done: () => act.done() || (loop && act.t > 2.2) });
   hero.x = ox;
-  hero.tx = HOME;
+  hero.tx = B && B.queue && B.queue.length && !readyFoe() ? ox : HOME;
 }
 
 function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
@@ -1248,6 +1398,7 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   let d = c.d + B.hero.str + ctx.combo * (comboPer() + (c.comboK || 0));
   if (B.hero.weak) d *= 0.75;
   if (e.vuln) d *= 1.5;
+  if (e.broken) d *= 1.5;
   if (ctx.crit) d *= 1.5;
   if (ctx.mult) d *= ctx.mult;
   if (M("glass")) d *= 1.4;
@@ -1267,12 +1418,14 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   e.lx += (h.push ?? 1) * 7 * (e.D.boss ? 0.3 : 1);
   if (h.skin && SKIN[h.skin]) { e.skin = SKIN[h.skin]; e.skinT = 0.6; }
   floatAt(e.x, e.y - e.D.top + 8, dmg ? String(dmg) : "막힘", ctx.crit || dmg >= 20 ? "crit" : blocked && !dmg ? "blocked" : "dmg");
+  if (dmg >= 15 && B.kind !== "demo") slowT = Math.max(slowT, 0.07);
   snd("hit", 160 + Math.random() * 60, 0.09, "square", 0.05, 0.5);
   noise(0.08, 0.05);
   if (first && c.vuln) e.vuln += c.vuln;
   if (first && c.weak) e.weak += c.weak;
   if (first && c.poison) e.poison += c.poison + (has("venom") ? 2 : 0);
   if (e.hp <= 0) killEnemy(e);
+  else poiseHit(e, d * (c.tag === "blunt" ? 1.7 : 1) * (ctx.crit ? 1.3 : 1) * ((ctx.mult || 1) > 1 ? 1.3 : 1));
   renderEnemies();
 }
 const SKIN = { ice: hex("#a8e8ff"), char: hex("#1a0c0e"), shock: hex("#8fd6ff"), holy: hex("#fff4c0"), shadow: hex("#3a1a70"), poison: hex("#58c43a"), red: hex("#ff2040") };
@@ -1295,50 +1448,9 @@ function killEnemy(e) {
   if (!alive().length) { slowT = 0.9; snd("final", 120, 0.6, "sawtooth", 0.06, 0.3); }
 }
 
-async function endTurn() {
-  if (!B || B.busy) return;
-  B.busy = true;
-  B.sel = null;
-  B.swapMode = false;
-  B.seq = [];
-  renderSeq();
-  for (const c of B.hand) B.discard.push(c);
-  B.hand = [];
-  if (B.hero.weak) B.hero.weak--;
-  if (B.hero.vuln) B.hero.vuln--;
-  renderAll();
-  await sleep(0.25);
-  for (const e of alive()) {
-    e.block = 0;
-    if (e.poison > 0) {
-      e.hp -= e.poison;
-      floatAt(e.x, e.y - e.D.top + 8, String(e.poison), "poison");
-      e.poison--;
-      e.skin = SKIN.poison; e.skinT = 0.5;
-      if (e.hp <= 0) { killEnemy(e); renderEnemies(); META.st.poisonKills++; saveMeta(); checkAch(); continue; }
-      await sleep(0.25);
-    }
-  }
-  if (!alive().length) return winBattle();
-  for (const e of alive()) {
-    await enemyAct(e);
-    if (!alive().length) return winBattle();
-    if (R.hp <= 0) return die();
-    if (e.weak) e.weak--;
-    if (e.vuln) e.vuln--;
-    if (e.D.boss && A(10)) { e.str += 1; floatAt(e.x, e.y - e.D.top - 6, "힘 +1", "buff"); }
-    // next intent
-    e.mi = e.D.seq ? (e.mi + 1) % e.D.moves.length : (Math.random() < 0.65 ? (e.mi + 1) % e.D.moves.length : ri(0, e.D.moves.length - 1));
-    e.intent = e.D.moves[e.mi];
-    renderEnemies();
-    await sleep(0.15);
-  }
-  await playerTurn();
-}
-
 function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
-  d *= 1 + (R.floor || 0) * 0.025;
+  d *= 1.2 + (R.floor || 0) * 0.03;
   if (R.endless && R.floor > 10) d *= Math.pow(1.04, R.floor - 10);
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
   if (M("rush")) d *= 1.25;
@@ -1388,15 +1500,22 @@ function renderUlt() {
   b.style.setProperty("--u", R.ult + "%");
   b.classList.toggle("ready", R.ult >= 100);
   b.querySelector("b").textContent = R.ult >= 100 ? u.name : `${Math.floor(R.ult)}%`;
-  b.disabled = !B || B.busy;
+  b.disabled = !B || !B.live;
 }
-async function useUlt() {
-  if (!B || B.busy || scene !== "battle" || !alive().length) return;
+function useUlt() {
+  if (!B || !B.live || scene !== "battle" || !alive().length) return;
   const u = HEROES[R.hero].ult;
-  if (R.ult < 100) { showTip(`필살기: ${u.name}`, `${u.desc}. 완벽 타이밍, 콤보, 회피로 게이지를 채우세요 (${Math.floor(R.ult)}%)`); return; }
+  if (R.ult < 100) { showTip(`필살기: ${u.name}`, `${u.desc}. 완벽 타이밍, 콤보, 회피, 그로기로 게이지를 채우세요 (${Math.floor(R.ult)}%)`); return; }
+  if (B.queue.some((q) => q.ult)) return;
   R.ult = 0;
-  B.busy = true;
-  B.sel = null; B.swapMode = false;
+  B.queue.unshift({ ult: true });
+  B.swapMode = false;
+  renderAll();
+}
+async function resolveUlt() {
+  const u = HEROES[R.hero].ult;
+  B.acting = true;
+  B.cine = true;
   META.st.ults = (META.st.ults || 0) + 1;
   saveMeta();
   renderAll();
@@ -1406,21 +1525,24 @@ async function useUlt() {
   [262, 330, 392, 523, 659].forEach((f, i) => setTimeout(() => snd("ult" + i, f, 0.2, "sawtooth", 0.04, 1.3), i * 60));
   slowT = 0.5;
   await sleep(0.6);
-  await performCard(u, alive()[0]);
+  await performCard(u, focusFoe());
   if (u.comboAdd) { B.combo += u.comboAdd; updateCombo(true); }
   checkAch();
-  renderAll();
-  if (!alive().length) return winBattle();
-  B.busy = false;
+  B.cine = false;
+  B.acting = false;
+  B.comboT = chainTime();
   renderAll();
 }
 $("ultbtn").addEventListener("click", useUlt);
 
 async function enemyAct(e) {
   const m = e.intent;
+  B.acts = (B.acts || 0) + 1;
+  e.block = 0;
+  if (e.D.boss && A(10)) { e.str += 1; floatAt(e.x, e.y - e.D.top - 6, "힘 +1", "buff"); }
   if (m.t === "atk") {
     for (let i = 0; i < (m.n || 1); i++) {
-      if (e.dead) return;
+      if (e.dead || e.broken) return;
       const j = await defendPrompt(e, m, i > 0);
       let d = enemyDmg(e, m);
       if (m.fx === "acid") addFx(acidFx, HOME + 4, FLOOR, { scale: 1 });
@@ -1433,6 +1555,10 @@ async function enemyAct(e) {
         snd("dodge", 1100, 0.12, "triangle", 0.05, 1.6);
         META.st.dodges = (META.st.dodges || 0) + 1;
         gainUlt(10);
+        B.combo++;
+        R.st.combo = Math.max(R.st.combo, B.combo);
+        B.comboT = chainTime();
+        updateCombo(true);
         await sleep(0.12);
         if (!e.dead) { addFx(sparkFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, 4 + B.hero.str + (has("cloak") ? 8 : 0)); floatAt(e.x, e.y - e.D.top - 10, "반격", "buff"); }
         e.ltx = 0;
@@ -1486,6 +1612,8 @@ function hurtHero(d, poison = false) {
     if (bl && !dmg) { floatAt(HOME, FLOOR - 58, "막음", "blocked"); snd("tink", 1200, 0.1, "square", 0.04, 0.8); renderAll(); return; }
   }
   R.hp = Math.max(0, R.hp - dmg);
+  B.taken = (B.taken || 0) + dmg;
+  if (!poison && dmg > 0) dropCombo(true);
   hero.hurtT = 0.35;
   hero.flash = 0.09;
   shake(0.25, 2.5);
@@ -1500,6 +1628,11 @@ function hurtHero(d, poison = false) {
 
 async function winBattle() {
   B.busy = true;
+  B.live = false;
+  B.queue = [];
+  B.swapMode = false;
+  endTiming();
+  hero.tx = HOME;
   renderAll();
   await sleep(0.8);
   addFx(levelFx, HOME, FLOOR, {});
@@ -1533,6 +1666,10 @@ async function winBattle() {
 
 async function die() {
   B.busy = true;
+  B.live = false;
+  B.queue = [];
+  B.swapMode = false;
+  endTiming();
   if (has("phoenix") && !R.phoenix) {
     R.phoenix = true;
     await sleep(0.3);
@@ -1543,7 +1680,13 @@ async function die() {
     floatAt(HOME, FLOOR - 60, `+${R.hp}`, "heal");
     renderAll();
     await sleep(0.8);
-    if (B.enemies.some((e) => !e.dead)) { B.busy = false; return playerTurn(); }
+    if (B.enemies.some((e) => !e.dead)) {
+      B.busy = false;
+      B.live = true;
+      for (const e of alive()) e.atb = Math.min(e.atb, 0.4);
+      renderAll();
+      battleLoop();
+    }
     return;
   }
   hero.dead = true;
@@ -1597,6 +1740,7 @@ function shake(t, a) { shakeT = Math.max(shakeT, t); shakeA = Math.max(shakeA * 
 let heroT = 0;
 function update(dt) {
   tickWaits(dt);
+  if (scene === "battle" && B && B.live && !demo) battleTick(dt);
   const frozen = hero.act && hero.act.frozen;
   heroT += dt;
   // hero sliding between home and where a move needs him
@@ -1652,8 +1796,11 @@ function draw() {
     clearFrame(e.f);
     e.fx.draw(e.f);
     const s = e.D.scale || 1, [ox, oy] = e.D.mod.meta.origin;
-    const tint = e.flash > 0 ? 0xffffffff : e.skinT > 0 ? e.skin : 0, tk = e.flash > 0 ? 0.85 : e.skinT > 0 ? 0.55 * Math.min(1, e.skinT / 0.3) : 0;
-    blit(e.f, frame, Math.round(e.x + e.lx - ox * s), Math.round(e.y - oy * s), s, tint, tk, e.fade);
+    let tint = e.flash > 0 ? 0xffffffff : e.skinT > 0 ? e.skin : 0, tk = e.flash > 0 ? 0.85 : e.skinT > 0 ? 0.55 * Math.min(1, e.skinT / 0.3) : 0;
+    const warn = !tint && B.live && !e.dead && !e.broken && e.atb > 0.82 && e.intent.t === "atk";
+    if (warn) { tint = SKIN.red; tk = 0.22 + 0.18 * Math.sin(heroT * 28); }
+    const wob = e.broken > 0 ? Math.round(Math.sin(heroT * 22) * 1.5) : 0;
+    blit(e.f, frame, Math.round(e.x + e.lx - ox * s) + wob, Math.round(e.y - oy * s), s, tint, tk, e.fade);
   }
   if (fire) fire.draw(frame);
   // the hero on his own layer, dressed, then laid over the scene
@@ -1670,6 +1817,7 @@ function draw() {
   if (sx || sy) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); }
   ctx.putImageData(img, sx, sy);
   positionEnemyUI();
+  syncLive();
   drawRing();
 }
 
@@ -1678,6 +1826,7 @@ function draw() {
 function showScreen(id) {
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
   if (id) $("combo").hidden = true;
+  $("pausebtn").hidden = !(!id && scene === "battle" && B && B.kind !== "demo");
 }
 function banner(text, cls = "") {
   const b = $("banner");
@@ -1702,6 +1851,7 @@ const ICON = {
   curse: '<svg viewBox="0 0 24 24"><path d="M12 2C7 2 4 5.6 4 10c0 2.6 1.2 4.6 3 5.8V19h2v2h2v-2h2v2h2v-2h2v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.4-3-8-8-8zm-3.5 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm7 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" fill="currentColor"/></svg>',
 };
 function intentHTML(e) {
+  if (e.broken) return `<span class="intent stun"><b>기절</b></span>`;
   const m = e.intent;
   if (m.t === "atk") {
     const d = enemyDmg(e, m);
@@ -1722,15 +1872,23 @@ function chips(s) {
 function buildEnemyUI() {
   $("eui").innerHTML = B.enemies.map((e, i) => `
     <div class="eu" data-i="${i}">
-      <button class="hitbox" aria-label="${esc(e.D.name)} 선택"></button>
-      <div class="top"><div class="int"></div></div>
+      <button class="hitbox" aria-label="${esc(e.D.name)} 목표로 삼기"></button>
+      <div class="top"><div class="stun"><i>★</i><i>★</i><i>★</i></div><div class="int"></div><div class="atb"><i></i></div></div>
       <div class="bot">
         <div class="bar"><i></i><span></span><em class="blk"></em></div>
+        <div class="pz"><i></i></div>
         <div class="nm">${esc(e.D.name)}</div>
         <div class="chips"></div>
       </div>
     </div>`).join("");
+  sizeEnemyUI();
   renderEnemies();
+}
+// health bars as wide as the room between monsters allows
+function sizeEnemyUI() {
+  if (!B || !B.enemies || !B.enemies.length) return;
+  const n = B.enemies.length, gap = n > 1 ? SLOTS[n][1] - SLOTS[n][0] : 140;
+  $("eui").style.setProperty("--bw", Math.min(200, Math.round($("stage").clientWidth * (gap / W) * 0.92)) + "px");
 }
 function positionEnemyUI() {
   if (!B) return;
@@ -1741,17 +1899,27 @@ function positionEnemyUI() {
     const s = e.D.scale || 1;
     el.style.left = ((e.x + e.lx) / W) * 100 + "%";
     el.style.setProperty("--top", ((FLOOR - e.D.top * s + (e.D.boss ? 30 : 0)) / H) * 100 + "%");
+    if (e.atb !== undefined && B.kind !== "demo") {
+      el.style.setProperty("--atb", e.atb.toFixed(3));
+      el.style.setProperty("--pz", Math.max(0, e.poise / e.poiseMax).toFixed(3));
+      el.classList.toggle("soon", !e.broken && e.atb >= 0.78);
+      el.classList.toggle("ready", !e.broken && e.atb >= 1);
+    }
   });
-  $("heroui").style.left = (hero.x / W) * 100 + "%";
+  // the hero's bar stays home: in a real-time fight he's often off at a monster's side
+  $("heroui").style.left = (HOME / W) * 100 + "%";
 }
 function renderEnemies() {
   if (!B) return;
   const els = $("eui").children;
+  const fo = B.kind !== "demo" && B.queue ? focusFoe() : null, many = fo && alive().length > 1;
   B.enemies.forEach((e, i) => {
     const el = els[i];
     if (!el) return;
     el.classList.toggle("dead", e.dead);
-    el.classList.toggle("targetable", !!(B.sel && !e.dead && stat(B.sel).needsTarget));
+    el.classList.toggle("focus", !!many && e === fo);
+    el.classList.toggle("broken", e.broken > 0);
+    el.dataset.t = e.intent.t;
     el.querySelector(".int").innerHTML = e.dead ? "" : intentHTML(e);
     el.querySelector(".bar i").style.width = (Math.max(0, e.hp) / e.max) * 100 + "%";
     el.querySelector(".bar span").textContent = `${Math.max(0, e.hp)}/${e.max}`;
@@ -1761,14 +1929,15 @@ function renderEnemies() {
     el.querySelector(".chips").innerHTML = chips(e);
   });
 }
+// tapping a monster makes it the target of single-target cards
 $("eui").addEventListener("click", (ev) => {
   const el = ev.target.closest(".eu");
-  if (!el || !B || !B.sel) return;
+  if (!el || !B || !B.queue) return;
   const e = B.enemies[+el.dataset.i];
-  if (e.dead) return;
-  const uid = B.sel.uid;
-  B.sel = null;
-  playCard(uid, e);
+  if (!e || e.dead) return;
+  B.focus = e;
+  snd("focus", 640, 0.05, "triangle", 0.03);
+  renderEnemies();
 });
 
 function renderTop() {
@@ -1797,8 +1966,9 @@ function renderHero() {
 let handSig = "";
 function cardHTML(inst, i, live) {
   const c = stat(inst), playable = !live || canPlay(inst), mid = live && B ? (B.hand.length - 1) / 2 : i;
-  const cb = live && B && B.seq && playable ? comboFor(B.seq, c.tag) : null;
-  return `<button class="card r${c.rar} ${c.kind === "공격" ? "atk" : c.kind === "능력" ? "pow" : "skl"} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${B && B.sel && B.sel.uid === inst.uid ? "sel" : ""} ${live && B && B.swapMode ? "swap" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
+  const ahead = live && B && B.seq ? [...B.seq, ...B.queue.filter((q) => !q.ult).map((q) => stat(q.inst).tag).filter(Boolean)].slice(-3) : null;
+  const cb = ahead && playable ? comboFor(ahead, c.tag) : null;
+  return `<button class="card r${c.rar} ${c.kind === "공격" ? "atk" : c.kind === "능력" ? "pow" : "skl"} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${live && B && B.swapMode ? "swap" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
     <span class="cost">${c.unplay ? "–" : c.cost}</span>
     ${cb ? `<span class="cbadge">콤보! ${esc(cb.name)}</span>` : ""}
     <span class="art">${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : ""}</span>
@@ -1810,16 +1980,47 @@ function cardHTML(inst, i, live) {
 function renderHand(force) {
   if (!B) return;
   const n = B.hand.length;
-  const sig = B.hand.map((c) => c.uid + (canPlay(c) ? "y" : "n")).join() + "|" + (B.sel?.uid ?? "") + "|" + B.hero.str + B.hero.weak + "|" + Object.keys(ART).length + "|" + (B.seq || []).join() + B.swapMode;
+  const sig = B.hand.map((c) => c.uid + (canPlay(c) ? "y" : "n")).join() + "|" + B.hero.str + B.hero.weak + "|" + Math.min(B.combo || 0, RT.comboCap) + "|" + Object.keys(ART).length + "|" + (B.seq || []).join() + "|" + (B.queue || []).map((q) => (q.ult ? "u" : q.inst.uid)).join() + B.swapMode;
   if (sig === handSig && !force) return;
   handSig = sig;
-  const hand = $("hand");
-  hand.innerHTML = B.hand.map((c, i) => cardHTML(c, i, true)).join("");
+  const hand = $("hand"), tpl = document.createElement("template"), old = new Map([...hand.children].map((el) => [el.dataset.uid, el]));
+  const els = B.hand.map((c, i) => {
+    tpl.innerHTML = cardHTML(c, i, true).trim();
+    const nu = tpl.content.firstElementChild, el = old.get(String(c.uid));
+    if (!el) return nu;
+    if (el.className !== nu.className) el.className = nu.className;
+    if (el.style.cssText !== nu.style.cssText) el.style.cssText = nu.style.cssText;
+    if (el.innerHTML !== nu.innerHTML) el.innerHTML = nu.innerHTML;
+    return el;
+  });
+  const keep = new Set(els);
+  for (const el of [...hand.children]) if (!keep.has(el)) el.remove();
+  els.forEach((el, i) => { if (hand.children[i] !== el) hand.insertBefore(el, hand.children[i] || null); });
   const first = hand.firstElementChild;
   if (first && n > 1) {
     const cw = first.offsetWidth, avail = hand.clientWidth - 28;
     hand.style.setProperty("--ov", Math.max(-8, (n * cw - avail) / (n - 1)) + "px");
   }
+}
+function renderQueue() {
+  const el = $("queue");
+  if (!B || !B.queue || !B.queue.length || scene !== "battle" || B.swapMode) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<small>다음</small>` + B.queue.map((q) => (q.ult ? `<em class="u">필살기</em>` : `<span class="qc">${ART[q.inst.id] ? `<img src="${ART[q.inst.id]}" alt="">` : ""}<b>${esc(stat(q.inst).name)}</b></span>`)).join("<i>›</i>");
+}
+// bits of the HUD that move every frame: refill rings, cooldowns, the chain's fuse, the dodge button
+const LV = {};
+function syncLive() {
+  if (!B || scene !== "battle" || B.kind === "demo" || !B.queue) return;
+  const en = LV.en || (LV.en = $("energy")), sw = LV.sw || (LV.sw = $("swapbtn")), cb = LV.cb || (LV.cb = $("combo")), db = LV.db || (LV.db = $("dodgebtn")), hb = LV.hb || (LV.hb = $("hblk"));
+  en.style.setProperty("--e", (B.energy >= B.maxE ? 1 : B.eT / RT.eEvery).toFixed(3));
+  const cd = B.swapT > 0 ? B.swapT / (RT.swapCd * (has("glove") ? 0.5 : 1)) : 0;
+  sw.style.setProperty("--cd", cd.toFixed(3));
+  const off = !B.live || cd > 0;
+  if (sw.disabled !== off) sw.disabled = off;
+  cb.style.setProperty("--ct", Math.max(0, Math.min(1, B.comboT / chainTime())).toFixed(3));
+  db.classList.toggle("now", !!(DT && !DT.judged));
+  hb.classList.toggle("fading", B.hero.block > 0 && B.hero.blockT < 1.2);
 }
 function renderAll() {
   if (!R) return;
@@ -1828,41 +2029,56 @@ function renderAll() {
     renderHero();
     renderHand();
     renderEnemies();
-    $("energy").textContent = `${B.energy}/${B.maxE}`;
+    renderQueue();
+    $("energy").querySelector("b").textContent = B.energy;
+    $("energy").querySelector("small").textContent = `/${B.maxE}`;
     $("energy").classList.toggle("empty", B.energy === 0);
     $("drawn").textContent = B.draw.length;
     $("discn").textContent = B.discard.length;
-    $("endturn").disabled = B.busy;
-    $("hint").textContent = B.swapMode ? "바꿀 카드를 고르세요" : B.sel ? "대상을 고르세요" : B.busy ? "" : "카드를 눌러 사용";
-    $("swapbtn").disabled = B.busy || !B.swaps;
+    $("hint").textContent = B.swapMode ? "버릴 카드를 고르세요" : "";
+    $("hint").hidden = !B.swapMode;
     $("swapbtn").classList.toggle("on", !!B.swapMode);
-    $("swapn").textContent = B.swaps ?? 0;
     renderUlt();
   }
 }
 $("hand").addEventListener("click", (ev) => {
   const el = ev.target.closest(".card");
-  if (!el || !B || B.busy) return;
+  if (!el || !B || !B.live) return;
   const uid = +el.dataset.uid, inst = B.hand.find((c) => c.uid === uid);
   if (!inst) return;
   if (B.swapMode) return swapCard(uid);
-  if (!canPlay(inst)) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); floatAt(HOME, FLOOR - 90, "에너지가 부족해요", "info"); return; }
   const c = stat(inst);
-  if (c.needsTarget && alive().length > 1) {
-    B.sel = B.sel && B.sel.uid === uid ? null : inst;
-    renderAll();
+  const why = c.unplay ? "쓸 수 없는 카드예요 · 교체로 버리세요" : c.cost > B.energy ? "에너지가 부족해요" : B.queue.length >= RT.queue ? "앞의 기술이 끝나길 기다리는 중" : "";
+  if (why) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); floatAt(HOME, FLOOR - 90, why, "info"); return; }
+  // the card is thrown up off the hand as it goes
+  const r = el.getBoundingClientRect(), ghost = el.cloneNode(true);
+  if (!playCard(uid, c.needsTarget ? focusFoe() : null)) return;
+  ghost.classList.add("flying");
+  ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  document.body.appendChild(ghost);
+  setTimeout(() => ghost.remove(), 400);
+});
+$("dodgebtn").addEventListener("click", () => {
+  if (B && B.live && !DT && !TM) floatAt(HOME, FLOOR - 96, "공격이 닿는 순간 누르세요", "info");
+});
+addEventListener("keydown", (e) => {
+  if (scene !== "battle" || !B || demo || B.kind === "demo") return;
+  if (e.key === "p" || e.key === "P" || e.key === "Escape") {
+    if (e.key === "Escape" && B.swapMode) { B.swapMode = false; renderAll(); return; }
+    if (paused) setPause(false);
+    else if (deckM.hidden && cbM.hidden) setPause(true);
     return;
   }
-  playCard(uid, c.needsTarget ? alive()[0] : null);
-});
-$("endturn").addEventListener("click", endTurn);
-addEventListener("keydown", (e) => {
-  if (scene === "battle" && B && !B.busy) {
-    if (e.key === "e" || e.key === "E") endTurn();
-    if (e.key === "Escape") { B.sel = null; renderAll(); }
-    const k = "1234567890".indexOf(e.key);
-    if (k >= 0 && B.hand[k]) $("hand").children[k]?.click();
+  if (!B.live || paused) return;
+  const k = "123456789".indexOf(e.key);
+  if (k >= 0 && B.hand[k]) { if (TM && !TM.judged) judgeTap(); $("hand").children[k]?.click(); }
+  if (e.key === "Tab" && alive().length > 1) {
+    e.preventDefault();
+    const al = alive().sort((p, q) => p.x - q.x);
+    B.focus = al[(al.indexOf(focusFoe()) + 1) % al.length];
+    renderEnemies();
   }
+  if (e.key === "u" || e.key === "U") useUlt();
 });
 
 // ---------- between battles ----------
@@ -2048,7 +2264,8 @@ function updateCombo(bump = false) {
   if (!B || !B.combo || B.kind === "demo") { el.hidden = true; return; }
   el.hidden = false;
   el.querySelector("b").textContent = B.combo;
-  el.querySelector("span").textContent = `공격 +${B.combo * comboPer()}`;
+  const cap = B.combo >= RT.comboCap;
+  el.querySelector("span").textContent = `공격 +${Math.min(B.combo, RT.comboCap) * comboPer()}${cap ? " 최대" : ""}`;
   el.style.setProperty("--heat", Math.min(1, B.combo / 8));
   if (bump) {
     el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
@@ -2243,12 +2460,12 @@ speedBtn.addEventListener("click", () => {
   syncSpeed();
 });
 let tipT = 0;
-function showTip(title, desc) {
+function showTip(title, desc, ms = 2400) {
   const tip = $("tip");
   tip.innerHTML = `<b>${esc(title)}</b><span>${esc(desc)}</span>`;
   tip.hidden = false;
   clearTimeout(tipT);
-  tipT = setTimeout(() => (tip.hidden = true), 2400);
+  tipT = setTimeout(() => (tip.hidden = true), ms);
 }
 document.addEventListener("click", (e) => {
   const r = e.target.closest(".relic:not(.big)");
@@ -2261,7 +2478,7 @@ $("potions").addEventListener("click", (e) => {
   if (!b || !R) return;
   const i = +b.dataset.pi, P = POTIONS[R.potions[i]];
   if (!P) return;
-  const usable = scene === "battle" && B && !B.busy && !demo;
+  const usable = scene === "battle" && B && B.live && !demo;
   if (usable && potSel === i) return usePotion(i);
   potSel = usable ? i : -1;
   renderPotions();
@@ -2363,6 +2580,8 @@ function toTitle() {
   fxs = [];
   waits = [];
   hero.dead = false; hero.act = null; hero.x = hero.tx = HOME;
+  $("eui").innerHTML = "";
+  paused = false;
   setDress("blade");
   demo = true;
   startDemo();
@@ -2411,9 +2630,11 @@ $("revive").addEventListener("click", () => {
   hero.dead = false;
   showScreen(null);
   B.busy = false;
+  B.live = true;
   B.hero.poison = 0;
+  for (const e of alive()) e.atb = Math.min(e.atb, 0.3);
   renderAll();
-  playerTurn();
+  battleLoop();
 });
 const muteBtn = $("mute");
 const syncMute = () => { muteBtn.textContent = muted ? "소리 꺼짐" : "소리 켜짐"; muteBtn.setAttribute("aria-pressed", String(!muted)); };
@@ -2446,13 +2667,31 @@ function startDemo() {
   demoLoop();
 }
 
+// ---------- pause: a real-time fight holds still while paused, or while a list is open over it ----------
+
+let paused = false;
+const deckM = $("deckmodal"), cbM = $("cbmodal");
+const halted = () => scene === "battle" && !demo && !!B && B.kind !== "demo" && (paused || !deckM.hidden || !cbM.hidden);
+function setPause(on) {
+  if (on && !(scene === "battle" && B && B.live && !demo)) return;
+  paused = on;
+  if (on) $("tip").hidden = true;
+  showScreen(on ? "pause" : null);
+  if (!on) updateCombo();
+}
+$("pausebtn").addEventListener("click", () => setPause(true));
+$("resume").addEventListener("click", () => setPause(false));
+document.addEventListener("visibilitychange", () => { if (document.hidden && !paused) setPause(true); });
+
 // ---------- loop + boot ----------
 
 let last = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  let dt = Math.min(1 / 20, (now - last) / 1000 || 0);
+  const raw = last ? now - last : 0;
+  let dt = Math.min(1 / 20, raw / 1000 || 0);
   last = now;
+  if (halted()) { if (DT) DT.start += raw; draw(); return; }
   if (slowT > 0) { slowT -= dt; dt *= 0.3; }
   const k = SPEED * (scene === "battle" && !demo ? GAME_SPEED : 1), n = Math.ceil(k);
   curK = k;
@@ -2509,5 +2748,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => judgeDodge(), get DT() { return DT; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), tap: () => judgeTap(), get TM() { return TM; }, swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), endTurn: () => endTurn(), get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
+window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => judgeDodge(), get DT() { return DT; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), tap: () => judgeTap(), get TM() { return TM; }, swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), tmLeft: () => (TM ? realLeft() : null), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
 boot();
