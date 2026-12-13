@@ -1,6 +1,6 @@
 // Bundle the game and inline it, with its pixel font, into one HTML file: games/ruinspire/dist/index.html
 import { build } from "esbuild";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,7 +11,17 @@ const js = r.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 const font = (f) => `url(data:font/woff2;base64,${readFileSync(join(here, "fonts", f)).toString("base64")}) format("woff2")`;
 const fonts = `@font-face{font-family:"Galmuri11";src:${font("Galmuri11.woff2")};font-weight:400;font-display:block}` +
   `@font-face{font-family:"Galmuri11";src:${font("Galmuri11-Bold.woff2")};font-weight:700;font-display:block}`;
-const html = readFileSync(join(here, "index.template.html"), "utf8").replace("/*FONTS*/", () => fonts).replace("/*BUNDLE*/", () => js);
+// the painted pictures (tools/art.py): the title's backdrop goes in the page, the rest in art.js, fetched after
+// the first screen is up
+const art = join(here, "art"), png = (f) => `data:image/png;base64,${readFileSync(join(art, f)).toString("base64")}`;
+const first = existsSync(join(art, "bg0.png")) ? `window.__ART0=${JSON.stringify({ bg: { bg0: png("bg0.png") } })};` : "";
+const pack = { cards: {}, bg: {} };
+if (existsSync(join(art, "cards"))) for (const f of readdirSync(join(art, "cards")).sort()) if (f.endsWith(".png")) pack.cards[f.slice(0, -4)] = png("cards/" + f);
+for (const k of ["bg1", "bg2", "bg3", "bg4", "bg5"]) if (existsSync(join(art, k + ".png"))) pack.bg[k] = png(k + ".png");
+if (existsSync(join(art, "title.png"))) pack.tower = png("title.png");
+const html = readFileSync(join(here, "index.template.html"), "utf8").replace("/*FONTS*/", () => fonts).replace("/*BUNDLE*/", () => first + js);
 mkdirSync(join(here, "dist"), { recursive: true });
 writeFileSync(join(here, "dist", "index.html"), html);
-console.log(`dist/index.html  ${(html.length / 1024).toFixed(0)} KB`);
+const packJs = `window.__ARTPACK=${JSON.stringify(pack)};`;
+writeFileSync(join(here, "dist", "art.js"), packJs);
+console.log(`dist/index.html  ${(html.length / 1024).toFixed(0)} KB, dist/art.js  ${(packJs.length / 1024).toFixed(0)} KB`);

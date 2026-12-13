@@ -137,13 +137,31 @@ function dress(f) {
 function rgba(r, g, b) { return (255 << 24) | (b << 16) | (g << 8) | r; }
 function mixRGB(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t].map(Math.round); }
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+// the backdrops: one painted picture for each stretch of the tower, the old ruins drawn here until they come
+const BGART = {};
+function bgThemeFor(f, boss) {
+  if (boss) return 2;
+  const tier = Math.floor(Math.max(0, f - 1) / 10);
+  // the first ten floors: night, then dawn; past them, ice, the forge, the stars, and round again
+  if (!tier) return (f - 1) % 10 >= 4 ? 1 : 0;
+  return 3 + ((tier - 1) % 3);
+}
 function buildBG(theme = 0) {
   bgTheme = theme;
+  const art = BGART[theme];
+  if (art) {
+    const ox = (640 - W) >> 1;
+    for (let y = 0; y < H; y++) BG.set(art.subarray(y * 640 + ox, y * 640 + ox + W), y * W);
+    return;
+  }
   const skies = [
     [[10, 12, 30], [34, 30, 70], [70, 44, 86]],
     [[8, 18, 26], [20, 44, 58], [46, 78, 80]],
     [[22, 8, 16], [60, 18, 34], [120, 46, 40]],
-  ][theme];
+    [[8, 14, 30], [30, 52, 86], [96, 128, 160]],
+    [[20, 6, 4], [70, 24, 10], [150, 60, 20]],
+    [[12, 4, 30], [44, 14, 80], [110, 50, 150]],
+  ][theme] || [[10, 12, 30], [34, 30, 70], [70, 44, 86]];
   let s = 11 + theme * 7;
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let y = 0; y < H; y++)
@@ -363,8 +381,12 @@ function cardText(inst, live = false) {
   return out.join(" · ");
 }
 
-// card art: one frame of the move at its first hit, straw target and all
+// card art: one frame of the move at its first hit, straw target and all (shown until the painted pictures arrive)
 const ART = {};
+// the painted pictures: made with an image model, pixelized to the game's scale (tools/art.py)
+const PAINT = {};
+const artOf = (id) => PAINT[id] || ART[id];
+let artV = 0;
 function bakeFoeArt(id) {
   const c = CARDS[id], mod = c.foe, [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin;
   const fx = createFx(mod, { x: ox, y: oy, seed: 3 });
@@ -1019,7 +1041,7 @@ function startBattle(kind, forced) {
   const treasure = forced ? forced.includes("goldbat") : kind === "fight" && f >= 2 && ids.length < 3 && Math.random() < 0.13;
   if (treasure && !forced) ids = [...ids, "goldbat"];
   const xs = SLOTS[ids.length];
-  buildBG(kind === "boss" ? 2 : (f - 1) % 10 >= 4 ? 1 : 0);
+  buildBG(bgThemeFor(f, kind === "boss"));
   B = {
     kind, energy: 2, maxE: RT.eMax, eT: 0, drawT: 0, busy: true, live: false, gen: 0, acting: false, cine: false,
     tok: null, tokT: 0, pend: null, commit: false, cutReq: false, dodgeCd: 0, dodgeBuf: 0, ctrT: 0, guardT: 0,
@@ -1059,7 +1081,7 @@ function startBattle(kind, forced) {
       const first = !META.st.rt;
       META.st.rt = (META.st.rt || 0) + 1;
       saveMeta();
-      if (first) coachTip("실시간 전투", "카드를 누르면 바로 공격! 위쪽 막대에서 적 얼굴이 왼쪽 빨간 칸에 닿으면 공격이 와요. 닿기 직전에 회피(Space·화면 터치)!", "tline");
+      if (first) coachTip("실시간 전투", "카드를 누르면 바로 공격! 적이 공격하면 주인공 둘레의 링이 줄어들어요. 링이 노랗게 바뀌고 「지금!」이 뜨면 회피(Space·화면 터치)! 초록일 때 누르면 완벽 회피예요.", "tline");
       else coachTip("완벽 방어", "공격이 닿기 직전에 방어 카드를 쓰면 튕겨내고 반격해요. 이름표에 「회피만!」이 뜬 공격은 막을 수 없어요");
     }
     else if (treasure && (META.st.goldTips || 0) < 2) { META.st.goldTips = (META.st.goldTips || 0) + 1; saveMeta(); coachTip("황금 박쥐", "게이지가 차면 도망가요! 박쥐를 눌러 목표로 삼고 잡으면 골드를 왕창 줘요"); }
@@ -1272,6 +1294,8 @@ function battleTick(dt) {
   // the dodge runs on the player's own clock: a faster game speed doesn't shrink its windows
   const hdt = dt / GAME_SPEED;
   hero.dAge += hdt;
+  b.rclock = (b.rclock || 0) + hdt;
+  if (ringFlash > 0) ringFlash = Math.max(0, ringFlash - hdt);
   if (hero.iT > 0 && (hero.iT -= hdt) <= 0) { hero.iT = 0; if (!hero.act) hero.tx = HOME; }
   if (b.dodgeCd > 0) b.dodgeCd -= hdt;
   if (b.ctrT > 0) b.ctrT -= hdt;
@@ -1838,6 +1862,9 @@ function dodge() {
   if (b.commit === "swing") { b.dodgeBuf = 0.6; return false; }
   if (b.dodgeCd > 0) { if (b.dodgeCd < 0.15) b.dodgeBuf = 0.15; return false; }
   if (b.commit === "step") b.cancel = true;
+  // a dodge just after a blow already landed: say so, so the next one comes sooner
+  if (b.hitAt !== undefined && b.rclock - b.hitAt < 0.5 && !b.lateSaid) { b.lateSaid = true; floatAt(hero.x, FLOOR - 96, "늦었어요! 링이 닿기 직전에", "info"); }
+  b.dodgeAt = b.rclock || 0;
   hero.iT = DG.iframe;
   hero.dAge = 0;
   hero.ghost = DG.iframe;
@@ -1971,6 +1998,7 @@ function lunge(e) {
 // the blow arrives: slipped if the hero is mid-dodge; otherwise it lands, after a breath of grace
 function impact(e) {
   const m = e.intent, b = B;
+  ringFlash = 0.2;
   if (b.pend) { const p = b.pend; b.pend = null; landHit(p.e, p.m); if (!b.live) return; }
   if (hero.iT > 0) slipped(e, m, hero.dAge <= DG.perfect);
   else if (b.guardT > 0 && guardable(m)) parried(e, m);
@@ -1994,6 +2022,11 @@ function landHit(e, m) {
     return;
   }
   const d = enemyDmg(e, m);
+  // a dodge that ran out just before the blow: too early, by how much
+  const gap = (B.rclock || 0) - (B.dodgeAt ?? -9);
+  if (gap > DG.iframe && gap < DG.iframe + 0.8) floatAt(hero.x, FLOOR - 96, "너무 빨라요! 링이 노래지면", "info");
+  B.hitAt = B.rclock || 0;
+  B.lateSaid = false;
   if (m.fx === "acid") addFx(acidFx, hero.x + 4, FLOOR, { scale: 1 });
   else if (m.fx === "zap") addFx(zapFx, hero.x + 4, FLOOR - 22, { flip: true });
   addFx(d >= 12 ? critFx : bluntFx, hero.x + 2, FLOOR - 22, { flip: true });
@@ -2349,6 +2382,7 @@ function draw() {
   if (fire) fire.draw(frame);
   // shots in flight
   if (B && scene === "battle" && B.kind !== "demo") for (const e of B.enemies) if (e.st === "lunge" && !e.dead && ranged(e.intent) && e.intent.fx !== "breath") drawShot(e);
+  drawRing();
   // the hero on his own layer, dressed, then laid over the scene
   clearFrame(heroLayer);
   drawHero(heroLayer);
@@ -2365,6 +2399,67 @@ function draw() {
   positionEnemyUI();
   syncLive();
 }
+// ---------- the timing ring: it closes on the hero as a blow comes; dodge as it meets the circle ----------
+// one blow comes at a time, so one ring: white while it gathers, yellow once a dodge would slip it, green for a
+// perfect one; teal when the hero's block would take the whole blow anyway, red when nothing but a dodge will do
+const RING = { r0: 15, k: 54, max: 86 };
+let ringFlash = 0, ringCol = 0, ringTag = "";
+function blowLeft(e) {
+  // real seconds until the blow lands: the dodge runs on the player's own clock, whatever the game's speed
+  if (!e || e.dead || e.broken) return null;
+  const g = e.st === "wind" ? Math.max(0, e.stT) + lungeT(e.intent) : e.st === "lunge" ? Math.max(0, e.stT) : null;
+  return g === null ? null : g / GAME_SPEED;
+}
+function circlePx(cx, cy, r, col, a, glow, dash = 0) {
+  const C = frame.color, L = frame.light, n = Math.max(28, Math.round(r * 7));
+  let last = -1;
+  for (let i = 0; i < n; i++) {
+    if (dash && Math.floor((i / n) * dash * 2) % 2) continue;
+    const t = (i / n) * Math.PI * 2, x = Math.round(cx + Math.cos(t) * r), y = Math.round(cy + Math.sin(t) * r);
+    if (x < 0 || y < 0 || x >= W || y >= H) continue;
+    const j = y * W + x;
+    if (j === last) continue;
+    last = j;
+    put(C, j, ((a & 255) << 24) | (col & 0xffffff));
+    if (glow) addL(L, j, glow);
+  }
+}
+function drawRing() {
+  const b = B, tag = $("ringtag");
+  let show = "";
+  if (b && scene === "battle" && b.kind !== "demo" && b.live && !hero.dead && !b.cine) {
+    const cx = Math.round(hero.x) + 2, cy = FLOOR - 17;
+    const e = b.tok, left = blowLeft(e);
+    if (left !== null) {
+      const m = e.intent, inGood = left <= DG.iframe, inPerfect = left <= DG.perfect;
+      const covered = guardable(m) && b.hero.block >= enemyDmg(e, m);
+      const base = m.peril ? rgba(255, 74, 74) : m.t === "curse" ? rgba(186, 110, 255) : covered ? rgba(70, 214, 200) : rgba(236, 232, 255);
+      const col = inPerfect ? rgba(110, 255, 120) : inGood ? rgba(255, 216, 74) : base;
+      const r = RING.r0 + Math.min(RING.max, left * RING.k);
+      // the circle it closes on, and the ring itself
+      circlePx(cx, cy, RING.r0, inGood ? col : rgba(255, 216, 74), inGood ? 255 : 220, inGood ? rgba(60, 50, 10) : rgba(26, 20, 4), inGood ? 0 : 10);
+      circlePx(cx, cy, r, col, inGood ? 255 : 200, inGood ? rgba(70, 60, 16) : rgba(24, 22, 34));
+      if (inGood || m.peril) circlePx(cx, cy, r + 1, col, inGood ? 230 : 120, 0);
+      ringCol = col;
+      if (inGood && hero.iT <= 0) show = "now";
+    }
+    // the blow arrives: the ring snaps shut in a flash
+    if (ringFlash > 0) {
+      const k = ringFlash / 0.2;
+      circlePx(cx, cy, RING.r0 + (1 - k) * 10, ringCol || rgba(255, 255, 255), Math.round(255 * k), rgba(80, 80, 60));
+    }
+  }
+  if (show !== ringTag) {
+    ringTag = show;
+    tag.hidden = !show;
+    if (show) { tag.classList.remove("pop"); void tag.offsetWidth; tag.classList.add("pop"); }
+  }
+  if (show) {
+    tag.style.left = ((hero.x + 2) / W) * 100 + "%";
+    tag.style.top = ((FLOOR - 52) / H) * 100 + "%";
+  }
+}
+
 // a shot from a monster to the hero: a hot core in a halo
 function drawShot(e) {
   const m = e.intent, s = e.D.scale || 1, p = 1 - Math.max(0, e.stT) / e.lungeT;
@@ -2744,7 +2839,7 @@ function cardHTML(inst, i, live) {
   return `<button class="card r${c.rar} ${c.kind === "공격" ? "atk" : c.kind === "능력" ? "pow" : "skl"} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${live && B && B.swapMode ? "swap" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
     <span class="cost">${c.unplay ? "–" : c.cost}</span>
     ${cb ? `<span class="cbadge">콤보! ${esc(cb.name)}</span>` : ""}
-    <span class="art">${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : ""}</span>
+    <span class="art">${artOf(c.id) ? `<img src="${artOf(c.id)}" data-art="${c.id}" alt="">` : ""}</span>
     <span class="name">${esc(c.name)}</span>
     <span class="kind">${c.kind}${c.tag ? ` · <em class="tg ${c.tag}">${TAG[c.tag]}</em>` : ""}</span>
     <span class="txt">${cardText(inst, live)}</span>
@@ -2753,7 +2848,7 @@ function cardHTML(inst, i, live) {
 function renderHand(force) {
   if (!B) return;
   const n = B.hand.length;
-  const sig = B.hand.map((c) => c.uid + (canPlay(c) ? "y" : "n")).join() + "|" + B.hero.str + B.hero.weak + "|" + Math.min(B.combo || 0, RT.comboCap) + "|" + Object.keys(ART).length + "|" + (B.seq || []).join() + "|" + (B.queue || []).map((q) => (q.ult ? "u" : q.inst.uid)).join() + B.swapMode + (B.feverT > 0) + JSON.stringify(R.sk || {});
+  const sig = B.hand.map((c) => c.uid + (canPlay(c) ? "y" : "n")).join() + "|" + B.hero.str + B.hero.weak + "|" + Math.min(B.combo || 0, RT.comboCap) + "|" + Object.keys(ART).length + "/" + artV + "|" + (B.seq || []).join() + "|" + (B.queue || []).map((q) => (q.ult ? "u" : q.inst.uid)).join() + B.swapMode + (B.feverT > 0) + JSON.stringify(R.sk || {});
   if (sig === handSig && !force) return;
   handSig = sig;
   const hand = $("hand"), tpl = document.createElement("template"), old = new Map([...hand.children].map((el) => [el.dataset.uid, el]));
@@ -2798,7 +2893,7 @@ function renderQueue() {
   const el = $("queue");
   if (!B || !B.queue || !B.queue.length || scene !== "battle" || B.swapMode) { el.hidden = true; return; }
   el.hidden = false;
-  el.innerHTML = `<small>다음</small>` + B.queue.map((q) => (q.ult ? `<em class="u">필살기</em>` : `<span class="qc">${ART[q.inst.id] ? `<img src="${ART[q.inst.id]}" alt="">` : ""}<b>${esc(stat(q.inst).name)}</b></span>`)).join("<i>›</i>");
+  el.innerHTML = `<small>다음</small>` + B.queue.map((q) => (q.ult ? `<em class="u">필살기</em>` : `<span class="qc">${artOf(q.inst.id) ? `<img src="${artOf(q.inst.id)}" alt="">` : ""}<b>${esc(stat(q.inst).name)}</b></span>`)).join("<i>›</i>");
 }
 // bits of the HUD that move every frame: refill rings, cooldowns, the chain's fuse, the dodge button
 const LV = {};
@@ -2941,15 +3036,16 @@ function roomPic(k) {
   return `<img src="${ICONS[key]}" alt="">`;
 }
 function showPath() { wipe(showPath0); }
+const skyText = () => `끝없이 이어지는 탑${META.st.endless ? ` · 내 최고 ${META.st.endless}층` : ""}${RK.top ? ` · 1위 ${RK.top}층` : ""}`;
 function showPath0() {
   scene = "path";
   $("heroui").hidden = true;
   B = null;
   fxs = [];
   $("hud").hidden = true;
-  buildBG(R.floor % 10 >= 5 ? 1 : 0);
+  buildBG(bgThemeFor(R.floor + 1, false));
   const next = R.floor + 1, opts = R.path[next - 1];
-  $("pathtitle").textContent = next % 10 === 0 ? (R.endless ? `${next}층, 보스가 기다린다` : "마지막 층") : `${next}층, 어디로 갈까?`;
+  $("pathtitle").textContent = next % 10 === 0 ? `${next}층, 보스가 기다린다` : `${next}층, 어디로 갈까?`;
   $("pathsub").innerHTML = `${R.endless ? `<b class="asc">무한의 탑</b> · ` : ""}${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">승천 ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">일일 도전</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · 꼭대기의 주인: <b>${esc(ENEMIES[R.boss].name)}</b>`;
   // the tower, floor by floor: what was taken below, the choice at hand, and everything still to come
   const base = Math.floor((next - 1) / 10) * 10, me = `<i class="me">${heroPic(R.hero)}</i>`, bossName = esc(ENEMIES[R.boss].name);
@@ -2961,6 +3057,20 @@ function showPath0() {
       ? o.map((k, i) => `<button class="room ${ROOM[k].cls}" data-k="${k}" data-i="${i}" style="--d:${i * 0.06}s"><i class="ric">${roomPic(k)}</i><b>${name(k)}</b><span>${ROOM[k].desc}</span></button>`).join("")
       : o.map((k, i) => `<i class="node ${ROOM[k].cls} ${st === "done" && R.taken && R.taken[f - 1] === i ? "took" : ""}" title="${name(k)}">${roomPic(k)}</i>`).join("") + (f % 10 === 0 && st !== "next" ? `<b class="bn">${bossName}</b>` : "");
     rows.push(`<div class="fl ${st} ${f % 10 === 0 ? "top" : ""} ${f === R.floor ? "cur" : ""}"><span class="fn">${f}</span>${f === R.floor ? me : "<i class=\"me0\"></i>"}<div class="opts">${inner}</div></div>`);
+  }
+  // above the ten in view the tower goes on: floors fading into the clouds, and over the box, no top to it
+  const cap = $("towercap");
+  cap.hidden = !!R.daily;
+  if (!R.daily) {
+    for (let k = 1; k <= 2; k++) {
+      const note = k > 1 ? "" : R.endless ? `${base + 10}층 보스를 넘으면 열려요` : "10층 보스를 쓰러뜨리면 계속 오를 수 있어요";
+      rows.push(`<div class="fl haze h${k}"><span class="fn">${base + 10 + k}</span><i class="me0"></i><div class="opts"><span class="gl">${note}</span></div></div>`);
+    }
+    $("skyline").textContent = skyText();
+    if (RK.top === undefined) {
+      RK.top = null;
+      fetchBoard().then((L) => { if (Array.isArray(L) && L.length) { RK.top = L[0].floor; const el = $("skyline"); if (el) el.textContent = skyText(); } });
+    }
   }
   $("rooms").innerHTML = rows.join("");
   $("rooms").classList.remove("going");
@@ -3109,6 +3219,8 @@ function victory() {
   $("wintext").textContent = `${bn}${jj} 무너졌어요.${ascUp ? ` 승천 ${R.asc + 1} 해금!` : ""}`;
   $("wininfo").innerHTML = runStats(souls);
   $("winextra").innerHTML = endExtra();
+  // the tower doesn't end here: the run can climb on as the endless tower
+  $("climbon").hidden = $("climbnote").hidden = !!R.daily;
   showScreen("win");
 }
 function runStats(souls) {
@@ -3133,7 +3245,8 @@ let best = { floor: 0, wins: 0 };
 try { best = JSON.parse(localStorage.getItem("rs-best")) || best; } catch {}
 function earnSouls(won) {
   if (R.soulsGiven) return R.soulsGiven;
-  let n = R.floor * 2 + R.elites * 4 + R.wins + (won ? 40 : 0);
+  const a = R.soulsAt || { floor: 0, elites: 0, wins: 0 };
+  let n = (R.floor - a.floor) * 2 + (R.elites - a.elites) * 4 + (R.wins - a.wins) + (won ? 40 : 0);
   n = Math.round(n * (1 + 0.2 * (R.asc || 0)));
   if (R.daily) {
     const rec = META.daily[R.date] || {};
@@ -3535,6 +3648,20 @@ $("start").addEventListener("click", () => showHeroSel("normal"));
 $("endlessbtn").addEventListener("click", () => showHeroSel("endless"));
 $("again").addEventListener("click", toTitle);
 $("again2").addEventListener("click", toTitle);
+$("climbon").addEventListener("click", () => {
+  if (!R || R.daily || R.endless || scene !== "win") return;
+  scene = "climb";
+  R.endless = true;
+  // souls from here on are for the new floors
+  R.soulsAt = { floor: R.floor, elites: R.elites, wins: R.wins };
+  R.soulsGiven = 0;
+  R.max += 5;
+  R.hp = Math.min(R.max, R.hp + Math.round(R.max * 0.35));
+  R.boss = pick(BOSSES);
+  R.path.push(...makePath(R.floor / 10));
+  snd("climb", 523, 0.3, "triangle", 0.05, 1.5);
+  showRelicChoice(`${R.floor}층 돌파! 유물을 고르세요`, relicPool(3, true), showPath);
+});
 $("dailybtn").addEventListener("click", showDaily);
 $("dailyback").addEventListener("click", () => showScreen("title"));
 $("achbtn").addEventListener("click", showAchList);
@@ -3561,7 +3688,9 @@ syncMute();
 // the title's tip line turns over every few seconds
 const HINTS = [
   "카드를 누르면 바로 공격! 에너지는 시간이 지나면 다시 차요.",
-  "위쪽 막대는 적이 공격해 오는 시간표예요. 숫자가 0에 가까우면 대비!",
+  "적이 공격하면 주인공 둘레의 링이 줄어들어요. 노란색 「지금!」에 회피!",
+  "위쪽 막대는 적이 공격해 오는 순서표예요. 숫자는 남은 초!",
+  "링이 청록색이면 내 방어도로 다 막을 수 있는 공격이에요.",
   "공격이 닿기 직전에 회피하면 완벽 회피! 곧바로 반격할 수 있어요.",
   "닿기 직전에 방어 카드를 쓰면 완벽 방어! 튕겨내고 반격해요.",
   "이름표에 「회피만!」이 뜬 공격은 막을 수 없어요. 꼭 피하세요!",
@@ -3596,6 +3725,46 @@ async function demoLoop() {
     await sleep(1.2);
   }
 }
+// ---------- the painted pictures: the first backdrop is in the page, the rest arrive in art.js after the title ----------
+function applyArt(P) {
+  if (!P) return;
+  for (const [id, url] of Object.entries(P.cards || {})) if (CARDS[id]) PAINT[id] = url;
+  if (P.cards) {
+    artV++;
+    for (const img of document.querySelectorAll("img[data-art]")) if (PAINT[img.dataset.art]) img.src = PAINT[img.dataset.art];
+  }
+  for (const [k, url] of Object.entries(P.bg || {})) loadBg(+k.slice(2), url);
+  if (P.tower) document.documentElement.style.setProperty("--tower", `url(${P.tower})`);
+  if (P.cards && B && scene === "battle" && B.kind !== "demo") renderAll();
+}
+function loadBg(theme, url) {
+  const im = new Image();
+  im.onload = () => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = 640; c.height = 216;
+      const g = c.getContext("2d");
+      g.drawImage(im, 0, 0);
+      BGART[theme] = new Uint32Array(g.getImageData(0, 0, 640, 216).data.buffer);
+      // the backdrop in view is repainted, unless a fight is going on in front of it
+      if (bgTheme === theme && BG && !(B && B.live && B.kind !== "demo")) buildBG(theme);
+    } catch (err) { console.warn("backdrop", theme, err); }
+  };
+  im.src = url;
+}
+let artAsked = false;
+function loadArtPack() {
+  if (artAsked) return;
+  artAsked = true;
+  if (window.__ARTPACK) return applyArt(window.__ARTPACK);
+  const s = document.createElement("script");
+  s.src = "art.js";
+  s.async = true;
+  s.onload = () => applyArt(window.__ARTPACK);
+  document.head.appendChild(s);
+}
+if (window.__ART0) applyArt(window.__ART0);
+
 function startDemo() {
   R = { hp: 1, max: 1, floor: 0, deck: [], path: [], relics: [] };
   buildBG(0);
@@ -3661,6 +3830,8 @@ async function boot() {
   requestAnimationFrame(loop);
   $("start").disabled = false;
   window.__ready = performance.now();
+  // the first screen is up: now the painted pictures come in behind it
+  setTimeout(loadArtPack, 60);
   syncSpeed();
   for (const id of Object.keys(HEROES)) try { bakePortrait(id); } catch (err) { console.warn("portrait", id, err); }
   syncTitle();
@@ -3681,6 +3852,7 @@ async function bakeAllArt() {
   for (const id of order) {
     await new Promise((r) => setTimeout(r, 0));
     if (gen !== artGen) return;
+    if (PAINT[id]) continue;
     try { bakeArt(id); } catch (err) { console.warn("art", id, err); }
     if (B && scene === "battle" && first.includes(id)) renderHand(true);
   }
