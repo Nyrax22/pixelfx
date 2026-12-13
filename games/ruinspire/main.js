@@ -655,7 +655,7 @@ function showAchToast() {
   achShowing = true;
   achCur = id;
   const a = ACH[id], u = unlockText(id), el = $("achtoast");
-  el.innerHTML = `<small>도전과제 달성</small><b>${esc(a.name)}</b><span>${esc(a.desc)} · <em class="soul">+${a.souls} 영혼</em></span>${u ? `<i>해금: ${esc(u)}</i>` : ""}`;
+  el.innerHTML = `<i class="tro">★</i><small>도전과제 달성 · <em class="soul">+${a.souls} 영혼</em></small><b>${esc(a.name)}</b>${u ? `<span class="un">해금: ${esc(u)}</span>` : ""}`;
   el.hidden = false;
   el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
   snd("ach", 660, 0.15, "triangle", 0.06, 1.5);
@@ -1009,6 +1009,7 @@ const openT = (e, m) => (m.peril ? 2 : e.D.boss ? 1.1 : 1.4);
 const FEVER_T = 6;
 
 function startBattle(kind, forced) {
+  flushWipe();
   holdAchToast();
   endCoach();
   const f = R.floor;
@@ -1028,7 +1029,10 @@ function startBattle(kind, forced) {
     draw: shuffle(R.deck.map((c) => ({ ...c }))), hand: [], discard: [], exhaust: [],
     enemies: ids.map((id, i) => makeEnemy(id, xs[i], f)),
   };
-  hero.x = hero.tx = HOME; hero.dead = false; hero.act = null; hero.iT = 0; hero.dAge = 9;
+  hero.dead = false; hero.act = null; hero.iT = 0; hero.dAge = 9;
+  // he runs in from the left edge; they close in from the right
+  hero.tx = HOME; hero.x = Math.max(visL() - 30, HOME - 120);
+  B.enemies.forEach((e, i) => (e.lx = 70 + i * 26));
   fxs = [];
   scene = "battle";
   paused = false;
@@ -1596,6 +1600,17 @@ function swapCard(uid) {
   if (idx < 0 || !B.live || B.swapT > 0) return;
   B.swapMode = false;
   B.swapT = RT.swapCd * (has("glove") ? 0.5 : 1);
+  const el = $("hand").querySelector(`[data-uid="${uid}"]`);
+  if (el && !calm.matches) {
+    const r = el.getBoundingClientRect(), to = pileAt("disc"), ghost = el.cloneNode(true);
+    ghost.classList.add("tossed");
+    ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    document.body.appendChild(ghost);
+    ghost.animate([
+      { translate: "0 0", scale: 1, rotate: "0deg", opacity: 1 },
+      { translate: `${Math.round(to.x - r.left - r.width / 2)}px ${Math.round(to.y - r.top - r.height / 2)}px`, scale: 0.25, rotate: "40deg", opacity: 0.4 },
+    ], { duration: 340, easing: "cubic-bezier(.5,0,.8,.6)", fill: "forwards" }).onfinish = () => ghost.remove();
+  }
   B.discard.push(B.hand.splice(idx, 1)[0]);
   snd("swap", 420, 0.12, "triangle", 0.04, 0.6);
   drawOne();
@@ -1766,6 +1781,7 @@ function killEnemy(e) {
   const g = Math.round((e.D.boss ? 60 : e.D.elite ? ri(18, 26) : e.D.treasure ? ri(55, 75) : ri(6, 11)) * (has("purse") ? 1.5 : 1) * (A(6) ? 0.8 : 1) * (M("giant") ? 1.5 : 1));
   B.gold += g;
   floatAt(e.x, FLOOR - 20, `+${g}G`, "gold");
+  coinsFly(e.x, FLOOR - 24, g);
   if (e.D.treasure) {
     // caught: a shower of gold
     addFx(collectFx, e.x, e.y + 20, { opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8", "#ffffff"] } });
@@ -1789,7 +1805,14 @@ function killEnemy(e) {
     for (const o of alive()) strike(o, 7 * sk("blast"));
   }
   // the last one falls in slow motion
-  if (!alive().length) { slowT = 0.9; snd("final", 120, 0.6, "sawtooth", 0.06, 0.3); }
+  if (!alive().length) {
+    slowT = 0.9;
+    snd("final", 120, 0.6, "sawtooth", 0.06, 0.3);
+    shake(0.3, 3);
+    const st = $("stage");
+    st.classList.remove("finale"); void st.offsetWidth; st.classList.add("finale");
+    setTimeout(() => st.classList.remove("finale"), 1000);
+  }
 }
 
 function enemyDmg(e, m) {
@@ -1842,7 +1865,8 @@ function renderUlt() {
   const u = HEROES[R.hero].ult;
   b.style.setProperty("--u", R.ult + "%");
   b.classList.toggle("ready", R.ult >= 100);
-  b.querySelector("b").textContent = R.ult >= 100 ? u.name : `${Math.floor(R.ult)}%`;
+  b.querySelector("b").textContent = R.ult >= 100 ? "GO!" : `${Math.floor(R.ult)}%`;
+  $("ultcap").textContent = R.ult >= 100 ? u.name : "필살기";
   b.disabled = !B || !B.live;
 }
 function useUlt() {
@@ -2130,6 +2154,7 @@ async function winBattle() {
   hero.tx = HOME;
   renderAll();
   await sleep(0.8);
+  banner(B.kind === "boss" ? "보스 격파!" : B.kind === "elite" ? "강적 격파!" : "승리!", "win");
   addFx(levelFx, HOME, FLOOR, {});
   snd("win", 523, 0.2, "triangle", 0.06, 1.5);
   setTimeout(() => snd("win2", 784, 0.3, "triangle", 0.06, 1.5), 140);
@@ -2140,6 +2165,7 @@ async function winBattle() {
   if (R.hp <= 5) R.st.clutch = true;
   if (has("ember")) healHero(6);
   R.gold += B.gold;
+  B.banked = true;
   if (B.kind === "boss") {
     META.st.bosses++;
     saveMeta();
@@ -2357,10 +2383,64 @@ function drawShot(e) {
 
 // ---------- UI ----------
 
+// ---------- scene changes: diamonds close over the old scene, then open on the new one ----------
+const wipeC = document.createElement("canvas"), WIPE_PX = 4, WIPE_T = 6;
+wipeC.id = "wipe";
+document.body.appendChild(wipeC);
+let wipeA = null;
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+function wipe(mid, inT = 0.2, outT = 0.3) {
+  // already wiping: the change happens now, and the opening goes on from where it is
+  if (wipeA) { const m = wipeA.mid; wipeA.mid = null; m && m(); mid && mid(); return; }
+  if (calm.matches || document.hidden) { mid && mid(); return; }
+  // the old scene's buttons go quiet under the cover: a held Enter can't pick twice
+  document.activeElement?.blur?.();
+  wipeC.width = Math.ceil(innerWidth / WIPE_PX);
+  wipeC.height = Math.ceil(innerHeight / WIPE_PX);
+  wipeC.classList.add("on", "block");
+  wipeA = { t0: performance.now(), mid, inT, outT };
+  requestAnimationFrame(wipeStep);
+}
+// another scene asked for while the wipe is still closing: the change it was waiting to make goes first
+function flushWipe() {
+  if (wipeA && wipeA.mid) { const m = wipeA.mid; wipeA.mid = null; m(); wipeC.classList.remove("block"); }
+}
+function wipeStep(now) {
+  const A = wipeA;
+  if (!A) return;
+  const t = (now - A.t0) / 1000;
+  if (t < A.inT) drawWipe(t / A.inT, false);
+  else {
+    if (A.mid) { const m = A.mid; A.mid = null; try { m(); } catch (err) { setTimeout(() => { throw err; }); } wipeC.classList.remove("block"); }
+    const k = (t - A.inT) / A.outT;
+    if (k >= 1) { wipeA = null; wipeC.classList.remove("on", "block"); return; }
+    drawWipe(k, true);
+  }
+  requestAnimationFrame(wipeStep);
+}
+function drawWipe(p, opening) {
+  const g = wipeC.getContext("2d"), w = wipeC.width, h = wipeC.height, T = WIPE_T;
+  const nx = Math.ceil(w / T), ny = Math.ceil(h / T), span = nx + ny;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = "#0d0a14";
+  for (let ty = 0; ty < ny; ty++) for (let tx = 0; tx < nx; tx++) {
+    // a diagonal sweep: the top left goes first
+    const d = (tx + ty) / span, k0 = Math.max(0, Math.min(1, (p - d * 0.5) / 0.5)), k = opening ? 1 - k0 : k0;
+    if (k <= 0) continue;
+    const x0 = tx * T, y0 = ty * T;
+    if (k >= 1) { g.fillRect(x0, y0, T, T); continue; }
+    const r = k * T, cx = x0 + T / 2, cy = y0 + T / 2;
+    for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
+      const half = Math.floor(r - Math.abs(dy));
+      if (half > 0) g.fillRect(cx - half, cy + dy, half * 2, 1);
+    }
+  }
+}
 function showScreen(id) {
   if (id && id !== "pause") endCoach();
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
   if (id) $("combo").hidden = true;
+  if (id && id !== "pause") $("seq").hidden = true;
   $("pausebtn").hidden = !(!id && scene === "battle" && B && B.kind !== "demo");
 }
 function banner(text, cls = "") {
@@ -2422,7 +2502,7 @@ function buildEnemyUI() {
       <button class="hitbox" aria-label="${esc(e.D.name)} 목표로 삼기"></button>
       <div class="top"><div class="stun"><i>★</i><i>★</i><i>★</i></div><div class="opn">빈틈!</div><div class="cast"><span class="wn">!</span><b></b><span class="gh"></span><i></i></div><div class="int"></div><div class="atb"><i></i></div></div>
       <div class="bot">
-        <div class="bar"><i></i><span></span><em class="blk"></em></div>
+        <div class="bar"><i class="trail"></i><i class="fill"></i><span></span><em class="blk"></em></div>
         <div class="pz"><i></i></div>
         <div class="nm">${esc(e.D.name)}</div>
         <div class="chips"></div>
@@ -2569,7 +2649,8 @@ function renderEnemies() {
       const em = tk.el.querySelector("em");
       if (em.textContent !== ic) em.textContent = ic;
     }
-    el.querySelector(".bar i").style.width = (Math.max(0, e.hp) / e.max) * 100 + "%";
+    const hw = (Math.max(0, e.hp) / e.max) * 100 + "%";
+    el.querySelector(".bar .fill").style.width = el.querySelector(".bar .trail").style.width = hw;
     el.querySelector(".bar span").textContent = `${Math.max(0, e.hp)}/${e.max}`;
     const blk = el.querySelector(".blk");
     blk.textContent = e.block || "";
@@ -2592,16 +2673,59 @@ function renderTop() {
   checkAch();
   renderPotions();
   $("hp").textContent = `${R.hp}/${R.max}`;
-  $("hpfill").style.width = (R.hp / R.max) * 100 + "%";
+  // the lost part of the bar lingers a moment in pale, then drains away
+  $("hpfill").style.width = $("hptrail").style.width = (R.hp / R.max) * 100 + "%";
+  const tp = $("tpic");
+  if (tp.dataset.h !== R.hero) { tp.dataset.h = R.hero; tp.innerHTML = heroPic(R.hero); }
   $("floor").textContent = `${Math.max(1, R.floor)}층`;
   renderXP();
   $("deckn").textContent = R.deck.length;
-  $("gold").textContent = R.gold ?? 0;
+  setGold(liveGold());
   const rs = (R.relics || []).join();
   if ($("relics").dataset.sig !== rs + Object.keys(ICONS).length) { $("relics").dataset.sig = rs + Object.keys(ICONS).length; $("relics").innerHTML = (R.relics || []).map((id) => relicHTML(id)).join(""); }
   const bar = $("pathbar");
   const base = Math.floor(Math.max(0, R.floor - 1) / 10) * 10;
   bar.innerHTML = R.path.slice(base, base + 10).map((_, j) => { const i = base + j; return `<i class="${i + 1 < R.floor ? "done" : i + 1 === R.floor ? "now" : ""} ${j === 9 ? "boss" : ""}"></i>`; }).join("");
+}
+// the purse shows what the fight has dropped so far, counted up as the coins land
+let goldShown = null, goldRaf = 0, goldHold = 0;
+const liveGold = () => (R ? (R.gold ?? 0) + (B && B.kind !== "demo" && !B.banked ? B.gold || 0 : 0) - goldHold : 0);
+function setGold(v) {
+  const el = $("gold");
+  if (goldShown === null || v < goldShown) { cancelAnimationFrame(goldRaf); goldShown = v; el.textContent = v; return; }
+  if (v === goldShown) return;
+  const from = goldShown, t0 = performance.now(), dur = Math.min(800, 260 + (v - from) * 9);
+  goldShown = v;
+  cancelAnimationFrame(goldRaf);
+  const box = el.closest(".goldbox");
+  box.classList.remove("bump"); void box.offsetWidth; box.classList.add("bump");
+  const step = (t) => { const k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(from + (v - from) * k); if (k < 1) goldRaf = requestAnimationFrame(step); };
+  goldRaf = requestAnimationFrame(step);
+}
+function coinsFly(x, y, g) {
+  const st = $("stage").getBoundingClientRect(), gb = $("gold").closest(".goldbox").getBoundingClientRect();
+  if (!st.width || !gb.width || $("top").hidden || calm.matches) return;
+  const sx = st.left + (x / W) * st.width, sy = st.top + (y / H) * st.height, n = Math.min(9, 2 + Math.floor(g / 7));
+  const tx = gb.left + 6 - sx, ty = gb.top + gb.height / 2 - sy;
+  goldHold += g;
+  let left = n;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("i");
+    c.className = "coin flyc";
+    c.style.cssText = `left:${Math.round(sx)}px;top:${Math.round(sy)}px`;
+    document.body.appendChild(c);
+    const a = Math.random() * Math.PI * 2, r = 16 + Math.random() * 26;
+    const mx = Math.round(Math.cos(a) * r), my = Math.round(Math.sin(a) * r * 0.7 - 26);
+    c.animate([
+      { transform: "translate(0,0) scale(.5)", opacity: 0, easing: "cubic-bezier(.2,.8,.4,1)" },
+      { transform: `translate(${mx}px,${my}px) scale(1.25)`, opacity: 1, offset: 0.32, easing: "cubic-bezier(.6,0,.9,.5)" },
+      { transform: `translate(${Math.round(tx)}px,${Math.round(ty)}px) scale(.8)`, opacity: 1 },
+    ], { duration: 620 + i * 55, fill: "forwards" }).onfinish = () => {
+      c.remove();
+      snd("coin" + (i % 3), 1320 + i * 60, 0.05, "square", 0.025, 1.2);
+      if (--left === 0) { goldHold = Math.max(0, goldHold - g); setGold(liveGold()); }
+    };
+  }
 }
 function renderHero() {
   $("heroui").hidden = !(B && scene === "battle" && !demo);
@@ -2610,7 +2734,7 @@ function renderHero() {
   $("hblk").hidden = !B.hero.block;
   $("hchips").innerHTML = chips(B.hero);
   $("hhp").textContent = `${R.hp}/${R.max}`;
-  $("hhpfill").style.width = (R.hp / R.max) * 100 + "%";
+  $("hhpfill").style.width = $("hhptrail").style.width = (R.hp / R.max) * 100 + "%";
 }
 let handSig = "";
 function cardHTML(inst, i, live) {
@@ -2633,10 +2757,11 @@ function renderHand(force) {
   if (sig === handSig && !force) return;
   handSig = sig;
   const hand = $("hand"), tpl = document.createElement("template"), old = new Map([...hand.children].map((el) => [el.dataset.uid, el]));
+  const fresh = [];
   const els = B.hand.map((c, i) => {
     tpl.innerHTML = cardHTML(c, i, true).trim();
     const nu = tpl.content.firstElementChild, el = old.get(String(c.uid));
-    if (!el) return nu;
+    if (!el) { fresh.push(nu); return nu; }
     if (el.className !== nu.className) el.className = nu.className;
     if (el.style.cssText !== nu.style.cssText) el.style.cssText = nu.style.cssText;
     if (el.innerHTML !== nu.innerHTML) el.innerHTML = nu.innerHTML;
@@ -2650,6 +2775,24 @@ function renderHand(force) {
     const cw = first.offsetWidth, avail = hand.clientWidth - 28;
     hand.style.setProperty("--ov", Math.max(-8, (n * cw - avail) / (n - 1)) + "px");
   }
+  if (fresh.length && !$("hud").hidden && !calm.matches) {
+    const src = pileAt("draw");
+    for (const el of fresh) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      el.animate([
+        { translate: `${Math.round(src.x - r.left - r.width / 2)}px ${Math.round(src.y - r.top - r.height / 2)}px`, scale: 0.3, rotate: "-35deg", opacity: 0.3 },
+        { translate: "0 0", scale: 1, rotate: "0deg", opacity: 1 },
+      ], { duration: 320, easing: "cubic-bezier(.2,.8,.3,1.1)" });
+    }
+  }
+}
+// where a pile sits on screen (a phone hides the piles: the cards come from the left, and go off to the right)
+function pileAt(which) {
+  const ic = document.querySelector(`#hud .pile.${which} .ic`), r = ic && ic.getBoundingClientRect();
+  if (r && r.width) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  const hr = $("hud").getBoundingClientRect();
+  return which === "draw" ? { x: hr.left - 30, y: hr.bottom - 60 } : { x: hr.right + 30, y: hr.bottom - 60 };
 }
 function renderQueue() {
   const el = $("queue");
@@ -2774,6 +2917,7 @@ addEventListener("keydown", (e) => {
     renderEnemies();
   }
   if (e.key === "u" || e.key === "U") useUlt();
+  if (e.key === "q" || e.key === "Q") $("swapbtn").click();
 });
 
 // ---------- between battles ----------
@@ -2796,7 +2940,8 @@ function roomPic(k) {
   if (!ICONS[key]) bakeIcon(key, { rest: campfireFx, shop: coinI, treasure: chestFx }[k], null);
   return `<img src="${ICONS[key]}" alt="">`;
 }
-function showPath() {
+function showPath() { wipe(showPath0); }
+function showPath0() {
   scene = "path";
   $("heroui").hidden = true;
   B = null;
@@ -2806,23 +2951,49 @@ function showPath() {
   const next = R.floor + 1, opts = R.path[next - 1];
   $("pathtitle").textContent = next % 10 === 0 ? (R.endless ? `${next}층, 보스가 기다린다` : "마지막 층") : `${next}층, 어디로 갈까?`;
   $("pathsub").innerHTML = `${R.endless ? `<b class="asc">무한의 탑</b> · ` : ""}${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">승천 ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">일일 도전</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · 꼭대기의 주인: <b>${esc(ENEMIES[R.boss].name)}</b>`;
-  $("rooms").innerHTML = opts.map((k, i) => `<button class="room ${ROOM[k].cls}" data-k="${k}" style="--d:${i * 0.06}s"><i class="ric">${roomPic(k)}</i><b>${k === "boss" ? ENEMIES[R.boss].name : ROOM[k].name}</b><span>${ROOM[k].desc}</span></button>`).join("");
+  // the tower, floor by floor: what was taken below, the choice at hand, and everything still to come
+  const base = Math.floor((next - 1) / 10) * 10, me = `<i class="me">${heroPic(R.hero)}</i>`, bossName = esc(ENEMIES[R.boss].name);
+  const rows = [`<div class="fl ground ${R.floor === base ? "cur" : ""}"><span class="fn">${base ? base + "층" : "입구"}</span>${R.floor === base ? me : "<i class=\"me0\"></i>"}<div class="opts"><span class="gl">${base ? "정복한 꼭대기" : "탑 입구"}</span></div></div>`];
+  for (let f = base + 1; f <= base + 10; f++) {
+    const o = R.path[f - 1] || [], st = f <= R.floor ? "done" : f === next ? "next" : "later";
+    const name = (k) => (k === "boss" ? bossName : ROOM[k].name);
+    const inner = st === "next"
+      ? o.map((k, i) => `<button class="room ${ROOM[k].cls}" data-k="${k}" data-i="${i}" style="--d:${i * 0.06}s"><i class="ric">${roomPic(k)}</i><b>${name(k)}</b><span>${ROOM[k].desc}</span></button>`).join("")
+      : o.map((k, i) => `<i class="node ${ROOM[k].cls} ${st === "done" && R.taken && R.taken[f - 1] === i ? "took" : ""}" title="${name(k)}">${roomPic(k)}</i>`).join("") + (f % 10 === 0 && st !== "next" ? `<b class="bn">${bossName}</b>` : "");
+    rows.push(`<div class="fl ${st} ${f % 10 === 0 ? "top" : ""} ${f === R.floor ? "cur" : ""}"><span class="fn">${f}</span>${f === R.floor ? me : "<i class=\"me0\"></i>"}<div class="opts">${inner}</div></div>`);
+  }
+  $("rooms").innerHTML = rows.join("");
+  $("rooms").classList.remove("going");
+  // (a short screen keeps the choice at hand in view)
+  requestAnimationFrame(() => $("rooms").querySelector(".fl.next")?.scrollIntoView({ block: "nearest" }));
   renderTop();
   $("top").hidden = false;
   showScreen("path");
 }
 $("rooms").addEventListener("click", (e) => {
-  const b = e.target.closest(".room");
-  if (!b) return;
-  R.floor++;
-  checkAch();
+  const b = e.target.closest(".room"), list = $("rooms");
+  if (!b || list.classList.contains("going")) return;
+  list.classList.add("going");
   const k = b.dataset.k;
+  (R.taken = R.taken || [])[R.floor] = +b.dataset.i;
   snd("go", 440, 0.12, "triangle", 0.05, 1.5);
-  if (k === "rest") showRest();
-  else if (k === "shop") showShop();
-  else if (k === "treasure") showTreasure();
-  else if (k === "event") showEvent();
-  else startBattle(k);
+  b.classList.add("picked");
+  // the hero climbs to the room he chose, then goes in
+  const meEl = list.querySelector(".me"), to = b.closest(".fl").querySelector(".me0");
+  if (meEl && to) {
+    const r0 = meEl.getBoundingClientRect(), r1 = to.getBoundingClientRect();
+    meEl.style.transform = `translate(${Math.round(r1.left - r0.left)}px,${Math.round(r1.top - r0.top)}px)`;
+  }
+  setTimeout(() => wipe(() => {
+    if (scene !== "path") return;
+    R.floor++;
+    checkAch();
+    if (k === "rest") showRest();
+    else if (k === "shop") showShop();
+    else if (k === "treasure") showTreasure();
+    else if (k === "event") showEvent();
+    else startBattle(k);
+  }), 330);
 });
 
 const cardPool = () => Object.values(CARDS).filter((c) => c.rar > 0 && isOpen(c));
@@ -2841,21 +3012,39 @@ function rewardChoices(elite) {
   }
   return out;
 }
+let rewardAt = 0, rewardT = [];
 function showReward(elite, gold = 0, relic = null, pot = null) {
+  flushWipe();
   scene = "reward";
   $("heroui").hidden = true;
   $("hud").hidden = true;
   const ids = rewardChoices(elite);
+  rewardT.forEach(clearTimeout);
+  rewardT = [];
+  rewardAt = calm.matches ? 0 : performance.now() + 760 + (ids.length - 1) * 200;
   $("rewardcards").innerHTML = ids.map((id, i) => cardHTML({ id, up: false, uid: -1 - i }, i, false)).join("");
   $("rewardcards").querySelectorAll(".card").forEach((el, i) => (el.dataset.id = ids[i]));
-  ids.forEach((id, i) => setTimeout(() => snd("flip" + i, CARDS[id].rar >= 3 ? 990 : CARDS[id].rar === 2 ? 740 : 560, CARDS[id].rar >= 3 ? 0.4 : 0.12, "triangle", 0.05, 1.5), 150 + i * 220));
+  // dealt face down, then turned over one by one (the rarer, the brighter the chime)
+  ids.forEach((id, i) => {
+    rewardT.push(setTimeout(() => snd("deal" + i, 300, 0.05, "square", 0.025, 0.7), 200 + i * 200));
+    rewardT.push(setTimeout(() => snd("flip" + i, CARDS[id].rar >= 3 ? 990 : CARDS[id].rar === 2 ? 740 : 560, CARDS[id].rar >= 3 ? 0.4 : 0.12, "triangle", 0.05, 1.5), 760 + i * 200));
+  });
   $("rewardloot").innerHTML = `<span class="loot gold">+${gold} 골드</span>${relic ? relicHTML(relic, true) : ""}${pot ? potionHTML(pot, -1, true) : ""}`;
   renderTop();
   showScreen("reward");
 }
+// a tap while the cards are still being dealt turns them all over at once; the next one picks
 $("rewardcards").addEventListener("click", (e) => {
   const el = e.target.closest(".card");
-  if (!el) return;
+  if (!el || scene !== "reward" || wipeA) return;
+  if (performance.now() < rewardAt) {
+    rewardAt = 0;
+    rewardT.forEach(clearTimeout);
+    rewardT = [];
+    for (const a of $("rewardcards").getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+    snd("flipall", 740, 0.12, "triangle", 0.05, 1.5);
+    return;
+  }
   R.deck.push({ id: el.dataset.id, up: false, uid: R.uid++ });
   snd("take", 660, 0.15, "triangle", 0.05, 1.5);
   showPath();
@@ -2863,6 +3052,7 @@ $("rewardcards").addEventListener("click", (e) => {
 $("skip").addEventListener("click", showPath);
 
 function showRest() {
+  flushWipe();
   scene = "rest";
   $("heroui").hidden = true;
   B = null;
@@ -2965,6 +3155,7 @@ function saveBest(won) {
 
 // ---------- combo meter ----------
 
+const SHOUTS = [[50, "신화!!"], [40, "전설!!"], [30, "무쌍!!"], [20, "굉장해!"], [15, "대단해!"], [10, "멋져!"], [5, "좋아!"]];
 function updateCombo(bump = false) {
   const el = $("combo");
   if (!B || !B.combo || B.kind === "demo") { el.hidden = true; return; }
@@ -2976,13 +3167,21 @@ function updateCombo(bump = false) {
   if (bump) {
     el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
     snd("combo", 330 * Math.pow(1.06, Math.min(B.combo, 14)), 0.1, "triangle", 0.04);
+    const m = SHOUTS.find(([n]) => B.combo >= n);
+    if (m && (B.shout || 0) < m[0]) {
+      B.shout = m[0];
+      floatAt(hero.x + 24, FLOOR - 118, `${B.combo}연격 ${m[1]}`, "shout");
+      [660, 880, 1100].forEach((f, i) => setTimeout(() => snd("sh" + i, f, 0.09, "square", 0.035, 1.25), i * 55));
+    }
   }
+  if (B.combo < 5) B.shout = 0;
   renderHand(true);
 }
 
 // ---------- relic choice, card picking ----------
 
 function showRelicChoice(title, ids, then) {
+  flushWipe();
   scene = "relicpick";
   $("relictitle").textContent = title;
   $("relicopts").innerHTML = ids.length ? ids.map((id) => relicHTML(id, true)).join("") : "<p>남은 유물이 없어요.</p>";
@@ -3012,6 +3211,7 @@ function showPickCard(title, list, onPick, onCancel) {
 
 const price = (n) => Math.round(n * (has("key") ? 0.75 : 1));
 function showShop() {
+  flushWipe();
   scene = "shop";
   $("heroui").hidden = true;
   const pool = shuffle(rewardChoices("shop").slice());
@@ -3051,6 +3251,7 @@ function showShop() {
 // ---------- treasure ----------
 
 async function showTreasure() {
+  flushWipe();
   scene = "treasure";
   $("heroui").hidden = true;
   showScreen(null);
@@ -3103,6 +3304,7 @@ const EVENTS = [
   },
 ];
 function showEvent() {
+  flushWipe();
   scene = "event";
   $("heroui").hidden = true;
   const ev = pick(EVENTS);
@@ -3159,7 +3361,7 @@ $("metaclose").addEventListener("click", () => ($("metamodal").hidden = true));
 // ---------- speed, relic tips ----------
 
 const speedBtn = $("speed");
-const syncSpeed = () => (speedBtn.innerHTML = `<span class="lbl">속도 </span>${GAME_SPEED}x`);
+const syncSpeed = () => (speedBtn.querySelector("b").textContent = `${GAME_SPEED}x`);
 speedBtn.addEventListener("click", () => {
   GAME_SPEED = GAME_SPEED === 1 ? 1.5 : GAME_SPEED === 1.5 ? 2 : 1;
   try { localStorage.setItem("rs-speed", String(GAME_SPEED)); } catch {}
@@ -3201,6 +3403,7 @@ function audioOn() {
 }
 function startRun(heroId = "blade", asc = 0, daily = null, endless = false) {
   audioOn();
+  goldShown = null; goldHold = 0;
   demo = false;
   document.body.classList.remove("title");
   waits = [];
@@ -3234,6 +3437,7 @@ function bakePortrait(id) {
 let selHero = "blade", selAsc = 0, selMode = "normal";
 try { const sv = JSON.parse(localStorage.getItem("rs-pick")) || {}; if (HEROES[sv.h]) selHero = sv.h; selAsc = sv.a || 0; } catch {}
 function showHeroSel(mode = "normal") {
+  flushWipe();
   audioOn();
   selMode = mode;
   $("heroseltitle").textContent = mode === "endless" ? "무한의 탑 · 영웅 선택" : "영웅 선택";
@@ -3279,6 +3483,7 @@ function showHeroSel(mode = "normal") {
 }
 $("heroback").addEventListener("click", () => { if (demo) showScreen("title"); else { showScreen("title"); toTitle(); } });
 function toTitle() {
+  flushWipe();
   // back to the title: a fresh demo behind it
   document.body.classList.add("title");
   $("top").hidden = true;
@@ -3349,9 +3554,30 @@ $("revive").addEventListener("click", () => {
   battleLoop();
 });
 const muteBtn = $("mute");
-const syncMute = () => { muteBtn.textContent = muted ? "소리 꺼짐" : "소리 켜짐"; muteBtn.setAttribute("aria-pressed", String(!muted)); };
+const syncMute = () => { muteBtn.setAttribute("aria-pressed", String(!muted)); muteBtn.setAttribute("aria-label", muted ? "소리 꺼짐" : "소리 켜짐"); };
 muteBtn.addEventListener("click", () => { muted = !muted; try { localStorage.setItem("rs-muted", muted ? "1" : "0"); } catch {} syncMute(); });
 syncMute();
+
+// the title's tip line turns over every few seconds
+const HINTS = [
+  "카드를 누르면 바로 공격! 에너지는 시간이 지나면 다시 차요.",
+  "위쪽 막대는 적이 공격해 오는 시간표예요. 숫자가 0에 가까우면 대비!",
+  "공격이 닿기 직전에 회피하면 완벽 회피! 곧바로 반격할 수 있어요.",
+  "닿기 직전에 방어 카드를 쓰면 완벽 방어! 튕겨내고 반격해요.",
+  "이름표에 「회피만!」이 뜬 공격은 막을 수 없어요. 꼭 피하세요!",
+  "콤보 목록의 순서대로 카드를 이어 쓰면 콤보가 터져요.",
+  "필살기 게이지가 다 차면 불꽃 버튼이나 U 키!",
+  "Space, 회피 버튼, 화면 빈 곳 터치 모두 회피예요.",
+  "영혼을 모아 영구 강화를 사면 다음 도전이 쉬워져요.",
+  "무한의 탑에서 어디까지 오르는지 랭킹에 도전하세요!",
+];
+let hintI = 0;
+setInterval(() => {
+  const el = $("hintline");
+  if ($("title").hidden || document.hidden) return;
+  el.classList.add("out");
+  setTimeout(() => { hintI = (hintI + 1) % HINTS.length; el.querySelector("span").textContent = HINTS[hintI]; el.classList.remove("out"); }, 360);
+}, 5200);
 
 // the title screen plays the moves on a pair of monsters, for show
 let demo = true;
