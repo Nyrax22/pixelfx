@@ -283,6 +283,42 @@ const CARDS = {
 };
 const RAR = ["기본", "일반", "고급", "희귀"];
 
+// every card has a style; some orders of styles, played in one turn, chain into a combo
+const TAG = { slash: "베기", pierce: "찌르기", blunt: "타격", magic: "마법", guard: "방어", focus: "집중" };
+const TAGOF = {
+  slash: ["strike", "double", "spin", "storm", "cleave", "combo", "flurry", "claw", "scythe", "dash", "whip"],
+  pierce: ["thrust", "arrow", "lance", "sweep", "beam"],
+  blunt: ["hammer", "uppercut", "stomp", "pound", "finisher", "burst"],
+  magic: ["missiles", "chain", "clap", "nova", "ring", "fireball", "smite", "call", "meteor", "icicle", "plague", "starfall", "hands", "drain"],
+  guard: ["defend", "shield", "bulwark"],
+  focus: ["haste", "flow", "rage", "charge", "shout", "heal"],
+};
+const ATK = ["slash", "pierce", "blunt", "magic"];
+const COMBOS = [
+  { id: "tri", name: "삼연참", seq: ["slash", "slash", "slash"], desc: "적 하나에게 피해 12, 반드시 치명타" },
+  { id: "storm", name: "폭풍 연타", seq: ["slash", "pierce", "blunt"], desc: "무작위 적에게 피해 6, 세 번" },
+  { id: "elem", name: "원소 폭주", seq: ["magic", "magic", "magic"], desc: "모든 적에게 피해 8, 독 3" },
+  { id: "bash", name: "방패 강타", seq: ["guard", "blunt"], desc: "모든 적에게 내 방어도만큼 피해" },
+  { id: "quake", name: "대지 분쇄", seq: ["blunt", "blunt"], desc: "모든 적에게 피해 9" },
+  { id: "pierce", name: "꿰뚫는 연계", seq: ["pierce", "slash"], desc: "모든 적에게 취약 2" },
+  { id: "spell", name: "마검", seq: ["slash", "magic"], desc: "카드 2장 뽑기" },
+  { id: "fort", name: "철옹성", seq: ["guard", "guard"], desc: "방어도 +8" },
+  { id: "surge", name: "기세", seq: ["focus", "atk"], desc: "에너지 +1" },
+];
+const tagMatch = (want, t) => want === t || (want === "atk" && ATK.includes(t));
+// the combo that playing a card with tag t would complete now, if any (longest first)
+function comboFor(seq, t) {
+  if (!t) return null;
+  const s = [...seq, t];
+  let best = null;
+  for (const C of COMBOS) {
+    const n = C.seq.length;
+    if (s.length < n) continue;
+    if (C.seq.every((w, i) => tagMatch(w, s[s.length - n + i])) && (!best || n > best.seq.length)) best = C;
+  }
+  return best;
+}
+
 // how many times each move lands on its target (from its act data)
 for (const [id, c] of Object.entries(CARDS)) {
   c.id = id;
@@ -291,6 +327,7 @@ for (const [id, c] of Object.entries(CARDS)) {
   if (c.foe) c.n = 1;
   if (!c.d) c.n = 0;
   c.kind = c.unplay ? "저주" : c.d ? "공격" : c.str ? "능력" : "기술";
+  c.tag = Object.keys(TAGOF).find((k) => TAGOF[k].includes(id)) || null;
   c.needsTarget = !!c.d && !c.aoe && !c.random && !c.chain;
 }
 function stat(inst) {
@@ -404,6 +441,8 @@ const RELICS = {
   grimoire: { name: "독의 마도서", desc: "전투 시작 시 모든 적에게 독 3", icon: [gemI, "green"], start: true },
   beads: { name: "기의 염주", desc: "매 턴 연격 1로 시작", icon: [gemI, "gold"], start: true },
   lantern: { name: "영혼 등불", desc: "매 턴 시작 시 방어도 3", icon: [potionI, "purple"] },
+  glove: { name: "도박사의 장갑", desc: "매 턴 카드 교체 +1", icon: [keyI, "teal"] },
+  metronome: { name: "박자 추", desc: "타이밍 '완벽!'이면 피해 +50%", icon: [starI, "purple"] },
 };
 const ICONS = {};
 function bakeIcon(id, mod = RELICS[id].icon[0], ramp = RELICS[id].icon[1]) {
@@ -661,11 +700,11 @@ const ENEMIES = {
   jelly: { name: "유령 해파리", mod: jellyC, hp: [12, 15], dy: -46, top: 84, moves: [{ t: "atk", d: 2, n: 3, fx: "zap" }, { t: "def", b: 8 }] },
   skull: { name: "불타는 해골", mod: skullC, hp: [40, 46], dy: 0, top: 84, elite: true, moves: [{ t: "atk", d: 11, fx: "breath" }, { t: "buff", str: 3 }, { t: "atk", d: 6, n: 2 }] },
   wisp: { name: "도깨비불", mod: wispC, hp: [34, 38], dy: 0, top: 70, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap" }, { t: "curse", weak: 2, vuln: 2 }, { t: "def", b: 12 }] },
-  boss: { name: "해골 군주", mod: skullC, hp: [130, 130], dy: 0, top: 150, scale: 2, boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"] },
+  boss: { name: "해골 군주", mod: skullC, hp: [145, 145], dy: 0, top: 150, scale: 2, boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"] },
     moves: [{ t: "atk", d: 14, fx: "breath" }, { t: "def", b: 14, str: 3 }, { t: "atk", d: 6, n: 3 }, { t: "curse", vuln: 2, weak: 2 }], seq: true },
-  slimeking: { name: "슬라임 왕", mod: slimeC, hp: [150, 150], dy: 0, top: 40, scale: 2.4, boss: true, opts: { palette: ["#120a02", "#3a2206", "#6a4a0c", "#a87a14", "#e0b828", "#ffe46a", "#fffbd2"], hop: 12 },
+  slimeking: { name: "슬라임 왕", mod: slimeC, hp: [165, 165], dy: 0, top: 40, scale: 2.4, boss: true, opts: { palette: ["#120a02", "#3a2206", "#6a4a0c", "#a87a14", "#e0b828", "#ffe46a", "#fffbd2"], hop: 12 },
     moves: [{ t: "atk", d: 9, poison: 3, fx: "acid" }, { t: "def", b: 12, str: 2 }, { t: "atk", d: 5, n: 3 }, { t: "atk", d: 19 }], seq: true },
-  eyelord: { name: "천 개의 눈", mod: eyeC, hp: [138, 138], dy: 0, top: 72, scale: 1.8, boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 40 },
+  eyelord: { name: "천 개의 눈", mod: eyeC, hp: [152, 152], dy: 0, top: 72, scale: 1.8, boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 40 },
     moves: [{ t: "curse", vuln: 2, weak: 2 }, { t: "atk", d: 5, n: 3, fx: "zap" }, { t: "atk", d: 16, fx: "zap" }, { t: "def", b: 15, str: 3 }], seq: true },
 };
 const BOSSES = ["boss", "slimeking", "eyelord"];
@@ -797,7 +836,7 @@ function startBattle(kind) {
   })();
 }
 function makeEnemy(id, x, floor) {
-  let hpK = D0(id).boss ? (A(7) ? 1.2 : 1) : 1 + floor * 0.06;
+  let hpK = D0(id).boss ? (A(7) ? 1.2 : 1) : 1 + floor * 0.075;
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
   const D = ENEMIES[id], hp = Math.round(ri(D.hp[0], D.hp[1]) * hpK);
   const e = { id, D, x, y: FLOOR + D.dy, hp, max: hp, block: 0, str: 0, weak: 0, vuln: 0, poison: 0, lx: 0, ltx: 0, flash: 0, skin: 0, skinT: 0, dead: false, fade: 1, mi: 0, uid: Math.random() };
@@ -817,6 +856,10 @@ async function playerTurn() {
   B.hero.block = 0;
   B.energy = B.maxE + (B.turn === 1 && has("orb") ? 2 : 0);
   B.combo = has("beads") ? 1 : 0;
+  B.seq = [];
+  B.swaps = 1 + (has("glove") ? 1 : 0);
+  B.swapMode = false;
+  renderSeq();
   B.first = true;
   updateCombo();
   if (B.turn === 1 && has("quartz")) gainBlock(10);
@@ -865,7 +908,7 @@ async function playCard(uid, target) {
   renderAll();
   snd("play", 300, 0.08, "triangle", 0.04, 1.6);
   await performCard(c, target);
-  B.combo += 1 + (c.comboAdd || 0);
+  B.combo += 1 + (c.comboAdd || 0) + (B.lastJudge === "perfect" ? 1 : 0);
   R.st.combo = Math.max(R.st.combo, B.combo);
   updateCombo(true);
   checkAch();
@@ -875,8 +918,111 @@ async function playCard(uid, target) {
   if (c.energy) { B.energy += c.energy; floatAt(hero.x, FLOOR - 64, `에너지 +${c.energy}`, "buff"); }
   if (c.heal && !c.d) healHero(c.heal);
   if (c.draw) await drawCards(c.draw);
+  if (c.tag && B.seq) {
+    const C = alive().length ? comboFor(B.seq, c.tag) : null;
+    B.seq.push(c.tag);
+    if (C) { B.seq = []; renderSeq(); await doCombo(C, target); }
+    else if (B.seq.length > 3) B.seq.shift();
+    renderSeq();
+  }
   renderAll();
   if (!alive().length) return winBattle();
+  B.busy = false;
+  renderAll();
+}
+
+// ---------- timing: tap as the ring closes on the target ----------
+
+let TM = null, curK = 1;
+const realLeft = () => (TM.hitT - TM.act.t) / (1.15 * TM.k * curK);
+function startTiming(act, hitT, tg) {
+  // slow the wind-up so there's always about 0.6 s to read the ring
+  const k = Math.min(1, (hitT - act.t) / (1.15 * 0.6 * curK));
+  TM = { act, hitT, k: Math.max(0.15, k), judged: null, tg, total: 0 };
+  TM.total = realLeft();
+  const el = $("ring");
+  el.hidden = false;
+  el.className = "";
+  el.querySelector("span").textContent = (META.st.taps || 0) < 3 ? "원이 겹칠 때 터치!" : "";
+}
+function endTiming() {
+  TM = null;
+  $("ring").hidden = true;
+}
+function judgeTap() {
+  if (!TM || TM.judged) return false;
+  const r = realLeft();
+  TM.judged = r <= 0.1 && r >= -0.05 ? "perfect" : r <= 0.22 && r > 0.1 ? "good" : "miss";
+  META.st.taps = (META.st.taps || 0) + 1;
+  $("ring").className = TM.judged;
+  if (TM.judged === "miss") floatAt(hero.x + 30, FLOOR - 92, "아깝다", "info");
+  return true;
+}
+function drawRing() {
+  if (!TM) return;
+  const el = $("ring"), e = TM.tg;
+  if (e) { el.style.left = ((e.x + e.lx) / W) * 100 + "%"; el.style.top = ((e.y - Math.min(46, (e.D.top * (e.D.scale || 1)) * 0.45)) / H) * 100 + "%"; }
+  const q = Math.max(0, realLeft() / Math.max(0.2, TM.total));
+  el.style.setProperty("--s", (1 + q * 2.4).toFixed(3));
+}
+addEventListener("pointerdown", (e) => { if (TM && !TM.judged && !e.target.closest("#top,.screen,#mute")) { judgeTap(); e.preventDefault(); } }, { capture: true });
+addEventListener("keydown", (e) => { if (TM && (e.key === " " || e.key === "Enter")) { judgeTap(); e.preventDefault(); } });
+
+// ---------- combos ----------
+
+async function doCombo(C, target) {
+  const tg = target && !target.dead ? target : alive()[0], str = B.hero.str;
+  R.st.combos = (R.st.combos || 0) + 1;
+  banner(`콤보! ${C.name}`, "cbo");
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => snd("cb" + i, f, 0.14, "square", 0.045, 1.2), i * 70));
+  shake(0.2, 2);
+  await sleep(0.35);
+  if (C.id === "tri" && tg) { addFx(critFx, tg.x - 4, tg.y - Math.min(40, tg.D.top * 0.5), {}); addFx(spinFx, tg.x, FLOOR, {}); strike(tg, Math.floor((12 + str) * 1.5), "crit"); shake(0.3, 4); }
+  else if (C.id === "storm") { for (let i = 0; i < 3 && alive().length; i++) { const e = pick(alive()); addFx(sparkFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, 6 + str); snd("hit", 200, 0.08, "square", 0.05, 0.5); await sleep(0.18); } }
+  else if (C.id === "elem") { for (const e of alive()) { addFx(zapFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); e.poison += 3 + (has("venom") ? 2 : 0); strike(e, 8 + str); } shake(0.3, 3); }
+  else if (C.id === "bash") { const d = B.hero.block; for (const e of alive()) { addFx(bluntFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, d); } shake(0.3, 3.5); }
+  else if (C.id === "quake") { addFx(poundFx, (HOME + alive()[0].x) / 2, FLOOR, {}); shake(0.45, 4); for (const e of alive()) strike(e, 9 + str); }
+  else if (C.id === "pierce") { for (const e of alive()) { e.vuln += 2; e.skin = SKIN.red; e.skinT = 0.5; floatAt(e.x, e.y - e.D.top, "취약 2", "debuff"); } }
+  else if (C.id === "spell") { await drawCards(2); }
+  else if (C.id === "fort") { addFx(blockFx, HOME, FLOOR, {}); gainBlock(8); }
+  else if (C.id === "surge") { B.energy += 1; floatAt(HOME, FLOOR - 64, "에너지 +1", "buff"); }
+  B.combo += 1;
+  R.st.combo = Math.max(R.st.combo, B.combo);
+  updateCombo(true);
+  checkAch();
+  await sleep(0.3);
+}
+function renderSeq() {
+  const el = $("seq");
+  if (!B || !B.seq || B.kind === "demo" || !B.seq.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<small>연계</small>${B.seq.map((t) => `<em class="tg ${t}">${TAG[t]}</em>`).join("<i>›</i>")}<i>›</i><em class="tg q">?</em>`;
+}
+function showComboBook() {
+  $("cblist").innerHTML = COMBOS.map((C) => `<div class="cbrow"><div class="cbseq">${C.seq.map((t) => `<em class="tg ${t === "atk" ? "atk" : t}">${t === "atk" ? "아무 공격" : TAG[t]}</em>`).join("<i>›</i>")}</div><b>${esc(C.name)}</b><span>${esc(C.desc)}</span></div>`).join("");
+  $("cbmodal").hidden = false;
+}
+$("cbbtn").addEventListener("click", showComboBook);
+$("cbclose").addEventListener("click", () => ($("cbmodal").hidden = true));
+
+// ---------- swapping a card: once a turn, throw one away and draw another ----------
+
+$("swapbtn").addEventListener("click", () => {
+  if (!B || B.busy || !B.swaps) return;
+  B.swapMode = !B.swapMode;
+  B.sel = null;
+  renderAll();
+});
+async function swapCard(uid) {
+  const idx = B.hand.findIndex((c) => c.uid === uid);
+  if (idx < 0 || !B.swaps) return;
+  B.busy = true;
+  B.swapMode = false;
+  B.swaps--;
+  B.discard.push(B.hand.splice(idx, 1)[0]);
+  snd("swap", 420, 0.12, "triangle", 0.04, 0.6);
+  renderAll();
+  await drawCards(1);
   B.busy = false;
   renderAll();
 }
@@ -912,16 +1058,29 @@ async function performCard(c, target) {
   }
   const act = createAct(mod, { x: ox, y: FLOOR, seed: ri(1, 99) });
   const landed = (a.hits ?? []).filter((h) => h.target !== false);
-  const ctx = { combo: B.combo || 0, crit: false };
+  const ctx = { combo: B.combo || 0, crit: false, mult: 1 };
+  B.lastJudge = null;
   if (c.d && B.enemies && B.kind !== "demo") {
     ctx.crit = (has("star") && B.first) || Math.random() < 0.1 + (has("lens") ? 0.15 : 0);
     B.first = false;
   }
   let hi = 0;
+  const firstT = landed.length && c.d && B.kind !== "demo" ? landed[0].t : null;
+  if (firstT !== null) {
+    const tg = (c.needsTarget ? target : null) ?? alive()[Math.floor((alive().length - 1) / 2)];
+    startTiming(act, firstT, tg);
+  }
   act.onHit = (h) => {
     if (h.shake) shake(h.shake, (h.amp ?? 2) * 0.8);
     if (h.target === false || !c.d) return;
     const k = hi++;
+    if (k === 0 && TM && TM.act === act) {
+      const j = TM.judged;
+      endTiming();
+      B.lastJudge = j;
+      if (j === "perfect") { ctx.mult = has("metronome") ? 1.5 : 1.3; floatAt(hero.x + 30, FLOOR - 92, "완벽!", "perfect"); snd("perfect", 1320, 0.16, "square", 0.05, 1.3); slowT = Math.max(slowT, 0.12); }
+      else if (j === "good") { ctx.mult = 1.1; floatAt(hero.x + 30, FLOOR - 92, "좋아!", "good"); }
+    }
     let who;
     if (c.aoe) who = alive();
     else if (c.chain) { const order = alive().sort((p, q) => p.x - q.x); who = [order[h.at ?? k]].filter(Boolean); }
@@ -948,6 +1107,7 @@ async function performCard(c, target) {
   // effects with no landed hits (or loops) resolve their damage now
   else if (c.d && !landed.length) for (const e of c.aoe ? alive() : [target ?? alive()[0]].filter(Boolean)) hitEnemy(e, c, {}, true, ctx);
   if (c.heal && c.d) healHero(c.heal);
+  if (TM && TM.act === act) endTiming();
   hero.act = null;
   if (loop) act.stop();
   if (!act.done()) fxs.push({ update: (dt) => act.update(dt), draw: (f) => act.draw(f, { body: false, target: false }), done: () => act.done() || (loop && act.t > 2.2) });
@@ -961,6 +1121,7 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   if (B.hero.weak) d *= 0.75;
   if (e.vuln) d *= 1.5;
   if (ctx.crit) d *= 1.5;
+  if (ctx.mult) d *= ctx.mult;
   if (M("glass")) d *= 1.4;
   d = Math.max(0, Math.floor(d));
   if (R.st && d > R.st.hit) { R.st.hit = d; checkAch(); }
@@ -1009,6 +1170,9 @@ async function endTurn() {
   if (!B || B.busy) return;
   B.busy = true;
   B.sel = null;
+  B.swapMode = false;
+  B.seq = [];
+  renderSeq();
   for (const c of B.hand) B.discard.push(c);
   B.hand = [];
   if (B.hero.weak) B.hero.weak--;
@@ -1045,6 +1209,7 @@ async function endTurn() {
 
 function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
+  d *= 1 + (R.floor || 0) * 0.025;
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
   if (M("rush")) d *= 1.25;
   if (M("glass")) d *= 1.4;
@@ -1203,7 +1368,7 @@ function update(dt) {
   const dx = hero.tx - hero.x;
   if (Math.abs(dx) > 0.5) hero.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 620);
   else hero.x = hero.tx;
-  if (hero.act) hero.act.update(dt * 1.15);
+  if (hero.act) hero.act.update(dt * 1.15 * (TM && TM.act === hero.act ? TM.k : 1));
   hero.hurtT -= dt; hero.flash -= dt; hero.ghost -= dt;
   if (!frozen && B) for (const e of B.enemies) {
     e.fx.update(dt);
@@ -1269,6 +1434,7 @@ function draw() {
   if (sx || sy) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); }
   ctx.putImageData(img, sx, sy);
   positionEnemyUI();
+  drawRing();
 }
 
 // ---------- UI ----------
@@ -1277,10 +1443,11 @@ function showScreen(id) {
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
   if (id) $("combo").hidden = true;
 }
-function banner(text) {
+function banner(text, cls = "") {
   const b = $("banner");
   b.textContent = text;
-  b.classList.remove("go"); void b.offsetWidth; b.classList.add("go");
+  b.className = cls;
+  void b.offsetWidth; b.classList.add("go");
 }
 function floatAt(x, y, text, cls) {
   const el = document.createElement("div");
@@ -1393,18 +1560,20 @@ function renderHero() {
 let handSig = "";
 function cardHTML(inst, i, live) {
   const c = stat(inst), playable = !live || canPlay(inst), mid = live && B ? (B.hand.length - 1) / 2 : i;
-  return `<button class="card r${c.rar} ${c.kind === "공격" ? "atk" : c.kind === "능력" ? "pow" : "skl"} ${playable ? "" : "off"} ${B && B.sel && B.sel.uid === inst.uid ? "sel" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
+  const cb = live && B && B.seq && playable ? comboFor(B.seq, c.tag) : null;
+  return `<button class="card r${c.rar} ${c.kind === "공격" ? "atk" : c.kind === "능력" ? "pow" : "skl"} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${B && B.sel && B.sel.uid === inst.uid ? "sel" : ""} ${live && B && B.swapMode ? "swap" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
     <span class="cost">${c.unplay ? "–" : c.cost}</span>
+    ${cb ? `<span class="cbadge">콤보! ${esc(cb.name)}</span>` : ""}
     <span class="art">${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : ""}</span>
     <span class="name">${esc(c.name)}</span>
-    <span class="kind">${c.kind}</span>
+    <span class="kind">${c.kind}${c.tag ? ` · <em class="tg ${c.tag}">${TAG[c.tag]}</em>` : ""}</span>
     <span class="txt">${cardText(inst, live)}</span>
   </button>`;
 }
 function renderHand(force) {
   if (!B) return;
   const n = B.hand.length;
-  const sig = B.hand.map((c) => c.uid + (canPlay(c) ? "y" : "n")).join() + "|" + (B.sel?.uid ?? "") + "|" + B.hero.str + B.hero.weak + "|" + Object.keys(ART).length;
+  const sig = B.hand.map((c) => c.uid + (canPlay(c) ? "y" : "n")).join() + "|" + (B.sel?.uid ?? "") + "|" + B.hero.str + B.hero.weak + "|" + Object.keys(ART).length + "|" + (B.seq || []).join() + B.swapMode;
   if (sig === handSig && !force) return;
   handSig = sig;
   const hand = $("hand");
@@ -1427,7 +1596,10 @@ function renderAll() {
     $("drawn").textContent = B.draw.length;
     $("discn").textContent = B.discard.length;
     $("endturn").disabled = B.busy;
-    $("hint").textContent = B.sel ? "대상을 고르세요" : B.busy ? "" : "카드를 눌러 사용";
+    $("hint").textContent = B.swapMode ? "바꿀 카드를 고르세요" : B.sel ? "대상을 고르세요" : B.busy ? "" : "카드를 눌러 사용";
+    $("swapbtn").disabled = B.busy || !B.swaps;
+    $("swapbtn").classList.toggle("on", !!B.swapMode);
+    $("swapn").textContent = B.swaps ?? 0;
   }
 }
 $("hand").addEventListener("click", (ev) => {
@@ -1435,6 +1607,7 @@ $("hand").addEventListener("click", (ev) => {
   if (!el || !B || B.busy) return;
   const uid = +el.dataset.uid, inst = B.hand.find((c) => c.uid === uid);
   if (!inst) return;
+  if (B.swapMode) return swapCard(uid);
   if (!canPlay(inst)) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); floatAt(HOME, FLOOR - 90, "에너지가 부족해요", "info"); return; }
   const c = stat(inst);
   if (c.needsTarget && alive().length > 1) {
@@ -1517,6 +1690,7 @@ function showReward(elite, gold = 0, relic = null, pot = null) {
   const ids = rewardChoices(elite);
   $("rewardcards").innerHTML = ids.map((id, i) => cardHTML({ id, up: false, uid: -1 - i }, i, false)).join("");
   $("rewardcards").querySelectorAll(".card").forEach((el, i) => (el.dataset.id = ids[i]));
+  ids.forEach((id, i) => setTimeout(() => snd("flip" + i, CARDS[id].rar >= 3 ? 990 : CARDS[id].rar === 2 ? 740 : 560, CARDS[id].rar >= 3 ? 0.4 : 0.12, "triangle", 0.05, 1.5), 150 + i * 220));
   $("rewardloot").innerHTML = `<span class="loot gold">+${gold} 골드</span>${relic ? relicHTML(relic, true) : ""}${pot ? potionHTML(pot, -1, true) : ""}`;
   renderTop();
   showScreen("reward");
@@ -2035,6 +2209,7 @@ function loop(now) {
   last = now;
   if (slowT > 0) { slowT -= dt; dt *= 0.3; }
   const k = SPEED * (scene === "battle" && !demo ? GAME_SPEED : 1), n = Math.ceil(k);
+  curK = k;
   for (let i = 0; i < n; i++) update((dt * k) / n);
   draw();
 }
@@ -2088,5 +2263,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { set speed(v) { SPEED = v; }, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), endTurn: () => endTurn(), get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
+window.__rs = { set speed(v) { SPEED = v; }, tap: () => judgeTap(), get TM() { return TM; }, swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), fight: (k) => startBattle(k || "fight") }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), endTurn: () => endTurn(), get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS };
 boot();
