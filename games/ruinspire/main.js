@@ -1,6 +1,6 @@
 // 폐허의 탑 (Ruinspire): a deckbuilding roguelike prototype. Every card is a pixelfx move, acted out.
 
-import { createFrame, clearFrame, createFx, createAct, composite, actSpan, actBounds, posed, READY, DUMMY_PAL, hex } from "../../src/core/index.js";
+import { createFrame, clearFrame, createFx, createAct, composite, actSpan, actBounds, posed, READY, DUMMY_PAL, hex, setSkin, skinned } from "../../src/core/index.js";
 // moves and melee
 import * as swordSlash from "../../src/fx/melee/sword-slash.js";
 import * as doubleSlash from "../../src/fx/melee/double-slash.js";
@@ -121,11 +121,122 @@ const LOOKS = {
   mage: { A: "#f3e6ff", B: "#c79bff", C: "#8a58d6", D: "#55308f", E: "#2f8f7a", F: "#226a5c", G: "#174a42", J: "#0e302c", m: "#7bff8a" },
   monk: { A: "#fff6ee", B: "#f0d2bf", C: "#c4927c", D: "#84543f", E: "#cc2a3c", F: "#9a1c2c", G: "#6a1220", J: "#420a14", m: "#ffd24a" },
 };
+// ---------- costumes: every pixel of the posed skeleton knows its part, where it sits on the standing body and how lit it
+// is, so each hero wears real clothes (hair, face, armour, belt, boots) over the very same moves ----------
+const TONES = (a) => a.map((c) => hex(c) >>> 0);
+// each stuff in four steps, lit to deep, the shadows leaning cool and the lights warm
+const MAT = {
+  skin: TONES(["#ffdcbc", "#f0b48c", "#c98060", "#8a4a3e"]),
+  pale: TONES(["#f8e4da", "#dcb4a8", "#a87e86", "#6a4a5e"]),
+  hair: TONES(["#c08048", "#8a4e26", "#5a321c", "#381c12"]),
+  black: TONES(["#5e586e", "#363242", "#221e2c", "#14111a"]),
+  tunic: TONES(["#8ac4ff", "#4f86d6", "#33589e", "#1f3466"]),
+  leather: TONES(["#d49e62", "#9e683e", "#6c4228", "#44281a"]),
+  steel: TONES(["#f6faff", "#bcc6dc", "#7e88a8", "#4a5272"]),
+  pants: TONES(["#7c728c", "#524a64", "#383146", "#221d2c"]),
+  boots: TONES(["#96623c", "#6c432a", "#4a2a1c", "#2c1810"]),
+  gold: TONES(["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"]),
+  red: TONES(["#ff8e7c", "#e83c3c", "#aa2232", "#6a1424"]),
+  robe: TONES(["#bc96f6", "#8659ce", "#5a3a9c", "#372266"]),
+  hood: TONES(["#9e78e0", "#6c46b2", "#482a86", "#2a1856"]),
+  sash: TONES(["#a8f6b4", "#4cc87a", "#2a8a5a", "#175a40"]),
+  gi: TONES(["#ffcc88", "#f2903e", "#c45e26", "#82381a"]),
+  slate: TONES(["#747c9a", "#4c5476", "#343a54", "#212437"]),
+  wrap: TONES(["#fffcf4", "#ece2d2", "#bcab9c", "#7c6e66"]),
+  belt: TONES(["#605868", "#3c3646", "#28232e", "#17141c"]),
+};
+// the parts of the skeleton (rig.js PART); place on the standing body: c (0 back to 23 front), r (0 crown to 37 soles)
+const P_ = { pelvis: 1, waist: 2, chest: 3, neck: 4, head: 5, face: 6, upperN: 7, elbowN: 8, foreN: 9, handN: 10, upperF: 11, elbowF: 12, foreF: 13, handF: 14, thighN: 15, kneeN: 16, shinN: 17, footN: 18, thighF: 19, kneeF: 20, shinF: 21, footF: 22 };
+const isUpper = (p) => p === P_.upperN || p === P_.upperF, isElbow = (p) => p === P_.elbowN || p === P_.elbowF;
+const isFore = (p) => p === P_.foreN || p === P_.foreF, isHand = (p) => p === P_.handN || p === P_.handF;
+const isThigh = (p) => p === P_.thighN || p === P_.thighF || p === P_.kneeN || p === P_.kneeF;
+const isShin = (p) => p === P_.shinN || p === P_.shinF, isFoot = (p) => p === P_.footN || p === P_.footF;
+const COSTUME = {
+  // a young swordsman: brown hair, a blue tunic with a leather strap and a steel shoulder plate, bracers, boots
+  blade: {
+    ink: "#1c1426", eye: "#1c1426", mark: "#ffd24a",
+    wear(p, c, r) {
+      if (p === P_.head) return r <= 2 || (c <= 11 && r <= 5) ? MAT.hair : MAT.skin;
+      if (p === P_.face || p === P_.neck) return MAT.skin;
+      if (p === P_.chest) return c - 11 === r - 7 || c - 12 === r - 7 ? MAT.leather : MAT.tunic;
+      if (p === P_.waist) return r === 16 || r === 17 ? (c >= 15 ? MAT.gold : MAT.leather) : MAT.tunic;
+      if (p === P_.pelvis) return MAT.tunic;
+      if (isUpper(p)) return r <= 10 ? MAT.steel : MAT.tunic;
+      if (isElbow(p)) return MAT.tunic;
+      if (isFore(p)) return r >= 18 ? MAT.leather : MAT.tunic;
+      if (isHand(p)) return MAT.boots;
+      if (isThigh(p)) return MAT.pants;
+      if (isShin(p)) return r <= 30 ? MAT.leather : MAT.boots;
+      if (isFoot(p)) return MAT.boots;
+      return null;
+    },
+  },
+  // a mage in a deep violet hood and robe, gold-trimmed, a green sash; pale hands, a green glint under the hood
+  mage: {
+    ink: "#170c26", eye: "#7bff8a", glow: true, mark: "#7bff8a",
+    wear(p, c, r) {
+      if (p === P_.head) return c >= 13 && r >= 3 ? MAT.pale : MAT.hood;
+      if (p === P_.neck) return MAT.hood;
+      if (p === P_.face) return r >= 3 ? MAT.pale : MAT.hood;
+      if (p === P_.chest) return c >= 16 ? MAT.gold : MAT.robe;
+      if (p === P_.waist) return r === 16 || r === 17 ? MAT.sash : MAT.robe;
+      if (p === P_.pelvis || isUpper(p) || isElbow(p) || isThigh(p)) return MAT.robe;
+      if (isFore(p)) return r >= 21 ? MAT.gold : MAT.robe;
+      if (isHand(p)) return MAT.pale;
+      if (isShin(p)) return r <= 32 ? MAT.robe : r === 33 ? MAT.gold : MAT.belt;
+      if (isFoot(p)) return MAT.belt;
+      return null;
+    },
+  },
+  // a fighter: black hair under a red headband, an orange gi open at the collar, a black belt, wrapped fists, bare feet
+  monk: {
+    ink: "#200f10", eye: "#200f10", mark: "#ffd24a",
+    wear(p, c, r) {
+      if (p === P_.head) return r <= 2 ? MAT.black : r === 3 ? MAT.red : MAT.skin;
+      if (p === P_.face) return r === 3 ? MAT.red : MAT.skin;
+      if (p === P_.neck) return MAT.skin;
+      if (p === P_.chest) return c >= 15 && r <= 9 ? MAT.skin : MAT.gi;
+      if (p === P_.waist) return r === 16 || r === 17 ? MAT.belt : MAT.gi;
+      if (p === P_.pelvis) return MAT.gi;
+      if (isUpper(p)) return r <= 12 ? MAT.gi : MAT.skin;
+      if (isElbow(p)) return MAT.skin;
+      if (isFore(p)) return r >= 20 ? MAT.wrap : MAT.skin;
+      if (isHand(p)) return MAT.wrap;
+      if (isThigh(p)) return MAT.slate;
+      if (isShin(p)) return r >= 31 ? MAT.wrap : MAT.slate;
+      if (isFoot(p)) return MAT.skin;
+      return null;
+    },
+  },
+};
+// a part's middle on the standing body, for the few pixels that can't say where they came from
+const MIDR = { 1: 18, 2: 15, 3: 10, 4: 7, 5: 4, 6: 4, 7: 12, 8: 16, 9: 19, 10: 23, 11: 12, 12: 16, 13: 19, 14: 23, 15: 22, 16: 27, 17: 32, 18: 36, 19: 22, 20: 27, 21: 32, 22: 36 };
+function costumeOf(id) {
+  const K = COSTUME[id];
+  if (!K) return null;
+  const ink = hex(K.ink) >>> 0, eye = hex(K.eye) >>> 0, mark = hex(K.mark) >>> 0;
+  return (r) => {
+    const out = new Uint32Array(r.n);
+    for (let k = 0; k < r.n; k++) {
+      const t = r.tone[k], p = r.part[k], s = r.src[k];
+      if (t === 5) { out[k] = ink; continue; }
+      if (t === 7 || !p || p > 22) { out[k] = r.color[k]; continue; }
+      if (t === 6) { out[k] = mark; continue; }
+      const c = s >= 0 ? s % 24 : 13, rr = s >= 0 ? (s / 24) | 0 : MIDR[p] ?? 10;
+      // the eye: just behind the brow, on the side towards us
+      if ((p === P_.head || p === P_.face) && rr === 4 && c === 14) { out[k] = eye; continue; }
+      const m = K.wear(p, c, rr);
+      out[k] = m ? m[t === 4 ? 3 : Math.min(3, t)] : r.color[k];
+    }
+    return out;
+  };
+}
 let dressed = "";
 function setDress(id) {
   dressed = id;
   DRESS.clear();
   for (const [k, v] of Object.entries(LOOKS[id])) DRESS.set(hex(DUMMY_PAL[k]) >>> 0, hex(v) >>> 0);
+  setSkin(costumeOf(id));
 }
 setDress("blade");
 function dress(f) {
@@ -1698,6 +1809,7 @@ async function performCard(c, target) {
   }
   if (live) B.commit = "swing";
   const act = createAct(mod, { x: ox, y: FLOOR, seed: ri(1, 99) });
+  act.X = ox;
   const landed = (a.hits ?? []).filter((h) => h.target !== false);
   const ctx = { combo: Math.min(B.combo || 0, RT.comboCap), crit: false, mult: 1 };
   B.lastJudge = null;
@@ -2298,6 +2410,7 @@ async function die() {
   }
   hero.dead = true;
   const act = createAct(dissolveFx, { x: hero.x, y: FLOOR, seed: 4 });
+  act.X = hero.x; act.noTrim = true;
   hero.act = act;
   snd("dead", 200, 1.2, "sawtooth", 0.06, 0.2);
   await sleep(2.2);
@@ -2422,6 +2535,7 @@ function update(dt) {
   if (Math.abs(dx) > 0.5) hero.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 620);
   else hero.x = hero.tx;
   if (hero.act) hero.act.update(dt * 1.15);
+  updateTrims(dt);
   hero.hurtT -= dt; hero.flash -= dt; hero.ghost -= dt;
   if (!frozen && B) for (const e of B.enemies) {
     e.fx.update(dt);
@@ -2438,12 +2552,35 @@ function update(dt) {
   if (shakeT > 0) shakeT -= dt;
 }
 
-function drawHero(f) {
-  if (hero.act) {
-    hero.act.draw(f, { target: false });
-    return;
+// ---------- what flutters: a scarf on the swordsman, headband tails on the fighter, a hood's tail on the mage; each a
+// little chain pinned to the body that trails behind as he moves ----------
+const TRIMS = {
+  blade: [{ part: P_.chest, row: 7, n: 7, len: 3, w: 2, mat: "red", g: 80, wind: 170 }],
+  monk: [{ part: P_.head, row: 3, n: 5, len: 2.6, w: 1, mat: "red", g: 70, wind: 150 }, { part: P_.head, row: 3, n: 4, len: 2.6, w: 1, mat: "red", g: 110, wind: 120, dy: 1 }],
+  mage: [{ part: P_.head, n: 5, len: 2.4, w: 2, mat: "hood", g: 170, wind: 70, dy: 2 }],
+};
+let trims = [], trimHero = "";
+const anchorMemo = new WeakMap();
+// where a trim is pinned on a pose: the hindmost pixel of its part (on the row asked for), feet at (0, 0)
+function anchorOf(r, t, ti) {
+  let m = anchorMemo.get(r);
+  if (!m) anchorMemo.set(r, (m = {}));
+  const key = trimHero + ti;
+  if (m[key] !== undefined) return m[key];
+  let best = null;
+  // (the row asked for may be hidden in this pose: then the part's top back corner)
+  for (const strict of [true, false]) {
+    for (let k = 0; k < r.n; k++) {
+      if (r.part[k] !== t.part || r.tone[k] === 5) continue;
+      if (strict && t.row !== undefined && (r.src[k] < 0 || ((r.src[k] / 24) | 0) !== t.row)) continue;
+      if (!best || r.xs[k] - r.ys[k] * (strict ? 0 : 1) < best[0] - best[1] * (strict ? 0 : 1) || (r.xs[k] === best[0] && r.ys[k] > best[1])) best = [r.xs[k], r.ys[k]];
+    }
+    if (best) break;
   }
-  if (hero.dead) return;
+  if (best) best = [best[0], best[1] + (t.dy || 0)];
+  return (m[key] = best);
+}
+function idlePose() {
   const breathe = Math.floor(heroT * 2.5) & 1;
   let q = { ...READY, crouch: READY.crouch + breathe, fy: READY.fy + breathe, by: READY.by + breathe };
   const moving = Math.abs(hero.tx - hero.x) > 1;
@@ -2451,7 +2588,77 @@ function drawHero(f) {
   if (hero.iT > 0) q = { ...q, lean: -7, crouch: 7, ghost: true };
   if (hero.hurtT > 0) q = { ...q, lean: -5, crouch: 4, fx: 4, fy: -27, bx: 2, by: -25, hx: -2, ffx: 4, fbx: -9 };
   if (scene === "rest") q = { ...q, crouch: 9, fx: 8, fy: -10, bx: 10, by: -12, ffx: 6, fbx: -6 };
-  const r = posed(q), bx = Math.round(hero.x), by = FLOOR, C = f.color;
+  return q;
+}
+// the body as it stands this moment: its pose, and where its feet are
+function heroPoseNow() {
+  if (hero.act) {
+    const q = hero.act.pose;
+    if (!q || hero.act.noTrim) return null;
+    return { q, bx: Math.round(hero.act.X ?? hero.x) + Math.round(q.x ?? 0), by: FLOOR + Math.round(q.y ?? 0) };
+  }
+  if (hero.dead) return null;
+  return { q: idlePose(), bx: Math.round(hero.x), by: FLOOR };
+}
+function updateTrims(dt) {
+  const spec = TRIMS[dressed] || [], hp = heroPoseNow();
+  if (trimHero !== dressed || trims.length !== spec.length) { trimHero = dressed; trims = spec.map(() => null); }
+  if (!hp || dt <= 0) return;
+  const r = posed(hp.q);
+  spec.forEach((t, ti) => {
+    const a = anchorOf(r, t, ti);
+    if (!a) return;
+    const ax = hp.bx + a[0], ay = hp.by + a[1];
+    let ch = trims[ti];
+    // (re)pinned: a chain hanging straight down from where it is pinned
+    if (!ch || Math.hypot(ch[0].x - ax, ch[0].y - ay) > 40) ch = trims[ti] = Array.from({ length: t.n }, (_, i) => ({ x: ax - i * 0.6, y: ay + i * t.len, px: ax - i * 0.6, py: ay + i * t.len }));
+    ch[0].x = ax; ch[0].y = ay;
+    const k2 = dt * dt, wind = -(t.wind || 100) * (0.75 + 0.35 * Math.sin(heroT * 5.3 + ti * 1.7));
+    for (let i = 1; i < ch.length; i++) {
+      const p = ch[i], vx = (p.x - p.px) * 0.9, vy = (p.y - p.py) * 0.9;
+      p.px = p.x; p.py = p.y;
+      p.x += vx + wind * k2;
+      p.y += vy + t.g * k2;
+    }
+    for (let it = 0; it < 3; it++) for (let i = 1; i < ch.length; i++) {
+      const a0 = ch[i - 1], p = ch[i], dx = p.x - a0.x, dy = p.y - a0.y, d = Math.hypot(dx, dy) || 1e-6;
+      p.x = a0.x + (dx / d) * t.len; p.y = a0.y + (dy / d) * t.len;
+      // the floor holds it up
+      if (p.y > FLOOR - 1) p.y = FLOOR - 1;
+    }
+  });
+}
+function drawTrims(f) {
+  const spec = TRIMS[dressed] || [];
+  if (!spec.length || !heroPoseNow()) return;
+  const C = f.color, ink = hex(COSTUME[dressed]?.ink || "#140c1c") >>> 0;
+  const dot = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) C[y * W + x] = c; };
+  const seg = (a, b, w, c, grow) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2));
+    for (let j = 0; j <= n; j++) {
+      const x = a.x + ((b.x - a.x) * j) / n, y = a.y + ((b.y - a.y) * j) / n;
+      for (let u = -grow; u < w + grow; u++) for (let v = -grow; v <= grow; v++) dot(x + v, y + u, c);
+    }
+  };
+  spec.forEach((t, ti) => {
+    const ch = trims[ti];
+    if (!ch) return;
+    const M = MAT[t.mat] || MAT.red;
+    // an ink line round it, then the cloth: lit along its top, dark to its tip
+    if (t.w > 1) for (let i = 1; i < ch.length; i++) seg(ch[i - 1], ch[i], t.w, ink, 1);
+    for (let i = 1; i < ch.length; i++) seg(ch[i - 1], ch[i], t.w, M[Math.min(3, (t.w > 1 ? 1 : 0) + Math.floor((i * 3) / ch.length))], 0);
+    for (let i = 1; i < Math.min(3, ch.length); i++) seg(ch[i - 1], ch[i], 1, M[0], 0);
+  });
+}
+function drawHero(f) {
+  drawTrims(f);
+  if (hero.act) {
+    hero.act.draw(f, { target: false });
+    return;
+  }
+  if (hero.dead) return;
+  const q = idlePose();
+  const r = posed(q), col = skinned(r), bx = Math.round(hero.x), by = FLOOR, C = f.color;
   // a soft shadow
   for (let x = -10; x <= 10; x++) { const i = by * W + bx + x; if (i >= 0 && i < C.length) C[i] = (C[i] & 0xffffff) | (110 << 24); }
   const flash = hero.flash > 0;
@@ -2463,7 +2670,7 @@ function drawHero(f) {
   for (let i = 0; i < r.n; i++) {
     const px = bx + r.xs[i], py = by + r.ys[i];
     if (px < 0 || py < 0 || px >= W || py >= H) continue;
-    C[py * W + px] = flash ? 0xffffffff : r.color[i];
+    C[py * W + px] = flash ? 0xffffffff : col[i];
   }
 }
 
@@ -3681,8 +3888,10 @@ function startRun(heroId = "blade", asc = 0, daily = null, endless = false) {
 const PORTRAIT = {};
 function bakePortrait(id) {
   const w = 44, h = 50, f = createFrame(w, h), r = posed(READY), prev = dressed;
-  for (let i = 0; i < r.n; i++) { const x = 22 + r.xs[i], y = 47 + r.ys[i]; if (x >= 0 && y >= 0 && x < w && y < h) f.color[y * w + x] = r.color[i]; }
-  setDress(id); dress(f); setDress(prev);
+  setDress(id);
+  const col = skinned(r);
+  for (let i = 0; i < r.n; i++) { const x = 22 + r.xs[i], y = 47 + r.ys[i]; if (x >= 0 && y >= 0 && x < w && y < h) f.color[y * w + x] = col[i]; }
+  dress(f); setDress(prev || id);
   const out = new Uint8ClampedArray(w * h * 4);
   composite(f, out, null);
   const c = document.createElement("canvas");

@@ -7,7 +7,7 @@ import { Rng, clamp } from "./math.js";
 import { hex, mix } from "./color.js";
 import { createFrame, clearFrame, createFx, painterFor } from "./fx.js";
 import { stockActor, drawActor, actorAlphaOf, HERO2, DUMMY_PAL } from "./actor.js";
-import { posed, STAND } from "./rig.js";
+import { posed, skinned, STAND } from "./rig.js";
 
 export { STAND, posed };
 
@@ -323,7 +323,7 @@ export function createAct(mod, o = {}) {
         return;
       }
       const rx = Math.round(q.x ?? 0), ry = Math.round(q.y ?? 0), BX = FX + (flip ? -rx : rx), BY = FY + ry;
-      const r = posed(q), mirror = flip;
+      const r = posed(q), mirror = flip, col = skinned(r);
       const paint = (i, color) => {
         const px = mirror ? BX - r.xs[i] - 1 : BX + r.xs[i], py = BY + r.ys[i];
         if (px < 0 || py < 0 || px >= W || py >= H) return;
@@ -360,7 +360,7 @@ export function createAct(mod, o = {}) {
         drawTargets();
         shadow();
         drawGhosts();
-        for (let i = 0; i < r.n; i++) paint(i, r.color[i]);
+        for (let i = 0; i < r.n; i++) paint(i, col[i]);
         if (active) fx.draw(frame, "front");
         drawStraw();
         drawDust();
@@ -416,13 +416,13 @@ export function createAct(mod, o = {}) {
       for (let i = 0; i < r.n; i++) {
         const s = r.src[i] >= 0 ? NEAREST[r.src[i]] : -1;
         if (s < 0) {
-          if (alpha > 0.5) paint(i, r.color[i]);
+          if (alpha > 0.5) paint(i, col[i]);
           continue;
         }
         const j = restIndex(s), v = j >= 0 ? B.color[j] : REST_PX[s];
         if (!v) continue;
         // the effect left this bit of body alone, or changed it: carry the change, on top of this pixel's own shading
-        paint(i, v === REST_PX[s] ? r.color[i] : carry(v, REST_PX[s], r.color[i]));
+        paint(i, v === REST_PX[s] ? col[i] : carry(v, REST_PX[s], col[i]));
       }
       for (let sy = 0; sy < H; sy++)
         for (let sx = 0; sx < W; sx++) {

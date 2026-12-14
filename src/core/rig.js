@@ -402,7 +402,7 @@ function finish(S, restFrames) {
   // the outline, and everything into a small list of pixels
   const list = touched.slice(), ring = new Map();
   for (const i of list) for (const d of [-1, 1, -BW, BW]) { const j = i + d; if (Part[j] === 0 && !ring.has(j)) ring.set(j, i); }
-  const n = list.length + ring.size, out = { n, xs: new Int16Array(n), ys: new Int16Array(n), color: new Uint32Array(n), src: new Int16Array(n), ink: new Uint8Array(n), x0: 0, y0: 0, x1: 0, y1: 0 };
+  const n = list.length + ring.size, out = { n, xs: new Int16Array(n), ys: new Int16Array(n), color: new Uint32Array(n), src: new Int16Array(n), ink: new Uint8Array(n), part: new Uint8Array(n), tone: new Uint8Array(n), x0: 0, y0: 0, x1: 0, y1: 0 };
   const srcFor = (i) => {
     const f = Fr[i];
     if (f < 0 || !restFrames) return -1;
@@ -411,14 +411,18 @@ function finish(S, restFrames) {
     return c < 0 || r < 0 || c >= W0 || r >= H0 ? -1 : r * W0 + c;
   };
   let k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  const push = (i, c, s, isInk) => {
+  // what each pixel is, for a costume painted over the body: its part, and its tone (0 lit to 3 dark; 4 a seam, 5 ink,
+  // 6 the chest mark, 7 steel)
+  const toneAt = (i, c) => (c === INK ? 5 : c === SEAM ? 4 : c === MARK ? 6 : Mat[i] === 2 ? 7 : tones.get(i) ?? 1);
+  const push = (i, c, s, isInk, from = i) => {
     const x = (i % BW) - OX, y = ((i / BW) | 0) - OY;
     out.xs[k] = x; out.ys[k] = y; out.color[k] = c; out.src[k] = s; out.ink[k] = isInk ? 1 : 0;
+    out.part[k] = Part[from]; out.tone[k] = isInk ? 5 : toneAt(from, c);
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     k++;
   };
   for (const i of list) push(i, Col[i], srcFor(i), Col[i] === INK);
-  for (const [j, i] of ring) push(j, INK, srcFor(i), true);
+  for (const [j, i] of ring) push(j, INK, srcFor(i), true, i);
   let zs = 0;
   for (const i of list) zs += Zb[i];
   Object.assign(out, { x0, y0, x1, y1, z: list.length ? zs / list.length : 0 });
@@ -471,7 +475,20 @@ export function shortfall(pose) {
   const S = solve(pose), q = S.q, near = len(sub(S.armN.end, [q.fx, -q.fy, S.armN.end[2]])), far = q.two ? 0 : len(sub(S.armF.end, [q.bx, -q.by, S.armF.end[2]]));
   return Math.max(near, far);
 }
-/** The pixels of a pose: { n, xs, ys, color, src, ink, x0, y0, x1, y1 }, in local space with the feet at (0, 0). */
+// ---- a costume: what each pixel of a pose wears, worked out from its part, where it sits on the standing body and its
+// tone. A game sets one function (setSkin) and draws with skinned(r); each pose is dressed once and kept with it.
+let skinFn = null, skinMemo = new WeakMap();
+/** Dress every posed body from now on: fn(r) returns the colours for r's pixels (null puts the bare body back). */
+export function setSkin(fn) { skinFn = fn; skinMemo = new WeakMap(); }
+/** A pose's colours, dressed if a costume is set. */
+export function skinned(r) {
+  if (!skinFn) return r.color;
+  let c = skinMemo.get(r);
+  if (!c) skinMemo.set(r, (c = skinFn(r)));
+  return c;
+}
+
+/** The pixels of a pose: { n, xs, ys, color, src, ink, part, tone, x0, y0, x1, y1 }, in local space with the feet at (0, 0). */
 export function posed(pose) {
   const key = keyOf(pose);
   let r = CACHE.get(key);
