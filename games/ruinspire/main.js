@@ -819,26 +819,9 @@ function nextGoal() {
   return best ? best.html : "";
 }
 
-// ---------- ranking: how high the endless tower was climbed ----------
-// online: the artifact's shared store when this page runs as a Claude artifact; everywhere: the player's own records
+// ---------- records: the player's own bests ----------
+// kept on this device: the highest floors, the conquests, and the counts that tell a climber's story
 
-let RK = { db: null, user: null, uid: null, tried: false };
-let nick = "";
-try { nick = localStorage.getItem("rs-nick") || ""; } catch {}
-if (!nick) nick = "용사" + String(Math.floor(1000 + Math.random() * 9000));
-const cleanNick = (s) => String(s).replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 12);
-async function rankInit() {
-  if (RK.tried) return RK.db;
-  RK.tried = true;
-  try {
-    if (!window.claude || typeof window.claude.use !== "function") return null;
-    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
-    RK.db = db; RK.user = user;
-    if (user) RK.uid = await user.id();
-    if (!RK.uid) RK.db = null;
-  } catch { RK.db = null; }
-  return RK.db;
-}
 function localRecord(floor, heroId, rid) {
   // a revived run keeps one entry: replace it instead of adding another
   const L = (META.st.runsE || []).filter((r) => !rid || r.rid !== rid);
@@ -847,71 +830,37 @@ function localRecord(floor, heroId, rid) {
   META.st.runsE = L.slice(0, 10);
   saveMeta();
 }
-async function submitRank(floor, heroId) {
-  const db = await rankInit();
-  if (!db) return null;
-  const ref = db.doc("ranks/" + RK.uid);
-  try {
-    const cur = await ref.get();
-    const old = cur.exists ? cur.data() : null;
-    if (!old || floor > (old.floor || 0) || old.name !== nick) {
-      const best = old && old.floor > floor ? old : { floor, hero: heroId, ts: Date.now() };
-      await ref.set({ name: nick, floor: best.floor, hero: best.hero, ts: best.ts });
-    }
-    return await myPlace();
-  } catch { return null; }
-}
-async function fetchBoard() {
-  const db = await rankInit();
-  if (!db) return null;
-  const timer = new Promise((r) => setTimeout(() => r("timeout"), 10000));
-  try {
-    const snap = await Promise.race([db.collection("ranks").orderBy("floor", "desc").limit(100).get(), timer]);
-    if (snap === "timeout") return "timeout";
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => typeof r.floor === "number");
-  } catch { return null; }
-}
-async function myPlace() {
-  const rows = await fetchBoard();
-  if (!Array.isArray(rows)) return null;
-  const i = rows.findIndex((r) => r.id === RK.uid);
-  return i < 0 ? null : i + 1;
+// the longest chain of the run, kept as it grows
+function keepCombo() {
+  if (!R || R.practice || (R.st.combo || 0) <= (META.st.combo || 0)) return;
+  META.st.combo = R.st.combo;
+  saveMeta();
 }
 const heroPic = (id) => (PORTRAIT[id] ? `<img src="${PORTRAIT[id]}" alt="">` : "");
-async function showRanking(tab = "online") {
+function showRecords() {
+  const S = META.st, art = UI.badges;
+  const daily = Math.max(0, ...Object.values(META.daily || {}).map((d) => d.floor || 0));
+  const tiles = [
+    ["tower", "최고 층", best.floor, "층"],
+    ["crown", "탑 정복", best.wins || 0, "회"],
+    ["spiral", "무한의 탑", S.endless || 0, "층"],
+    ["sun", "일일 도전", daily, "층"],
+    ["skull", "보스 처치", S.bosses || 0, ""],
+    ["blades", "강적 처치", S.elites || 0, ""],
+    ["fire", "최고 연격", S.combo || 0, ""],
+    ["gem", "완벽 회피", S.dodges || 0, ""],
+    ["shield", "완벽 방어", S.parries || 0, ""],
+  ];
+  $("recsub").textContent = S.runs ? `지금까지 ${S.runs}번 탑에 도전했어요` : "아직 기록이 없어요. 탑에 올라 보세요!";
+  $("rectiles").innerHTML = tiles.map(([k, name, v, u]) => `<div class="rec${v ? "" : " zero"}"><img src="${art[k]}" alt=""><b>${v ? v + u : "-"}</b><small>${name}</small></div>`).join("");
+  const L = (S.runsE || []).slice(0, 3);
+  $("ranklist").innerHTML = L.length
+    ? L.map((r, i) => `<div class="rrow${i < 3 ? " top" + (i + 1) : ""}"><em>${i + 1}</em>${heroPic(r.hero)}<b>${esc(HEROES[r.hero]?.name || "")}</b><span>${esc(r.date)}</span><i>${r.floor}층</i></div>`).join("")
+    : `<p class="recnone">무한의 탑에 오르면 여기에 남아요</p>`;
   $("rankmodal").hidden = false;
-  $("nickin").value = nick;
-  for (const b of document.querySelectorAll(".rtab")) b.classList.toggle("on", b.dataset.t === tab);
-  const list = $("ranklist");
-  if (tab === "mine") {
-    const L = META.st.runsE || [];
-    list.innerHTML = L.length ? L.map((r, i) => `<div class="rrow"><em>${i + 1}</em>${heroPic(r.hero)}<b>${esc(HEROES[r.hero]?.name || "")}</b><span>${esc(r.date)}</span><i>${r.floor}층</i></div>`).join("") : `<p>아직 기록이 없어요. 무한의 탑에 올라 보세요!</p>`;
-    return;
-  }
-  list.innerHTML = `<p>불러오는 중…</p>`;
-  const rows = await fetchBoard();
-  if (rows === "timeout") { list.innerHTML = `<p>랭킹 서버가 아직 대답하지 않아요. 잠시 뒤 다시 열어 주세요.</p>`; return; }
-  if (!rows) { list.innerHTML = `<p>여기서는 온라인 랭킹에 연결할 수 없어요. 「내 기록」에서 내 최고 기록을 볼 수 있어요.</p>`; return; }
-  if (!rows.length) { list.innerHTML = `<p>아직 아무도 기록을 남기지 않았어요. 첫 번째 주인공이 되어 보세요!</p>`; return; }
-  list.innerHTML = rows.map((r, i) => `<div class="rrow ${r.id === RK.uid ? "me" : ""} ${i < 3 ? "top" + (i + 1) : ""}"><em>${i + 1}</em>${heroPic(r.hero)}<b></b><span>${esc(HEROES[r.hero]?.name || "")}</span><i>${Math.floor(r.floor)}층</i></div>`).join("");
-  // names come from other players: text only
-  [...list.querySelectorAll(".rrow b")].forEach((el, i) => (el.textContent = cleanNick(rows[i].name || "") || "이름 없음"));
 }
-$("rankbtn").addEventListener("click", () => showRanking("online"));
+$("rankbtn").addEventListener("click", showRecords);
 $("rankclose").addEventListener("click", () => ($("rankmodal").hidden = true));
-for (const b of document.querySelectorAll(".rtab")) b.addEventListener("click", () => showRanking(b.dataset.t));
-$("nicksave").addEventListener("click", async () => {
-  const v = cleanNick($("nickin").value);
-  if (!v) return;
-  nick = v;
-  try { localStorage.setItem("rs-nick", nick); } catch {}
-  showTip("닉네임 저장", nick);
-  const db = await rankInit();
-  if (db) {
-    const ref = db.doc("ranks/" + RK.uid);
-    try { const cur = await ref.get(); if (cur.exists) { const o = cur.data(); await ref.set({ name: nick, floor: o.floor, hero: o.hero, ts: o.ts }); showRanking("online"); } } catch {}
-  }
-});
 
 // ---------- potions ----------
 
@@ -1243,7 +1192,8 @@ function startBattle(kind, forced, lesson = false) {
     const b = B;
     await sleep(0.35);
     if (B !== b) return;
-    banner(kind === "boss" ? ENEMIES[R.boss].name : kind === "elite" ? "강적 등장" : treasure ? "황금 박쥐 출현!" : "전투 시작!", treasure ? "gold" : "");
+    // the lesson's own bubble opens it: no banner across the plate it points at
+    if (!lesson) banner(kind === "boss" ? ENEMIES[R.boss].name : kind === "elite" ? "강적 등장" : treasure ? "황금 박쥐 출현!" : "전투 시작!", treasure ? "gold" : "");
     if ((META.st.rt || 0) < 2) { META.st.rt = (META.st.rt || 0) + 1; saveMeta(); }
     else if (treasure && (META.st.goldTips || 0) < 2) { META.st.goldTips = (META.st.goldTips || 0) + 1; saveMeta(); coachTip("황금 박쥐", "게이지가 차면 도망가요! 박쥐를 눌러 목표로 삼고 잡으면 골드를 왕창 줘요"); }
     B.combo = has("beads") ? 1 : 0;
@@ -1380,7 +1330,7 @@ function endFever() {
 
 // ---------- experience and levels ----------
 function gainXP(n) {
-  if (!R || !R.hero || !B || B.kind === "demo") return;
+  if (!R || !R.hero || R.practice || !B || B.kind === "demo") return;
   R.xp += n;
   let up = false;
   while (R.xp >= xpNeed(R.lv)) { R.xp -= xpNeed(R.lv); R.lv++; R.lvUp++; up = true; }
@@ -1425,7 +1375,7 @@ function showLevelUp() {
 }
 function takeSkill(id) {
   if (id === "_heal") healHero(20);
-  else if (id === "_gold") { R.gold += 50; floatAt(HOME, FLOOR - 70, "+50G", "gold"); }
+  else if (id === "_gold") { R.gold += 50; floatAt(HOME, FLOOR - 70, "+50 골드", "gold"); }
   else {
     R.sk[id] = sk(id) + 1;
     if (id === "vigor") { R.max += 10; healHero(10); }
@@ -1817,7 +1767,7 @@ function tutStep(id) {
     T.hold = true;
     T.want = "tap";
     T.ring = $("phase");
-    tutSay("튜토리얼 4/4 · 실전", "이제 직접 싸워요!", "위의 표시판이 「공격!」이면 카드로 공격, 「수비!」면 회피나 방어. 빨간 「회피만!」은 꼭 피하세요", "화면을 누르면 시작 ▶");
+    tutSay("튜토리얼 4/4 · 실전", "이제 직접 싸워요!", "빛나는 표시판이 「공격!」이면 카드로 공격, 「수비!」면 회피나 방어. 빨간 「회피만!」은 꼭 피하세요", "화면을 누르면 시작 ▶");
   }
   if (foe && (id === "ready" || id === "ready2")) T.foe = foe;
   renderAll();
@@ -1881,6 +1831,8 @@ function tutEnd(skipped) {
   const T = TUT;
   if (!T) return;
   TUT = null;
+  for (const c of document.querySelectorAll(".tut-tgt")) c.classList.remove("tut-tgt");
+  $("phase").style.top = "";
   META.st.tut = 1;
   saveMeta();
   document.body.classList.remove("tut");
@@ -1893,9 +1845,21 @@ $("tutskip").addEventListener("click", (e) => { e.stopPropagation(); tutEnd(true
 // the pointing hand and the ring, kept on their target every frame
 function tutSync() {
   const ptr = $("tutptr"), T = TUT;
+  // the plate the lesson talks about comes out from under its bubble (a long word on a small screen wraps to three lines)
+  const ph = $("phase");
+  if (T && !$("tut").hidden) {
+    const bb = $("tut").querySelector(".tbub").getBoundingClientRect(), sr = $("stage").getBoundingClientRect();
+    if (ph.style.top) ph.style.top = "";
+    const pr = ph.getBoundingClientRect();
+    if (!ph.hidden && pr.top < bb.bottom + 8) ph.style.top = Math.round(bb.bottom + 8 - sr.top) + "px";
+  } else if (ph.style.top) ph.style.top = "";
   const live = T && scene === "battle" && !paused && $("levelup").hidden;
   const el = live ? (T.tgt && T.tgt()) || null : null;
   const ring = live ? (T.ring && !T.ring.hidden ? T.ring : el) : null;
+  // a card it points at comes out from behind its neighbours
+  const was = document.querySelector("#hand .card.tut-tgt");
+  if (was && was !== el) was.classList.remove("tut-tgt");
+  if (el && el.classList.contains("card")) el.classList.add("tut-tgt");
   let rg = document.querySelector(".tut-ring");
   if (!ring) { if (rg) rg.remove(); }
   else {
@@ -2197,7 +2161,7 @@ function killEnemy(e) {
   const g = Math.round((e.D.boss ? 60 : e.D.elite ? ri(18, 26) : e.D.treasure ? ri(55, 75) : ri(6, 11)) * (has("purse") ? 1.5 : 1) * (A(6) ? 0.8 : 1) * (M("giant") ? 1.5 : 1));
   B.gold += g;
   // the coins call out the sum themselves; with motion turned down, a plain number does
-  if (!coinsFly(e.x, FLOOR - 24, g)) floatAt(e.x, FLOOR - 20, `+${g}G`, "gold");
+  if (!coinsFly(e.x, FLOOR - 24, g)) floatAt(e.x, FLOOR - 20, `+${g} 골드`, "gold");
   if (e.D.treasure) {
     // caught: a shower of gold
     addFx(collectFx, e.x, e.y + 20, { opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8", "#ffffff"] } });
@@ -2607,11 +2571,12 @@ async function winBattle() {
   hero.tx = HOME;
   renderAll();
   await sleep(0.8);
-  banner(B.kind === "boss" ? "보스 격파!" : B.kind === "elite" ? "강적 격파!" : "승리!", "win");
+  banner(R.practice ? "훈련 완료!" : B.kind === "boss" ? "보스 격파!" : B.kind === "elite" ? "강적 격파!" : "승리!", "win");
   addFx(levelFx, HOME, FLOOR, {});
   snd("win", 523, 0.2, "triangle", 0.06, 1.5);
   setTimeout(() => snd("win2", 784, 0.3, "triangle", 0.06, 1.5), 140);
   await sleep(1.1);
+  if (R.practice) { await sleep(0.6); toTitle(); return; }
   // levels earned in the last moments are chosen before the spoils
   while (R.lvUp > 0) await showLevelUp();
   R.wins++;
@@ -2619,6 +2584,7 @@ async function winBattle() {
   if (has("ember")) healHero(6);
   R.gold += B.gold;
   B.banked = true;
+  keepCombo();
   if (B.kind === "boss") {
     META.st.bosses++;
     saveMeta();
@@ -2676,19 +2642,28 @@ async function die() {
   snd("dead", 200, 1.2, "sawtooth", 0.06, 0.2);
   await sleep(2.2);
   hero.act = null;
+  if (R.practice) { banner("다시 해 봐요!"); await sleep(1.2); toTitle(); return; }
+  runOver(false);
+}
+// the run is over, by a fall or by giving up: souls, records, and the way back
+function runOver(quit) {
+  // the best this mode had before this run, to tell a new record from an old one
+  const was = R.endless ? META.st.endless || 0 : best.floor || 0;
   saveBest();
+  keepCombo();
   const souls = earnSouls(false);
   $("overinfo").innerHTML = runStats(souls);
   $("overextra").innerHTML = endExtra();
-  $("overrank").hidden = !R.endless;
+  $("overrank").hidden = !!R.daily;
   if (R.endless && R.floor > (R.ranked || 0)) {
     R.ranked = R.floor;
     R.rid ||= Date.now();
     localRecord(R.floor, R.hero, R.rid);
-    $("rankline").textContent = "랭킹에 기록하는 중…";
-    submitRank(R.floor, R.hero).then((place) => { $("rankline").textContent = place ? `온라인 랭킹 ${place}위!` : `내 기록에 ${R.floor}층을 남겼어요`; });
   }
-  $("revive").hidden = !!R.revived;
+  const top = R.endless ? META.st.endless || R.floor : best.floor;
+  $("rankline").innerHTML = R.floor > was && was ? `<em class="newrec">새 최고 기록!</em> ${R.floor}층` : top ? `최고 기록 ${top}층` : "";
+  $("overtitle").textContent = quit ? "포기했다" : "쓰러졌다";
+  $("revive").hidden = quit || !!R.revived;
   showScreen("over");
 }
 
@@ -3395,6 +3370,19 @@ function positionEnemyUI() {
       el.classList.toggle("open", st === "open");
     }
   });
+  // a move's name plate stays on the screen: a phone held upright crops the stage's sides
+  for (const el of els) {
+    const c = el.classList.contains("wind") ? el.querySelector(".cast") : null;
+    if (!c) { if (el._cx) { el._cx = 0; el.style.setProperty("--cx", "0px"); } continue; }
+    // measured from its middle and its own width, so the pop it comes in with doesn't shake it
+    const r = c.getBoundingClientRect(), cur = el._cx || 0, mid = (r.left + r.right) / 2 - cur, half = c.offsetWidth / 2;
+    const l = mid - half - 20, rt = mid + half + 4;
+    let cx = 0;
+    if (rt > innerWidth - 4) cx = innerWidth - 4 - rt;
+    if (l + cx < 4) cx = 4 - l;
+    cx = Math.round(cx);
+    if (cx !== cur) { el._cx = cx; el.style.setProperty("--cx", cx + "px"); }
+  }
   // the hero's bar stays home: in a real-time fight he's often off at a monster's side
   $("heroui").style.left = (HOME / W) * 100 + "%";
 }
@@ -3784,7 +3772,7 @@ function paintTower(base) {
     for (const [k, u] of Object.entries({ torch: T.torch, cold: T.torchCold, brazier: T.brazier, gold: T.ledgeGold, pgold: T.plaqueGold, pboss: T.plaqueBoss })) root.setProperty("--tw-" + k, url(u));
   }
 }
-const skyText = () => `끝없이 이어지는 탑${META.st.endless ? ` · 내 최고 ${META.st.endless}층` : ""}${RK.top ? ` · 1위 ${RK.top}층` : ""}`;
+const skyText = () => `끝없이 이어지는 탑${META.st.endless ? ` · 내 최고 ${META.st.endless}층` : ""}`;
 function showPath0() {
   scene = "path";
   $("heroui").hidden = true;
@@ -3819,10 +3807,6 @@ function showPath0() {
       rows.push(`<div class="fl haze h${k}"><span class="fn">${base + 10 + k}</span><i class="me0"></i><div class="opts"><span class="gl">${note}</span></div><i class="tch"></i></div>`);
     }
     $("skyline").textContent = skyText();
-    if (RK.top === undefined) {
-      RK.top = null;
-      fetchBoard().then((L) => { if (Array.isArray(L) && L.length) { RK.top = L[0].floor; const el = $("skyline"); if (el) el.textContent = skyText(); } });
-    }
   }
   $("rooms").innerHTML = rows.join("");
   $("rooms").classList.remove("going");
@@ -4009,6 +3993,7 @@ function victory() {
   saveMeta();
   checkAch();
   saveBest(true);
+  keepCombo();
   scene = "win";
   $("hud").hidden = true;
   const souls = earnSouls(true);
@@ -4139,7 +4124,7 @@ function showShop() {
     $("shopgold").textContent = R.gold;
     $("shopitems").innerHTML = stock.map((it, i) => {
       const inner = it.kind === "card" ? cardHTML({ id: it.id, up: false, uid: -10 - i }, i, false) : it.kind === "relic" ? relicHTML(it.id, true) : it.kind === "potion" ? potionHTML(it.id, -1, true) : `<div class="remove"><b>카드 제거</b><span>덱에서 카드 한 장을 없앤다</span></div>`;
-      return `<div class="ware ${it.sold ? "sold" : ""} ${R.gold < it.cost ? "poor" : ""}" data-i="${i}">${inner}<span class="price">${it.sold ? "판매됨" : it.cost + "G"}</span></div>`;
+      return `<div class="ware ${it.sold ? "sold" : ""} ${R.gold < it.cost ? "poor" : ""}" data-i="${i}">${inner}<span class="price">${it.sold ? "판매됨" : `<i class="pcoin"></i>${it.cost}`}</span></div>`;
     }).join("");
     renderTop();
   };
@@ -4214,16 +4199,34 @@ const EVENTS = [
     ],
   },
 ];
+// each place has its emblem; each choice shows what it gives (green) and what it costs (red)
+const EV_ART = { "속삭이는 샘": "flask", "버려진 대장간": "fire", "해골 도박사": "skull", "저주받은 제단": "spiral", "길 잃은 수련생": "blades" };
+function evNote(n) {
+  const out = [];
+  let rest = n || "";
+  while (rest) {
+    const m = rest.match(/(잃고|얻고|,)\s*/);
+    const seg = (m ? rest.slice(0, m.index + m[1].length) : rest).replace(/,$/, "").trim();
+    rest = m ? rest.slice(m.index + m[0].length) : "";
+    if (seg) out.push([seg, /잃|-\d/.test(seg) ? "dn" : "up"]);
+  }
+  return out;
+}
+function evIcon(segs) {
+  const gain = (segs.find(([, c]) => c === "up") || [""])[0];
+  return /유물/.test(gain) ? "gem" : /카드/.test(gain) ? "card" : /골드/.test(gain) ? "bag" : /체력/.test(gain) ? "heart" : "walk";
+}
 function showEvent() {
   flushWipe();
   scene = "event";
   $("heroui").hidden = true;
-  const ev = pick(EVENTS);
+  const ev = pick(EVENTS), art = UI.badges;
+  $("evimg").src = art[EV_ART[ev.title] || "gem"];
   $("evtitle").textContent = ev.title;
   $("evtext").textContent = ev.text;
   $("evopts").innerHTML = ev.opts.map((o, i) => {
-    const ok = !o.ok || o.ok();
-    return `<button class="evopt" data-i="${i}" ${ok ? "" : "disabled"}><b>${esc(o.label)}</b>${o.note ? `<span>${esc(o.note)}</span>` : ""}</button>`;
+    const ok = !o.ok || o.ok(), segs = evNote(o.note);
+    return `<button class="evopt" data-i="${i}" ${ok ? "" : "disabled"}><img src="${art[evIcon(segs)]}" alt=""><b>${esc(o.label)}</b>${segs.length ? `<span>${segs.map(([t, c]) => `<em class="${c}">${esc(t)}</em>`).join("")}</span>` : ""}</button>`;
   }).join("");
   $("evopts").onclick = (e) => {
     const b = e.target.closest(".evopt");
@@ -4242,13 +4245,15 @@ function showEvent() {
 function syncSouls() {
   $("soulsn").textContent = META.souls;
 }
+const META_ART = { hp: "heart", gold: "bag", potion: "flask", heal: "fire", choose: "crown" };
 function showMeta() {
   const render = () => {
     $("metasouls").textContent = META.souls;
     $("metalist").innerHTML = Object.entries(META_UP).map(([k, u]) => {
       const l = META[k] || 0, done = l >= u.max, cost = done ? 0 : u.cost(l);
+      const pips = `<u class="on"></u>`.repeat(l) + `<u></u>`.repeat(u.max - l);
       return `<button class="metaup ${done ? "max" : META.souls < cost ? "poor" : ""}" data-k="${k}" ${done ? "disabled" : ""}>
-        <b>${u.name}</b><span>${u.desc}</span><i>${"●".repeat(l)}${"○".repeat(u.max - l)}</i><em>${done ? "완료" : cost + " 영혼"}</em></button>`;
+        <img src="${UI.badges[META_ART[k]]}" alt=""><b>${u.name}</b><span>${u.desc}</span><i class="pips">${pips}</i><em class="buy">${done ? "MAX" : `<i class="sl"></i>${cost}`}</em></button>`;
     }).join("");
     syncSouls();
   };
@@ -4395,6 +4400,29 @@ function showHeroSel(mode = "normal") {
   showScreen("herosel");
 }
 $("heroback").addEventListener("click", () => { if (demo) showScreen("title"); else { showScreen("title"); toTitle(); } });
+// the lesson again, on its own: one skeleton, nothing kept, and back to the title after
+function startPractice() {
+  audioOn();
+  goldShown = null; goldHold = 0;
+  demo = false;
+  document.body.classList.remove("title");
+  waits = [];
+  hero.act = null;
+  hero.x = hero.tx = HOME;
+  const runs = META.st.runs;
+  newRun("blade");
+  META.st.runs = runs;
+  saveMeta();
+  R.practice = true;
+  R.floor = 1;
+  setDress("blade");
+  if (artHero !== "blade") bakeAllArt();
+  renderTop();
+  $("top").hidden = false;
+  $("hud").hidden = true;
+  startBattle("fight", ["skel"], true);
+}
+$("learnbtn").addEventListener("click", startPractice);
 function toTitle() {
   flushWipe();
   // back to the title: a fresh demo behind it
@@ -4440,7 +4468,7 @@ function showAchList() {
     const done = !!META.ach[id], u = unlockText(id);
     let prog = "";
     if (!done && a.prog) { const [c, n] = a.prog(); prog = ` (${Math.min(c, n)}/${n})`; }
-    return `<div class="achrow ${done ? "done" : ""}"><b>${done ? "★ " : ""}${esc(a.name)}</b><span>${esc(a.desc)}${prog}</span><em>${u ? `해금: ${esc(u)}` : ""}</em><i class="soul">+${a.souls}</i></div>`;
+    return `<div class="achrow ${done ? "done" : ""}"><u class="tro"></u><b>${esc(a.name)}</b><span>${esc(a.desc)}${prog}</span><em>${u ? `해금: ${esc(u)}` : ""}</em><i class="soul">+${a.souls}</i></div>`;
   }).join("");
   $("achmodal").hidden = false;
 }
@@ -4487,18 +4515,19 @@ syncMute();
 
 // the title's tip line turns over every few seconds
 const HINTS = [
-  "카드를 누르면 바로 공격! 에너지는 시간이 지나면 다시 차요.",
-  "적이 공격하면 주인공 둘레의 링이 줄어들어요. 노란색 「지금!」에 회피!",
+  "화면 위 표시판이 「공격!」이면 카드를 눌러 공격하세요.",
+  "표시판이 빨간 「수비!」로 바뀌면 공격이 와요. 회피 버튼이나 방어 카드!",
+  "「지금!」이 뜨는 순간 회피하면 완벽 회피! 곧바로 반격할 수 있어요.",
+  "방어 카드도 「지금!」에 쓰면 공격을 튕겨내요.",
+  "빨간 「회피만!」 공격은 막을 수 없어요. 꼭 피하세요!",
+  "「빈틈!」이 뜨면 적이 무방비예요. 마구 때리세요!",
   "위쪽 막대는 적이 공격해 오는 순서표예요. 숫자는 남은 초!",
-  "링이 청록색이면 내 방어도로 다 막을 수 있는 공격이에요.",
-  "공격이 닿기 직전에 회피하면 완벽 회피! 곧바로 반격할 수 있어요.",
-  "방어 카드는 누르는 순간 막아요. 노란 링일 때 쓰면 완벽 방어!",
-  "이름표에 「회피만!」이 뜬 공격은 막을 수 없어요. 꼭 피하세요!",
   "콤보 목록의 순서대로 카드를 이어 쓰면 콤보가 터져요.",
   "필살기 게이지가 다 차면 불꽃 버튼이나 U 키!",
   "Space, 회피 버튼, 화면 빈 곳 터치 모두 회피예요.",
   "영혼을 모아 영구 강화를 사면 다음 도전이 쉬워져요.",
-  "무한의 탑에서 어디까지 오르는지 랭킹에 도전하세요!",
+  "조작이 헷갈리면 「배우기」에서 다시 연습해 보세요.",
+  "무한의 탑에서 내 최고 기록을 넘어 보세요!",
 ];
 let hintI = 0;
 setInterval(() => {
@@ -4586,12 +4615,46 @@ const halted = () => scene === "battle" && !demo && !!B && B.kind !== "demo" && 
 function setPause(on) {
   if (on && !(scene === "battle" && B && B.live && !demo)) return;
   paused = on;
-  if (on) $("tip").hidden = true;
+  if (on) { $("tip").hidden = true; pauseGuide(); disarmQuit(); }
   showScreen(on ? "pause" : null);
   if (!on) { updateCombo(); if (coach) $("tip").hidden = false; }
 }
 $("pausebtn").addEventListener("click", () => setPause(true));
 $("resume").addEventListener("click", () => setPause(false));
+// the four faces of the plate, drawn as the plate draws them
+function pauseGuide() {
+  const el = $("pzplates");
+  if (el.childElementCount) return;
+  const row = [["atk", "카드를 눌러 공격"], ["def", touchy.matches ? "회피 버튼 · 방어 카드" : "Space · 방어 카드"], ["now", "바로 누르면 완벽!"], ["peril", "막을 수 없어요"]];
+  el.innerHTML = row.map(([k, hint]) => {
+    const [w, , ic] = k === "now" ? ["지금!", "", ICON.def] : PHASE[k]();
+    return `<div class="mplate" data-k="${k}"><i class="pi">${ic}</i><b>${esc(w)}</b><small>${esc(hint)}</small></div>`;
+  }).join("");
+}
+// giving up: the first press arms it, the second ends the run
+let quitT = 0;
+function disarmQuit() { quitT = 0; const b = $("giveup"); b.textContent = "포기하기"; b.classList.remove("arm"); }
+$("giveup").addEventListener("click", () => {
+  if (!quitT || performance.now() - quitT > 3000) {
+    quitT = performance.now();
+    const b = $("giveup");
+    b.textContent = "한 번 더 누르면 포기";
+    b.classList.add("arm");
+    snd("no", 150, 0.12, "square", 0.04);
+    return;
+  }
+  disarmQuit();
+  giveUp();
+});
+function giveUp() {
+  paused = false;
+  if (TUT) tutEnd();
+  if (!R || R.practice) { toTitle(); return; }
+  if (B) { B.busy = true; B.live = false; B.over = true; B.queue = []; B.swapMode = false; B.pend = null; B.tok = null; B.commit = false; }
+  hero.iT = 0;
+  endFever();
+  runOver(true);
+}
 document.addEventListener("visibilitychange", () => { if (document.hidden && !paused) setPause(true); });
 
 // ---------- loop + boot ----------
@@ -4667,5 +4730,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { mkpath: (seg) => makePath(seg), set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { mkpath: (seg) => makePath(seg), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();

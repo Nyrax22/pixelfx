@@ -291,7 +291,8 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
   :root{--handh:calc(100dvh - var(--top) - 76vw - 4px)}
   #stage-wrap{place-items:start;overflow:hidden}
   #stage{width:135vw!important;margin-left:calc(50vw - 73.8vw)}
-  #hand{align-items:center}
+  /* the hand sits a little low, so a lifted card and its tag stay clear of the buttons' names */
+  #hand{align-items:center;padding-top:34px;padding-bottom:0}
   #hand .card{--cw:min(112px,27vw)}
   #heroui{width:80px}
   #hand .card{transform:rotate(calc(var(--r) * 2deg)) translateY(calc(var(--a) * 2px))}
@@ -348,12 +349,6 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 #stage.ultflash::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 30% 70%,rgba(255,160,60,.55),rgba(255,60,20,.2) 50%,transparent 80%);animation:ouch .9s ease-out forwards}
 .herocard .hu{font-size:12px;color:#ffb08a;margin-top:2px}
 @media(max-width:600px){.side.l .pile{display:none}.ultbtn{min-width:72px;min-height:40px;padding:3px 8px}.herocard .hu{grid-column:2}}
-.rtabs{gap:6px}.rtab{min-height:40px;padding:6px 18px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-weight:700}
-.rtab.on{background:var(--gold);color:#2a1600;border-color:var(--gold)}
-.nickrow{display:flex;gap:8px;align-items:center;width:min(420px,100%)}
-.nickrow label{font-size:12px;color:var(--dim);font-weight:700;white-space:nowrap}
-.nickrow input{flex:1;min-height:42px;padding:8px 12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font:inherit;-webkit-user-select:text;user-select:text}
-.nickrow input:focus{outline:2px solid var(--gold)}
 .ranklist{display:grid;gap:6px;width:min(520px,100%);max-height:46vh;overflow:auto;padding:2px}
 .rrow{display:grid;grid-template-columns:34px 34px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-align:left}
 .rrow em{font-style:normal;font-weight:900;font-size:18px;text-align:center;color:var(--dim)}
@@ -450,7 +445,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .tk.hot{background:#fff;box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #fff,0 0 0 6px #ff3a3a,0 0 22px #fff}
 .tk.dead{display:none}
 .eu .cast{display:none;position:relative;min-width:96px;margin:0 0 8px 12px;padding:3px 9px 7px 14px;text-align:center;line-height:1.25;background:#4a0c14;box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #ff5a4a,0 0 0 6px #0d0a14,0 0 18px rgba(255,50,50,.7)}
-.eu.wind .cast{display:grid;animation:pop .2s ease-out}
+.eu.wind .cast{display:grid;animation:pop .2s ease-out;translate:var(--cx,0px) 0}
 .eu.wind .atb{display:none}
 .eu .cast b{font:700 12px/1.35 var(--pf);color:#fff;white-space:nowrap;text-shadow:0 2px 0 #0d0a14}
 .eu .cast .gh{font:400 12px/1.3 var(--pf);color:#a8ecff;white-space:nowrap}
@@ -497,7 +492,6 @@ input{font-family:var(--pf)}
 .ad small{font-size:12px;font-weight:400;opacity:.8}
 .ghost{min-height:0;padding:3px 14px 1px;font:700 12px/1.5 var(--pf);color:#f2eee8;text-shadow:0 2px 0 #1a1628}
 .tbtn,.hbtn,.rtab,#mute{border-width:6px 6px 10px;border-image:var(--fr-stone) 3 3 5 3 fill / 6px 6px 10px stretch;min-height:0;padding:2px 8px 0;font:700 12px/1.5 var(--pf);color:#f2eee8;text-shadow:0 2px 0 #1a1628}
-.rtab.on{border-image-source:var(--fr-gold);background:none;color:#3a1600;text-shadow:none}
 .hbtn.on{border-image-source:var(--fr-teal);background:none;color:#04302a;text-shadow:none}
 .hbtn b{color:#8affea}
 .big:hover,.ghost:hover:not(:disabled),.tbtn:hover,.hbtn:hover:not(:disabled),.rtab:hover,#mute:hover{filter:brightness(1.12)}
@@ -669,7 +663,6 @@ i.coin{box-shadow:0 0 0 2px #0d0a14;background:radial-gradient(circle at 35% 35%
 .newach{background:#33280e padding-box}
 .dmod{background:#301420 padding-box}.ascbox{background:#30141a padding-box}
 .metaup.poor em{color:var(--red)}
-.nickrow input{border:4px solid transparent;border-image:var(--fr-slot) 2 / 4px stretch;background:#0d0a14 padding-box;min-height:0;padding:6px 8px;font-size:12px}
 .loot{border:0;padding:4px 10px 3px;background:#2a2010;box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #c8913a,0 0 0 6px #0d0a14;margin:4px}
 .ware .price{font-size:12px;padding:2px 8px 1px;background:#140f20;box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #6a4a22}
 #tip,#achtoast{border:9px solid transparent;border-image:var(--fr-plate) 3 / 9px stretch;background:#1a1424 padding-box;box-shadow:0 8px 0 rgba(0,0,0,.35)}
@@ -925,7 +918,7 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
 .dk{position:relative;display:grid;justify-items:center;gap:8px;padding:0;border:0;background:none;color:#e4dcf0;font:400 12px/1 var(--pf);cursor:pointer;text-shadow:var(--ol1)}
 .dk .ic{width:48px;height:48px;background:var(--ic) center/36px 36px no-repeat,linear-gradient(#433460,#271d3c);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #7a6a9a,0 0 0 6px #0d0a14,inset 0 -5px 0 rgba(0,0,0,.3),inset 0 3px 0 rgba(255,255,255,.1);transition:transform .06s,filter .12s}
 .dk:hover .ic{filter:brightness(1.15)}.dk:active .ic{transform:translateY(2px)}
-#metabtn .ic{--ic:var(--ic-soul)}#achbtn .ic{--ic:var(--ic-trophy)}#rankbtn .ic{--ic:var(--ic-crown)}
+#metabtn .ic{--ic:var(--ic-soul)}#achbtn .ic{--ic:var(--ic-trophy)}#rankbtn .ic{--ic:var(--ic-crown)}#learnbtn .ic{--ic:var(--ic-book)}
 .dk b{position:absolute;right:-12px;top:-10px;z-index:1;min-width:20px;padding:1px 4px 0;font:700 12px/1.15 var(--pf);color:#fff;background:#2a62d8;box-shadow:0 0 0 2px #0d0a14;margin:0}
 #achbtn b{background:#a8701a}
 .hintline{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0;max-width:min(620px,94vw);min-height:20px;font:400 12px/1.5 var(--pf);color:#d8d0ea;text-shadow:var(--ol1);transition:opacity .35s}
@@ -1173,12 +1166,13 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
 
 /* ---------- the first fight's lesson: a word up top, a hand that points, a ring round what to press ---------- */
 #tut{position:fixed;left:0;right:0;top:calc(var(--top) + 6px);z-index:7;display:grid;justify-items:center;gap:6px;pointer-events:none}
-#tut .tbub{max-width:min(560px,94vw);padding:4px 14px 6px;text-align:center;display:grid;justify-items:center;gap:2px;border:9px solid transparent;border-image:var(--fr-plate) 3 / 9px stretch;background:#1a1424 padding-box;box-shadow:0 8px 0 rgba(0,0,0,.35),0 0 30px rgba(255,210,74,.22)}
+#tut .tbub{position:relative;min-width:min(400px,94vw);max-width:min(560px,94vw);padding:4px 14px 6px;text-align:center;display:grid;justify-items:center;gap:2px;border:9px solid transparent;border-image:var(--fr-plate) 3 / 9px stretch;background:#1a1424 padding-box;box-shadow:0 8px 0 rgba(0,0,0,.35),0 0 30px rgba(255,210,74,.22)}
 #tut .tstep{font:400 12px/1.2 var(--pf);font-style:normal;color:#8ad8ff;letter-spacing:.02em}
 #tut b{font:700 24px/1.25 var(--pf);color:#ffd98a;text-shadow:0 2px 0 #0d0a14,2px 0 0 #0d0a14,-2px 0 0 #0d0a14}
 #tut span{font:400 12px/1.6 var(--pf);color:#ece4ff}
 #tut .tap{display:block;margin-top:4px;font:700 12px/1.4 var(--pf);color:#ffd24a;animation:coachblink 1s steps(2,jump-none) infinite}
-#tut .tskip{pointer-events:auto;padding:3px 10px 2px;font:400 12px/1.2 var(--pf);color:#c8c0e0;background:rgba(13,10,20,.86);box-shadow:0 0 0 2px #0d0a14,0 0 0 3px #3e2f58}
+#tut .tskip{position:absolute;top:-2px;right:-2px;pointer-events:auto;padding:3px 7px 2px;font:400 12px/1.2 var(--pf);color:#c8c0e0;background:#2a2140;box-shadow:0 0 0 2px #0d0a14,inset 0 -2px 0 rgba(0,0,0,.35);cursor:pointer}
+#tut .tskip:hover{color:#fff;background:#3a2d58}
 #tut .tskip:active{translate:0 2px}
 #tut .tbub.pop{animation:tutpop .25s steps(3,end)}
 #tut .tbub.nope{animation:tutnope .3s steps(4,end)}
@@ -1191,6 +1185,96 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
 body.tut #fever,body.tut #tline{visibility:hidden}
 @media(max-width:600px){#tut b{font-size:18px}#tut .tbub{padding:2px 10px 4px}}
 @media(prefers-reduced-motion:reduce){#tutptr,.tut-ring,#tut .tbub{animation:none!important}}
+
+/* ---------- records: the player's own bests ---------- */
+.recpanel{width:min(620px,100%);gap:10px}
+.recsub{margin:-4px 0 0;font:400 12px/1.4 var(--pf);color:#a89cc8}
+.rectiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.rec{position:relative;display:grid;grid-template-columns:39px minmax(0,1fr);grid-template-areas:"i v" "i k";align-items:center;column-gap:10px;padding:6px 10px 6px 8px;text-align:left;border:4px solid transparent;border-image:var(--fr-slot) 2 / 4px stretch;background:#151020 padding-box}
+.rec img{grid-area:i;width:39px;height:39px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5))}
+.rec b{grid-area:v;align-self:end;font:700 18px/1.1 var(--pf);color:#ffd98a;text-shadow:var(--ol1);white-space:nowrap}
+.rec small{grid-area:k;align-self:start;font:400 12px/1.3 var(--pf);color:#a89cc8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec.zero img{filter:grayscale(1) brightness(.55)}
+.rec.zero b{color:#5e5478}
+.rechead{margin:4px 0 0;display:flex;align-items:center;gap:10px;font:700 12px/1.2 var(--pf);color:#c8c0e0}
+.rechead::before,.rechead::after{content:"";width:28px;height:2px;background:#4a3a68;box-shadow:0 0 0 1px #0d0a14}
+.recpanel .ranklist{max-height:none;gap:4px;width:min(460px,100%)}
+.recpanel .rrow{padding:4px 10px;gap:8px}
+.recpanel .rrow img{width:26px;height:30px}
+.recnone{margin:0;padding:10px;font:400 12px/1.4 var(--pf);color:#7a7098;border:2px dashed #3a2e52}
+.newrec{font-style:normal;color:#fff2b0;text-shadow:0 0 10px rgba(255,210,74,.9);animation:coachblink .8s steps(2,jump-none) infinite}
+@media(max-width:600px){.rectiles{gap:6px}.rec{grid-template-columns:minmax(0,1fr);grid-template-areas:"i" "v" "k";justify-items:center;row-gap:2px;padding:6px 4px 4px;text-align:center}.rec img{width:26px;height:26px}.rec b{align-self:center;font-size:18px}.rec small{max-width:100%}}
+#hand .card.tut-tgt{z-index:4;translate:0 -10px}
+@media(prefers-reduced-motion:reduce){.newrec{animation:none}}
+
+/* ---------- list windows: the heading and the close button stay in view, the list scrolls between them ---------- */
+#cbmodal .panel,#achmodal .panel,#metamodal .panel,#deckmodal .panel{display:flex;flex-direction:column;align-items:center;overflow:hidden;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+#cbmodal .panel>*,#achmodal .panel>*,#metamodal .panel>*,#deckmodal .panel>*{flex:none}
+#cbmodal .panel>#cblist,#achmodal .panel>#achlist,#metamodal .panel>#metalist,#deckmodal .panel>#decklist{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 2px 2px;scrollbar-width:thin;scrollbar-color:#7a6a9a #120e1c}
+#cblist::-webkit-scrollbar,#achlist::-webkit-scrollbar,#metalist::-webkit-scrollbar,#decklist::-webkit-scrollbar{width:8px}
+#cblist::-webkit-scrollbar-track,#achlist::-webkit-scrollbar-track,#metalist::-webkit-scrollbar-track,#decklist::-webkit-scrollbar-track{background:#120e1c}
+#cblist::-webkit-scrollbar-thumb,#achlist::-webkit-scrollbar-thumb,#metalist::-webkit-scrollbar-thumb,#decklist::-webkit-scrollbar-thumb{background:#7a6a9a;box-shadow:inset 0 0 0 2px #120e1c}
+@media(min-width:760px){#cbmodal .panel,#achmodal .panel{width:min(900px,100%)}#cblist,#achlist{grid-template-columns:1fr 1fr;width:100%}}
+
+/* ---------- the pause: how to read the plate, then the moves ---------- */
+.pzplates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(640px,100%);padding:4px 6px 6px}
+.mplate{--ac:#ffd24a;--bg:#2e2206;display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-areas:"i w" "h h";column-gap:6px;row-gap:3px;align-items:center;justify-items:start;padding:5px 8px 6px;background:var(--bg);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px var(--ac),0 0 0 6px #0d0a14;text-align:left}
+.mplate .pi{grid-area:i;width:20px;height:20px;color:var(--ac);filter:drop-shadow(1px 1px 0 #0d0a14)}
+.mplate .pi svg{display:block;width:100%;height:100%}
+.mplate b{grid-area:w;font:700 18px/1 var(--pf);color:#fff;white-space:nowrap;text-shadow:0 2px 0 #0d0a14,2px 0 0 #0d0a14,-2px 0 0 #0d0a14,0 -2px 0 #0d0a14}
+.mplate small{grid-area:h;font:400 12px/1.3 var(--pf);color:var(--ac);text-shadow:0 1px 0 #0d0a14}
+.mplate[data-k=def]{--ac:#ff5a4a;--bg:#3a0a0e}
+.mplate[data-k=now]{--ac:#ffd84a;--bg:#5a4004}
+.mplate[data-k=peril]{--ac:#ff2a2a;--bg:#4a0406}
+.pzbtns{gap:14px}
+#giveup.arm{color:#ffb0a8;filter:drop-shadow(0 0 6px rgba(255,90,74,.7))}
+#pause .rechead{margin:0}
+@media(max-width:600px){.pzplates{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mplate b{font-size:12px}}
+
+/* prices: a coin, not a G that reads as a 6 */
+.ware .price{display:inline-flex;align-items:center;gap:4px}
+.ware .price .pcoin{flex:none;width:12px;height:12px;background:var(--lt-coin) 0 0/72px 12px;image-rendering:pixelated}
+
+/* ---------- events: an emblem for the place, and choices that show what they cost and give ---------- */
+.evpanel{gap:8px}
+.evart{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:radial-gradient(circle,#3a2e58 0 52%,#211a30 53%);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #c8913a,0 0 0 6px #0d0a14,0 0 26px rgba(255,190,90,.35)}
+.evart img{width:52px;height:52px;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(0,0,0,.5));animation:evbob 1.4s steps(2,jump-none) infinite}
+@keyframes evbob{50%{translate:0 -3px}}
+.evopt{grid-template-columns:30px minmax(0,1fr);grid-template-areas:"i l" "i n";column-gap:10px;align-items:center}
+.evopt>img{grid-area:i;width:26px;height:26px;image-rendering:pixelated}
+.evopt>b{grid-area:l;font:700 12px/1.4 var(--pf);color:#fff}
+.evopt>span{grid-area:n;display:flex;flex-wrap:wrap;gap:0 6px}
+.evopt em{font-style:normal}
+.evopt em.up{color:#8ef07a}.evopt em.dn{color:#ff7a6e}
+.evopt:disabled>img{filter:grayscale(1)}
+@media(prefers-reduced-motion:reduce){.evart img{animation:none}}
+
+/* ---------- soul upgrades: a badge, pips that light up, and a buy button ---------- */
+#metamodal .metalist{gap:8px;width:min(560px,100%)}
+#metamodal .metaup{grid-template-columns:42px minmax(0,1fr) auto;grid-template-areas:"g n c" "g d c" "g l c";column-gap:12px;row-gap:2px;align-items:center;padding:6px 10px}
+#metamodal .metaup>img{grid-area:g;width:39px;height:39px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5))}
+#metamodal .metaup>b{font:700 12px/1.3 var(--pf);color:#ffd98a}
+#metamodal .metaup .pips{display:flex;gap:5px;padding:3px 0 2px 2px}
+#metamodal .metaup .pips u{width:9px;height:9px;background:#120e1c;box-shadow:0 0 0 2px #0d0a14,inset 0 0 0 1px #3e2f58}
+#metamodal .metaup .pips u.on{background:#7ec8ff;box-shadow:0 0 0 2px #0d0a14,0 0 6px rgba(126,200,255,.8)}
+#metamodal .metaup .buy{display:flex;align-items:center;gap:5px;min-width:64px;justify-content:center;padding:7px 10px 6px;font:700 12px/1 var(--pf);color:#3a1600;background:linear-gradient(#ffe39a,#f0a838);box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 #a8701a,inset 0 2px 0 rgba(255,255,255,.45)}
+#metamodal .metaup .buy .sl{width:12px;height:12px;background:var(--ic-soul) 0 0/12px 12px;image-rendering:pixelated}
+#metamodal .metaup:hover:not(:disabled) .buy{filter:brightness(1.1)}
+#metamodal .metaup:active:not(:disabled) .buy{translate:0 2px}
+#metamodal .metaup.poor .buy{color:#a89cc8;background:#2a2140;box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 #1a1428}
+#metamodal .metaup.poor .buy .sl{filter:grayscale(1) brightness(.8)}
+#metamodal .metaup.max{opacity:1}
+#metamodal .metaup.max .buy{color:#8ef07a;background:#14301c;box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 #0a1c10}
+
+/* ---------- achievements: a trophy that lights up, and the souls it pays ---------- */
+#achmodal .achrow{grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"t n s" "t d s" "t u s";column-gap:10px;padding:6px 10px}
+#achmodal .achrow .tro{grid-area:t;width:24px;height:24px;background:var(--ic-trophy) 0 0/24px 24px;image-rendering:pixelated;filter:grayscale(1) brightness(.4);text-decoration:none}
+#achmodal .achrow.done .tro{filter:drop-shadow(0 0 6px rgba(255,210,74,.75))}
+#achmodal .achrow>b{font:700 12px/1.4 var(--pf);color:#e8e0f4}
+#achmodal .achrow.done>b{color:#ffd98a}
+#achmodal .achrow>i.soul{display:flex;align-items:center;gap:4px;font:700 12px/1 var(--pf);color:#9fd8ff}
+#achmodal .achrow>i.soul::before{content:"";width:12px;height:12px;background:var(--ic-soul) 0 0/12px 12px;image-rendering:pixelated}
+#achmodal .achrow.done>i.soul{color:#8ef07a}
 </style>
 </head>
 <body class="title">
@@ -1262,9 +1346,10 @@ body.tut #fever,body.tut #tline{visibility:hidden}
     <div class="dock">
       <button id="metabtn" class="dk"><i class="ic"></i><b id="soulsn">0</b><small>영혼 강화</small></button>
       <button id="achbtn" class="dk"><i class="ic"></i><b id="achn">0</b><small>도전과제</small></button>
-      <button id="rankbtn" class="dk"><i class="ic"></i><small>랭킹</small></button>
+      <button id="rankbtn" class="dk"><i class="ic"></i><small>내 기록</small></button>
+      <button id="learnbtn" class="dk"><i class="ic"></i><small>배우기</small></button>
     </div>
-    <p class="hintline" id="hintline"><em>TIP</em><span>카드를 누르면 바로 공격! 주인공 둘레 링에 「지금!」이 뜨면 회피하세요.</span></p>
+    <p class="hintline" id="hintline"><em>TIP</em><span>화면 위 표시판이 「공격!」이면 카드를 눌러 공격하세요.</span></p>
   </div>
 </section>
 
@@ -1300,10 +1385,10 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 
 <section id="over" class="screen" hidden>
   <div class="panel">
-    <h2>쓰러졌다</h2>
+    <h2 id="overtitle">쓰러졌다</h2>
     <div class="stats" id="overinfo"></div>
     <div id="overextra" class="extra"></div>
-    <div id="overrank" class="overrank" hidden><span id="rankline"></span><button class="ghost" onclick="document.getElementById('rankbtn').click()">랭킹 보기</button></div>
+    <div id="overrank" class="overrank" hidden><span id="rankline"></span><button class="ghost" onclick="document.getElementById('rankbtn').click()">기록 보기</button></div>
     <div class="row">
       <button id="revive" class="big ad">광고 보고 부활<small>프로토타입: 광고 없이 바로 부활</small></button>
       <button id="again" class="ghost">처음부터</button>
@@ -1332,7 +1417,8 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 </section>
 
 <section id="event" class="screen" hidden>
-  <div class="panel">
+  <div class="panel evpanel">
+    <div class="evart"><img id="evimg" alt=""></div>
     <h2 id="evtitle"></h2>
     <p id="evtext" class="evtext"></p>
     <div class="evopts" id="evopts"></div>
@@ -1414,10 +1500,11 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 </section>
 
 <section id="rankmodal" class="screen" hidden>
-  <div class="panel">
-    <h2>무한의 탑 랭킹</h2>
-    <div class="row rtabs"><button class="rtab on" data-t="online">온라인</button><button class="rtab" data-t="mine">내 기록</button></div>
-    <div class="nickrow"><label for="nickin">닉네임</label><input id="nickin" maxlength="12" autocomplete="off"><button id="nicksave" class="ghost">저장</button></div>
+  <div class="panel recpanel">
+    <h2>내 기록</h2>
+    <p id="recsub" class="recsub"></p>
+    <div id="rectiles" class="rectiles"></div>
+    <h3 class="rechead">무한의 탑 최고 기록</h3>
     <div class="ranklist" id="ranklist"></div>
     <button id="rankclose" class="big">닫기</button>
   </div>
@@ -1434,25 +1521,26 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 <section id="pause" class="screen" hidden>
   <div class="panel">
     <h2>일시정지</h2>
+    <h3 class="rechead">화면 위 표시판을 보세요</h3>
+    <div class="pzplates" id="pzplates"></div>
     <div class="howto">
-      <p class="lead"><b>카드</b>를 누르면 바로 기술을 써요. 에너지와 카드는 계속 채워지고, 적을 누르면 <b>목표</b>가 바뀌어요.</p>
-      <div class="hw wide"><i class="vis"><span class="mring"></span></i><div><b>타이밍 링</b><span>적이 공격하면 주인공 둘레의 링이 줄어들어요. 노란 <b>「지금!」</b>에 회피·방어, 초록이면 완벽! 청록색은 방어도로 다 막혀요.</span></div></div>
-      <div class="hw"><i class="vis"><span class="mtrack"><i></i><i></i></span></i><div><b>적 행동 순서</b><span>위쪽 막대에서 적 얼굴이 왼쪽 빨간 칸에 닿으면 공격이 와요. 숫자는 남은 초.</span></div></div>
-      <div class="hw"><i class="vis"><span class="mcast">박치기<small>막기·회피</small></span></i><div><b>기술 이름표</b><span>공격하는 적 위에 떠요. <b>막기·회피</b>는 방어도로 막을 수 있고, <b>회피만!</b>은 피해야 해요.</span></div></div>
-      <div class="hw"><i class="vis"><svg class="mguard" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/></svg></i><div><b>완벽 방어</b><span>방어 카드는 누르는 순간 막아요. 공격이 오면 빛나는 방어 카드를 노란 링일 때 쓰면 튕겨내고 반격!</span></div></div>
-      <div class="hw"><i class="vis"><span class="mbtn">회피</span></i><div><b>회피</b><span>Space·화면 터치. 닿기 직전이면 <b>완벽 회피!</b> 다음 카드가 반격(1.5배)이 돼요.</span></div></div>
-      <div class="hw"><i class="vis"><span class="mopen">빈틈!</span></i><div><b>빈틈</b><span>공격 직후의 적은 더 아프게 맞고 그로기도 잘 쌓여요. 쉬지 않고 때리면 <b>그로기</b>!</span></div></div>
-      <div class="hw"><i class="vis"><span class="mperil">위험</span></i><div><b class="red">위험 공격</b><span>방어도로 못 막아요. 모으는 동안 그로기로 만들면 <b>차단</b>돼요.</span></div></div>
-      <div class="hw"><i class="vis"><span class="mhp"></span></i><div><b>다음 피해</b><span>체력바의 깜빡이는 줄무늬만큼 다음 공격에 체력이 깎여요.</span></div></div>
-      <div class="hw"><i class="vis"><span class="mfever"></span></i><div><b class="pink">피버</b><span>잘 싸우면 차요. 가득 차면 잠깐 에너지 3배, 피해 1.5배! 레벨 업하면 스킬을 골라요.</span></div></div>
+      <div class="hw"><i class="vis"><span class="mtrack"><i></i><i></i></span></i><div><b>적 행동 순서</b><span>위쪽 막대에서 적 얼굴이 왼쪽 빨간 칸에 닿으면 공격이 와요.</span></div></div>
+      <div class="hw"><i class="vis"><span class="mcast">박치기<small>막기·회피</small></span></i><div><b>기술 이름표</b><span><b>막기·회피</b>는 방어로 막을 수 있고, <b>회피만!</b>은 꼭 피해야 해요.</span></div></div>
+      <div class="hw"><i class="vis"><span class="mbtn">회피</span></i><div><b>완벽 회피</b><span>「지금!」에 회피하면 피해 0! 다음 카드가 반격(1.5배)이 돼요.</span></div></div>
+      <div class="hw"><i class="vis"><svg class="mguard" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/></svg></i><div><b>완벽 방어</b><span>「지금!」에 방어 카드를 쓰면 튕겨내고 반격!</span></div></div>
+      <div class="hw"><i class="vis"><span class="mopen">빈틈!</span></i><div><b>빈틈 · 그로기</b><span>공격 직후의 적은 더 아프게 맞아요. 쉬지 않고 때리면 <b>그로기</b>!</span></div></div>
+      <div class="hw"><i class="vis"><span class="mfever"></span></i><div><b class="pink">피버</b><span>잘 싸우면 차요. 가득 차면 잠깐 에너지 3배, 피해 1.5배!</span></div></div>
     </div>
-    <button id="resume" class="big">계속하기</button>
+    <div class="row pzbtns">
+      <button id="giveup" class="ghost">포기하기</button>
+      <button id="resume" class="big">계속하기</button>
+    </div>
   </div>
 </section>
 
 <div id="achtoast" hidden></div>
 <div id="tip" hidden></div>
-<div id="tut" hidden><div class="tbub"><em class="tstep"></em><b></b><span></span></div><button id="tutskip" class="tskip">튜토리얼 건너뛰기</button></div>
+<div id="tut" hidden><div class="tbub"><button id="tutskip" class="tskip">건너뛰기 ▸▸</button><em class="tstep"></em><b></b><span></span></div></div>
 <i id="tutptr" hidden></i>
 
 <section id="deckmodal" class="screen" hidden>
