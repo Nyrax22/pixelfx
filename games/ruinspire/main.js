@@ -1,5 +1,6 @@
 // 폐허의 탑 (Ruinspire): a deckbuilding roguelike prototype. Every card is a pixelfx move, acted out.
 
+import { tr, EN, LANG, localizePage } from "./lang.js";
 import { createFrame, clearFrame, createFx, createAct, composite, actSpan, actBounds, posed, READY, DUMMY_PAL, hex, setSkin, skinned, setBuild, BUILDS, STEEL } from "../../src/core/index.js";
 import { paintBust, BUST_W, BUST_H } from "./faces.js";
 import { createSparks } from "./sparks.js";
@@ -79,6 +80,9 @@ import * as boomFx from "../../src/fx/explosions/small-explosion.js";
 import * as exclaimFx from "../../src/fx/ui/exclamation.js";
 import * as burstFx from "../../src/fx/arcane/mana-burst.js";
 import * as collectFx from "../../src/fx/pickups/collect-burst.js";
+
+// the page's own words, in the player's language, before anything is shown
+localizePage();
 
 const $ = (id) => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -237,49 +241,49 @@ const MIDR = { 1: 18, 2: 15, 3: 10, 4: 7, 5: 4, 6: 4, 7: 12, 8: 16, 9: 19, 10: 2
 // a blade: its steel (lit edge to dark), its guard, its grip; glow, a light it gives off
 const STEEL_KEYS = ["hi", "a", "b", "d", "gold", "goldD", "grip", "gripD"];
 const WSKINS = [
-  { id: "steel", name: "기사의 강철검", price: 0, desc: "잘 벼린 강철. 칼날이 하얗게 빛나요" },
-  { id: "bronze", name: "청동 고검", price: 0, desc: "탑지기가 남긴 따뜻한 청동", c: ["#fff4d8", "#f2c88e", "#c48a4a", "#7a4e2a", "#9ef0d0", "#3a9a86", "#24345a", "#141e38"] },
-  { id: "obsidian", name: "흑요석 검", price: 250, desc: "보랏빛이 도는 검은 유리", c: ["#e4d8ff", "#7a68b0", "#45386c", "#241a3e", "#c08cff", "#6a3ab0", "#2a2238", "#17121f"], glow: "#7a4aff", gk: 0.22 },
-  { id: "frost", name: "서리 검", price: 400, desc: "닿는 곳마다 하얀 김이 서려요", c: ["#ffffff", "#c8f4ff", "#7cd6f0", "#3a8ab8", "#e8faff", "#7ab8d8", "#2a4a6a", "#18304a"], glow: "#4ab8ff", gk: 0.4 },
-  { id: "jade", name: "비취 검", price: 450, desc: "깊은 숲의 옥으로 깎은 칼날", c: ["#eafff0", "#8ff0b8", "#3ec88a", "#1f7a5a", "#ffd24a", "#a8862a", "#4a2a1a", "#2a160c"], glow: "#3ef0a0", gk: 0.24 },
-  { id: "ember", name: "화염 검", price: 600, desc: "식지 않는 불씨를 품은 칼날", c: ["#fff6c0", "#ffb04a", "#ff6a2a", "#b02a1a", "#ffd24a", "#a8501a", "#3a1810", "#220c08"], glow: "#ff5a1a", gk: 0.5 },
-  { id: "gold", name: "황금 검", price: 800, desc: "왕의 보물고에서 나온 검", c: ["#fffbe0", "#ffe680", "#f0b830", "#a8701a", "#fff6b4", "#d09a24", "#8a1424", "#4a0a14"], glow: "#ffc83a", gk: 0.3 },
-  { id: "blood", name: "혈검", price: 1000, desc: "피를 마실수록 붉어지는 마검", c: ["#ffd0d0", "#ff4a4a", "#b01a2a", "#5a0a14", "#2a1018", "#120608", "#2a1018", "#120608"], glow: "#ff2040", gk: 0.45 },
-  { id: "void", name: "공허의 검", price: 1300, desc: "별빛을 삼킨 칼날", c: ["#ffa8f4", "#4a1468", "#2a0a3c", "#14041e", "#f05ad8", "#7a1a70", "#1a0a22", "#0e0612"], glow: "#d040ff", gk: 0.55 },
-  { id: "holy", name: "성검", price: 1800, desc: "탑 꼭대기에 꽂혀 있던 빛의 검", c: ["#ffffff", "#fffbea", "#ffe9a8", "#d8b060", "#ffffff", "#ffd24a", "#e8e0f0", "#a89cc0"], glow: "#fff0a0", gk: 0.6 },
+  { id: "steel", name: tr("기사의 강철검", "Knight's Steel"), price: 0, desc: tr("잘 벼린 강철. 칼날이 하얗게 빛나요", "Well-honed steel with a gleaming edge") },
+  { id: "bronze", name: tr("청동 고검", "Ancient Bronze"), price: 0, desc: tr("탑지기가 남긴 따뜻한 청동", "Warm bronze left by the tower's keeper"), c: ["#fff4d8", "#f2c88e", "#c48a4a", "#7a4e2a", "#9ef0d0", "#3a9a86", "#24345a", "#141e38"] },
+  { id: "obsidian", name: tr("흑요석 검", "Obsidian Sword"), price: 250, desc: tr("보랏빛이 도는 검은 유리", "Black glass with a violet sheen"), c: ["#e4d8ff", "#7a68b0", "#45386c", "#241a3e", "#c08cff", "#6a3ab0", "#2a2238", "#17121f"], glow: "#7a4aff", gk: 0.22 },
+  { id: "frost", name: tr("서리 검", "Frost Sword"), price: 400, desc: tr("닿는 곳마다 하얀 김이 서려요", "Leaves a white mist wherever it touches"), c: ["#ffffff", "#c8f4ff", "#7cd6f0", "#3a8ab8", "#e8faff", "#7ab8d8", "#2a4a6a", "#18304a"], glow: "#4ab8ff", gk: 0.4 },
+  { id: "jade", name: tr("비취 검", "Jade Sword"), price: 450, desc: tr("깊은 숲의 옥으로 깎은 칼날", "A blade carved from deep-forest jade"), c: ["#eafff0", "#8ff0b8", "#3ec88a", "#1f7a5a", "#ffd24a", "#a8862a", "#4a2a1a", "#2a160c"], glow: "#3ef0a0", gk: 0.24 },
+  { id: "ember", name: tr("화염 검", "Flame Sword"), price: 600, desc: tr("식지 않는 불씨를 품은 칼날", "A blade holding an ember that never cools"), c: ["#fff6c0", "#ffb04a", "#ff6a2a", "#b02a1a", "#ffd24a", "#a8501a", "#3a1810", "#220c08"], glow: "#ff5a1a", gk: 0.5 },
+  { id: "gold", name: tr("황금 검", "Golden Sword"), price: 800, desc: tr("왕의 보물고에서 나온 검", "Straight from the king's treasury"), c: ["#fffbe0", "#ffe680", "#f0b830", "#a8701a", "#fff6b4", "#d09a24", "#8a1424", "#4a0a14"], glow: "#ffc83a", gk: 0.3 },
+  { id: "blood", name: tr("혈검", "Bloodblade"), price: 1000, desc: tr("피를 마실수록 붉어지는 마검", "A cursed sword that reddens as it drinks"), c: ["#ffd0d0", "#ff4a4a", "#b01a2a", "#5a0a14", "#2a1018", "#120608", "#2a1018", "#120608"], glow: "#ff2040", gk: 0.45 },
+  { id: "void", name: tr("공허의 검", "Void Sword"), price: 1300, desc: tr("별빛을 삼킨 칼날", "A blade that swallowed the starlight"), c: ["#ffa8f4", "#4a1468", "#2a0a3c", "#14041e", "#f05ad8", "#7a1a70", "#1a0a22", "#0e0612"], glow: "#d040ff", gk: 0.55 },
+  { id: "holy", name: tr("성검", "Holy Sword"), price: 1800, desc: tr("탑 꼭대기에 꽂혀 있던 빛의 검", "The sword of light that stood atop the tower"), c: ["#ffffff", "#fffbea", "#ffe9a8", "#d8b060", "#ffffff", "#ffd24a", "#e8e0f0", "#a89cc0"], glow: "#fff0a0", gk: 0.6 },
 ];
 // the swing: the arc a blow leaves (dark to white), and its sparks (bright to dark). the first keeps each move's own colours
 const TSKINS = [
-  { id: "base", name: "기술마다 다른 빛", price: 0, desc: "기술마다 고유한 색으로 그어져요" },
-  { id: "silver", name: "은빛 바람", price: 0, desc: "모든 기술을 맑은 은빛으로", p: ["#1e2438", "#3a4664", "#62729a", "#94a4c8", "#c8d4ee", "#eef3ff", "#ffffff"], s: ["#ffffff", "#dfe8ff", "#a8b8e0", "#6a7aa8"] },
-  { id: "fire", name: "불꽃", price: 300, desc: "휘두를 때마다 불길이 일어요", p: ["#2a0808", "#6a1410", "#b8301a", "#f0642a", "#ffa63a", "#ffe07a", "#fff8d8"], s: ["#fff3a6", "#ffd166", "#ff8a2a", "#c42a1a"] },
-  { id: "ice", name: "서리", price: 300, desc: "차갑게 갈라지는 얼음 궤적", p: ["#0a1a3a", "#1a3e7a", "#2a72c0", "#4ab8f0", "#9ae6ff", "#e0faff", "#ffffff"], s: ["#ffffff", "#c8f4ff", "#7cd6f0", "#3a8ab8"] },
-  { id: "venom", name: "맹독", price: 450, desc: "독이 흩날리는 초록 궤적", p: ["#0a200e", "#14481c", "#1e7a2a", "#3ec84a", "#8af06a", "#d8ffb0", "#ffffff"], s: ["#eaffc0", "#a8f06a", "#4cc84a", "#1e7a2a"] },
-  { id: "bolt", name: "번개", price: 600, desc: "보랏빛 하늘을 가르는 벼락", p: ["#1a0a3a", "#3a1a8a", "#6a3ad8", "#9a7aff", "#ffe84a", "#fff8b0", "#ffffff"], s: ["#ffffff", "#fff38a", "#ffd23a", "#9a7aff"] },
-  { id: "sakura", name: "벚꽃", price: 700, desc: "꽃잎처럼 흩어지는 분홍 궤적", p: ["#3a0a24", "#7a1a4a", "#c03a7a", "#f07aaa", "#ffb0d0", "#ffe4f0", "#ffffff"], s: ["#ffffff", "#ffd0e4", "#ff8ab8", "#d04a8a"] },
-  { id: "abyss", name: "심연", price: 900, desc: "칠흑 속에서 번뜩이는 자홍빛", p: ["#050208", "#12061e", "#2a0c40", "#5a1a7a", "#a02ac0", "#ff5ae0", "#ffd0f8"], s: ["#ffd0f8", "#ff5ae0", "#a02ac0", "#3a0a50"] },
-  { id: "aurora", name: "오로라", price: 1200, desc: "하늘빛이 차례로 물드는 궤적", p: ["#1a0a3a", "#2a4ab8", "#22b0c8", "#4ef088", "#f0e84a", "#ffa070", "#ffffff"], s: ["#ffffff", "#a8fff0", "#7ab8ff", "#c07aff"] },
-  { id: "royal", name: "황금", price: 1500, desc: "왕의 검기. 금빛 섬광", p: ["#2a1804", "#6a4008", "#b87a10", "#f0b828", "#ffe060", "#fff6b8", "#ffffff"], s: ["#ffffff", "#fff6b4", "#ffd24a", "#d09a24"] },
+  { id: "base", name: tr("기술마다 다른 빛", "Move Colors"), price: 0, desc: tr("기술마다 고유한 색으로 그어져요", "Each move draws in its own color") },
+  { id: "silver", name: tr("은빛 바람", "Silver Wind"), price: 0, desc: tr("모든 기술을 맑은 은빛으로", "Every move in clear silver"), p: ["#1e2438", "#3a4664", "#62729a", "#94a4c8", "#c8d4ee", "#eef3ff", "#ffffff"], s: ["#ffffff", "#dfe8ff", "#a8b8e0", "#6a7aa8"] },
+  { id: "fire", name: tr("불꽃", "Flame"), price: 300, desc: tr("휘두를 때마다 불길이 일어요", "Flames flare with every swing"), p: ["#2a0808", "#6a1410", "#b8301a", "#f0642a", "#ffa63a", "#ffe07a", "#fff8d8"], s: ["#fff3a6", "#ffd166", "#ff8a2a", "#c42a1a"] },
+  { id: "ice", name: tr("서리", "Frost"), price: 300, desc: tr("차갑게 갈라지는 얼음 궤적", "A cold trail of cracking ice"), p: ["#0a1a3a", "#1a3e7a", "#2a72c0", "#4ab8f0", "#9ae6ff", "#e0faff", "#ffffff"], s: ["#ffffff", "#c8f4ff", "#7cd6f0", "#3a8ab8"] },
+  { id: "venom", name: tr("맹독", "Venom"), price: 450, desc: tr("독이 흩날리는 초록 궤적", "A green trail spraying poison"), p: ["#0a200e", "#14481c", "#1e7a2a", "#3ec84a", "#8af06a", "#d8ffb0", "#ffffff"], s: ["#eaffc0", "#a8f06a", "#4cc84a", "#1e7a2a"] },
+  { id: "bolt", name: tr("번개", "Lightning"), price: 600, desc: tr("보랏빛 하늘을 가르는 벼락", "Thunder splitting a violet sky"), p: ["#1a0a3a", "#3a1a8a", "#6a3ad8", "#9a7aff", "#ffe84a", "#fff8b0", "#ffffff"], s: ["#ffffff", "#fff38a", "#ffd23a", "#9a7aff"] },
+  { id: "sakura", name: tr("벚꽃", "Blossom"), price: 700, desc: tr("꽃잎처럼 흩어지는 분홍 궤적", "A pink trail that scatters like petals"), p: ["#3a0a24", "#7a1a4a", "#c03a7a", "#f07aaa", "#ffb0d0", "#ffe4f0", "#ffffff"], s: ["#ffffff", "#ffd0e4", "#ff8ab8", "#d04a8a"] },
+  { id: "abyss", name: tr("심연", "Abyss"), price: 900, desc: tr("칠흑 속에서 번뜩이는 자홍빛", "Magenta flashing out of pitch black"), p: ["#050208", "#12061e", "#2a0c40", "#5a1a7a", "#a02ac0", "#ff5ae0", "#ffd0f8"], s: ["#ffd0f8", "#ff5ae0", "#a02ac0", "#3a0a50"] },
+  { id: "aurora", name: tr("오로라", "Aurora"), price: 1200, desc: tr("하늘빛이 차례로 물드는 궤적", "A trail that runs through the sky's colors"), p: ["#1a0a3a", "#2a4ab8", "#22b0c8", "#4ef088", "#f0e84a", "#ffa070", "#ffffff"], s: ["#ffffff", "#a8fff0", "#7ab8ff", "#c07aff"] },
+  { id: "royal", name: tr("황금", "Royal Gold"), price: 1500, desc: tr("왕의 검기. 금빛 섬광", "The king's sword aura, a golden flash"), p: ["#2a1804", "#6a4008", "#b87a10", "#f0b828", "#ffe060", "#fff6b8", "#ffffff"], s: ["#ffffff", "#fff6b4", "#ffd24a", "#d09a24"] },
 ];
 // clothes: a hero's own stuffs traded for others (each four tones, lit to deep)
 const OSKINS = {
   blade: [
-    { id: "base", name: "청색 기사복", price: 0, desc: "탑에 처음 오른 날의 옷" },
-    { id: "ranger", name: "숲의 순찰자", price: 0, desc: "초록 망토의 길잡이", sub: { tunic: ["#a8e07a", "#5aa848", "#3a7a34", "#1e4a24"], red: ["#f0d890", "#c8a050", "#8a6a2a", "#4a3a18"], steel: ["#e8d8b8", "#b8a080", "#7a6850", "#4a3c2c"] }, mark: "#f0d890" },
-    { id: "black", name: "흑기사", price: 500, desc: "검은 갑옷에 붉은 망토", sub: { tunic: ["#6a6480", "#3e3a50", "#28243a", "#16131f"], steel: ["#c8c8d8", "#7a7a90", "#4a4a60", "#2a2a3c"], leather: ["#e06a6a", "#a83a3a", "#701e28", "#421018"], red: ["#ff6a5a", "#d0242c", "#8a1420", "#4a0a14"], hair: ["#5e586e", "#363242", "#221e2c", "#14111a"] }, mark: "#ff3a3a" },
-    { id: "paladin", name: "백은 성기사", price: 900, desc: "금빛 견갑, 푸른 망토", sub: { tunic: ["#ffffff", "#e0e6f4", "#aab4cc", "#6a7490"], steel: ["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"], leather: ["#8ac4ff", "#4f86d6", "#33589e", "#1f3466"], red: ["#9ad8ff", "#3a8ae0", "#2456a8", "#142e66"], hair: ["#fff0a0", "#f0c850", "#b88a2a", "#6a4a14"], pants: ["#c8c4d8", "#8e88a4", "#5e5874", "#3a3448"] }, mark: "#ffd24a" },
+    { id: "base", name: tr("청색 기사복", "Blue Knight"), price: 0, desc: tr("탑에 처음 오른 날의 옷", "Worn on the very first climb") },
+    { id: "ranger", name: tr("숲의 순찰자", "Forest Ranger"), price: 0, desc: tr("초록 망토의 길잡이", "A green-cloaked pathfinder"), sub: { tunic: ["#a8e07a", "#5aa848", "#3a7a34", "#1e4a24"], red: ["#f0d890", "#c8a050", "#8a6a2a", "#4a3a18"], steel: ["#e8d8b8", "#b8a080", "#7a6850", "#4a3c2c"] }, mark: "#f0d890" },
+    { id: "black", name: tr("흑기사", "Black Knight"), price: 500, desc: tr("검은 갑옷에 붉은 망토", "Black armor, red cape"), sub: { tunic: ["#6a6480", "#3e3a50", "#28243a", "#16131f"], steel: ["#c8c8d8", "#7a7a90", "#4a4a60", "#2a2a3c"], leather: ["#e06a6a", "#a83a3a", "#701e28", "#421018"], red: ["#ff6a5a", "#d0242c", "#8a1420", "#4a0a14"], hair: ["#5e586e", "#363242", "#221e2c", "#14111a"] }, mark: "#ff3a3a" },
+    { id: "paladin", name: tr("백은 성기사", "Silver Paladin"), price: 900, desc: tr("금빛 견갑, 푸른 망토", "Gold pauldrons, blue cape"), sub: { tunic: ["#ffffff", "#e0e6f4", "#aab4cc", "#6a7490"], steel: ["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"], leather: ["#8ac4ff", "#4f86d6", "#33589e", "#1f3466"], red: ["#9ad8ff", "#3a8ae0", "#2456a8", "#142e66"], hair: ["#fff0a0", "#f0c850", "#b88a2a", "#6a4a14"], pants: ["#c8c4d8", "#8e88a4", "#5e5874", "#3a3448"] }, mark: "#ffd24a" },
   ],
   mage: [
-    { id: "base", name: "보랏빛 로브", price: 0, desc: "고서관 마도사의 로브" },
-    { id: "night", name: "밤하늘 로브", price: 0, desc: "남색 로브에 은빛 장식", sub: { robe: ["#7a8ae8", "#4a56b8", "#2e3680", "#1a1e4e"], hood: ["#5a68c8", "#38409a", "#242a6a", "#141842"], gold: ["#ffffff", "#d8e4f4", "#9aaac8", "#5a6a8c"] }, eye: "#ffe680", mark: "#ffe680" },
-    { id: "frost", name: "서리 현자", price: 500, desc: "얼음 결정이 박힌 하늘색 로브", sub: { robe: ["#c8f0ff", "#7cc8f0", "#3a88c0", "#1e4a80"], hood: ["#a8e0ff", "#5aa8e0", "#2a6aa8", "#163e6e"], gold: ["#ffffff", "#d8e4f4", "#9aaac8", "#5a6a8c"], sash: ["#ffffff", "#c8f4ff", "#7cd6f0", "#3a8ab8"] }, eye: "#9ae6ff", mark: "#9ae6ff" },
-    { id: "crimson", name: "심홍 마녀", price: 900, desc: "검은 두건, 핏빛 로브, 금 허리띠", sub: { robe: ["#ff8e7c", "#d0303c", "#8a1428", "#4a0a18"], hood: ["#5e586e", "#363242", "#221e2c", "#14111a"], sash: ["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"] }, eye: "#ff5a3a", mark: "#ff5a3a" },
+    { id: "base", name: tr("보랏빛 로브", "Violet Robe"), price: 0, desc: tr("고서관 마도사의 로브", "Worn by the old library's mages") },
+    { id: "night", name: tr("밤하늘 로브", "Night Sky Robe"), price: 0, desc: tr("남색 로브에 은빛 장식", "Indigo robe with silver trim"), sub: { robe: ["#7a8ae8", "#4a56b8", "#2e3680", "#1a1e4e"], hood: ["#5a68c8", "#38409a", "#242a6a", "#141842"], gold: ["#ffffff", "#d8e4f4", "#9aaac8", "#5a6a8c"] }, eye: "#ffe680", mark: "#ffe680" },
+    { id: "frost", name: tr("서리 현자", "Frost Sage"), price: 500, desc: tr("얼음 결정이 박힌 하늘색 로브", "A sky-blue robe set with ice crystals"), sub: { robe: ["#c8f0ff", "#7cc8f0", "#3a88c0", "#1e4a80"], hood: ["#a8e0ff", "#5aa8e0", "#2a6aa8", "#163e6e"], gold: ["#ffffff", "#d8e4f4", "#9aaac8", "#5a6a8c"], sash: ["#ffffff", "#c8f4ff", "#7cd6f0", "#3a8ab8"] }, eye: "#9ae6ff", mark: "#9ae6ff" },
+    { id: "crimson", name: tr("심홍 마녀", "Crimson Witch"), price: 900, desc: tr("검은 두건, 핏빛 로브, 금 허리띠", "Black hood, blood-red robe, gold sash"), sub: { robe: ["#ff8e7c", "#d0303c", "#8a1428", "#4a0a18"], hood: ["#5e586e", "#363242", "#221e2c", "#14111a"], sash: ["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"] }, eye: "#ff5a3a", mark: "#ff5a3a" },
   ],
   monk: [
-    { id: "base", name: "주황 도복", price: 0, desc: "수련장의 낡은 도복" },
-    { id: "white", name: "백도복", price: 0, desc: "흰 도복에 검은 띠", sub: { gi: ["#ffffff", "#e8e4ee", "#b4aec4", "#76708a"], red: ["#7ec8ff", "#3a8ae0", "#2456a8", "#142e66"] }, mark: "#7ec8ff" },
-    { id: "shadow", name: "흑도복", price: 500, desc: "검은 도복, 흰 띠와 머리띠", sub: { gi: ["#6a6480", "#3e3a50", "#28243a", "#16131f"], belt: ["#ffffff", "#e8e4ee", "#b4aec4", "#76708a"], red: ["#ffffff", "#e8e4ee", "#b4aec4", "#76708a"], slate: ["#4a4458", "#2e2a3a", "#1e1a28", "#110e18"] }, mark: "#ff4a4a" },
-    { id: "dragon", name: "청룡", price: 900, desc: "청록 도복에 금빛 띠", sub: { gi: ["#9af0e0", "#3ec8b0", "#1e8a7a", "#0e5048"], belt: ["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"], red: ["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"], slate: ["#6a7ac0", "#3e4a8a", "#283060", "#161c3c"] }, mark: "#ffd24a" },
+    { id: "base", name: tr("주황 도복", "Orange Gi"), price: 0, desc: tr("수련장의 낡은 도복", "A worn gi from the training hall") },
+    { id: "white", name: tr("백도복", "White Gi"), price: 0, desc: tr("흰 도복에 검은 띠", "White gi, black belt"), sub: { gi: ["#ffffff", "#e8e4ee", "#b4aec4", "#76708a"], red: ["#7ec8ff", "#3a8ae0", "#2456a8", "#142e66"] }, mark: "#7ec8ff" },
+    { id: "shadow", name: tr("흑도복", "Shadow Gi"), price: 500, desc: tr("검은 도복, 흰 띠와 머리띠", "Black gi, white belt and headband"), sub: { gi: ["#6a6480", "#3e3a50", "#28243a", "#16131f"], belt: ["#ffffff", "#e8e4ee", "#b4aec4", "#76708a"], red: ["#ffffff", "#e8e4ee", "#b4aec4", "#76708a"], slate: ["#4a4458", "#2e2a3a", "#1e1a28", "#110e18"] }, mark: "#ff4a4a" },
+    { id: "dragon", name: tr("청룡", "Azure Dragon"), price: 900, desc: tr("청록 도복에 금빛 띠", "Teal gi with a golden belt"), sub: { gi: ["#9af0e0", "#3ec8b0", "#1e8a7a", "#0e5048"], belt: ["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"], red: ["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"], slate: ["#6a7ac0", "#3e4a8a", "#283060", "#161c3c"] }, mark: "#ffd24a" },
   ],
 };
 const SKIN0 = { w: "steel", t: "base", o: { blade: "base", mage: "base", monk: "base" } };
@@ -519,59 +523,61 @@ function merge(src, dst) {
 // ---------- cards ----------
 
 const CARDS = {
-  strike: { name: "베기", cost: 1, fx: swordSlash, d: 6, up: { d: 9 }, rar: 0 },
-  defend: { name: "방어", cost: 1, fx: blockFx, block: 5, up: { block: 8 }, rar: 0 },
-  double: { name: "이중 베기", cost: 1, fx: doubleSlash, d: 4, up: { d: 6 }, rar: 0 },
-  thrust: { name: "찌르기", cost: 1, fx: thrustFx, d: 8, vuln: 1, up: { d: 11, vuln: 2 }, rar: 1 },
-  uppercut: { name: "올려치기", cost: 1, fx: uppercutFx, d: 9, weak: 1, up: { d: 12, weak: 2 }, rar: 1 },
-  whip: { name: "채찍질", cost: 0, fx: whipFx, d: 4, up: { d: 6 }, rar: 1 },
-  claw: { name: "할퀴기", cost: 1, fx: clawFx, d: 3, up: { d: 4 }, rar: 1 },
-  dash: { name: "질풍 돌격", cost: 1, fx: dashFx, d: 10, up: { d: 14 }, rar: 1 },
-  arrow: { name: "화살 사격", cost: 1, fx: arrowFx, d: 7, draw: 1, up: { d: 10 }, rar: 1 },
-  spin: { name: "회전 베기", cost: 1, fx: spinFx, d: 6, aoe: true, up: { d: 9 }, rar: 1 },
-  sweep: { name: "창 휩쓸기", cost: 1, fx: sweepFx, d: 5, aoe: true, weak: 1, up: { d: 7 }, rar: 1 },
-  missiles: { name: "비전 화살", cost: 1, fx: missilesFx, d: 2, random: true, up: { d: 3 }, rar: 1 },
-  shield: { name: "굳건한 방패", cost: 2, fx: blockFx, block: 12, up: { block: 16 }, rar: 1 },
-  haste: { name: "가속", cost: 0, fx: hasteFx, draw: 2, up: { draw: 3 }, rar: 1 },
-  flurry: { name: "단검 난무", cost: 2, fx: flurryFx, d: 2, up: { d: 3 }, rar: 2 },
-  cleave: { name: "내려베기", cost: 2, fx: cleaveFx, d: 15, up: { d: 20 }, rar: 1 },
-  hammer: { name: "망치 강타", cost: 2, fx: hammerFx, d: 18, vuln: 1, up: { d: 24 }, rar: 2 },
-  scythe: { name: "영혼 수확", cost: 2, fx: scytheFx, d: 12, heal: 4, up: { d: 16, heal: 6 }, rar: 2 },
-  combo: { name: "검 연속기", cost: 2, fx: comboFx, d: 4, up: { d: 6 }, rar: 2 },
-  chain: { name: "연쇄 번개", cost: 2, fx: chainFx, d: 8, chain: true, up: { d: 11 }, rar: 2 },
-  clap: { name: "천둥 박수", cost: 1, fx: clapFx, d: 4, aoe: true, weak: 1, up: { d: 6 }, rar: 2 },
-  nova: { name: "서리 폭발", cost: 2, fx: novaFx, d: 6, aoe: true, weak: 2, up: { d: 9 }, rar: 2 },
-  ring: { name: "불꽃 고리", cost: 2, fx: ringFx, d: 4, aoe: true, poison: 3, up: { d: 6, poison: 4 }, rar: 2 },
-  drain: { name: "생명 흡수", cost: 1, fx: drainFx, d: 4, heal: 4, up: { d: 6, heal: 6 }, rar: 2 },
-  lance: { name: "얼음 창", cost: 2, fx: lanceFx, d: 7, weak: 1, up: { d: 10 }, rar: 2 },
-  fireball: { name: "화염구", cost: 2, fx: fireballFx, d: 8, poison: 2, up: { d: 11, poison: 3 }, rar: 2 },
-  smite: { name: "신성한 낙뢰", cost: 2, fx: smiteFx, d: 7, vuln: 2, up: { d: 10 }, rar: 2 },
-  stomp: { name: "대지 강타", cost: 2, fx: stompFx, d: 5, aoe: true, up: { d: 7 }, rar: 2 },
-  pound: { name: "지면 내려찍기", cost: 2, fx: poundFx, d: 3, aoe: true, block: 6, up: { d: 4, block: 9 }, rar: 2 },
-  heal: { name: "치유의 빛", cost: 1, fx: healFx, heal: 8, exhaust: true, up: { heal: 12 }, rar: 2 },
-  rage: { name: "분노", cost: 1, fx: rageFx, str: 2, exhaust: true, up: { str: 3 }, rar: 2 },
-  charge: { name: "기 모으기", cost: 0, fx: chargeFx, energy: 2, exhaust: true, up: { energy: 3 }, rar: 3 },
-  call: { name: "번개 소환", cost: 3, fx: callFx, d: 6, up: { d: 8 }, rar: 3 },
-  meteor: { name: "운석 낙하", cost: 3, fx: meteorFx, d: 9, aoe: true, up: { d: 12 }, rar: 3 },
-  finisher: { name: "결정타", cost: 2, fx: hammerFx, d: 6, comboK: 3, up: { d: 9, comboK: 4 }, rar: 2 },
-  flow: { name: "흐름", cost: 0, fx: hasteFx, comboAdd: 2, draw: 1, up: { draw: 2 }, rar: 1 },
-  storm: { name: "칼날 폭풍", cost: 1, fx: spinFx, d: 3, aoe: true, comboK: 2, up: { d: 5 }, rar: 2 },
-  shout: { name: "기합", cost: 1, fx: rageFx, comboAdd: 3, block: 4, up: { block: 7 }, rar: 1 },
+  strike: { name: tr("베기", "Slash"), cost: 1, fx: swordSlash, d: 6, up: { d: 9 }, rar: 0 },
+  defend: { name: tr("방어", "Defend"), cost: 1, fx: blockFx, block: 5, up: { block: 8 }, rar: 0 },
+  double: { name: tr("이중 베기", "Double Slash"), cost: 1, fx: doubleSlash, d: 4, up: { d: 6 }, rar: 0 },
+  thrust: { name: tr("찌르기", "Thrust"), cost: 1, fx: thrustFx, d: 8, vuln: 1, up: { d: 11, vuln: 2 }, rar: 1 },
+  uppercut: { name: tr("올려치기", "Uppercut"), cost: 1, fx: uppercutFx, d: 9, weak: 1, up: { d: 12, weak: 2 }, rar: 1 },
+  whip: { name: tr("채찍질", "Whip"), cost: 0, fx: whipFx, d: 4, up: { d: 6 }, rar: 1 },
+  claw: { name: tr("할퀴기", "Claw"), cost: 1, fx: clawFx, d: 3, up: { d: 4 }, rar: 1 },
+  dash: { name: tr("질풍 돌격", "Gale Rush"), cost: 1, fx: dashFx, d: 10, up: { d: 14 }, rar: 1 },
+  arrow: { name: tr("화살 사격", "Arrow Shot"), cost: 1, fx: arrowFx, d: 7, draw: 1, up: { d: 10 }, rar: 1 },
+  spin: { name: tr("회전 베기", "Spin Slash"), cost: 1, fx: spinFx, d: 6, aoe: true, up: { d: 9 }, rar: 1 },
+  sweep: { name: tr("창 휩쓸기", "Spear Sweep"), cost: 1, fx: sweepFx, d: 5, aoe: true, weak: 1, up: { d: 7 }, rar: 1 },
+  missiles: { name: tr("비전 화살", "Arcane Bolts"), cost: 1, fx: missilesFx, d: 2, random: true, up: { d: 3 }, rar: 1 },
+  shield: { name: tr("굳건한 방패", "Stout Shield"), cost: 2, fx: blockFx, block: 12, up: { block: 16 }, rar: 1 },
+  haste: { name: tr("가속", "Haste"), cost: 0, fx: hasteFx, draw: 2, up: { draw: 3 }, rar: 1 },
+  flurry: { name: tr("단검 난무", "Dagger Flurry"), cost: 2, fx: flurryFx, d: 2, up: { d: 3 }, rar: 2 },
+  cleave: { name: tr("내려베기", "Cleave"), cost: 2, fx: cleaveFx, d: 15, up: { d: 20 }, rar: 1 },
+  hammer: { name: tr("망치 강타", "Hammer Blow"), cost: 2, fx: hammerFx, d: 18, vuln: 1, up: { d: 24 }, rar: 2 },
+  scythe: { name: tr("영혼 수확", "Soul Reap"), cost: 2, fx: scytheFx, d: 12, heal: 4, up: { d: 16, heal: 6 }, rar: 2 },
+  combo: { name: tr("검 연속기", "Blade Dance"), cost: 2, fx: comboFx, d: 4, up: { d: 6 }, rar: 2 },
+  chain: { name: tr("연쇄 번개", "Arc Lightning"), cost: 2, fx: chainFx, d: 8, chain: true, up: { d: 11 }, rar: 2 },
+  clap: { name: tr("천둥 박수", "Thunderclap"), cost: 1, fx: clapFx, d: 4, aoe: true, weak: 1, up: { d: 6 }, rar: 2 },
+  nova: { name: tr("서리 폭발", "Frost Nova"), cost: 2, fx: novaFx, d: 6, aoe: true, weak: 2, up: { d: 9 }, rar: 2 },
+  ring: { name: tr("불꽃 고리", "Ring of Fire"), cost: 2, fx: ringFx, d: 4, aoe: true, poison: 3, up: { d: 6, poison: 4 }, rar: 2 },
+  drain: { name: tr("생명 흡수", "Life Drain"), cost: 1, fx: drainFx, d: 4, heal: 4, up: { d: 6, heal: 6 }, rar: 2 },
+  lance: { name: tr("얼음 창", "Ice Lance"), cost: 2, fx: lanceFx, d: 7, weak: 1, up: { d: 10 }, rar: 2 },
+  fireball: { name: tr("화염구", "Fireball"), cost: 2, fx: fireballFx, d: 8, poison: 2, up: { d: 11, poison: 3 }, rar: 2 },
+  smite: { name: tr("신성한 낙뢰", "Holy Smite"), cost: 2, fx: smiteFx, d: 7, vuln: 2, up: { d: 10 }, rar: 2 },
+  stomp: { name: tr("대지 강타", "Earth Stomp"), cost: 2, fx: stompFx, d: 5, aoe: true, up: { d: 7 }, rar: 2 },
+  pound: { name: tr("지면 내려찍기", "Ground Pound"), cost: 2, fx: poundFx, d: 3, aoe: true, block: 6, up: { d: 4, block: 9 }, rar: 2 },
+  heal: { name: tr("치유의 빛", "Healing Light"), cost: 1, fx: healFx, heal: 8, exhaust: true, up: { heal: 12 }, rar: 2 },
+  rage: { name: tr("분노", "Rage"), cost: 1, fx: rageFx, str: 2, exhaust: true, up: { str: 3 }, rar: 2 },
+  charge: { name: tr("기 모으기", "Charge Up"), cost: 0, fx: chargeFx, energy: 2, exhaust: true, up: { energy: 3 }, rar: 3 },
+  call: { name: tr("번개 소환", "Call Lightning"), cost: 3, fx: callFx, d: 6, up: { d: 8 }, rar: 3 },
+  meteor: { name: tr("운석 낙하", "Meteor"), cost: 3, fx: meteorFx, d: 9, aoe: true, up: { d: 12 }, rar: 3 },
+  finisher: { name: tr("결정타", "Finisher"), cost: 2, fx: hammerFx, d: 6, comboK: 3, up: { d: 9, comboK: 4 }, rar: 2 },
+  flow: { name: tr("흐름", "Flow"), cost: 0, fx: hasteFx, comboAdd: 2, draw: 1, up: { draw: 2 }, rar: 1 },
+  storm: { name: tr("칼날 폭풍", "Blade Storm"), cost: 1, fx: spinFx, d: 3, aoe: true, comboK: 2, up: { d: 5 }, rar: 2 },
+  shout: { name: tr("기합", "Battle Cry"), cost: 1, fx: rageFx, comboAdd: 3, block: 4, up: { block: 7 }, rar: 1 },
   // unlocked by achievements
-  burst: { name: "연격 폭발", cost: 1, fx: dashFx, d: 2, comboK: 5, up: { d: 5, comboK: 6 }, rar: 3, lock: "combo8" },
-  icicle: { name: "고드름 낙하", cost: 2, fx: spellFx, foe: icicleF, foeT: 0.9, d: 14, weak: 2, up: { d: 19 }, rar: 2, lock: "hit40" },
-  plague: { name: "역병 안개", cost: 1, fx: spellFx, foe: cloudF, foeT: 0.45, foeLife: 1.6, d: 1, aoe: true, poison: 5, up: { poison: 7 }, rar: 2, lock: "poison5" },
-  starfall: { name: "별똥별", cost: 3, fx: spellFx, foe: starfallF, foeT: 0.7, foeAoe: true, d: 13, aoe: true, up: { d: 18 }, rar: 3, lock: "boss" },
-  bulwark: { name: "신성 방벽", cost: 2, fx: divineFx, block: 13, heal: 3, up: { block: 18, heal: 5 }, rar: 2, lock: "clutch" },
-  beam: { name: "비전 광선", cost: 1, fx: beamFx, d: 5, vuln: 1, up: { d: 7, vuln: 2 }, rar: 2, lock: "daily" },
-  hands: { name: "망자의 손", cost: 1, fx: spellFx, foe: handsF, foeT: 0.75, d: 7, vuln: 2, weak: 1, up: { d: 10 }, rar: 2, lock: "deck25" },
+  burst: { name: tr("연격 폭발", "Chain Burst"), cost: 1, fx: dashFx, d: 2, comboK: 5, up: { d: 5, comboK: 6 }, rar: 3, lock: "combo8" },
+  icicle: { name: tr("고드름 낙하", "Icicle Drop"), cost: 2, fx: spellFx, foe: icicleF, foeT: 0.9, d: 14, weak: 2, up: { d: 19 }, rar: 2, lock: "hit40" },
+  plague: { name: tr("역병 안개", "Plague Fog"), cost: 1, fx: spellFx, foe: cloudF, foeT: 0.45, foeLife: 1.6, d: 1, aoe: true, poison: 5, up: { poison: 7 }, rar: 2, lock: "poison5" },
+  starfall: { name: tr("별똥별", "Starfall"), cost: 3, fx: spellFx, foe: starfallF, foeT: 0.7, foeAoe: true, d: 13, aoe: true, up: { d: 18 }, rar: 3, lock: "boss" },
+  bulwark: { name: tr("신성 방벽", "Holy Bulwark"), cost: 2, fx: divineFx, block: 13, heal: 3, up: { block: 18, heal: 5 }, rar: 2, lock: "clutch" },
+  beam: { name: tr("비전 광선", "Arcane Beam"), cost: 1, fx: beamFx, d: 5, vuln: 1, up: { d: 7, vuln: 2 }, rar: 2, lock: "daily" },
+  hands: { name: tr("망자의 손", "Hands of the Dead"), cost: 1, fx: spellFx, foe: handsF, foeT: 0.75, d: 7, vuln: 2, weak: 1, up: { d: 10 }, rar: 2, lock: "deck25" },
   // a curse: it clogs the hand
-  wound: { name: "상처", cost: 0, unplay: true, rar: -1 },
+  wound: { name: tr("상처", "Wound"), cost: 0, unplay: true, rar: -1 },
 };
-const RAR = ["기본", "일반", "고급", "희귀"];
+const RAR = tr(["기본", "일반", "고급", "희귀"], ["Starter", "Common", "Uncommon", "Rare"]);
+// what a card is, as its face says it
+const KIND = { atk: tr("공격", "Attack"), pow: tr("능력", "Power"), skl: tr("기술", "Skill"), curse: tr("저주", "Curse") };
 
 // every card has a style; some orders of styles, played in one turn, chain into a combo
-const TAG = { slash: "베기", pierce: "찌르기", blunt: "타격", magic: "마법", guard: "방어", focus: "집중" };
+const TAG = tr({ slash: "베기", pierce: "찌르기", blunt: "타격", magic: "마법", guard: "방어", focus: "집중" }, { slash: "Slash", pierce: "Pierce", blunt: "Blunt", magic: "Magic", guard: "Guard", focus: "Focus" });
 const TAGOF = {
   slash: ["strike", "double", "spin", "storm", "cleave", "combo", "flurry", "claw", "scythe", "dash", "whip"],
   pierce: ["thrust", "arrow", "lance", "sweep", "beam"],
@@ -582,15 +588,15 @@ const TAGOF = {
 };
 const ATK = ["slash", "pierce", "blunt", "magic"];
 const COMBOS = [
-  { id: "tri", name: "삼연참", seq: ["slash", "slash", "slash"], desc: "적 하나에게 피해 12, 반드시 치명타" },
-  { id: "storm", name: "폭풍 연타", seq: ["slash", "pierce", "blunt"], desc: "무작위 적에게 피해 6, 세 번" },
-  { id: "elem", name: "원소 폭주", seq: ["magic", "magic", "magic"], desc: "모든 적에게 피해 8, 독 3" },
-  { id: "bash", name: "방패 강타", seq: ["guard", "blunt"], desc: "모든 적에게 내 방어도만큼 피해" },
-  { id: "quake", name: "대지 분쇄", seq: ["blunt", "blunt"], desc: "모든 적에게 피해 9" },
-  { id: "pierce", name: "꿰뚫는 연계", seq: ["pierce", "slash"], desc: "모든 적에게 취약 2" },
-  { id: "spell", name: "마검", seq: ["slash", "magic"], desc: "카드 2장 뽑기" },
-  { id: "fort", name: "철옹성", seq: ["guard", "guard"], desc: "방어도 +8" },
-  { id: "surge", name: "기합", seq: ["focus", "atk"], desc: "에너지 +1" },
+  { id: "tri", name: tr("삼연참", "Triple Cut"), seq: ["slash", "slash", "slash"], desc: tr("적 하나에게 피해 12, 반드시 치명타", "Deal 12 to one enemy, always a crit") },
+  { id: "storm", name: tr("폭풍 연타", "Storm Barrage"), seq: ["slash", "pierce", "blunt"], desc: tr("무작위 적에게 피해 6, 세 번", "Deal 6 to a random enemy, 3 times") },
+  { id: "elem", name: tr("원소 폭주", "Elemental Surge"), seq: ["magic", "magic", "magic"], desc: tr("모든 적에게 피해 8, 독 3", "Deal 8 and 3 poison to all enemies") },
+  { id: "bash", name: tr("방패 강타", "Shield Bash"), seq: ["guard", "blunt"], desc: tr("모든 적에게 내 방어도만큼 피해", "Deal your block as damage to all enemies") },
+  { id: "quake", name: tr("대지 분쇄", "Earthshatter"), seq: ["blunt", "blunt"], desc: tr("모든 적에게 피해 9", "Deal 9 to all enemies") },
+  { id: "pierce", name: tr("꿰뚫는 연계", "Piercing Link"), seq: ["pierce", "slash"], desc: tr("모든 적에게 취약 2", "2 Vulnerable to all enemies") },
+  { id: "spell", name: tr("마검", "Spellblade"), seq: ["slash", "magic"], desc: tr("카드 2장 뽑기", "Draw 2 cards") },
+  { id: "fort", name: tr("철옹성", "Fortress"), seq: ["guard", "guard"], desc: tr("방어도 +8", "+8 Block") },
+  { id: "surge", name: tr("기합", "Second Wind"), seq: ["focus", "atk"], desc: tr("에너지 +1", "+1 Energy") },
 ];
 const tagMatch = (want, t) => want === t || (want === "atk" && ATK.includes(t));
 // the combo that playing a card with tag t would complete now, if any (longest first)
@@ -613,7 +619,7 @@ for (const [id, c] of Object.entries(CARDS)) {
   c.n = c.random ? hits.length : c.chain ? 1 : Math.max(1, hits.length);
   if (c.foe) c.n = 1;
   if (!c.d) c.n = 0;
-  c.kind = c.unplay ? "저주" : c.d ? "공격" : c.str ? "능력" : "기술";
+  c.kind = c.unplay ? "curse" : c.d ? "atk" : c.str ? "pow" : "skl";
   c.tag = Object.keys(TAGOF).find((k) => TAGOF[k].includes(id)) || null;
   c.needsTarget = !!c.d && !c.aoe && !c.random && !c.chain;
 }
@@ -629,21 +635,22 @@ function cardText(inst, live = false) {
     let d = c.d;
     if (live && B) { d = Math.max(0, d + B.hero.str + Math.min(B.combo || 0, RT.comboCap) * (comboPer() + (c.comboK || 0)) + flatBonus(c)); if (B.hero.weak) d = Math.floor(d * 0.75); if (B.feverT > 0) d = Math.floor(d * 1.5); }
     const dd = live && B && d !== c.d ? `<b class="${d > c.d ? "up" : "dn"}">${d}</b>` : `<b>${d}</b>`;
-    const who = c.aoe ? "모든 적에게 " : c.random ? "무작위 적에게 " : c.chain ? "적 최대 3명에게 " : "";
-    out.push(`${who}피해 ${dd}${c.n > 1 ? `×${c.n}` : ""}`);
+    const n = c.n > 1 ? `×${c.n}` : "";
+    if (EN) out.push(`Deal ${dd}${n}${c.aoe ? " to all" : c.random ? " at random" : c.chain ? " to up to 3" : ""}`);
+    else out.push(`${c.aoe ? "모든 적에게 " : c.random ? "무작위 적에게 " : c.chain ? "적 최대 3명에게 " : ""}피해 ${dd}${n}`);
   }
-  if (c.comboK) out.push(`연격당 +${c.comboK}\u00a0· 연격 소모`);
-  if (c.comboAdd) out.push(`연격 +${c.comboAdd}`);
-  if (c.block) out.push(`방어도 <b>${c.block + (live ? 3 * sk("iron") : 0)}</b>`);
-  if (c.vuln) out.push(`취약 ${c.vuln}`);
-  if (c.weak) out.push(`약화 ${c.weak}`);
-  if (c.poison) out.push(`독 ${c.poison}`);
-  if (c.heal) out.push(`체력 <b>${c.heal}</b> 회복`);
-  if (c.draw) out.push(`카드 ${c.draw}장 뽑기`);
-  if (c.str) out.push(`힘 +${c.str}`);
-  if (c.energy) out.push(`에너지 +${c.energy}`);
-  if (c.exhaust) out.push(`<i>소멸</i>`);
-  if (c.unplay) out.push(`<i>사용할 수 없음</i>`);
+  if (c.comboK) out.push(tr(`연격당 +${c.comboK}\u00a0· 연격 소모`, `+${c.comboK} per chain\u00a0· uses chain`));
+  if (c.comboAdd) out.push(tr(`연격 +${c.comboAdd}`, `Chain +${c.comboAdd}`));
+  if (c.block) out.push(`${tr("방어도", "Block")} <b>${c.block + (live ? 3 * sk("iron") : 0)}</b>`);
+  if (c.vuln) out.push(`${tr("취약", "Vulnerable")} ${c.vuln}`);
+  if (c.weak) out.push(`${tr("약화", "Weak")} ${c.weak}`);
+  if (c.poison) out.push(`${tr("독", "Poison")} ${c.poison}`);
+  if (c.heal) out.push(tr(`체력 <b>${c.heal}</b> 회복`, `Heal <b>${c.heal}</b>`));
+  if (c.draw) out.push(tr(`카드 ${c.draw}장 뽑기`, `Draw ${c.draw}`));
+  if (c.str) out.push(`${tr("힘", "Strength")} +${c.str}`);
+  if (c.energy) out.push(`${tr("에너지", "Energy")} +${c.energy}`);
+  if (c.exhaust) out.push(`<i>${tr("소멸", "Exhaust")}</i>`);
+  if (c.unplay) out.push(`<i>${tr("사용할 수 없음", "Unplayable")}</i>`);
   return out.join("\u00a0· "); // the dot stays with the word before it when the line wraps
 }
 
@@ -715,38 +722,38 @@ const RAMP = {
   teal: ["#04201e", "#0a4440", "#147a70", "#22b8a8", "#4ae6d4", "#a8fff2", "#f0fffc"],
 };
 const RELICS = {
-  ember: { name: "불꽃 심장", desc: "전투에서 이기면 체력 6 회복", icon: [heartI, "orange"], start: true },
-  ruby: { name: "붉은 루비", desc: "전투 시작 시 힘 +1", icon: [gemI, "red"] },
-  quartz: { name: "푸른 수정", desc: "전투 시작 시 방어도 10 (7초 유지)", icon: [crystalI, "blue"] },
-  star: { name: "별의 조각", desc: "4번째 공격마다 반드시 치명타", icon: [starI, "gold"] },
-  lens: { name: "매의 눈", desc: "치명타 확률 +15%", icon: [crystalI, "gold"] },
-  amulet: { name: "연격 부적", desc: "연격 보너스가 2배", icon: [gemI, "purple"] },
-  fang: { name: "흡혈 송곳니", desc: "적을 쓰러뜨릴 때마다 체력 3 회복", icon: [gemI, "dark"] },
-  purse: { name: "금화 주머니", desc: "전투에서 얻는 골드 +50%", icon: [coinI, null] },
-  orb: { name: "마나 물약", desc: "에너지가 가득 찬 채로 전투 시작", icon: [potionI, "blue"] },
-  venom: { name: "독사의 병", desc: "독을 걸 때마다 +2", icon: [potionI, "green"] },
-  thorns: { name: "가시 갑옷", desc: "공격받을 때마다 공격한 적에게 3 피해", icon: [crystalI, "green"] },
-  frost: { name: "서리 결정", desc: "전투 시작 시 모든 적에게 약화 2", icon: [crystalI, "ice"] },
-  key: { name: "황금 열쇠", desc: "상점 가격 25% 할인", icon: [keyI, null], lock: "gold300" },
-  boots: { name: "바람의 별", desc: "카드가 40% 더 빨리 들어옴", icon: [starI, "teal"], rare: true },
-  phoenix: { name: "불사조 깃털", desc: "쓰러지면 한 번, 체력 절반으로 되살아남", icon: [heartI, "gold"], rare: true, lock: "relic6" },
-  belt: { name: "물약 벨트", desc: "물약 칸 +1, 전투 후 물약이 더 자주 나옴", icon: [potionI, "red"], lock: "potion10" },
-  grimoire: { name: "독의 마도서", desc: "전투 시작 시 모든 적에게 독 3", icon: [gemI, "green"], start: true },
-  beads: { name: "기의 염주", desc: "연격이 1 아래로 떨어지지 않고 1.5초 더 이어짐", icon: [gemI, "gold"], start: true },
-  lantern: { name: "영혼 등불", desc: "6초마다 방어도 4", icon: [potionI, "purple"] },
-  glove: { name: "도박사의 장갑", desc: "카드 교체 대기시간 절반", icon: [keyI, "teal"] },
-  hourglass: { name: "모래시계", desc: "에너지가 25% 더 빨리 참", icon: [crystalI, "gold"] },
-  clock: { name: "멈춘 시계", desc: "적의 행동 게이지가 12% 느리게 참", icon: [gemI, "ice"], lock: "break10" },
-  metronome: { name: "박자 추", desc: "빈틈 공격과 반격의 피해가 더 커짐", icon: [starI, "purple"] },
-  cloak: { name: "그림자 망토", desc: "완벽 회피의 반격 피해 +8", icon: [crystalI, "purple"], lock: "dodge10" },
-  ultgem: { name: "분노의 보석", desc: "필살기 게이지가 50% 찬 채로 전투 시작", icon: [gemI, "orange"], lock: "ult5" },
+  ember: { name: tr("불꽃 심장", "Ember Heart"), desc: tr("전투에서 이기면 체력 6 회복", "Heal 6 after you win a battle"), icon: [heartI, "orange"], start: true },
+  ruby: { name: tr("붉은 루비", "Red Ruby"), desc: tr("전투 시작 시 힘 +1", "Start each battle with +1 Strength"), icon: [gemI, "red"] },
+  quartz: { name: tr("푸른 수정", "Blue Quartz"), desc: tr("전투 시작 시 방어도 10 (7초 유지)", "Start each battle with 10 Block (lasts 7s)"), icon: [crystalI, "blue"] },
+  star: { name: tr("별의 조각", "Star Shard"), desc: tr("4번째 공격마다 반드시 치명타", "Every 4th attack is a sure crit"), icon: [starI, "gold"] },
+  lens: { name: tr("매의 눈", "Hawk Eye"), desc: tr("치명타 확률 +15%", "+15% crit chance"), icon: [crystalI, "gold"] },
+  amulet: { name: tr("연격 부적", "Chain Charm"), desc: tr("연격 보너스가 2배", "Chain bonus doubled"), icon: [gemI, "purple"] },
+  fang: { name: tr("흡혈 송곳니", "Vampire Fang"), desc: tr("적을 쓰러뜨릴 때마다 체력 3 회복", "Heal 3 for every enemy you slay"), icon: [gemI, "dark"] },
+  purse: { name: tr("금화 주머니", "Coin Purse"), desc: tr("전투에서 얻는 골드 +50%", "+50% gold from battles"), icon: [coinI, null] },
+  orb: { name: tr("마나 물약", "Mana Flask"), desc: tr("에너지가 가득 찬 채로 전투 시작", "Start each battle with full energy"), icon: [potionI, "blue"] },
+  venom: { name: tr("독사의 병", "Viper Vial"), desc: tr("독을 걸 때마다 +2", "+2 to every poison you apply"), icon: [potionI, "green"] },
+  thorns: { name: tr("가시 갑옷", "Thorn Mail"), desc: tr("공격받을 때마다 공격한 적에게 3 피해", "Deal 3 to every enemy that hits you"), icon: [crystalI, "green"] },
+  frost: { name: tr("서리 결정", "Frost Crystal"), desc: tr("전투 시작 시 모든 적에게 약화 2", "Start each battle with 2 Weak on all enemies"), icon: [crystalI, "ice"] },
+  key: { name: tr("황금 열쇠", "Golden Key"), desc: tr("상점 가격 25% 할인", "25% off in shops"), icon: [keyI, null], lock: "gold300" },
+  boots: { name: tr("바람의 별", "Wind Star"), desc: tr("카드가 40% 더 빨리 들어옴", "Cards come in 40% faster"), icon: [starI, "teal"], rare: true },
+  phoenix: { name: tr("불사조 깃털", "Phoenix Feather"), desc: tr("쓰러지면 한 번, 체력 절반으로 되살아남", "Once, rise again at half HP when you fall"), icon: [heartI, "gold"], rare: true, lock: "relic6" },
+  belt: { name: tr("물약 벨트", "Potion Belt"), desc: tr("물약 칸 +1, 전투 후 물약이 더 자주 나옴", "+1 potion slot, and potions drop more often"), icon: [potionI, "red"], lock: "potion10" },
+  grimoire: { name: tr("독의 마도서", "Venom Grimoire"), desc: tr("전투 시작 시 모든 적에게 독 3", "Start each battle with 3 poison on all enemies"), icon: [gemI, "green"], start: true },
+  beads: { name: tr("기의 염주", "Ki Beads"), desc: tr("연격이 1 아래로 떨어지지 않고 1.5초 더 이어짐", "Chain never drops below 1 and lasts 1.5s longer"), icon: [gemI, "gold"], start: true },
+  lantern: { name: tr("영혼 등불", "Soul Lantern"), desc: tr("6초마다 방어도 4", "Gain 4 Block every 6s"), icon: [potionI, "purple"] },
+  glove: { name: tr("도박사의 장갑", "Gambler's Glove"), desc: tr("카드 교체 대기시간 절반", "Card swap cooldown halved"), icon: [keyI, "teal"] },
+  hourglass: { name: tr("모래시계", "Hourglass"), desc: tr("에너지가 25% 더 빨리 참", "Energy fills 25% faster"), icon: [crystalI, "gold"] },
+  clock: { name: tr("멈춘 시계", "Stopped Clock"), desc: tr("적의 행동 게이지가 12% 느리게 참", "Enemy action bars fill 12% slower"), icon: [gemI, "ice"], lock: "break10" },
+  metronome: { name: tr("박자 추", "Metronome"), desc: tr("빈틈 공격과 반격의 피해가 더 커짐", "Openings and counters hit harder"), icon: [starI, "purple"] },
+  cloak: { name: tr("그림자 망토", "Shadow Cloak"), desc: tr("완벽 회피의 반격 피해 +8", "+8 counter damage after a perfect dodge"), icon: [crystalI, "purple"], lock: "dodge10" },
+  ultgem: { name: tr("분노의 보석", "Rage Gem"), desc: tr("필살기 게이지가 50% 찬 채로 전투 시작", "Start each battle with the Ultimate gauge at 50%"), icon: [gemI, "orange"], lock: "ult5" },
   // one per style: each pulls a deck toward a kind of card
-  edge: { name: "검성의 문장", desc: "베기 카드 피해 +3", icon: [starI, "red"], tag: "slash" },
-  mark: { name: "사냥꾼의 표식", desc: "찌르기 카드가 취약을 1 더 걸고 피해 +1", icon: [keyI, "orange"], tag: "pierce" },
-  anvil: { name: "거인의 모루", desc: "타격 카드의 그로기 피해 2배", icon: [crystalI, "orange"], tag: "blunt" },
-  tome: { name: "현자의 수정", desc: "마법 카드 피해 +2, 독 +1", icon: [gemI, "blue"], tag: "magic" },
-  aegis: { name: "반격의 방패", desc: "방어 카드를 쓰면 목표에게 얻은 방어도만큼 피해", icon: [heartI, "teal"], tag: "guard" },
-  bell: { name: "명상의 종", desc: "집중 카드를 쓰면 다음 공격 피해 2배", icon: [potionI, "gold"], tag: "focus" },
+  edge: { name: tr("검성의 문장", "Sword Saint's Crest"), desc: tr("베기 카드 피해 +3", "Slash cards deal +3"), icon: [starI, "red"], tag: "slash" },
+  mark: { name: tr("사냥꾼의 표식", "Hunter's Mark"), desc: tr("찌르기 카드가 취약을 1 더 걸고 피해 +1", "Pierce cards deal +1 and add 1 more Vulnerable"), icon: [keyI, "orange"], tag: "pierce" },
+  anvil: { name: tr("거인의 모루", "Giant's Anvil"), desc: tr("타격 카드의 그로기 피해 2배", "Blunt cards deal double stagger damage"), icon: [crystalI, "orange"], tag: "blunt" },
+  tome: { name: tr("현자의 수정", "Sage's Crystal"), desc: tr("마법 카드 피해 +2, 독 +1", "Magic cards deal +2 and add +1 poison"), icon: [gemI, "blue"], tag: "magic" },
+  aegis: { name: tr("반격의 방패", "Riposte Shield"), desc: tr("방어 카드를 쓰면 목표에게 얻은 방어도만큼 피해", "Guard cards also hit the target for the block gained"), icon: [heartI, "teal"], tag: "guard" },
+  bell: { name: tr("명상의 종", "Meditation Bell"), desc: tr("집중 카드를 쓰면 다음 공격 피해 2배", "Focus cards double your next attack"), icon: [potionI, "gold"], tag: "focus" },
 };
 const ICONS = {};
 function bakeIcon(id, mod = RELICS[id].icon[0], ramp = RELICS[id].icon[1]) {
@@ -775,23 +782,23 @@ const comboPer = () => (has("amulet") ? 2 : 1) * (M("frenzy") ? 2 : 1);
 
 // ---------- levels: fighting well earns experience, and every level a skill (up to three ranks each) ----------
 const SKILLS = {
-  blade: { name: "예리한 칼날", desc: (l) => `공격 카드 피해 +${2 * l}`, icon: [starI, "red"] },
-  mana: { name: "마나 순환", desc: (l) => `에너지가 ${20 * l}% 더 빨리 참`, icon: [potionI, "blue"] },
-  hands: { name: "빠른 손", desc: (l) => `카드가 ${25 * l}% 더 빨리 들어옴`, icon: [starI, "teal"] },
-  crit: { name: "급소 찌르기", desc: (l) => `치명타 확률 +${10 * l}%`, icon: [crystalI, "gold"] },
-  iron: { name: "강철 피부", desc: (l) => `방어도를 얻을 때마다 +${3 * l}`, icon: [crystalI, "blue"] },
-  riposte: { name: "반격술", desc: (l) => `완벽 회피의 반격 피해 +${7 * l}`, icon: [keyI, "purple"] },
-  shatter: { name: "파쇄", desc: (l) => `그로기 피해 +${35 * l}%`, icon: [crystalI, "orange"] },
-  leech: { name: "흡혈", desc: (l) => `적을 쓰러뜨리면 체력 ${3 * l} 회복`, icon: [gemI, "dark"] },
-  vigor: { name: "활력", desc: () => "최대 체력 +10, 체력 10 회복", icon: [heartI, "red"] },
-  flow: { name: "끊기지 않는 연격", desc: (l) => `연격이 ${(0.8 * l).toFixed(1)}초 더 이어짐`, icon: [gemI, "gold"] },
-  fury: { name: "투지", desc: (l) => `필살기 게이지가 ${30 * l}% 더 빨리 참`, icon: [gemI, "orange"] },
-  venom: { name: "독날", desc: (l) => `공격 카드가 독 ${l}을 걸음`, icon: [potionI, "green"] },
-  frenzy: { name: "열광", desc: (l) => `피버 게이지 +${30 * l}%, 피버 시간 +${l}초`, icon: [starI, "purple"] },
-  spikes: { name: "가시 방패", desc: (l) => `공격받으면 그 적에게 ${5 * l} 피해`, icon: [crystalI, "green"] },
-  echo: { name: "메아리", desc: (l) => `공격 카드가 ${15 * l}% 확률로 한 번 더 때림`, icon: [gemI, "purple"] },
-  pierce: { name: "관통", desc: (l) => `단일 공격 피해의 ${30 * l}%가 다른 적에게도`, icon: [keyI, "red"] },
-  blast: { name: "시체 폭발", desc: (l) => `적이 쓰러지면 다른 적 모두에게 피해 ${7 * l}`, icon: [starI, "orange"] },
+  blade: { name: tr("예리한 칼날", "Keen Edge"), desc: (l) => tr(`공격 카드 피해 +${2 * l}`, `Attack cards deal +${2 * l}`), icon: [starI, "red"] },
+  mana: { name: tr("마나 순환", "Mana Flow"), desc: (l) => tr(`에너지가 ${20 * l}% 더 빨리 참`, `Energy fills ${20 * l}% faster`), icon: [potionI, "blue"] },
+  hands: { name: tr("빠른 손", "Quick Hands"), desc: (l) => tr(`카드가 ${25 * l}% 더 빨리 들어옴`, `Cards come in ${25 * l}% faster`), icon: [starI, "teal"] },
+  crit: { name: tr("급소 찌르기", "Vital Strike"), desc: (l) => tr(`치명타 확률 +${10 * l}%`, `+${10 * l}% crit chance`), icon: [crystalI, "gold"] },
+  iron: { name: tr("강철 피부", "Iron Skin"), desc: (l) => tr(`방어도를 얻을 때마다 +${3 * l}`, `+${3 * l} to every block you gain`), icon: [crystalI, "blue"] },
+  riposte: { name: tr("반격술", "Riposte"), desc: (l) => tr(`완벽 회피의 반격 피해 +${7 * l}`, `+${7 * l} counter damage after a perfect dodge`), icon: [keyI, "purple"] },
+  shatter: { name: tr("파쇄", "Shatter"), desc: (l) => tr(`그로기 피해 +${35 * l}%`, `+${35 * l}% stagger damage`), icon: [crystalI, "orange"] },
+  leech: { name: tr("흡혈", "Leech"), desc: (l) => tr(`적을 쓰러뜨리면 체력 ${3 * l} 회복`, `Heal ${3 * l} for every enemy you slay`), icon: [gemI, "dark"] },
+  vigor: { name: tr("활력", "Vigor"), desc: () => tr("최대 체력 +10, 체력 10 회복", "+10 max HP and heal 10"), icon: [heartI, "red"] },
+  flow: { name: tr("끊기지 않는 연격", "Unbroken Chain"), desc: (l) => tr(`연격이 ${(0.8 * l).toFixed(1)}초 더 이어짐`, `Chain lasts ${(0.8 * l).toFixed(1)}s longer`), icon: [gemI, "gold"] },
+  fury: { name: tr("투지", "Fighting Spirit"), desc: (l) => tr(`필살기 게이지가 ${30 * l}% 더 빨리 참`, `Ultimate gauge fills ${30 * l}% faster`), icon: [gemI, "orange"] },
+  venom: { name: tr("독날", "Venom Edge"), desc: (l) => tr(`공격 카드가 독 ${l}을 걸음`, `Attack cards apply ${l} poison`), icon: [potionI, "green"] },
+  frenzy: { name: tr("열광", "Frenzy"), desc: (l) => tr(`피버 게이지 +${30 * l}%, 피버 시간 +${l}초`, `Fever gauge +${30 * l}%, Fever time +${l}s`), icon: [starI, "purple"] },
+  spikes: { name: tr("가시 방패", "Spiked Shield"), desc: (l) => tr(`공격받으면 그 적에게 ${5 * l} 피해`, `Deal ${5 * l} to every enemy that hits you`), icon: [crystalI, "green"] },
+  echo: { name: tr("메아리", "Echo"), desc: (l) => tr(`공격 카드가 ${15 * l}% 확률로 한 번 더 때림`, `Attack cards have a ${15 * l}% chance to hit again`), icon: [gemI, "purple"] },
+  pierce: { name: tr("관통", "Pierce Through"), desc: (l) => tr(`단일 공격 피해의 ${30 * l}%가 다른 적에게도`, `${30 * l}% of single-target damage hits the others too`), icon: [keyI, "red"] },
+  blast: { name: tr("시체 폭발", "Corpse Blast"), desc: (l) => tr(`적이 쓰러지면 다른 적 모두에게 피해 ${7 * l}`, `When an enemy falls, deal ${7 * l} to all the others`), icon: [starI, "orange"] },
 };
 const sk = (id) => (R && R.sk && R.sk[id]) || 0;
 const xpNeed = (lv) => 8 + (lv - 1) * 6;
@@ -813,11 +820,11 @@ function relicHTML(id, big = false) {
 // ---------- souls: what carries over between runs ----------
 
 const META_UP = {
-  hp: { name: "강인함", desc: "시작 최대 체력 +5", max: 5, cost: (l) => 15 + l * 10 },
-  gold: { name: "유산", desc: "시작 골드 +40", max: 3, cost: (l) => 20 + l * 15 },
-  potion: { name: "약초꾼", desc: "무작위 물약 1개를 들고 시작", max: 1, cost: () => 30 },
-  heal: { name: "모닥불 지기", desc: "모닥불 회복량 +10%", max: 3, cost: (l) => 20 + l * 15 },
-  choose: { name: "선택받은 자", desc: "시작할 때 유물 3개 중 1개를 고름", max: 1, cost: () => 50 },
+  hp: { name: tr("강인함", "Toughness"), desc: tr("시작 최대 체력 +5", "+5 starting max HP"), max: 5, cost: (l) => 15 + l * 10 },
+  gold: { name: tr("유산", "Inheritance"), desc: tr("시작 골드 +40", "+40 starting gold"), max: 3, cost: (l) => 20 + l * 15 },
+  potion: { name: tr("약초꾼", "Herbalist"), desc: tr("무작위 물약 1개를 들고 시작", "Start with a random potion"), max: 1, cost: () => 30 },
+  heal: { name: tr("모닥불 지기", "Firekeeper"), desc: tr("모닥불 회복량 +10%", "+10% campfire healing"), max: 3, cost: (l) => 20 + l * 15 },
+  choose: { name: tr("선택받은 자", "Chosen One"), desc: tr("시작할 때 유물 3개 중 1개를 고름", "Start by picking 1 of 3 relics"), max: 1, cost: () => 50 },
 };
 const META0 = { souls: 0, hp: 0, gold: 0, choose: 0, heal: 0, potion: 0, ach: {}, asc: {}, st: { runs: 0, elites: 0, poisonKills: 0, potions: 0, bosses: 0, wins: {} }, daily: {} };
 let META = structuredClone(META0);
@@ -848,41 +855,42 @@ applyOpt();
 // ---------- heroes ----------
 
 const HEROES = {
-  blade: { name: "검사", desc: "균형 잡힌 전사. 전투에서 이기면 체력을 회복해요.", max: 72, relic: "ember",
+  blade: { name: tr("검사", "Swordsman"), desc: tr("균형 잡힌 전사. 전투에서 이기면 체력을 회복해요.", "A balanced fighter who heals after every win."), max: 72, relic: "ember",
     deck: ["strike", "strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "double"],
     aff: ["thrust", "dash", "cleave", "hammer", "scythe", "spin", "sweep", "shield", "uppercut", "pound", "stomp", "bulwark"],
-    ult: { name: "검성 난무", desc: "모든 적에게 9씩 네 번 베기", fx: comboFx, d: 9, aoe: true } },
-  mage: { name: "마도사", desc: "독과 광역 마법. 체력은 낮지만 무리를 녹여요.", max: 62, relic: "grimoire", lock: "floor5",
+    ult: { name: tr("검성 난무", "Saint's Dance"), desc: tr("모든 적에게 9씩 네 번 베기", "Slash all enemies for 9, four times"), fx: comboFx, d: 9, aoe: true } },
+  mage: { name: tr("마도사", "Mage"), desc: tr("독과 광역 마법. 체력은 낮지만 무리를 녹여요.", "Poison and area spells. Frail, but melts whole packs."), max: 62, relic: "grimoire", lock: "floor5",
     deck: ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "missiles", "drain"],
     aff: ["missiles", "chain", "clap", "nova", "ring", "drain", "lance", "fireball", "smite", "call", "meteor", "charge", "heal", "icicle", "plague", "starfall", "beam", "hands"],
-    ult: { name: "유성 낙하", desc: "모든 적에게 18씩 두 번, 독 5", fx: meteorFx, d: 18, aoe: true, poison: 5 } },
-  monk: { name: "권사", desc: "연격을 쌓아 한 번에 터뜨리는 격투가.", max: 68, relic: "beads", lock: "elite3",
+    ult: { name: tr("유성 낙하", "Meteor Fall"), desc: tr("모든 적에게 18씩 두 번, 독 5", "Hit all enemies for 18 twice, plus 5 poison"), fx: meteorFx, d: 18, aoe: true, poison: 5 } },
+  monk: { name: tr("권사", "Monk"), desc: tr("연격을 쌓아 한 번에 터뜨리는 격투가.", "A brawler who builds a chain and cashes it in at once."), max: 68, relic: "beads", lock: "elite3",
     deck: ["strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "whip", "flow"],
     aff: ["whip", "claw", "flurry", "combo", "uppercut", "flow", "storm", "haste", "rage", "finisher", "double", "dash", "shout", "burst"],
-    ult: { name: "백열권", desc: "무작위 적에게 6씩 일곱 번, 연격 +3", fx: flurryFx, d: 6, random: true, comboAdd: 3 } },
+    ult: { name: tr("백열권", "Blazing Fists"), desc: tr("무작위 적에게 6씩 일곱 번, 연격 +3", "Hit random enemies for 6, seven times; Chain +3"), fx: flurryFx, d: 6, random: true, comboAdd: 3 } },
 };
 
 for (const h of Object.values(HEROES)) {
   const u = h.ult, hits = (u.fx.act?.hits ?? []).filter((q) => q.target !== false);
-  Object.assign(u, { id: "ult", cost: 0, n: u.random ? hits.length : Math.max(1, hits.length), kind: "공격", tag: null, needsTarget: false });
+  Object.assign(u, { id: "ult", cost: 0, n: u.random ? hits.length : Math.max(1, hits.length), kind: "atk", tag: null, needsTarget: false });
 }
 
 // ---------- ascension: a harder tower for those who've topped it ----------
 
-const ASC = ["", "적 체력 +10%", "강적과 보스의 공격 +15%", "시작 체력 -6", "모닥불 회복량 -10%", "일반 적의 공격 +1", "얻는 골드 -20%", "보스 체력 +20%", "시작 덱에 「상처」 1장", "적 체력 +10% 더", "보스가 행동할 때마다 힘 +1"];
+const ASC = tr(["", "적 체력 +10%", "강적과 보스의 공격 +15%", "시작 체력 -6", "모닥불 회복량 -10%", "일반 적의 공격 +1", "얻는 골드 -20%", "보스 체력 +20%", "시작 덱에 「상처」 1장", "적 체력 +10% 더", "보스가 행동할 때마다 힘 +1"],
+  ["", "Enemy HP +10%", "Elite and boss attacks +15%", "Start with 6 less HP", "Campfire healing -10%", "Normal enemies hit +1", "Gold earned -20%", "Boss HP +20%", "A Wound in your starting deck", "Enemy HP +10% more", "Bosses gain 1 Strength with every action"]);
 const A = (n) => !!R && (R.asc || 0) >= n;
 
 // ---------- the daily climb: one hero, two twists, the same for everyone today ----------
 
 const DMODS = {
-  glass: { name: "유리 대포", desc: "주고받는 모든 피해 +40%" },
-  rich: { name: "벼락부자", desc: "시작 골드 +150" },
-  giant: { name: "거인의 탑", desc: "적 체력 +30%, 골드 +50%" },
-  frenzy: { name: "연격 폭주", desc: "연격 보너스 2배" },
-  hoard: { name: "보물 사냥꾼", desc: "무작위 유물 3개를 들고 시작" },
-  rush: { name: "속전속결", desc: "카드가 40% 더 빨리 들어옴, 적의 공격 +25%" },
-  toxic: { name: "독의 탑", desc: "전투마다 모든 적에게 독 4, 나에게 독 2" },
-  fragile: { name: "유리 몸", desc: "최대 체력 -20, 모든 카드가 강화된 채 시작" },
+  glass: { name: tr("유리 대포", "Glass Cannon"), desc: tr("주고받는 모든 피해 +40%", "All damage dealt and taken +40%") },
+  rich: { name: tr("벼락부자", "Windfall"), desc: tr("시작 골드 +150", "+150 starting gold") },
+  giant: { name: tr("거인의 탑", "Giant's Tower"), desc: tr("적 체력 +30%, 골드 +50%", "Enemy HP +30%, gold +50%") },
+  frenzy: { name: tr("연격 폭주", "Chain Frenzy"), desc: tr("연격 보너스 2배", "Chain bonus doubled") },
+  hoard: { name: tr("보물 사냥꾼", "Hoarder"), desc: tr("무작위 유물 3개를 들고 시작", "Start with 3 random relics") },
+  rush: { name: tr("속전속결", "Blitz"), desc: tr("카드가 40% 더 빨리 들어옴, 적의 공격 +25%", "Cards come in 40% faster, enemy attacks +25%") },
+  toxic: { name: tr("독의 탑", "Toxic Tower"), desc: tr("전투마다 모든 적에게 독 4, 나에게 독 2", "Every battle: 4 poison on all enemies, 2 on you") },
+  fragile: { name: tr("유리 몸", "Glass Body"), desc: tr("최대 체력 -20, 모든 카드가 강화된 채 시작", "Max HP -20, but every card starts upgraded") },
 };
 const M = (k) => !!R && !!R.mods && R.mods.includes(k);
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -900,65 +908,65 @@ function dailyPlan(date = today()) {
 
 // goals: what can be done once, each paying souls and coins. most ask for a deft moment, not a long grind
 // (cat: the shelf it sits on; coins: what it pays)
-const ACH_CATS = { climb: "등반", skill: "기술", power: "화력", lore: "수집" };
+const ACH_CATS = tr({ climb: "등반", skill: "기술", power: "화력", lore: "수집" }, { climb: "Climb", skill: "Skill", power: "Power", lore: "Lore" });
 const ACH = {
-  floor3: { cat: "climb", name: "첫 걸음", desc: "3층에 도달", souls: 10, coins: 20, test: () => R.floor >= 3 },
-  floor5: { cat: "climb", name: "탑의 중턱", desc: "5층에 도달", souls: 15, coins: 30, test: () => R.floor >= 5 },
-  elite3: { cat: "climb", name: "강적 사냥꾼", desc: "강적을 모두 합쳐 3번 처치", souls: 20, coins: 40, prog: () => [META.st.elites, 3] },
-  boss: { cat: "climb", name: "정상 정복", desc: "보스를 처치", souls: 50, coins: 100, prog: () => [META.st.bosses, 1] },
-  daily: { cat: "climb", name: "오늘의 도전자", desc: "일일 도전에서 5층 도달", souls: 20, coins: 40, test: () => R.daily && R.floor >= 5 },
-  endless15: { cat: "climb", name: "끝없는 계단", desc: "무한의 탑 15층 도달", souls: 30, coins: 60, test: () => R.endless && R.floor >= 15 },
-  endless30: { cat: "climb", name: "하늘을 찌르다", desc: "무한의 탑 30층 도달", souls: 80, coins: 150, test: () => R.endless && R.floor >= 30 },
-  endless50: { cat: "climb", name: "구름 위의 검", desc: "무한의 탑 50층 도달", souls: 120, coins: 250, test: () => R.endless && R.floor >= 50 },
-  asc3: { cat: "climb", name: "승천자", desc: "승천 3 이상에서 탑 정복", souls: 100, coins: 200, test: () => R.st.won && R.asc >= 3 },
-  asc5: { cat: "climb", name: "천상의 탑", desc: "승천 5 이상에서 탑 정복", souls: 150, coins: 250, test: () => R.st.won && R.asc >= 5 },
-  all3: { cat: "climb", name: "만능", desc: "세 영웅으로 모두 탑 정복", souls: 150, coins: 300, prog: () => [Object.keys(HEROES).filter((h) => META.st.wins[h]).length, 3] },
-  flawless: { cat: "skill", name: "무결점", desc: "피해를 한 번도 받지 않고 전투 승리", souls: 15, coins: 40, test: () => R.st.flawless },
-  flawElite: { cat: "skill", name: "완벽한 사냥", desc: "강적이나 보스를 피해 없이 처치", souls: 30, coins: 80, test: () => R.st.flawElite },
-  pd5: { cat: "skill", name: "그림자 춤", desc: "한 전투에서 완벽 회피 5번", souls: 20, coins: 50, test: () => R.st.pd5 },
-  pa3: { cat: "skill", name: "받아치기 장인", desc: "한 전투에서 완벽 방어 3번", souls: 20, coins: 50, test: () => R.st.pa3 },
-  chain3: { cat: "skill", name: "삼연속 완벽", desc: "완벽 회피·방어를 끊기지 않고 3번 연속", souls: 25, coins: 60, test: () => (R.st.pStreak || 0) >= 3 },
-  peril5: { cat: "skill", name: "칼날 위의 춤", desc: "「회피만!」 공격을 완벽 회피로 모두 합쳐 5번", souls: 20, coins: 50, prog: () => [META.st.perilSlips || 0, 5] },
-  cut2: { cat: "skill", name: "흐름 읽기", desc: "한 전투에서 위험 공격을 2번 차단", souls: 20, coins: 50, test: () => R.st.cut2 },
-  ctrKill: { cat: "skill", name: "역습", desc: "완벽 회피 뒤 반격으로 적을 쓰러뜨리기", souls: 10, coins: 30, test: () => R.st.ctrKill },
-  moS: { cat: "skill", name: "기세등등", desc: "전투 중 기세 S 달성", souls: 15, coins: 40, test: () => (R.st.moTop || 0) >= 4 },
-  gradeS: { cat: "skill", name: "S급 전투", desc: "전투 평가 S 받기", souls: 20, coins: 50, prog: () => [META.st.gradeS || 0, 1] },
-  gradeS3: { cat: "skill", name: "S급 행진", desc: "한 판에 전투 평가 S를 3번", souls: 40, coins: 100, test: () => (R.st.gradeS || 0) >= 3 },
-  bossS: { cat: "skill", name: "보스 완봉", desc: "보스전에서 평가 S", souls: 60, coins: 150, test: () => R.st.bossS },
-  clutch: { cat: "skill", name: "구사일생", desc: "체력 5 이하로 전투 승리", souls: 20, coins: 50, test: () => R.st.clutch },
-  lowBoss: { cat: "skill", name: "벼랑 끝 승부", desc: "체력 10% 이하로 보스 처치", souls: 30, coins: 80, test: () => R.st.lowBoss },
-  dodge10: { cat: "skill", name: "그림자 걸음", desc: "완벽 회피를 모두 합쳐 10번", souls: 15, coins: 30, prog: () => [META.st.dodges || 0, 10] },
-  parry10: { cat: "skill", name: "철벽", desc: "완벽 방어를 모두 합쳐 10번", souls: 15, coins: 30, prog: () => [META.st.parries || 0, 10] },
-  cut5: { cat: "skill", name: "흐름을 끊다", desc: "위험 공격을 모두 합쳐 5번 차단", souls: 20, coins: 40, prog: () => [META.st.cuts || 0, 5] },
-  combo8: { cat: "power", name: "연격의 달인", desc: "연격 8 달성", souls: 15, coins: 30, test: () => R.st.combo >= 8 },
-  combo15: { cat: "power", name: "끝없는 연격", desc: "연격 15 달성", souls: 25, coins: 60, test: () => R.st.combo >= 15 },
-  hit40: { cat: "power", name: "일격필살", desc: "한 번에 피해 40", souls: 15, coins: 30, test: () => R.st.hit >= 40 },
-  hit100: { cat: "power", name: "천지개벽", desc: "한 번에 피해 100", souls: 40, coins: 100, test: () => R.st.hit >= 100 },
-  multi3: { cat: "power", name: "일망타진", desc: "카드 한 장으로 적 3마리 처치", souls: 25, coins: 60, test: () => R.st.multi3 },
-  fever3: { cat: "power", name: "피버 학살", desc: "피버 타임 한 번에 적 3마리 처치", souls: 25, coins: 60, test: () => R.st.fever3 },
-  speed10: { cat: "power", name: "번개 같은 승리", desc: "전투를 10초 안에 끝내기", souls: 15, coins: 40, test: () => R.st.speed10 },
-  ultBoss: { cat: "power", name: "피날레", desc: "필살기로 보스를 마무리", souls: 30, coins: 80, test: () => R.st.ultBoss },
-  poison5: { cat: "power", name: "독의 대가", desc: "독으로 적을 모두 합쳐 5번 처치", souls: 15, coins: 30, prog: () => [META.st.poisonKills, 5] },
-  ult5: { cat: "power", name: "필살의 일격", desc: "필살기를 모두 합쳐 5번 사용", souls: 15, coins: 30, prog: () => [META.st.ults || 0, 5] },
-  break10: { cat: "power", name: "그로기 사냥꾼", desc: "적을 모두 합쳐 10번 그로기에 빠뜨리기", souls: 15, coins: 30, prog: () => [META.st.breaks || 0, 10] },
-  fever5: { cat: "power", name: "피버 중독", desc: "피버 타임을 모두 합쳐 5번", souls: 15, coins: 30, prog: () => [META.st.fevers || 0, 5] },
-  combo5k: { cat: "lore", name: "콤보 수집가", desc: "서로 다른 콤보 5종 발동", souls: 25, coins: 60, prog: () => [Object.keys(META.st.cbSeen || {}).length, 5] },
-  comboAll: { cat: "lore", name: "콤보 마스터", desc: "모든 콤보를 한 번씩 발동", souls: 60, coins: 150, prog: () => [COMBOS.filter((c) => (META.st.cbSeen || {})[c.id]).length, COMBOS.length] },
-  treasure: { cat: "lore", name: "보물 사냥꾼", desc: "도망가는 황금 박쥐 잡기", souls: 15, coins: 40, prog: () => [META.st.goldbats || 0, 1] },
-  relic6: { cat: "lore", name: "수집가", desc: "한 판에 유물 6개 보유", souls: 20, coins: 40, test: () => R.relics.length >= 6 },
-  gold300: { cat: "lore", name: "부자", desc: "골드 300 보유", souls: 15, coins: 30, test: () => R.gold >= 300 },
-  deck25: { cat: "lore", name: "대식가", desc: "덱 25장 이상", souls: 10, coins: 20, test: () => R.deck.length >= 25 },
-  lv8: { cat: "lore", name: "일취월장", desc: "한 판에 레벨 8 달성", souls: 20, coins: 40, test: () => (R.lv || 1) >= 8 },
-  potion10: { cat: "lore", name: "약제사", desc: "물약을 모두 합쳐 10번 사용", souls: 15, coins: 30, prog: () => [META.st.potions, 10] },
-  noPotion: { cat: "lore", name: "맨몸 정복", desc: "물약을 한 번도 쓰지 않고 탑 정복", souls: 50, coins: 120, test: () => R.st.won && !R.st.potUsed },
-  dailyWin: { cat: "lore", name: "오늘의 정복자", desc: "일일 도전에서 탑 정복", souls: 40, coins: 100, test: () => R.daily && R.st.won },
+  floor3: { cat: "climb", name: tr("첫 걸음", "First Steps"), desc: tr("3층에 도달", "Reach floor 3"), souls: 10, coins: 20, test: () => R.floor >= 3 },
+  floor5: { cat: "climb", name: tr("탑의 중턱", "Halfway Up"), desc: tr("5층에 도달", "Reach floor 5"), souls: 15, coins: 30, test: () => R.floor >= 5 },
+  elite3: { cat: "climb", name: tr("강적 사냥꾼", "Elite Hunter"), desc: tr("강적을 모두 합쳐 3번 처치", "Defeat 3 elites in total"), souls: 20, coins: 40, prog: () => [META.st.elites, 3] },
+  boss: { cat: "climb", name: tr("정상 정복", "Summit"), desc: tr("보스를 처치", "Defeat a boss"), souls: 50, coins: 100, prog: () => [META.st.bosses, 1] },
+  daily: { cat: "climb", name: tr("오늘의 도전자", "Daily Challenger"), desc: tr("일일 도전에서 5층 도달", "Reach floor 5 in a Daily Challenge"), souls: 20, coins: 40, test: () => R.daily && R.floor >= 5 },
+  endless15: { cat: "climb", name: tr("끝없는 계단", "Endless Stairs"), desc: tr("무한의 탑 15층 도달", "Reach floor 15 of the Endless Tower"), souls: 30, coins: 60, test: () => R.endless && R.floor >= 15 },
+  endless30: { cat: "climb", name: tr("하늘을 찌르다", "Sky High"), desc: tr("무한의 탑 30층 도달", "Reach floor 30 of the Endless Tower"), souls: 80, coins: 150, test: () => R.endless && R.floor >= 30 },
+  endless50: { cat: "climb", name: tr("구름 위의 검", "Above the Clouds"), desc: tr("무한의 탑 50층 도달", "Reach floor 50 of the Endless Tower"), souls: 120, coins: 250, test: () => R.endless && R.floor >= 50 },
+  asc3: { cat: "climb", name: tr("승천자", "Ascendant"), desc: tr("승천 3 이상에서 탑 정복", "Conquer the tower on Ascension 3+"), souls: 100, coins: 200, test: () => R.st.won && R.asc >= 3 },
+  asc5: { cat: "climb", name: tr("천상의 탑", "Heavenly Tower"), desc: tr("승천 5 이상에서 탑 정복", "Conquer the tower on Ascension 5+"), souls: 150, coins: 250, test: () => R.st.won && R.asc >= 5 },
+  all3: { cat: "climb", name: tr("만능", "All-Rounder"), desc: tr("세 영웅으로 모두 탑 정복", "Conquer the tower with all three heroes"), souls: 150, coins: 300, prog: () => [Object.keys(HEROES).filter((h) => META.st.wins[h]).length, 3] },
+  flawless: { cat: "skill", name: tr("무결점", "Flawless"), desc: tr("피해를 한 번도 받지 않고 전투 승리", "Win a battle without taking damage"), souls: 15, coins: 40, test: () => R.st.flawless },
+  flawElite: { cat: "skill", name: tr("완벽한 사냥", "Perfect Hunt"), desc: tr("강적이나 보스를 피해 없이 처치", "Defeat an elite or a boss without taking damage"), souls: 30, coins: 80, test: () => R.st.flawElite },
+  pd5: { cat: "skill", name: tr("그림자 춤", "Shadow Dance"), desc: tr("한 전투에서 완벽 회피 5번", "5 perfect dodges in one battle"), souls: 20, coins: 50, test: () => R.st.pd5 },
+  pa3: { cat: "skill", name: tr("받아치기 장인", "Parry Master"), desc: tr("한 전투에서 완벽 방어 3번", "3 perfect guards in one battle"), souls: 20, coins: 50, test: () => R.st.pa3 },
+  chain3: { cat: "skill", name: tr("삼연속 완벽", "Perfect Trio"), desc: tr("완벽 회피·방어를 끊기지 않고 3번 연속", "3 perfect dodges or guards in a row"), souls: 25, coins: 60, test: () => (R.st.pStreak || 0) >= 3 },
+  peril5: { cat: "skill", name: tr("칼날 위의 춤", "Dance on the Blade"), desc: tr("「회피만!」 공격을 완벽 회피로 모두 합쳐 5번", "Perfect-dodge 5 Dodge only! attacks in total"), souls: 20, coins: 50, prog: () => [META.st.perilSlips || 0, 5] },
+  cut2: { cat: "skill", name: tr("흐름 읽기", "Read the Flow"), desc: tr("한 전투에서 위험 공격을 2번 차단", "Interrupt 2 perilous attacks in one battle"), souls: 20, coins: 50, test: () => R.st.cut2 },
+  ctrKill: { cat: "skill", name: tr("역습", "Counterstrike"), desc: tr("완벽 회피 뒤 반격으로 적을 쓰러뜨리기", "Slay an enemy with the counter after a perfect dodge"), souls: 10, coins: 30, test: () => R.st.ctrKill },
+  moS: { cat: "skill", name: tr("기세등등", "Unstoppable"), desc: tr("전투 중 기세 S 달성", "Reach S momentum in a battle"), souls: 15, coins: 40, test: () => (R.st.moTop || 0) >= 4 },
+  gradeS: { cat: "skill", name: tr("S급 전투", "S-Rank Battle"), desc: tr("전투 평가 S 받기", "Earn an S battle grade"), souls: 20, coins: 50, prog: () => [META.st.gradeS || 0, 1] },
+  gradeS3: { cat: "skill", name: tr("S급 행진", "S-Rank Parade"), desc: tr("한 판에 전투 평가 S를 3번", "Earn 3 S grades in one run"), souls: 40, coins: 100, test: () => (R.st.gradeS || 0) >= 3 },
+  bossS: { cat: "skill", name: tr("보스 완봉", "Boss Shutout"), desc: tr("보스전에서 평가 S", "Earn an S grade against a boss"), souls: 60, coins: 150, test: () => R.st.bossS },
+  clutch: { cat: "skill", name: tr("구사일생", "Close Call"), desc: tr("체력 5 이하로 전투 승리", "Win a battle with 5 HP or less"), souls: 20, coins: 50, test: () => R.st.clutch },
+  lowBoss: { cat: "skill", name: tr("벼랑 끝 승부", "On the Brink"), desc: tr("체력 10% 이하로 보스 처치", "Defeat a boss at 10% HP or less"), souls: 30, coins: 80, test: () => R.st.lowBoss },
+  dodge10: { cat: "skill", name: tr("그림자 걸음", "Shadow Step"), desc: tr("완벽 회피를 모두 합쳐 10번", "10 perfect dodges in total"), souls: 15, coins: 30, prog: () => [META.st.dodges || 0, 10] },
+  parry10: { cat: "skill", name: tr("철벽", "Iron Wall"), desc: tr("완벽 방어를 모두 합쳐 10번", "10 perfect guards in total"), souls: 15, coins: 30, prog: () => [META.st.parries || 0, 10] },
+  cut5: { cat: "skill", name: tr("흐름을 끊다", "Break the Flow"), desc: tr("위험 공격을 모두 합쳐 5번 차단", "Interrupt 5 perilous attacks in total"), souls: 20, coins: 40, prog: () => [META.st.cuts || 0, 5] },
+  combo8: { cat: "power", name: tr("연격의 달인", "Chain Adept"), desc: tr("연격 8 달성", "Reach an 8-hit chain"), souls: 15, coins: 30, test: () => R.st.combo >= 8 },
+  combo15: { cat: "power", name: tr("끝없는 연격", "Endless Chain"), desc: tr("연격 15 달성", "Reach a 15-hit chain"), souls: 25, coins: 60, test: () => R.st.combo >= 15 },
+  hit40: { cat: "power", name: tr("일격필살", "One Shot"), desc: tr("한 번에 피해 40", "Deal 40 in a single hit"), souls: 15, coins: 30, test: () => R.st.hit >= 40 },
+  hit100: { cat: "power", name: tr("천지개벽", "Earthshaker"), desc: tr("한 번에 피해 100", "Deal 100 in a single hit"), souls: 40, coins: 100, test: () => R.st.hit >= 100 },
+  multi3: { cat: "power", name: tr("일망타진", "Clean Sweep"), desc: tr("카드 한 장으로 적 3마리 처치", "Slay 3 enemies with one card"), souls: 25, coins: 60, test: () => R.st.multi3 },
+  fever3: { cat: "power", name: tr("피버 학살", "Fever Rampage"), desc: tr("피버 타임 한 번에 적 3마리 처치", "Slay 3 enemies in a single Fever"), souls: 25, coins: 60, test: () => R.st.fever3 },
+  speed10: { cat: "power", name: tr("번개 같은 승리", "Lightning Win"), desc: tr("전투를 10초 안에 끝내기", "Win a battle in under 10 seconds"), souls: 15, coins: 40, test: () => R.st.speed10 },
+  ultBoss: { cat: "power", name: tr("피날레", "Finale"), desc: tr("필살기로 보스를 마무리", "Finish a boss with your Ultimate"), souls: 30, coins: 80, test: () => R.st.ultBoss },
+  poison5: { cat: "power", name: tr("독의 대가", "Poison Master"), desc: tr("독으로 적을 모두 합쳐 5번 처치", "Slay 5 enemies with poison in total"), souls: 15, coins: 30, prog: () => [META.st.poisonKills, 5] },
+  ult5: { cat: "power", name: tr("필살의 일격", "Killer Move"), desc: tr("필살기를 모두 합쳐 5번 사용", "Use your Ultimate 5 times in total"), souls: 15, coins: 30, prog: () => [META.st.ults || 0, 5] },
+  break10: { cat: "power", name: tr("그로기 사냥꾼", "Stagger Hunter"), desc: tr("적을 모두 합쳐 10번 그로기에 빠뜨리기", "Stagger enemies 10 times in total"), souls: 15, coins: 30, prog: () => [META.st.breaks || 0, 10] },
+  fever5: { cat: "power", name: tr("피버 중독", "Fever Addict"), desc: tr("피버 타임을 모두 합쳐 5번", "Hit Fever 5 times in total"), souls: 15, coins: 30, prog: () => [META.st.fevers || 0, 5] },
+  combo5k: { cat: "lore", name: tr("콤보 수집가", "Combo Collector"), desc: tr("서로 다른 콤보 5종 발동", "Set off 5 different combos"), souls: 25, coins: 60, prog: () => [Object.keys(META.st.cbSeen || {}).length, 5] },
+  comboAll: { cat: "lore", name: tr("콤보 마스터", "Combo Master"), desc: tr("모든 콤보를 한 번씩 발동", "Set off every combo once"), souls: 60, coins: 150, prog: () => [COMBOS.filter((c) => (META.st.cbSeen || {})[c.id]).length, COMBOS.length] },
+  treasure: { cat: "lore", name: tr("보물 사냥꾼", "Treasure Hunter"), desc: tr("도망가는 황금 박쥐 잡기", "Catch a fleeing golden bat"), souls: 15, coins: 40, prog: () => [META.st.goldbats || 0, 1] },
+  relic6: { cat: "lore", name: tr("수집가", "Collector"), desc: tr("한 판에 유물 6개 보유", "Hold 6 relics in one run"), souls: 20, coins: 40, test: () => R.relics.length >= 6 },
+  gold300: { cat: "lore", name: tr("부자", "Rich"), desc: tr("골드 300 보유", "Hold 300 gold"), souls: 15, coins: 30, test: () => R.gold >= 300 },
+  deck25: { cat: "lore", name: tr("대식가", "Glutton"), desc: tr("덱 25장 이상", "Have 25+ cards in your deck"), souls: 10, coins: 20, test: () => R.deck.length >= 25 },
+  lv8: { cat: "lore", name: tr("일취월장", "Fast Learner"), desc: tr("한 판에 레벨 8 달성", "Reach level 8 in one run"), souls: 20, coins: 40, test: () => (R.lv || 1) >= 8 },
+  potion10: { cat: "lore", name: tr("약제사", "Apothecary"), desc: tr("물약을 모두 합쳐 10번 사용", "Use 10 potions in total"), souls: 15, coins: 30, prog: () => [META.st.potions, 10] },
+  noPotion: { cat: "lore", name: tr("맨몸 정복", "Bare Bones"), desc: tr("물약을 한 번도 쓰지 않고 탑 정복", "Conquer the tower without using a potion"), souls: 50, coins: 120, test: () => R.st.won && !R.st.potUsed },
+  dailyWin: { cat: "lore", name: tr("오늘의 정복자", "Daily Conqueror"), desc: tr("일일 도전에서 탑 정복", "Conquer the tower in a Daily Challenge"), souls: 40, coins: 100, test: () => R.daily && R.st.won },
 };
 function unlockText(id) {
   const o = [];
-  for (const [k, h] of Object.entries(HEROES)) if (h.lock === id) o.push(`영웅 「${h.name}」`);
-  for (const c of Object.values(CARDS)) if (c.lock === id) o.push(`카드 「${c.name}」`);
-  for (const r of Object.values(RELICS)) if (r.lock === id) o.push(`유물 「${r.name}」`);
-  if (id === "boss") o.push("승천 모드");
+  for (const [k, h] of Object.entries(HEROES)) if (h.lock === id) o.push(tr(`영웅 「${h.name}」`, `Hero: ${h.name}`));
+  for (const c of Object.values(CARDS)) if (c.lock === id) o.push(tr(`카드 「${c.name}」`, `Card: ${c.name}`));
+  for (const r of Object.values(RELICS)) if (r.lock === id) o.push(tr(`유물 「${r.name}」`, `Relic: ${r.name}`));
+  if (id === "boss") o.push(tr("승천 모드", "Ascension"));
   return o.join(", ");
 }
 const achQ = [];
@@ -990,7 +998,7 @@ function showAchToast() {
   achShowing = true;
   achCur = id;
   const a = ACH[id], u = unlockText(id), el = $("achtoast");
-  el.innerHTML = `<i class="tro">★</i><small>도전과제 달성 · <em class="soul">+${a.souls} 영혼</em> · <em class="cns"><i class="cn"></i>+${a.coins}</em></small><b>${esc(a.name)}</b>${u ? `<span class="un">해금: ${esc(u)}</span>` : ""}`;
+  el.innerHTML = `<i class="tro">★</i><small>${tr("도전과제 달성", "Achievement")} · <em class="soul">+${a.souls} ${tr("영혼", "souls")}</em> · <em class="cns"><i class="cn"></i>+${a.coins}</em></small><b>${esc(a.name)}</b>${u ? `<span class="un">${tr("해금", "Unlocks")}: ${esc(u)}</span>` : ""}`;
   el.hidden = false;
   el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
   snd("ach", 660, 0.15, "triangle", 0.06, 1.5);
@@ -1038,27 +1046,29 @@ function keepCombo() {
   META.st.combo = R.st.combo;
   saveMeta();
 }
+// a floor, as a short label: 12층, F12
+const FL = (n) => tr(`${n}층`, `F${n}`);
 const heroPic = (id) => (PORTRAIT[id] ? `<img src="${PORTRAIT[id]}" alt="">` : "");
 function showRecords() {
   const S = META.st, art = UI.badges;
   const daily = Math.max(0, ...Object.values(META.daily || {}).map((d) => d.floor || 0));
   const tiles = [
-    ["tower", "최고 층", best.floor, "층"],
-    ["crown", "탑 정복", best.wins || 0, "회"],
-    ["spiral", "무한의 탑", S.endless || 0, "층"],
-    ["sun", "일일 도전", daily, "층"],
-    ["skull", "보스 처치", S.bosses || 0, ""],
-    ["blades", "강적 처치", S.elites || 0, ""],
-    ["fire", "최고 연격", S.combo || 0, ""],
-    ["gem", "완벽 회피", S.dodges || 0, ""],
-    ["shield", "완벽 방어", S.parries || 0, ""],
+    ["tower", tr("최고 층", "Best floor"), best.floor, tr("층", "")],
+    ["crown", tr("탑 정복", "Conquests"), best.wins || 0, tr("회", "")],
+    ["spiral", tr("무한의 탑", "Endless"), S.endless || 0, tr("층", "")],
+    ["sun", tr("일일 도전", "Daily best"), daily, tr("층", "")],
+    ["skull", tr("보스 처치", "Bosses slain"), S.bosses || 0, ""],
+    ["blades", tr("강적 처치", "Elites slain"), S.elites || 0, ""],
+    ["fire", tr("최고 연격", "Best chain"), S.combo || 0, ""],
+    ["gem", tr("완벽 회피", "Perfect dodges"), S.dodges || 0, ""],
+    ["shield", tr("완벽 방어", "Perfect guards"), S.parries || 0, ""],
   ];
-  $("recsub").textContent = S.runs ? `지금까지 ${S.runs}번 탑에 도전했어요` : "아직 기록이 없어요. 탑에 올라 보세요!";
+  $("recsub").textContent = S.runs ? tr(`지금까지 ${S.runs}번 탑에 도전했어요`, `You have taken on the tower ${S.runs} time${S.runs > 1 ? "s" : ""}`) : tr("아직 기록이 없어요. 탑에 올라 보세요!", "No records yet. Go climb the tower!");
   $("rectiles").innerHTML = tiles.map(([k, name, v, u]) => `<div class="rec${v ? "" : " zero"}"><img src="${art[k]}" alt=""><b>${v ? v + u : "-"}</b><small>${name}</small></div>`).join("");
   const L = (S.runsE || []).slice(0, 3);
   $("ranklist").innerHTML = L.length
-    ? L.map((r, i) => `<div class="rrow${i < 3 ? " top" + (i + 1) : ""}"><em>${i + 1}</em>${heroPic(r.hero)}<b>${esc(HEROES[r.hero]?.name || "")}</b><span>${esc(r.date)}</span><i>${r.floor}층</i></div>`).join("")
-    : `<p class="recnone">무한의 탑에 오르면 여기에 남아요</p>`;
+    ? L.map((r, i) => `<div class="rrow${i < 3 ? " top" + (i + 1) : ""}"><em>${i + 1}</em>${heroPic(r.hero)}<b>${esc(HEROES[r.hero]?.name || "")}</b><span>${esc(r.date)}</span><i>${FL(r.floor)}</i></div>`).join("")
+    : `<p class="recnone">${tr("무한의 탑에 오르면 여기에 남아요", "Climb the Endless Tower to make your mark here")}</p>`;
   $("rankmodal").hidden = false;
 }
 $("rankbtn").addEventListener("click", showRecords);
@@ -1067,14 +1077,14 @@ $("rankclose").addEventListener("click", () => ($("rankmodal").hidden = true));
 // ---------- potions ----------
 
 const POTIONS = {
-  heal: { name: "회복 물약", desc: "체력 20 회복", ramp: "red" },
-  fire: { name: "화염 물약", desc: "모든 적에게 피해 14", ramp: "orange" },
-  str: { name: "힘의 물약", desc: "이번 전투 동안 힘 +2", ramp: "dark" },
-  block: { name: "철벽 물약", desc: "방어도 14", ramp: "blue" },
-  energy: { name: "기력 물약", desc: "에너지 +2", ramp: "gold" },
-  poison: { name: "독 물약", desc: "모든 적에게 독 7", ramp: "green" },
-  swift: { name: "민첩 물약", desc: "카드 3장 뽑기", ramp: "teal" },
-  fury: { name: "연격 물약", desc: "연격 +4", ramp: "purple" },
+  heal: { name: tr("회복 물약", "Healing Potion"), desc: tr("체력 20 회복", "Heal 20"), ramp: "red" },
+  fire: { name: tr("화염 물약", "Fire Potion"), desc: tr("모든 적에게 피해 14", "Deal 14 to all enemies"), ramp: "orange" },
+  str: { name: tr("힘의 물약", "Strength Potion"), desc: tr("이번 전투 동안 힘 +2", "+2 Strength for this battle"), ramp: "dark" },
+  block: { name: tr("철벽 물약", "Bulwark Potion"), desc: tr("방어도 14", "Gain 14 Block"), ramp: "blue" },
+  energy: { name: tr("기력 물약", "Energy Potion"), desc: tr("에너지 +2", "+2 Energy"), ramp: "gold" },
+  poison: { name: tr("독 물약", "Poison Potion"), desc: tr("모든 적에게 독 7", "7 poison on all enemies"), ramp: "green" },
+  swift: { name: tr("민첩 물약", "Swift Potion"), desc: tr("카드 3장 뽑기", "Draw 3 cards"), ramp: "teal" },
+  fury: { name: tr("연격 물약", "Chain Potion"), desc: tr("연격 +4", "Chain +4"), ramp: "purple" },
 };
 const potionSlots = () => 2 + (has("belt") ? 1 : 0);
 function gainPotion(id = pick(Object.keys(POTIONS))) {
@@ -1112,10 +1122,10 @@ async function usePotion(i) {
     shake(0.3, 3);
     await sleep(0.2);
     for (const e of alive()) strike(e, 14);
-  } else if (id === "str") { addFx(rageFx, HOME, FLOOR, {}); B.hero.str += 2; floatAt(HOME, FLOOR - 64, "힘 +2", "buff"); }
+  } else if (id === "str") { addFx(rageFx, HOME, FLOOR, {}); B.hero.str += 2; floatAt(HOME, FLOOR - 64, tr("힘 +2", "Strength +2"), "buff"); }
   else if (id === "block") { addFx(blockFx, HOME, FLOOR, {}); gainBlock(14); }
   else if (id === "energy") { addFx(chargeFx, HOME, FLOOR, { life: 0.8 }); B.energy = Math.min(B.maxE + 3, B.energy + 2); }
-  else if (id === "poison") { for (const e of alive()) { e.poison += 7; e.skin = SKIN.poison; e.skinT = 0.6; floatAt(e.x, e.y - e.D.top, "독 7", "poison"); } }
+  else if (id === "poison") { for (const e of alive()) { e.poison += 7; e.skin = SKIN.poison; e.skinT = 0.6; floatAt(e.x, e.y - e.D.top, tr("독 7", "Poison 7"), "poison"); } }
   else if (id === "swift") await drawCards(3);
   else if (id === "fury") { B.combo += 4; updateCombo(true); }
   checkAch();
@@ -1139,28 +1149,28 @@ function strike(e, d, cls = "dmg") {
 
 const ENEMIES = {
   // the crypt's vermin: an ooze that has eaten its fill of the dead, and the bats that roost over them
-  slime: { name: "부패한 점액", mod: slimeC, hp: [11, 14], dy: 0, top: 40, grow: 1.25, box: [128, 100, 64, 84], opts: { rot: true, hop: 10, grow: 1.25, palette: ["#050604", "#0e140a", "#1a2612", "#2a3c1a", "#405a22", "#647e30", "#98ac5c"] }, moves: [{ t: "atk", d: 6, nm: "덮치기" }, { t: "atk", d: 3, poison: 2, fx: "acid", nm: "부식액" }] },
-  bat: { name: "흡혈 박쥐", mod: batC, hp: [7, 9], dy: -36, top: 58, opts: { palette: ["#07050a", "#140e1a", "#261a2c", "#3a2436", "#562e40", "#7a3e52", "#a45a6a"] }, moves: [{ t: "atk", d: 3, n: 2, nm: "연속 할퀴기" }, { t: "atk", d: 5, nm: "흡혈 물기" }] },
+  slime: { name: tr("부패한 점액", "Rotting Slime"), mod: slimeC, hp: [11, 14], dy: 0, top: 40, grow: 1.25, box: [128, 100, 64, 84], opts: { rot: true, hop: 10, grow: 1.25, palette: ["#050604", "#0e140a", "#1a2612", "#2a3c1a", "#405a22", "#647e30", "#98ac5c"] }, moves: [{ t: "atk", d: 6, nm: tr("덮치기", "Pounce") }, { t: "atk", d: 3, poison: 2, fx: "acid", nm: tr("부식액", "Acid Spit") }] },
+  bat: { name: tr("흡혈 박쥐", "Vampire Bat"), mod: batC, hp: [7, 9], dy: -36, top: 58, opts: { palette: ["#07050a", "#140e1a", "#261a2c", "#3a2436", "#562e40", "#7a3e52", "#a45a6a"] }, moves: [{ t: "atk", d: 3, n: 2, nm: tr("연속 할퀴기", "Claw Flurry") }, { t: "atk", d: 5, nm: tr("흡혈 물기", "Draining Bite") }] },
   // the tower's dead and its faithful, built on the same skeleton as the heroes (foes.js)
-  skel: { name: "해골 병사", rig: { style: "blade", build: "bone", size: 1.15, skin: "skel" }, hp: [14, 17], dy: 0, moves: [{ t: "atk", d: 6, nm: "녹슨 검" }, { t: "def", b: 7, nm: "방패 들기" }, { t: "atk", d: 3, n: 2, nm: "연속 베기" }] },
-  ghoul: { name: "구울", rig: { style: "claw", build: "gaunt", size: 1.2, skin: "ghoul" }, hp: [15, 18], dy: 0, moves: [{ t: "atk", d: 3, n: 2, nm: "할퀴기" }, { t: "atk", d: 4, poison: 3, nm: "썩은 이빨" }, { t: "buff", str: 2, nm: "굶주린 광기" }] },
-  cultist: { name: "광신도", rig: { style: "cast", build: "robe", size: 1.08, skin: "cultist" }, hp: [16, 19], dy: 0, moves: [{ t: "atk", d: 8, fx: "zap", nm: "피의 화살" }, { t: "curse", weak: 2, nm: "저주의 주문" }, { t: "atk", d: 5, nm: "의식용 단검" }] },
-  wraith: { name: "망령", rig: { style: "haunt", build: "shroud", size: 1.12, skin: "wraith" }, hp: [17, 20], dy: 0, moves: [{ t: "atk", d: 7, nm: "망자의 손톱" }, { t: "curse", weak: 2, vuln: 1, nm: "울부짖음" }, { t: "atk", d: 3, n: 3, fx: "zap", nm: "영혼 흡수" }] },
-  snake: { name: "독뱀", mod: snakeC, hp: [13, 16], dy: 0, top: 38, flip: true, opts: { rear: true }, moves: [{ t: "atk", d: 4, poison: 3, nm: "독니" }, { t: "def", b: 6, nm: "똬리 틀기" }] },
-  eye: { name: "감시자의 눈", mod: eyeC, hp: [20, 24], dy: 0, top: 78, moves: [{ t: "atk", d: 9, fx: "zap", nm: "눈빛 광선" }, { t: "curse", vuln: 2, nm: "꿰뚫는 시선" }] },
-  skull: { name: "불타는 해골", mod: skullC, hp: [40, 46], dy: 0, top: 104, elite: true, grow: 1.4, box: [190, 186, 95, 166], breath: [-24, 44], opts: { grow: 1.4, hover: 46 }, moves: [{ t: "atk", d: 11, fx: "breath", nm: "불꽃 숨결" }, { t: "buff", str: 3, nm: "분노의 불길" }, { t: "atk", d: 6, n: 2, nm: "뼈 연타" }, { t: "atk", d: 20, fx: "breath", peril: "지옥불 숨결" }] },
-  captain: { name: "해골 대장", rig: { style: "great", build: "bone", size: 1.5, skin: "captain" }, hp: [42, 48], dy: 0, elite: true, moves: [{ t: "atk", d: 11, nm: "녹슨 대검" }, { t: "def", b: 12, nm: "뼈 갑주" }, { t: "atk", d: 5, n: 2, nm: "연속 베기" }, { t: "atk", d: 20, peril: "참수" }] },
-  knight: { name: "저주받은 기사", rig: { style: "great", build: "plate", size: 1.4, skin: "knight" }, hp: [46, 52], dy: 0, elite: true, moves: [{ t: "atk", d: 12, nm: "대검 내려치기" }, { t: "def", b: 14, nm: "철벽 자세" }, { t: "atk", d: 6, n: 2, nm: "연속 베기" }, { t: "atk", d: 22, peril: "저주받은 일격" }] },
-  priest: { name: "피의 사제", rig: { style: "cast", build: "robe", size: 1.35, skin: "priest" }, hp: [36, 40], dy: 0, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap", nm: "피의 화살비" }, { t: "curse", weak: 2, vuln: 2, nm: "피의 계약" }, { t: "def", b: 12, nm: "피의 장막" }, { t: "atk", d: 18, fx: "zap", peril: "핏빛 폭발" }] },
+  skel: { name: tr("해골 병사", "Skeleton Soldier"), rig: { style: "blade", build: "bone", size: 1.15, skin: "skel" }, hp: [14, 17], dy: 0, moves: [{ t: "atk", d: 6, nm: tr("녹슨 검", "Rusty Sword") }, { t: "def", b: 7, nm: tr("방패 들기", "Raise Shield") }, { t: "atk", d: 3, n: 2, nm: tr("연속 베기", "Double Cut") }] },
+  ghoul: { name: tr("구울", "Ghoul"), rig: { style: "claw", build: "gaunt", size: 1.2, skin: "ghoul" }, hp: [15, 18], dy: 0, moves: [{ t: "atk", d: 3, n: 2, nm: tr("할퀴기", "Claw") }, { t: "atk", d: 4, poison: 3, nm: tr("썩은 이빨", "Rotten Fangs") }, { t: "buff", str: 2, nm: tr("굶주린 광기", "Hungry Frenzy") }] },
+  cultist: { name: tr("광신도", "Cultist"), rig: { style: "cast", build: "robe", size: 1.08, skin: "cultist" }, hp: [16, 19], dy: 0, moves: [{ t: "atk", d: 8, fx: "zap", nm: tr("피의 화살", "Blood Bolt") }, { t: "curse", weak: 2, nm: tr("저주의 주문", "Hex") }, { t: "atk", d: 5, nm: tr("의식용 단검", "Ritual Dagger") }] },
+  wraith: { name: tr("망령", "Wraith"), rig: { style: "haunt", build: "shroud", size: 1.12, skin: "wraith" }, hp: [17, 20], dy: 0, moves: [{ t: "atk", d: 7, nm: tr("망자의 손톱", "Dead Man's Nails") }, { t: "curse", weak: 2, vuln: 1, nm: tr("울부짖음", "Wail") }, { t: "atk", d: 3, n: 3, fx: "zap", nm: tr("영혼 흡수", "Soul Drain") }] },
+  snake: { name: tr("독뱀", "Viper"), mod: snakeC, hp: [13, 16], dy: 0, top: 38, flip: true, opts: { rear: true }, moves: [{ t: "atk", d: 4, poison: 3, nm: tr("독니", "Venom Fang") }, { t: "def", b: 6, nm: tr("똬리 틀기", "Coil Up") }] },
+  eye: { name: tr("감시자의 눈", "Watcher's Eye"), mod: eyeC, hp: [20, 24], dy: 0, top: 78, moves: [{ t: "atk", d: 9, fx: "zap", nm: tr("눈빛 광선", "Eye Beam") }, { t: "curse", vuln: 2, nm: tr("꿰뚫는 시선", "Piercing Gaze") }] },
+  skull: { name: tr("불타는 해골", "Burning Skull"), mod: skullC, hp: [40, 46], dy: 0, top: 104, elite: true, grow: 1.4, box: [190, 186, 95, 166], breath: [-24, 44], opts: { grow: 1.4, hover: 46 }, moves: [{ t: "atk", d: 11, fx: "breath", nm: tr("불꽃 숨결", "Flame Breath") }, { t: "buff", str: 3, nm: tr("분노의 불길", "Raging Flames") }, { t: "atk", d: 6, n: 2, nm: tr("뼈 연타", "Bone Barrage") }, { t: "atk", d: 20, fx: "breath", peril: tr("지옥불 숨결", "Hellfire Breath") }] },
+  captain: { name: tr("해골 대장", "Skeleton Captain"), rig: { style: "great", build: "bone", size: 1.5, skin: "captain" }, hp: [42, 48], dy: 0, elite: true, moves: [{ t: "atk", d: 11, nm: tr("녹슨 대검", "Rusty Greatsword") }, { t: "def", b: 12, nm: tr("뼈 갑주", "Bone Plate") }, { t: "atk", d: 5, n: 2, nm: tr("연속 베기", "Double Cut") }, { t: "atk", d: 20, peril: tr("참수", "Behead") }] },
+  knight: { name: tr("저주받은 기사", "Cursed Knight"), rig: { style: "great", build: "plate", size: 1.4, skin: "knight" }, hp: [46, 52], dy: 0, elite: true, moves: [{ t: "atk", d: 12, nm: tr("대검 내려치기", "Greatsword Slam") }, { t: "def", b: 14, nm: tr("철벽 자세", "Iron Stance") }, { t: "atk", d: 6, n: 2, nm: tr("연속 베기", "Double Cut") }, { t: "atk", d: 22, peril: tr("저주받은 일격", "Cursed Strike") }] },
+  priest: { name: tr("피의 사제", "Blood Priest"), rig: { style: "cast", build: "robe", size: 1.35, skin: "priest" }, hp: [36, 40], dy: 0, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap", nm: tr("피의 화살비", "Blood Rain") }, { t: "curse", weak: 2, vuln: 2, nm: tr("피의 계약", "Blood Pact") }, { t: "def", b: 12, nm: tr("피의 장막", "Blood Veil") }, { t: "atk", d: 18, fx: "zap", peril: tr("핏빛 폭발", "Blood Burst") }] },
   // the bosses, drawn at full pixel detail in their own bigger canvases
-  warden: { name: "묘지기", rig: { style: "reap", build: "brute", size: 2.3, skin: "warden" }, hp: [130, 130], dy: 0, boss: true,
-    moves: [{ t: "atk", d: 11, nm: "사신의 낫" }, { t: "def", b: 12, str: 2, nm: "무덤의 맹세" }, { t: "atk", d: 5, n: 3, nm: "연속 베어내기" }, { t: "curse", vuln: 1, weak: 1, nm: "망자의 종소리" }, { t: "atk", d: 22, peril: "처형" }], seq: true },
-  eyelord: { name: "천 개의 눈", mod: eyeC, hp: [152, 152], dy: 0, top: 128, grow: 2, box: [184, 176, 92, 164], boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 62, grow: 2, brood: 9, slit: true },
-    moves: [{ t: "curse", vuln: 2, weak: 2, nm: "천 개의 시선" }, { t: "atk", d: 5, n: 3, fx: "zap", nm: "광선 난사" }, { t: "atk", d: 22, fx: "zap", peril: "파멸의 시선" }, { t: "def", b: 15, str: 3, nm: "눈꺼풀 장벽" }], seq: true },
-  boss: { name: "해골 군주", mod: skullC, hp: [135, 135], dy: 0, top: 132, grow: 2, box: [240, 214, 120, 200], breath: [-30, 40], boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"], grow: 2, hover: 54, crown: true },
-    moves: [{ t: "atk", d: 13, fx: "breath", nm: "망령의 숨결" }, { t: "def", b: 14, str: 3, nm: "뼈 갑옷" }, { t: "atk", d: 6, n: 3, nm: "해골 연타" }, { t: "curse", vuln: 2, weak: 2, nm: "죽음의 저주" }, { t: "atk", d: 26, fx: "breath", peril: "멸망의 불길" }], seq: true },
+  warden: { name: tr("묘지기", "Gravekeeper"), rig: { style: "reap", build: "brute", size: 2.3, skin: "warden" }, hp: [130, 130], dy: 0, boss: true,
+    moves: [{ t: "atk", d: 11, nm: tr("사신의 낫", "Reaper's Scythe") }, { t: "def", b: 12, str: 2, nm: tr("무덤의 맹세", "Grave Oath") }, { t: "atk", d: 5, n: 3, nm: tr("연속 베어내기", "Reaping Cuts") }, { t: "curse", vuln: 1, weak: 1, nm: tr("망자의 종소리", "Death Knell") }, { t: "atk", d: 22, peril: tr("처형", "Execution") }], seq: true },
+  eyelord: { name: tr("천 개의 눈", "Thousand Eyes"), mod: eyeC, hp: [152, 152], dy: 0, top: 128, grow: 2, box: [184, 176, 92, 164], boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 62, grow: 2, brood: 9, slit: true },
+    moves: [{ t: "curse", vuln: 2, weak: 2, nm: tr("천 개의 시선", "Thousand Gazes") }, { t: "atk", d: 5, n: 3, fx: "zap", nm: tr("광선 난사", "Beam Spray") }, { t: "atk", d: 22, fx: "zap", peril: tr("파멸의 시선", "Gaze of Ruin") }, { t: "def", b: 15, str: 3, nm: tr("눈꺼풀 장벽", "Eyelid Wall") }], seq: true },
+  boss: { name: tr("해골 군주", "Skull Lord"), mod: skullC, hp: [135, 135], dy: 0, top: 132, grow: 2, box: [240, 214, 120, 200], breath: [-30, 40], boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"], grow: 2, hover: 54, crown: true },
+    moves: [{ t: "atk", d: 13, fx: "breath", nm: tr("망령의 숨결", "Wraith Breath") }, { t: "def", b: 14, str: 3, nm: tr("뼈 갑옷", "Bone Armor") }, { t: "atk", d: 6, n: 3, nm: tr("해골 연타", "Skull Barrage") }, { t: "curse", vuln: 2, weak: 2, nm: tr("죽음의 저주", "Death Curse") }, { t: "atk", d: 26, fx: "breath", peril: tr("멸망의 불길", "Flames of Doom") }], seq: true },
   // a treasure that won't fight: it flees when its gauge fills, and drops a fortune if caught
-  goldbat: { name: "황금 박쥐", mod: batC, hp: [15, 18], dy: -40, top: 58, treasure: true, opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8"], eyes: ["#5c3a08", "#fff6c8", "#ffffff", "#ffffff"] }, moves: [{ t: "flee", nm: "도망" }] },
+  goldbat: { name: tr("황금 박쥐", "Golden Bat"), mod: batC, hp: [15, 18], dy: -40, top: 58, treasure: true, opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8"], eyes: ["#5c3a08", "#fff6c8", "#ffffff", "#ffffff"] }, moves: [{ t: "flee", nm: tr("도망", "Flee") }] },
 };
 // a rig monster's height, its canvas and how big it stands, from its poses
 for (const D of Object.values(ENEMIES)) if (D.rig) { D.top = rigTop(D.rig); D.grow = D.rig.size; }
@@ -1168,14 +1178,14 @@ const BOSSES = ["boss", "warden", "eyelord"];
 // a run climbs three acts of ten floors with a boss at the top of each, every act harder than the last (the daily
 // challenge is a single act); the endless tower goes on past them, a boss every ten floors
 const ACTS = [
-  { name: "지하 묘지", boss: "warden" },
-  { name: "저주받은 회랑", boss: "eyelord" },
-  { name: "탑의 심장", boss: "boss" },
+  { name: tr("지하 묘지", "The Catacombs"), boss: "warden" },
+  { name: tr("저주받은 회랑", "The Cursed Halls"), boss: "eyelord" },
+  { name: tr("탑의 심장", "The Tower's Heart"), boss: "boss" },
 ];
 const actOf = (f) => Math.floor(Math.max(0, f - 1) / 10);
 const runTop = () => (R.daily ? 10 : R.endless ? Infinity : ACTS.length * 10);
 const bossFor = (seg) => (R.daily || seg >= ACTS.length ? pick(BOSSES) : ACTS[seg].boss);
-const actName = (f) => (actOf(f) < ACTS.length ? `${actOf(f) + 1}막 · ${ACTS[actOf(f)].name}` : `${actOf(f) + 1}구역 · 끝없는 탑`);
+const actName = (f) => (actOf(f) < ACTS.length ? tr(`${actOf(f) + 1}막 · ${ACTS[actOf(f)].name}`, `Act ${actOf(f) + 1} · ${ACTS[actOf(f)].name}`) : tr(`${actOf(f) + 1}구역 · 끝없는 탑`, `Zone ${actOf(f) + 1} · The Endless Tower`));
 // a monster's own canvas [w, h, origin x, origin y]: its module's, or the bigger one a grown boss brings
 const boxOf = (D) => D.box || (D.box = D.rig ? rigBox(D.rig) : [...D.mod.meta.size, ...D.mod.meta.origin]);
 // how big it stands, for sizing what bursts and flies off it
@@ -1445,9 +1455,9 @@ function startBattle(kind, forced, lesson = false) {
     await sleep(0.35);
     if (B !== b) return;
     // the lesson's own bubble opens it: no banner across the plate it points at
-    if (!lesson) banner(kind === "boss" ? ENEMIES[R.boss].name : kind === "elite" ? "강적 등장" : treasure ? "황금 박쥐 출현!" : "전투 시작!", treasure ? "gold" : "");
+    if (!lesson) banner(kind === "boss" ? ENEMIES[R.boss].name : kind === "elite" ? tr("강적 등장", "An elite appears") : treasure ? tr("황금 박쥐 출현!", "A golden bat!") : tr("전투 시작!", "Fight!"), treasure ? "gold" : "");
     if ((META.st.rt || 0) < 2) { META.st.rt = (META.st.rt || 0) + 1; saveMeta(); }
-    else if (treasure && (META.st.goldTips || 0) < 2) { META.st.goldTips = (META.st.goldTips || 0) + 1; saveMeta(); coachTip("황금 박쥐", "게이지가 차면 도망가요! 박쥐를 눌러 목표로 삼고 잡으면 골드를 왕창 줘요"); }
+    else if (treasure && (META.st.goldTips || 0) < 2) { META.st.goldTips = (META.st.goldTips || 0) + 1; saveMeta(); coachTip(tr("황금 박쥐", "Golden bat"), tr("게이지가 차면 도망가요! 박쥐를 눌러 목표로 삼고 잡으면 골드를 왕창 줘요", "It flees when its bar fills! Tap the bat to target it, and catch it for a pile of gold")); }
     B.combo = has("beads") ? 1 : 0;
     updateCombo();
     if (has("quartz")) gainBlock(10, 7);
@@ -1528,17 +1538,17 @@ function perilWarn(e) {
   if (!B || B.kind === "demo") return;
   e.poise = Math.min(e.poise, Math.ceil(e.poiseMax * 0.6));
   addFx(exclaimFx, Math.min(W - 14, e.x + 34), uiTop(e) + 42, { opts: { palette: ["#2a0406", "#5c0a10", "#9a1420", "#e02a30", "#ff5a4a", "#ff9a8a", "#ffe0d8", "#ffffff"] } });
-  floatAt(Math.min(W - 60, e.x), uiTop(e) < 60 ? uiTop(e) + 30 : uiTop(e) - 34, `위험! ${e.intent.peril}`, "peril");
+  floatAt(Math.min(W - 60, e.x), uiTop(e) < 60 ? uiTop(e) + 30 : uiTop(e) - 34, tr(`위험! ${e.intent.peril}`, `Danger! ${e.intent.peril}`), "peril");
   snd("peril", 196, 0.5, "sawtooth", 0.05, 0.7);
   setTimeout(() => snd("peril2", 196, 0.5, "sawtooth", 0.05, 0.7), 260);
-  if ((META.st.perilTips || 0) < 2) { META.st.perilTips = (META.st.perilTips || 0) + 1; saveMeta(); coachTip("위험 공격!", "아주 아프고 방어도로 못 막아요! 모으는 동안 몰아쳐 그로기로 끊거나, 닿기 직전에 피하세요"); }
+  if ((META.st.perilTips || 0) < 2) { META.st.perilTips = (META.st.perilTips || 0) + 1; saveMeta(); coachTip(tr("위험 공격!", "Perilous attack!"), tr("아주 아프고 방어도로 못 막아요! 모으는 동안 몰아쳐 그로기로 끊거나, 닿기 직전에 피하세요", "It hurts a lot and block can't stop it! Pile on hits while it charges to stagger it, or dodge just before it lands")); }
 }
 // a boss at half health loses its temper: stronger, faster, and it goes straight for its worst
 function enrage(e) {
   e.rage = true;
   e.str += 2;
   e.skin = SKIN.red; e.skinT = 1.2;
-  banner(`${e.D.name} 격노!`, "rage");
+  banner(tr(`${e.D.name} 격노!`, `${e.D.name} is enraged!`), "rage");
   shake(0.6, 5);
   slowT = Math.max(slowT, 0.4);
   snd("rage", 110, 0.9, "sawtooth", 0.07, 0.5);
@@ -1561,7 +1571,7 @@ function startFever() {
   B.fever = 100;
   B.fevK = 0;
   B.feverT = B.feverMax = FEVER_T + sk("frenzy");
-  banner("피버 타임!", "fever");
+  banner(tr("피버 타임!", "Fever Time!"), "fever");
   $("stage").classList.add("fever");
   addFx(burstFx, HOME, FLOOR, { opts: { palette: ["#2a0420", "#5c0a44", "#a0207a", "#f0409a", "#ff86c8", "#ffd24a", "#fff4c0", "#ffffff"] } });
   [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => snd("fv" + i, f, 0.12, "square", 0.04, 1.2), i * 55));
@@ -1569,7 +1579,7 @@ function startFever() {
   META.st.fevers = (META.st.fevers || 0) + 1;
   saveMeta();
   checkAch();
-  if (META.st.fevers <= 2) showTip("피버 타임!", "잠깐 동안 에너지가 3배로 차고, 카드가 쏟아지고, 피해가 1.5배! 마구 때리세요", 3500);
+  if (META.st.fevers <= 2) showTip(tr("피버 타임!", "Fever Time!"), tr("잠깐 동안 에너지가 3배로 차고, 카드가 쏟아지고, 피해가 1.5배! 마구 때리세요", "For a few seconds energy fills 3× faster, cards pour in and damage is ×1.5. Go wild!"), 3500);
   renderAll();
 }
 function endFever() {
@@ -1614,7 +1624,7 @@ function renderMo() {
     LV.moR = r;
     el.dataset.r = r;
     el.querySelector("b").textContent = MO.names[r];
-    el.querySelector("em").textContent = r ? `피해 +${Math.round((MO.mult[r] - 1) * 100)}%` : "피해 +0%";
+    el.querySelector("em").textContent = `${tr("피해", "DMG")} +${r ? Math.round((MO.mult[r] - 1) * 100) : 0}%`;
   }
   const m = Math.round(Math.min(1, (v - lo) / Math.max(1, hi - lo)) * 50) / 50;
   if (LV.moM !== m) { LV.moM = m; el.style.setProperty("--m", m); }
@@ -1626,7 +1636,7 @@ function whiff() {
   b.fatT = 1.5;
   b.whiffs = (b.whiffs || 0) + 1;
   moGain(-5);
-  if (b.fat >= 2) floatAt(hero.x, FLOOR - 84, b.fat >= 3 ? "숨이 차요!" : "헛회피", "info");
+  if (b.fat >= 2) floatAt(hero.x, FLOOR - 84, b.fat >= 3 ? tr("숨이 차요!", "Out of breath!") : tr("헛회피", "Wasted dodge"), "info");
 }
 // how the fight went, judged on skill: the momentum reached, perfect moves, cuts, and the blows taken
 const GRADE_COINS = [2, 3, 5, 7, 10];
@@ -1654,7 +1664,7 @@ async function showGrade() {
   const el = $("grade");
   el.dataset.g = g;
   el.querySelector("b").textContent = MO.names[g];
-  el.querySelector("em").textContent = `+${coins} 코인`;
+  el.querySelector("em").textContent = `+${coins} ${tr("코인", "coins")}`;
   el.hidden = false;
   el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
   snd("grade", 330 + g * 110, 0.18, "square", 0.05, 0.9);
@@ -1673,7 +1683,7 @@ function gainXP(n) {
   while (R.xp >= xpNeed(R.lv)) { R.xp -= xpNeed(R.lv); R.lv++; R.lvUp++; up = true; }
   if (up) {
     addFx(levelFx, HOME, FLOOR, {});
-    floatAt(HOME, FLOOR - 96, `레벨 업! Lv ${R.lv}`, "lvup");
+    floatAt(HOME, FLOOR - 96, `${tr("레벨 업!", "Level up!")} Lv ${R.lv}`, "lvup");
     snd("lv", 659, 0.18, "triangle", 0.06, 1.5);
     setTimeout(() => snd("lv2", 988, 0.3, "triangle", 0.06, 1.4), 120);
     B.lvT = 0.6;
@@ -1694,16 +1704,16 @@ function skillOffer() {
   for (const id of ["_heal", "_gold"]) if (o.length < 3) o.push(id);
   return o;
 }
-const SKILL_X = { _heal: { name: "응급 처치", desc: () => "체력 20 회복", icon: [heartI, "green"] }, _gold: { name: "금화 자루", desc: () => "골드 +50", icon: [coinI, null] } };
+const SKILL_X = { _heal: { name: tr("응급 처치", "First Aid"), desc: () => tr("체력 20 회복", "Heal 20"), icon: [heartI, "green"] }, _gold: { name: tr("금화 자루", "Bag of Gold"), desc: () => tr("골드 +50", "+50 gold"), icon: [coinI, null] } };
 function skillHTML(id) {
   const S = SKILLS[id] || SKILL_X[id], l = sk(id), x = !SKILLS[id];
   const pips = x ? "" : `<span class="pips">${[1, 2, 3].map((i) => `<i class="${i <= l ? "on" : i === l + 1 ? "new" : ""}"></i>`).join("")}</span>`;
-  return `<button class="skill${l ? " owned" : ""}" data-sk="${id}">${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : "<img alt=\"\">"}<b>${esc(S.name)}</b>${pips}<span>${esc(S.desc(l + 1))}</span>${l ? `<small>지금: ${esc(S.desc(l))}</small>` : x ? "" : `<small>새 스킬</small>`}</button>`;
+  return `<button class="skill${l ? " owned" : ""}" data-sk="${id}">${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : "<img alt=\"\">"}<b>${esc(S.name)}</b>${pips}<span>${esc(S.desc(l + 1))}</span>${l ? `<small>${tr("지금", "Now")}: ${esc(S.desc(l))}</small>` : x ? "" : `<small>${tr("새 스킬", "New skill")}</small>`}</button>`;
 }
 let lvDone = null;
 function showLevelUp() {
   if (!R.lvOffer) R.lvOffer = skillOffer();
-  $("lvtitle").textContent = `레벨 업! Lv ${R.lv - R.lvUp + 1}`;
+  $("lvtitle").textContent = `${tr("레벨 업!", "Level up!")} Lv ${R.lv - R.lvUp + 1}`;
   $("skillopts").innerHTML = R.lvOffer.map(skillHTML).join("");
   $("tip").hidden = true;
   showScreen("levelup");
@@ -1712,7 +1722,7 @@ function showLevelUp() {
 }
 function takeSkill(id) {
   if (id === "_heal") healHero(20);
-  else if (id === "_gold") { R.gold += 50; floatAt(HOME, FLOOR - 70, "+50 골드", "gold"); }
+  else if (id === "_gold") { R.gold += 50; floatAt(HOME, FLOOR - 70, tr("+50 골드", "+50 gold"), "gold"); }
   else {
     R.sk[id] = sk(id) + 1;
     if (id === "vigor") { R.max += 10; healHero(10); }
@@ -1827,7 +1837,7 @@ function drawOne() {
     if (!B.discard.length) return false;
     B.draw = shuffle(B.discard);
     B.discard = [];
-    floatAt(HOME, FLOOR - 70, "덱을 섞었다", "info");
+    floatAt(HOME, FLOOR - 70, tr("덱을 섞었다", "Deck shuffled"), "info");
   }
   B.hand.push(B.draw.pop());
   snd("draw", 560, 0.05, "triangle", 0.03);
@@ -1860,7 +1870,7 @@ function playCard(uid, target) {
   const q = { inst, target: target || null };
   if (guard) q.pre = raiseGuard(c);
   B.queue.push(q);
-  if (TUT && c.kind === "공격") tutDid("atk");
+  if (TUT && c.kind === "atk") tutDid("atk");
   B.swapMode = false;
   snd("play", 300, 0.08, "triangle", 0.04, 1.6);
   renderAll();
@@ -1870,7 +1880,7 @@ function playCard(uid, target) {
 function raiseGuard(c) {
   const b = B;
   // tapped just after a blow already landed: say so, so the next one comes sooner
-  if (OPT.tips && b.hitAt !== undefined && (b.rclock || 0) - b.hitAt < 0.5 && !b.lateSaid) { b.lateSaid = true; floatAt(hero.x, FLOOR - 96, "늦었어요! 링이 닿기 직전에", "info"); }
+  if (OPT.tips && b.hitAt !== undefined && (b.rclock || 0) - b.hitAt < 0.5 && !b.lateSaid) { b.lateSaid = true; floatAt(hero.x, FLOOR - 96, tr("늦었어요! 링이 닿기 직전에", "Late! Go just before the ring closes"), "info"); }
   const got = gainBlock(c.block);
   b.guardT = DG.guard;
   b.guardAt = b.rclock || 0;
@@ -1895,7 +1905,7 @@ async function resolveCard(q) {
     if (r === "cancel") {
       (B.hand.length < RT.handCap ? B.hand : B.discard).push(inst);
       B.energy = Math.min(B.maxE + 3, B.energy + c.cost);
-      floatAt(hero.x + 10, FLOOR - 86, "취소", "info");
+      floatAt(hero.x + 10, FLOOR - 86, tr("취소", "Canceled"), "info");
     }
     B.acting = false;
     renderAll();
@@ -1903,7 +1913,7 @@ async function resolveCard(q) {
   }
   if (c.comboK) {
     // a finisher spends the chain
-    if (B.combo > 1) floatAt(HOME + 40, FLOOR - 104, `연격 ${B.combo} 폭발!`, "perfect");
+    if (B.combo > 1) floatAt(HOME + 40, FLOOR - 104, tr(`연격 ${B.combo} 폭발!`, `${B.combo}-chain burst!`), "perfect");
     B.combo = has("beads") ? 1 : 0;
   } else B.combo += 1 + (c.comboAdd || 0) + (B.lastJudge === "perfect" ? 1 : 0);
   R.st.combo = Math.max(R.st.combo, B.combo);
@@ -1918,9 +1928,9 @@ async function resolveCard(q) {
     const t = has("aegis") && c.tag === "guard" ? focusFoe() : null;
     if (t) { addFx(bluntFx, t.x, t.y - Math.min(30, t.D.top * 0.4), {}); strike(t, got); }
   }
-  if (has("bell") && c.tag === "focus" && !B.bell) { B.bell = true; floatAt(HOME, FLOOR - 76, "다음 공격 2배", "buff"); }
-  if (c.str) { B.hero.str += c.str; floatAt(hero.x, FLOOR - 64, `힘 +${c.str}`, "buff"); }
-  if (c.energy) { B.energy = Math.min(B.maxE + 3, B.energy + c.energy); floatAt(hero.x, FLOOR - 64, `에너지 +${c.energy}`, "buff"); }
+  if (has("bell") && c.tag === "focus" && !B.bell) { B.bell = true; floatAt(HOME, FLOOR - 76, tr("다음 공격 2배", "Next attack ×2"), "buff"); }
+  if (c.str) { B.hero.str += c.str; floatAt(hero.x, FLOOR - 64, tr(`힘 +${c.str}`, `Strength +${c.str}`), "buff"); }
+  if (c.energy) { B.energy = Math.min(B.maxE + 3, B.energy + c.energy); floatAt(hero.x, FLOOR - 64, tr(`에너지 +${c.energy}`, `Energy +${c.energy}`), "buff"); }
   if (c.heal && !c.d) healHero(c.heal);
   if (c.draw) await drawCards(c.draw);
   if (c.tag) {
@@ -1937,7 +1947,7 @@ async function resolveCard(q) {
 function dropCombo(hit = false) {
   if (!B || B.kind === "demo") return;
   const base = has("beads") ? 1 : 0;
-  if (B.combo >= 3) floatAt(HOME + 40, FLOOR - 100, hit ? "연격이 끊겼다" : "연격 끝", "info");
+  if (B.combo >= 3) floatAt(HOME + 40, FLOOR - 100, hit ? tr("연격이 끊겼다", "Chain broken") : tr("연격 끝", "Chain over"), "info");
   B.combo = Math.min(B.combo, base);
   B.seq = [];
   renderSeq();
@@ -1963,7 +1973,7 @@ function poiseHit(e, p) {
   if (e.st !== "busy") e.st = "charge";
   e.ltx = 0;
   e.skin = SKIN.holy; e.skinT = 0.5;
-  floatAt(e.x, e.y - e.D.top - 22, cut ? "차단!" : winding ? "끊었다!" : "그로기!", "crit");
+  floatAt(e.x, e.y - e.D.top - 22, cut ? tr("차단!", "Interrupted!") : winding ? tr("끊었다!", "Broken!") : tr("그로기!", "Stagger!"), "crit");
   moGain(cut ? 22 : winding ? 12 : 8);
   B.breaksN = (B.breaksN || 0) + 1;
   if (cut && ++B.cutsN >= 2) R.st.cut2 = true;
@@ -2002,7 +2012,7 @@ function coachTip(title, desc, hl) {
   if (!B.live) { coachNext = [title, desc, hl]; return; }
   const tip = $("tip");
   clearTimeout(tipT);
-  tip.innerHTML = `<b>${esc(title)}</b><span>${esc(desc)}</span><small class="tap">화면을 누르면 계속</small>`;
+  tip.innerHTML = `<b>${esc(title)}</b><span>${esc(desc)}</span><small class="tap">${tr("화면을 누르면 계속", "Tap to continue")}</small>`;
   tip.classList.remove("low");
   tip.classList.add("coach");
   tip.hidden = false;
@@ -2050,7 +2060,7 @@ function tutStart(practice) {
   const b = B;
   TUT = { b, step: "", hold: false, freeze: true, slow: false, want: null, tgt: null, t: 0, n0: 0, practice: !!practice, nope: 0 };
   // a hand to learn with: two blows to strike, a guard to hold up
-  const isAtk = (c) => stat(c).kind === "공격", isGd = (c) => pureGuard(stat(c));
+  const isAtk = (c) => stat(c).kind === "atk", isGd = (c) => pureGuard(stat(c));
   const swapIn = (want, drop) => {
     const j = b.draw.findIndex(want), i = b.hand.findIndex(drop);
     if (j >= 0 && i >= 0) [b.hand[i], b.draw[j]] = [b.draw[j], b.hand[i]];
@@ -2081,40 +2091,40 @@ function tutStep(id) {
     T.freeze = true;
     T.want = "atk";
     T.tgt = tutCard("atk");
-    tutSay("튜토리얼 1/4 · 공격", "카드를 눌러 공격!", "아래의 공격 카드를 누르면 주인공이 해골을 베어요");
+    tutSay(tr("튜토리얼 1/4 · 공격", "Tutorial 1/4 · Attack"), tr("카드를 눌러 공격!", "Tap a card to attack!"), tr("아래의 공격 카드를 누르면 주인공이 해골을 베어요", "Tap an attack card below and your hero slashes the skeleton"));
   } else if (id === "hit2") {
     T.want = "atk";
     T.tgt = tutCard("atk");
     T.ring = $("energy");
-    tutSay("튜토리얼 1/4 · 공격", "한 번 더!", "카드마다 에너지(왼쪽 아래 숫자)가 들어요. 에너지는 시간이 지나면 다시 차요");
+    tutSay(tr("튜토리얼 1/4 · 공격", "Tutorial 1/4 · Attack"), tr("한 번 더!", "Once more!"), tr("카드마다 에너지(왼쪽 아래 숫자)가 들어요. 에너지는 시간이 지나면 다시 차요", "Each card costs energy (the number at the bottom left). Energy refills over time"));
   } else if (id === "ready" || id === "ready2") {
     T.ring = null;
-    tutSay(id === "ready" ? "튜토리얼 2/4 · 수비" : "튜토리얼 3/4 · 방어", "적이 공격하려 해요!", "적이 빨갛게 달아오르며 공격을 모으면 「수비!」예요. 주인공 둘레의 링을 보세요");
+    tutSay(id === "ready" ? tr("튜토리얼 2/4 · 수비", "Tutorial 2/4 · Defense") : tr("튜토리얼 3/4 · 방어", "Tutorial 3/4 · Guard"), tr("적이 공격하려 해요!", "The enemy is about to attack!"), tr("적이 빨갛게 달아오르며 공격을 모으면 「수비!」예요. 주인공 둘레의 링을 보세요", "When an enemy glows red and winds up, it's time to DEFEND! Watch the ring around your hero"));
   } else if (id === "dodgeNow") {
     T.hold = true;
     T.want = "dodge";
     T.tgt = () => $("dodgebtn");
     snd("tutnow", 990, 0.12, "square", 0.04, 1.2);
-    tutSay("튜토리얼 2/4 · 회피", "지금! 회피!", `링이 노래졌어요. 회피 버튼을 누르세요${tutKeys()}`);
+    tutSay(tr("튜토리얼 2/4 · 회피", "Tutorial 2/4 · Dodge"), tr("지금! 회피!", "Now! Dodge!"), tr(`링이 노래졌어요. 회피 버튼을 누르세요${tutKeys()}`, `The ring turned yellow. Press the Dodge button${tutKeys()}`));
   } else if (id === "guardNow") {
     T.hold = true;
     T.want = "guard";
     T.tgt = tutCard("gd");
     snd("tutnow", 990, 0.12, "square", 0.04, 1.2);
-    tutSay("튜토리얼 3/4 · 방어", "지금! 방어 카드!", "빛나는 방어 카드를 누르면 공격을 튕겨내요");
+    tutSay(tr("튜토리얼 3/4 · 방어", "Tutorial 3/4 · Guard"), tr("지금! 방어 카드!", "Now! Guard card!"), tr("빛나는 방어 카드를 누르면 공격을 튕겨내요", "Tap the glowing guard card to bounce the attack back"));
   } else if (id === "dodged") {
     T.hold = true;
     T.want = "tap";
-    tutSay("튜토리얼 2/4 · 회피", "완벽 회피!", "공격이 닿기 직전 「지금!」에 피하면 하나도 안 아프고 반격까지 해요", "화면을 누르면 계속 ▶");
+    tutSay(tr("튜토리얼 2/4 · 회피", "Tutorial 2/4 · Dodge"), tr("완벽 회피!", "Perfect dodge!"), tr("공격이 닿기 직전 「지금!」에 피하면 하나도 안 아프고 반격까지 해요", "Dodge on NOW!, just before the blow lands: no damage, and you counter too"), tr("화면을 누르면 계속 ▶", "Tap to continue ▶"));
   } else if (id === "guarded") {
     T.hold = true;
     T.want = "tap";
-    tutSay("튜토리얼 3/4 · 방어", "완벽 방어!", "방어 카드도 「지금!」에 쓰면 공격을 튕겨내요. 미리 써 두면 방어도로 피해를 줄여요", "화면을 누르면 계속 ▶");
+    tutSay(tr("튜토리얼 3/4 · 방어", "Tutorial 3/4 · Guard"), tr("완벽 방어!", "Perfect guard!"), tr("방어 카드도 「지금!」에 쓰면 공격을 튕겨내요. 미리 써 두면 방어도로 피해를 줄여요", "A guard card played on NOW! bounces the blow back. Played early, its block soaks up the damage"), tr("화면을 누르면 계속 ▶", "Tap to continue ▶"));
   } else if (id === "free") {
     T.hold = true;
     T.want = "tap";
     T.ring = $("phase");
-    tutSay("튜토리얼 4/4 · 실전", "이제 직접 싸워요!", "빛나는 표시판이 「공격!」이면 카드로 공격, 「수비!」면 회피나 방어. 빨간 「회피만!」은 꼭 피하세요", "화면을 누르면 시작 ▶");
+    tutSay(tr("튜토리얼 4/4 · 실전", "Tutorial 4/4 · Battle"), tr("이제 직접 싸워요!", "Now fight on your own!"), tr("빛나는 표시판이 「공격!」이면 카드로 공격, 「수비!」면 회피나 방어. 빨간 「회피만!」은 꼭 피하세요", "When the glowing sign says ATTACK!, attack with cards; on DEFEND!, dodge or guard. Always dodge the red DODGE ONLY!"), tr("화면을 누르면 시작 ▶", "Tap to begin ▶"));
   }
   if (foe && (id === "ready" || id === "ready2")) T.foe = foe;
   renderAll();
@@ -2237,21 +2247,21 @@ function tutGate(e) {
   if (T.want === "dodge") {
     const ok = sp || (!key && (t.closest("#dodgebtn") || (t.closest("#stage") && !t.closest(".eu"))));
     if (ok) { eat(); if (e.type === "pointerdown" || (sp && !e.repeat)) tutDid("dodge"); return; }
-    return nope(touchy.matches ? "회피 버튼을 누르세요!" : "Space나 회피 버튼!");
+    return nope(touchy.matches ? tr("회피 버튼을 누르세요!", "Press the Dodge button!") : tr("Space나 회피 버튼!", "Space or the Dodge button!"));
   }
   if (T.want === "guard") {
-    if (key && "123456789".includes(e.key)) { const c = $("hand").children["123456789".indexOf(e.key)]; if (c && c.classList.contains("gd")) { tutDid("guard"); return; } return nope("방어 카드를 누르세요!"); }
+    if (key && "123456789".includes(e.key)) { const c = $("hand").children["123456789".indexOf(e.key)]; if (c && c.classList.contains("gd")) { tutDid("guard"); return; } return nope(tr("방어 카드를 누르세요!", "Tap the guard card!")); }
     const card = t.closest && t.closest(".card");
     if (card && card.classList.contains("gd") && !card.classList.contains("off")) { if (e.type === "click") tutDid("guard"); return; }
-    return nope("빛나는 방어 카드를 누르세요!");
+    return nope(tr("빛나는 방어 카드를 누르세요!", "Tap the glowing guard card!"));
   }
   // a blow on its way, slowed down: it's not time yet
   if (T.armed) {
-    if (sp || (!key && (t.closest("#dodgebtn") || t.closest("#hand .card") || (t.closest("#stage") && !t.closest(".eu"))))) nope("아직! 링이 노래질 때까지");
+    if (sp || (!key && (t.closest("#dodgebtn") || t.closest("#hand .card") || (t.closest("#stage") && !t.closest(".eu"))))) nope(tr("아직! 링이 노래질 때까지", "Not yet! Wait for the yellow ring"));
     return;
   }
   // striking: the cards and nothing else that would get in the way
-  if (T.want === "atk" && (sp || (!key && t.closest("#dodgebtn")))) nope("먼저 카드로 공격해요!");
+  if (T.want === "atk" && (sp || (!key && t.closest("#dodgebtn")))) nope(tr("먼저 카드로 공격해요!", "Attack with a card first!"));
 }
 addEventListener("pointerdown", tutGate, { capture: true });
 addEventListener("click", tutGate, { capture: true });
@@ -2280,7 +2290,7 @@ async function doCombo(C, target) {
   gainUlt(14);
   gainFever(12);
   gainXP(2);
-  banner(`콤보! ${C.name}`, "cbo");
+  banner(`${tr("콤보!", "Combo!")} ${C.name}`, "cbo");
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => snd("cb" + i, f, 0.14, "square", 0.045, 1.2), i * 70));
   shake(0.2, 2);
   await sleep(0.35);
@@ -2289,10 +2299,10 @@ async function doCombo(C, target) {
   else if (C.id === "elem") { for (const e of alive()) { addFx(zapFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); e.poison += 3 + (has("venom") ? 2 : 0); strike(e, 8 + str); } shake(0.3, 3); }
   else if (C.id === "bash") { const d = B.hero.block; for (const e of alive()) { addFx(bluntFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, d); } shake(0.3, 3.5); }
   else if (C.id === "quake") { addFx(poundFx, (HOME + alive()[0].x) / 2, FLOOR, {}); shake(0.45, 4); for (const e of alive()) strike(e, 9 + str); }
-  else if (C.id === "pierce") { for (const e of alive()) { e.vuln += 2; e.skin = SKIN.red; e.skinT = 0.5; floatAt(e.x, e.y - e.D.top, "취약 2", "debuff"); } }
+  else if (C.id === "pierce") { for (const e of alive()) { e.vuln += 2; e.skin = SKIN.red; e.skinT = 0.5; floatAt(e.x, e.y - e.D.top, tr("취약 2", "Vulnerable 2"), "debuff"); } }
   else if (C.id === "spell") { await drawCards(2); }
   else if (C.id === "fort") { addFx(blockFx, HOME, FLOOR, {}); gainBlock(8); }
-  else if (C.id === "surge") { B.energy += 1; floatAt(HOME, FLOOR - 64, "에너지 +1", "buff"); }
+  else if (C.id === "surge") { B.energy += 1; floatAt(HOME, FLOOR - 64, tr("에너지 +1", "Energy +1"), "buff"); }
   B.combo += 1;
   R.st.combo = Math.max(R.st.combo, B.combo);
   updateCombo(true);
@@ -2303,18 +2313,18 @@ function renderSeq() {
   const el = $("seq");
   if (!B || !B.seq || B.kind === "demo" || !B.seq.length) { el.hidden = true; return; }
   el.hidden = false;
-  el.innerHTML = `<small>연계</small>${B.seq.map((t) => `<em class="tg ${t}">${TAG[t]}</em>`).join("<i>›</i>")}<i>›</i><em class="tg q">?</em>`;
+  el.innerHTML = `<small>${tr("연계", "Link")}</small>${B.seq.map((t) => `<em class="tg ${t}">${TAG[t]}</em>`).join("<i>›</i>")}<i>›</i><em class="tg q">?</em>`;
 }
 // each kind of card, a thing to hold: the pictures are 16x16 items (CC0), the shield the game's own
 const TAG_ITEM = { slash: 0, pierce: 1, blunt: 2, magic: 3, focus: 4, atk: 11 };
-const tagSlot = (t) => `<span class="ct ${t}"><i class="slot">${t === "guard" ? `<b class="bd" style="--bd:url(${UI.badges.shield})"></b>` : `<b class="itm" style="--ix:${TAG_ITEM[t] ?? 11}"></b>`}</i><small>${t === "atk" ? "공격" : TAG[t]}</small></span>`;
+const tagSlot = (t) => `<span class="ct ${t}"><i class="slot">${t === "guard" ? `<b class="bd" style="--bd:url(${UI.badges.shield})"></b>` : `<b class="itm" style="--ix:${TAG_ITEM[t] ?? 11}"></b>`}</i><small>${t === "atk" ? tr("공격", "Attack") : TAG[t]}</small></span>`;
 function showComboBook() {
   const seen = META.st.cbSeen || {}, n = COMBOS.filter((C) => seen[C.id]).length;
   $("cbcount").textContent = `${n} / ${COMBOS.length}`;
   $("cbbar").style.setProperty("--p", (n / COMBOS.length).toFixed(3));
   $("cblist").innerHTML = COMBOS.map((C) => {
     const k = seen[C.id] || 0;
-    return `<div class="cbrow${k ? " seen" : ""}"><div class="cbseq">${C.seq.map(tagSlot).join("<u>›</u>")}</div><div class="cbt"><b>${esc(C.name)}</b><span>${esc(C.desc)}</span></div><em class="cbn${k ? "" : " new"}">${k ? `발동 ${k}회` : "미발견"}</em></div>`;
+    return `<div class="cbrow${k ? " seen" : ""}"><div class="cbseq">${C.seq.map(tagSlot).join("<u>›</u>")}</div><div class="cbt"><b>${esc(C.name)}</b><span>${esc(C.desc)}</span></div><em class="cbn${k ? "" : " new"}">${k ? tr(`발동 ${k}회`, `Used ×${k}`) : tr("미발견", "Not found")}</em></div>`;
   }).join("");
   $("cbmodal").hidden = false;
 }
@@ -2410,7 +2420,7 @@ async function performCard(c, target) {
     if (h.shake) shake(h.shake, (h.amp ?? 2) * 0.8);
     if (h.target === false || !c.d) return;
     const k = hi++;
-    if (k === 0 && ctx.counter) { floatAt(hero.x + 30, FLOOR - 92, "반격!", "perfect"); snd("perfect", 1320, 0.16, "square", 0.05, 1.3); slowT = Math.max(slowT, 0.12); gainUlt(8); moGain(5); }
+    if (k === 0 && ctx.counter) { floatAt(hero.x + 30, FLOOR - 92, tr("반격!", "Counter!"), "perfect"); snd("perfect", 1320, 0.16, "square", 0.05, 1.3); slowT = Math.max(slowT, 0.12); gainUlt(8); moGain(5); }
     let who;
     if (c.aoe) who = alive();
     else if (c.chain) { const order = alive().sort((p, q) => p.x - q.x); who = [order[h.at ?? k]].filter(Boolean); }
@@ -2477,7 +2487,7 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   }
   if (ctx.crit && first) {
     addFx(critFx, e.x - 4, e.y - Math.min(40, e.D.top * 0.5), {});
-    floatAt(e.x, e.y - e.D.top - 14, "치명타!", "critlabel");
+    floatAt(e.x, e.y - e.D.top - 14, tr("치명타!", "Critical!"), "critlabel");
     shake(0.2, 3);
     snd("crit", 900, 0.18, "square", 0.05, 0.4);
     if (B.kind !== "demo") { hitStop(0.07); kick(4, -1); punchZoom(); }
@@ -2489,8 +2499,8 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   e.flash = 0.09;
   e.lx += (h.push ?? 1) * (ctx.crit ? 13 : dmg >= 15 ? 10 : 7) * (e.D.boss ? 0.35 : 1);
   if (h.skin && SKIN[h.skin]) { e.skin = SKIN[h.skin]; e.skinT = 0.6; }
-  floatAt(e.x, e.y - e.D.top + 8, dmg ? String(dmg) : "막힘", ctx.crit || dmg >= 20 ? "crit" : blocked && !dmg ? "blocked" : "dmg");
-  if (open && first && !ctx.opened) { ctx.opened = true; floatAt(e.x + 6, e.y - e.D.top - 26, "빈틈!", "good"); if (!B.lastJudge) B.lastJudge = "good"; gainUlt(3); moGain(3); }
+  floatAt(e.x, e.y - e.D.top + 8, dmg ? String(dmg) : tr("막힘", "Blocked"), ctx.crit || dmg >= 20 ? "crit" : blocked && !dmg ? "blocked" : "dmg");
+  if (open && first && !ctx.opened) { ctx.opened = true; floatAt(e.x + 6, e.y - e.D.top - 26, tr("빈틈!", "Opening!"), "good"); if (!B.lastJudge) B.lastJudge = "good"; gainUlt(3); moGain(3); }
   if (dmg >= 15 && B.kind !== "demo") { slowT = Math.max(slowT, 0.07); hitStop(0.045); kick(2); }
   snd("hit", 160 + Math.random() * 60, 0.09, "square", 0.05, 0.5);
   noise(0.08, 0.05);
@@ -2504,7 +2514,7 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   // the echo: now and then a blow lands twice
   if (first && live && sk("echo") && dmg > 0 && Math.random() < 0.15 * sk("echo")) {
     const b = B;
-    sleep(0.22).then(() => { if (B === b && b.live && !e.dead) { floatAt(e.x + 10, e.y - e.D.top - 4, "메아리!", "good"); addFx(sparkFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, Math.max(1, Math.round(dmg * 0.8))); } });
+    sleep(0.22).then(() => { if (B === b && b.live && !e.dead) { floatAt(e.x + 10, e.y - e.D.top - 4, tr("메아리!", "Echo!"), "good"); addFx(sparkFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {}); strike(e, Math.max(1, Math.round(dmg * 0.8))); } });
   }
   if (e.hp <= 0) killEnemy(e);
   else poiseHit(e, d * (c.tag === "blunt" ? (has("anvil") ? 3.4 : 1.7) : 1) * (ctx.crit ? 1.3 : 1) * ((ctx.mult || 1) > 1 ? 1.3 : 1) * (open ? 1.25 : 1));
@@ -2541,12 +2551,12 @@ function killEnemy(e) {
   const g = Math.round((e.D.boss ? 60 : e.D.elite ? ri(18, 26) : e.D.treasure ? ri(55, 75) : ri(6, 11)) * (has("purse") ? 1.5 : 1) * (A(6) ? 0.8 : 1) * (M("giant") ? 1.5 : 1));
   B.gold += g;
   // the coins call out the sum themselves; with motion turned down, a plain number does
-  if (!coinsFly(e.x, FLOOR - 24, g)) floatAt(e.x, FLOOR - 20, `+${g} 골드`, "gold");
+  if (!coinsFly(e.x, FLOOR - 24, g)) floatAt(e.x, FLOOR - 20, `+${g} ${tr("골드", "gold")}`, "gold");
   if (e.D.treasure) {
     // caught: a shower of gold
     addFx(collectFx, e.x, e.y + 20, { opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8", "#ffffff"] } });
     for (const dx of [-18, 18]) addFx(coinDropFx, e.x + dx, FLOOR, {});
-    floatAt(e.x, e.y - e.D.top - 20, "보물 획득!", "perfect");
+    floatAt(e.x, e.y - e.D.top - 20, tr("보물 획득!", "Treasure!"), "perfect");
     [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => snd("gb" + i, f, 0.1, "square", 0.04, 1.1), i * 60));
     META.st.goldbats = (META.st.goldbats || 0) + 1;
     saveMeta();
@@ -2587,7 +2597,7 @@ function multiKill(e) {
     b.multiP = false;
     if (B !== b) return;
     const n = b.kills;
-    floatAt(e.x, FLOOR - 104, n >= 4 ? "몰살!" : n === 3 ? "트리플 킬!" : "더블 킬!", "perfect multi");
+    floatAt(e.x, FLOOR - 104, n >= 4 ? tr("몰살!", "Wipeout!") : n === 3 ? tr("트리플 킬!", "Triple kill!") : tr("더블 킬!", "Double kill!"), "perfect multi");
     gainFever(6 * (n - 1));
     [659, 880, 1175].slice(0, n).forEach((f, i) => setTimeout(() => snd("mk" + i, f, 0.09, "square", 0.04, 1.2), i * 70));
   });
@@ -2617,7 +2627,7 @@ function dodge() {
   if (b.dodgeCd > 0) { if (b.dodgeCd < 0.15) b.dodgeBuf = 0.15; return false; }
   if (b.commit === "step") b.cancel = true;
   // a dodge just after a blow already landed: say so, so the next one comes sooner
-  if (OPT.tips && b.hitAt !== undefined && b.rclock - b.hitAt < 0.5 && !b.lateSaid) { b.lateSaid = true; floatAt(hero.x, FLOOR - 96, "늦었어요! 링이 닿기 직전에", "info"); }
+  if (OPT.tips && b.hitAt !== undefined && b.rclock - b.hitAt < 0.5 && !b.lateSaid) { b.lateSaid = true; floatAt(hero.x, FLOOR - 96, tr("늦었어요! 링이 닿기 직전에", "Late! Go just before the ring closes"), "info"); }
   b.dodgeAt = b.rclock || 0;
   b.dodgeOn = true;
   b.dodgeHit = false;
@@ -2640,7 +2650,7 @@ function gainUlt(n) {
   if (!R || !R.hero || !B || B.kind === "demo") return;
   const was = R.ult;
   R.ult = Math.min(100, R.ult + n * (1 + 0.3 * sk("fury")));
-  if (was < 100 && R.ult >= 100) { snd("ultready", 880, 0.4, "triangle", 0.06, 1.5); floatAt(HOME, FLOOR - 100, "필살기 준비!", "perfect"); }
+  if (was < 100 && R.ult >= 100) { snd("ultready", 880, 0.4, "triangle", 0.06, 1.5); floatAt(HOME, FLOOR - 100, tr("필살기 준비!", "Ultimate ready!"), "perfect"); }
   renderUlt();
 }
 function renderUlt() {
@@ -2650,13 +2660,13 @@ function renderUlt() {
   b.style.setProperty("--u", R.ult + "%");
   b.classList.toggle("ready", R.ult >= 100);
   b.querySelector("b").textContent = R.ult >= 100 ? "GO!" : `${Math.floor(R.ult)}%`;
-  $("ultcap").textContent = R.ult >= 100 ? u.name : "필살기";
+  $("ultcap").textContent = R.ult >= 100 ? u.name : tr("필살기", "Ult");
   b.disabled = !B || !B.live;
 }
 function useUlt() {
   if (!B || !B.live || scene !== "battle" || !alive().length) return;
   const u = HEROES[R.hero].ult;
-  if (R.ult < 100) { showTip(`필살기: ${u.name}`, `${u.desc}. 완벽 회피, 콤보, 빈틈 공격, 그로기로 게이지를 채우세요 (${Math.floor(R.ult)}%)`); return; }
+  if (R.ult < 100) { showTip(tr(`필살기: ${u.name}`, `Ultimate: ${u.name}`), tr(`${u.desc}. 완벽 회피, 콤보, 빈틈 공격, 그로기로 게이지를 채우세요 (${Math.floor(R.ult)}%)`, `${u.desc}. Fill the gauge with perfect dodges, combos, openings and staggers (${Math.floor(R.ult)}%)`)); return; }
   if (B.queue.some((q) => q.ult)) return;
   R.ult = 0;
   B.queue.unshift({ ult: true });
@@ -2708,7 +2718,7 @@ function enemyTick(e, dt) {
     b.tok = e;
     e.block = 0;
     b.acts = (b.acts || 0) + 1;
-    if (e.D.boss && A(10)) { e.str += 1; floatAt(e.x, e.y - e.D.top - 6, "힘 +1", "buff"); }
+    if (e.D.boss && A(10)) { e.str += 1; floatAt(e.x, e.y - e.D.top - 6, tr("힘 +1", "Strength +1"), "buff"); }
     e.hitI = 0;
     windUp(e, 0);
     renderEnemies();
@@ -2777,8 +2787,8 @@ function landHit(e, m) {
   if (m.t === "curse") {
     addFx(curseFx, hero.x, FLOOR, {});
     snd("curse", 180, 0.5, "sawtooth", 0.04, 0.5);
-    if (m.weak) { B.hero.weak += m.weak; floatAt(hero.x, FLOOR - 70, `약화 ${m.weak}`, "debuff"); }
-    if (m.vuln) { B.hero.vuln += m.vuln; floatAt(hero.x, FLOOR - 82, `취약 ${m.vuln}`, "debuff"); }
+    if (m.weak) { B.hero.weak += m.weak; floatAt(hero.x, FLOOR - 70, tr(`약화 ${m.weak}`, `Weak ${m.weak}`), "debuff"); }
+    if (m.vuln) { B.hero.vuln += m.vuln; floatAt(hero.x, FLOOR - 82, tr(`취약 ${m.vuln}`, `Vulnerable ${m.vuln}`), "debuff"); }
     renderAll();
     return;
   }
@@ -2786,9 +2796,9 @@ function landHit(e, m) {
   // a dodge or a guard that ran out just before the blow: too early, by how much; a guard against what no guard holds
   const now = B.rclock || 0, gap = now - (B.dodgeAt ?? -9), gg = now - (B.guardAt ?? -9);
   if (!OPT.tips) {}
-  else if (m.peril && gg < DG.guard + 0.6) floatAt(hero.x, FLOOR - 96, "위험 공격은 회피만!", "info");
-  else if (gap > DG.iframe && gap < DG.iframe + 0.8 && gap <= gg) floatAt(hero.x, FLOOR - 96, OPT.ring ? "너무 빨라요! 링이 노래지면" : "너무 빨라요!", "info");
-  else if (gg > DG.guard && gg < DG.guard + 0.8) floatAt(hero.x, FLOOR - 96, OPT.ring ? "방어가 빨랐어요! 링이 노래지면" : "방어가 빨랐어요!", "info");
+  else if (m.peril && gg < DG.guard + 0.6) floatAt(hero.x, FLOOR - 96, tr("위험 공격은 회피만!", "Perilous attacks: dodge only!"), "info");
+  else if (gap > DG.iframe && gap < DG.iframe + 0.8 && gap <= gg) floatAt(hero.x, FLOOR - 96, OPT.ring ? tr("너무 빨라요! 링이 노래지면", "Too early! Wait for the yellow ring") : tr("너무 빨라요!", "Too early!"), "info");
+  else if (gg > DG.guard && gg < DG.guard + 0.8) floatAt(hero.x, FLOOR - 96, OPT.ring ? tr("방어가 빨랐어요! 링이 노래지면", "Guarded too early! Wait for the yellow ring") : tr("방어가 빨랐어요!", "Guarded too early!"), "info");
   B.hitAt = B.rclock || 0;
   B.lateSaid = false;
   if (m.fx === "acid") addFx(acidFx, hero.x + 4, FLOOR, { scale: 1 });
@@ -2801,7 +2811,7 @@ function landHit(e, m) {
   if (!B.live) return;
   const spikes = (has("thorns") ? 3 : 0) + 5 * sk("spikes");
   if (spikes && !e.dead) strike(e, spikes);
-  if (m.poison) { B.hero.poison += m.poison; floatAt(hero.x, FLOOR - 74, `독 ${m.poison}`, "poison"); }
+  if (m.poison) { B.hero.poison += m.poison; floatAt(hero.x, FLOOR - 74, tr(`독 ${m.poison}`, `Poison ${m.poison}`), "poison"); }
 }
 // a guard put up just before a blow: it glances off, half of it goes back, the monster reels, and the next card is a counter
 const guardable = (m) => m.t === "atk" && !m.peril;
@@ -2815,7 +2825,7 @@ function parried(e, m) {
   moGain(16);
   R.st.parries = (R.st.parries || 0) + 1;
   META.st.parries = (META.st.parries || 0) + 1;
-  floatAt(hero.x + 8, FLOOR - 70, "완벽 방어!", "perfect parry");
+  floatAt(hero.x + 8, FLOOR - 70, tr("완벽 방어!", "Perfect guard!"), "perfect parry");
   addFx(sparkFx, hero.x + 18, FLOOR - 24, {});
   SPK.parry(hero.x + 18, FLOOR - 26);
   snd("parry", 1560, 0.08, "square", 0.05, 0.5);
@@ -2836,7 +2846,7 @@ function parried(e, m) {
   b.ctrT = DG.ctr;
   sleep(0.08).then(() => {
     if (B !== b || !b.live || e.dead) return;
-    floatAt(e.x, e.y - e.D.top - 10, "튕겨냄", "buff");
+    floatAt(e.x, e.y - e.D.top - 10, tr("튕겨냄", "Deflected"), "buff");
     strike(e, Math.max(2, Math.round(d * 0.5)));
     if (!e.dead) poiseHit(e, e.poiseMax * 0.35);
   });
@@ -2850,7 +2860,7 @@ function slipped(e, m, perfect) {
   R.st.slips = (R.st.slips || 0) + 1;
   if (perfect) R.st.perfect = (R.st.perfect || 0) + 1;
   if (!perfect) {
-    floatAt(hero.x, FLOOR - 70, "회피", "good");
+    floatAt(hero.x, FLOOR - 70, tr("회피", "Dodged"), "good");
     snd("dodge", 900, 0.1, "triangle", 0.04, 1.4);
     gainFever(3);
     moGain(3);
@@ -2864,7 +2874,7 @@ function slipped(e, m, perfect) {
   R.st.pStreak = Math.max(R.st.pStreak || 0, b.pStreak);
   if (m.peril) { META.st.perilSlips = (META.st.perilSlips || 0) + 1; }
   moGain(m.peril ? 22 : 14);
-  floatAt(hero.x, FLOOR - 70, m.peril ? "간파!" : "완벽 회피!", "perfect");
+  floatAt(hero.x, FLOOR - 70, m.peril ? tr("간파!", "Saw it coming!") : tr("완벽 회피!", "Perfect dodge!"), "perfect");
   SPK.dodge(hero.x, FLOOR, true);
   snd("dodge", 1100, 0.12, "triangle", 0.05, 1.6);
   setTimeout(() => snd("dodge2", 1480, 0.1, "triangle", 0.04, 1.3), 60);
@@ -2887,7 +2897,7 @@ function slipped(e, m, perfect) {
     if (B !== b || !b.live || e.dead) return;
     addFx(m.peril ? critFx : sparkFx, e.x, e.y - Math.min(30, e.D.top * 0.4), {});
     strike(e, (4 + b.hero.str + (has("cloak") ? 8 : 0) + 7 * sk("riposte")) * (m.peril ? 2 : 1), m.peril ? "crit" : "dmg");
-    floatAt(e.x, e.y - e.D.top - 10, "반격", "buff");
+    floatAt(e.x, e.y - e.D.top - 10, tr("반격", "Counter"), "buff");
   });
   checkAch();
 }
@@ -2898,25 +2908,25 @@ async function enemyMove(e) {
   e.block = 0;
   if (m.nm && m.t !== "flee") floatAt(e.x, e.y - e.D.top - 30, m.nm, "skill");
   b.acts = (b.acts || 0) + 1;
-  if (e.D.boss && A(10)) { e.str += 1; floatAt(e.x, e.y - e.D.top - 6, "힘 +1", "buff"); }
+  if (e.D.boss && A(10)) { e.str += 1; floatAt(e.x, e.y - e.D.top - 6, tr("힘 +1", "Strength +1"), "buff"); }
   if (m.t === "def") {
     e.block += m.b;
     floatAt(e.x, e.y - e.D.top + 8, `+${m.b}`, "block");
     snd("eblock", 500, 0.15, "sine", 0.04, 0.7);
-    if (m.str) { e.str += m.str; floatAt(e.x, e.y - e.D.top - 6, `힘 +${m.str}`, "buff"); }
+    if (m.str) { e.str += m.str; floatAt(e.x, e.y - e.D.top - 6, tr(`힘 +${m.str}`, `Strength +${m.str}`), "buff"); }
     e.skin = SKIN.ice; e.skinT = 0.3;
     renderEnemies();
     await sleep(0.5);
   } else if (m.t === "buff") {
     e.str += m.str;
     e.skin = SKIN.red; e.skinT = 0.5;
-    floatAt(e.x, e.y - e.D.top + 8, `힘 +${m.str}`, "buff");
+    floatAt(e.x, e.y - e.D.top + 8, tr(`힘 +${m.str}`, `Strength +${m.str}`), "buff");
     snd("buff", 220, 0.3, "sawtooth", 0.04, 1.6);
     renderEnemies();
     await sleep(0.6);
   } else if (m.t === "flee") {
     // the treasure gets away
-    floatAt(e.x, e.y - e.D.top - 10, "도망쳤다!", "info");
+    floatAt(e.x, e.y - e.D.top - 10, tr("도망쳤다!", "It got away!"), "info");
     snd("flee", 900, 0.35, "triangle", 0.04, 2.2);
     e.ltx = W - e.x + 40;
     await sleep(0.45);
@@ -2940,8 +2950,8 @@ function hurtHero(d, poison = false, pierce = false) {
     const bl = Math.min(B.hero.block, d);
     B.hero.block -= bl;
     dmg = d - bl;
-    if (bl && !dmg) { floatAt(HOME, FLOOR - 58, `막음 ${bl}`, "blocked"); snd("tink", 1200, 0.1, "square", 0.04, 0.8); renderAll(); return; }
-    if (bl) floatAt(HOME + 14, FLOOR - 72, `막음 ${bl}`, "blocked");
+    if (bl && !dmg) { floatAt(HOME, FLOOR - 58, tr(`막음 ${bl}`, `Blocked ${bl}`), "blocked"); snd("tink", 1200, 0.1, "square", 0.04, 0.8); renderAll(); return; }
+    if (bl) floatAt(HOME + 14, FLOOR - 72, tr(`막음 ${bl}`, `Blocked ${bl}`), "blocked");
   }
   R.hp = Math.max(0, R.hp - dmg);
   B.taken = (B.taken || 0) + dmg;
@@ -2975,7 +2985,7 @@ async function winBattle() {
   hero.tx = HOME;
   renderAll();
   await sleep(0.8);
-  banner(R.practice ? "훈련 완료!" : B.kind === "boss" ? "보스 격파!" : B.kind === "elite" ? "강적 격파!" : "승리!", "win");
+  banner(R.practice ? tr("훈련 완료!", "Training complete!") : B.kind === "boss" ? tr("보스 격파!", "Boss defeated!") : B.kind === "elite" ? tr("강적 격파!", "Elite defeated!") : tr("승리!", "Victory!"), "win");
   addFx(levelFx, HOME, FLOOR, {});
   snd("win", 523, 0.2, "triangle", 0.06, 1.5);
   setTimeout(() => snd("win2", 784, 0.3, "triangle", 0.06, 1.5), 140);
@@ -3005,7 +3015,7 @@ async function winBattle() {
     R.path.push(...makePath(R.floor / 10));
     saveBest();
     checkAch();
-    return showRelicChoice(`${R.floor}층 돌파! 유물을 고르세요`, relicPool(3, true), showPath);
+    return showRelicChoice(tr(`${R.floor}층 돌파! 유물을 고르세요`, `Floor ${R.floor} cleared! Choose a relic`), relicPool(3, true), showPath);
   }
   let relic = null;
   if (B.kind === "elite") { R.elites++; META.st.elites++; saveMeta(); R.max += 6; R.hp += 6; relic = relicPool(1)[0]; if (relic) R.relics.push(relic); }
@@ -3028,7 +3038,7 @@ async function die() {
     await sleep(0.3);
     R.hp = Math.round(R.max * 0.5);
     addFx(levelFx, HOME, FLOOR, {});
-    banner("불사조의 가호");
+    banner(tr("불사조의 가호", "The phoenix rises!"));
     snd("phoenix", 440, 0.6, "triangle", 0.07, 2);
     floatAt(HOME, FLOOR - 60, `+${R.hp}`, "heal");
     renderAll();
@@ -3050,7 +3060,7 @@ async function die() {
   snd("dead", 200, 1.2, "sawtooth", 0.06, 0.2);
   await sleep(2.2);
   hero.act = null;
-  if (R.practice) { banner("다시 해 봐요!"); await sleep(1.2); toTitle(); return; }
+  if (R.practice) { banner(tr("다시 해 봐요!", "Try again!")); await sleep(1.2); toTitle(); return; }
   runOver(false);
 }
 // the run is over, by a fall or by giving up: souls, records, and the way back
@@ -3071,8 +3081,8 @@ function runOver(quit) {
     localRecord(R.floor, R.hero, R.rid);
   }
   const top = R.endless ? META.st.endless || R.floor : best.floor;
-  $("rankline").innerHTML = R.floor > was && was ? `<em class="newrec">새 최고 기록!</em> ${R.floor}층` : top ? `최고 기록 ${top}층` : "";
-  $("overtitle").textContent = quit ? "포기했다" : "쓰러졌다";
+  $("rankline").innerHTML = R.floor > was && was ? tr(`<em class="newrec">새 최고 기록!</em> ${R.floor}층`, `<em class="newrec">New best!</em> Floor ${R.floor}`) : top ? tr(`최고 기록 ${top}층`, `Best: floor ${top}`) : "";
+  $("overtitle").textContent = quit ? tr("포기했다", "You gave up") : tr("쓰러졌다", "You fell");
   $("revive").hidden = quit || !!R.revived;
   showScreen("over");
 }
@@ -3458,15 +3468,15 @@ const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1l2.6 7.4L22 9l-5.8 4.8L
 const BANG_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1 23 21H1z" fill="currentColor"/><path d="M10.6 8h2.8l-.5 7h-1.8zM10.6 16.4h2.8v2.8h-2.8z" fill="#0d0a14"/></svg>';
 const touchy = matchMedia("(hover:none)");
 const PHASE = {
-  atk: () => ["공격!", "카드를 내세요", ICON.atk],
-  wait: () => ["공격!", "에너지 모으는 중…", ICON.atk],
-  open: () => ["빈틈!", "지금 때리면 더 아파요", STAR_SVG],
-  stun: () => ["그로기!", "마구 때리세요", STAR_SVG],
-  warn: () => ["또 와요!", "수비 준비", ICON.def],
-  def: () => ["수비!", touchy.matches ? "방어 카드 · 회피 버튼" : "방어 카드 · 회피 Space", ICON.def],
-  safe: () => ["막아요", "방어도가 다 막아요", ICON.def],
-  peril: () => ["회피만!", "막을 수 없어요", BANG_SVG],
-  curse: () => ["회피!", "저주는 회피로만", ICON.curse],
+  atk: () => [tr("공격!", "ATTACK!"), tr("카드를 내세요", "Play a card"), ICON.atk],
+  wait: () => [tr("공격!", "ATTACK!"), tr("에너지 모으는 중…", "Gathering energy…"), ICON.atk],
+  open: () => [tr("빈틈!", "OPENING!"), tr("지금 때리면 더 아파요", "Hits hurt more now"), STAR_SVG],
+  stun: () => [tr("그로기!", "STAGGERED!"), tr("마구 때리세요", "Pile on the hits"), STAR_SVG],
+  warn: () => [tr("또 와요!", "AGAIN!"), tr("수비 준비", "Get ready to defend"), ICON.def],
+  def: () => [tr("수비!", "DEFEND!"), touchy.matches ? tr("방어 카드 · 회피 버튼", "Guard card · Dodge button") : tr("방어 카드 · 회피 Space", "Guard card · Dodge: Space"), ICON.def],
+  safe: () => [tr("막아요", "COVERED"), tr("방어도가 다 막아요", "Your block stops it all"), ICON.def],
+  peril: () => [tr("회피만!", "DODGE ONLY!"), tr("막을 수 없어요", "Can't be blocked"), BANG_SVG],
+  curse: () => [tr("회피!", "DODGE!"), tr("저주는 회피로만", "Only a dodge escapes a curse"), ICON.curse],
 };
 const PH = { k: "", now: false, hint: "", p: -1 };
 function phaseOf(eta) {
@@ -3505,8 +3515,8 @@ function syncPhase(eta) {
     PH.k = k; PH.now = ph.now; PH.hint = hint;
     el.dataset.k = k;
     el.classList.toggle("now", ph.now);
-    el.querySelector("b").textContent = ph.now ? "지금!" : word;
-    el.querySelector("small").textContent = ph.now ? (k === "def" || k === "safe" ? (touchy.matches ? "회피 버튼 · 방어 카드" : "Space · 방어 카드") : touchy.matches ? "회피 버튼!" : "Space!") : hint;
+    el.querySelector("b").textContent = ph.now ? tr("지금!", "NOW!") : word;
+    el.querySelector("small").textContent = ph.now ? (k === "def" || k === "safe" ? (touchy.matches ? tr("회피 버튼 · 방어 카드", "Dodge button · Guard card") : tr("Space · 방어 카드", "Space · Guard card")) : touchy.matches ? tr("회피 버튼!", "Dodge button!") : "Space!") : hint;
     el.querySelector(".pi").innerHTML = icon;
     if (fresh && !calm.matches) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
   }
@@ -3648,12 +3658,12 @@ const ICON = {
   curse: '<svg viewBox="0 0 24 24"><path d="M12 2C7 2 4 5.6 4 10c0 2.6 1.2 4.6 3 5.8V19h2v2h2v-2h2v2h2v-2h2v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.4-3-8-8-8zm-3.5 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm7 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" fill="currentColor"/></svg>',
 };
 function intentHTML(e) {
-  if (e.broken) return `<span class="intent stun"><b>기절</b></span>`;
+  if (e.broken) return `<span class="intent stun"><b>${tr("기절", "Stunned")}</b></span>`;
   const m = e.intent;
-  if (m.t === "flee") return `<span class="intent flee"><b>도망 준비</b></span>`;
+  if (m.t === "flee") return `<span class="intent flee"><b>${tr("도망 준비", "Fleeing")}</b></span>`;
   if (m.t === "atk") {
     const d = enemyDmg(e, m);
-    return `<span class="intent atk${m.peril ? " peril" : ""}">${ICON.atk}<b>${d}${m.n > 1 ? `×${m.n}` : ""}</b>${m.peril ? "<em>위험</em>" : ""}</span>`;
+    return `<span class="intent atk${m.peril ? " peril" : ""}">${ICON.atk}<b>${d}${m.n > 1 ? `×${m.n}` : ""}</b>${m.peril ? `<em>${tr("위험", "Danger")}</em>` : ""}</span>`;
   }
   if (m.t === "def") return `<span class="intent def">${ICON.def}<b>${m.b}</b></span>`;
   if (m.t === "buff") return `<span class="intent buff">${ICON.buff}</span>`;
@@ -3661,17 +3671,17 @@ function intentHTML(e) {
 }
 function chips(s) {
   const o = [];
-  if (s.str) o.push(`<span class="chip str">힘 ${s.str}</span>`);
-  if (s.vuln) o.push(`<span class="chip vuln">취약 ${s.vuln}</span>`);
-  if (s.weak) o.push(`<span class="chip weak">약화 ${s.weak}</span>`);
-  if (s.poison) o.push(`<span class="chip poison">독 ${s.poison}</span>`);
+  if (s.str) o.push(`<span class="chip str">${tr("힘", "Str")} ${s.str}</span>`);
+  if (s.vuln) o.push(`<span class="chip vuln">${tr("취약", "Vuln")} ${s.vuln}</span>`);
+  if (s.weak) o.push(`<span class="chip weak">${tr("약화", "Weak")} ${s.weak}</span>`);
+  if (s.poison) o.push(`<span class="chip poison">${tr("독", "Poison")} ${s.poison}</span>`);
   return o.join("");
 }
 function buildEnemyUI() {
   $("eui").innerHTML = B.enemies.map((e, i) => `
     <div class="eu" data-i="${i}">
-      <button class="hitbox" aria-label="${esc(e.D.name)} 목표로 삼기"></button>
-      <div class="top"><div class="stun"><i>★</i><i>★</i><i>★</i></div><div class="opn">빈틈!</div><div class="cast"><span class="wn">!</span><b></b><span class="gh"></span><i></i></div><div class="int"></div><div class="atb"><i></i></div></div>
+      <button class="hitbox" aria-label="${tr(`${esc(e.D.name)} 목표로 삼기`, `Target ${esc(e.D.name)}`)}"></button>
+      <div class="top"><div class="stun"><i>★</i><i>★</i><i>★</i></div><div class="opn">${tr("빈틈!", "Opening!")}</div><div class="cast"><span class="wn">!</span><b></b><span class="gh"></span><i></i></div><div class="int"></div><div class="atb"><i></i></div></div>
       <div class="bot">
         <div class="bar"><i class="trail"></i><i class="fill"></i><span></span><em class="blk"></em></div>
         <div class="pz"><i></i></div>
@@ -3831,7 +3841,7 @@ function renderEnemies() {
       cast.dataset.nm = nm + m.t + dmg;
       cast.querySelector("b").textContent = nm;
       const gh = cast.querySelector(".gh"), g = guardable(m);
-      gh.innerHTML = `${dmg ? `<em>${dmg}</em>` : ""}<span>${g ? "막기·회피" : m.t === "curse" ? "저주" : "회피만!"}</span>`;
+      gh.innerHTML = `${dmg ? `<em>${dmg}</em>` : ""}<span>${g ? tr("막기·회피", "Block·Dodge") : m.t === "curse" ? tr("저주", "Curse") : tr("회피만!", "Dodge only!")}</span>`;
       gh.classList.toggle("x", !g);
     }
     const tk = LV.tks && LV.tks[i];
@@ -3871,7 +3881,7 @@ function renderTop() {
   $("hpfill").style.width = $("hptrail").style.width = (R.hp / R.max) * 100 + "%";
   const tp = $("tpic");
   if (tp.dataset.h !== R.hero) { tp.dataset.h = R.hero; tp.innerHTML = heroBust(R.hero); }
-  $("floor").textContent = `${Math.max(1, R.floor)}층`;
+  $("floor").textContent = tr(`${Math.max(1, R.floor)}층`, `Floor ${Math.max(1, R.floor)}`);
   renderXP();
   $("deckn").textContent = R.deck.length;
   setGold(liveGold());
@@ -3969,12 +3979,12 @@ function cardHTML(inst, i, live) {
   const c = stat(inst), playable = !live || canPlay(inst), mid = live && B ? (B.hand.length - 1) / 2 : i;
   const ahead = live && B && B.seq ? [...B.seq, ...B.queue.filter((q) => !q.ult).map((q) => stat(q.inst).tag).filter(Boolean)].slice(-3) : null;
   const cb = ahead && playable ? comboFor(ahead, c.tag) : null;
-  return `<button class="card r${c.rar} ${c.kind === "공격" ? "atk" : c.kind === "능력" ? "pow" : "skl"}${pureGuard(c) ? " gd" : ""} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${live && B && B.swapMode ? "swap" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
+  return `<button class="card r${c.rar} ${c.kind === "curse" ? "skl" : c.kind}${pureGuard(c) ? " gd" : ""} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${live && B && B.swapMode ? "swap" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
     <span class="cost">${c.unplay ? "–" : c.cost}</span>
-    ${cb ? `<span class="cbadge">콤보! ${esc(cb.name)}</span>` : ""}
+    ${cb ? `<span class="cbadge">${tr("콤보!", "Combo!")} ${esc(cb.name)}</span>` : ""}
     <span class="art">${artOf(c.id) ? `<img src="${artOf(c.id)}" data-art="${c.id}" alt="">` : ""}</span>
     <span class="name">${esc(c.name)}</span>
-    <span class="kind">${c.kind}${c.tag ? ` · <em class="tg ${c.tag}">${TAG[c.tag]}</em>` : ""}</span>
+    <span class="kind">${KIND[c.kind]}${c.tag ? ` · <em class="tg ${c.tag}">${TAG[c.tag]}</em>` : ""}</span>
     <span class="txt">${cardText(inst, live)}</span>
   </button>`;
 }
@@ -4026,7 +4036,7 @@ function renderQueue() {
   const el = $("queue");
   if (!B || !B.queue || !B.queue.length || scene !== "battle" || B.swapMode) { el.hidden = true; return; }
   el.hidden = false;
-  el.innerHTML = `<small>다음</small>` + B.queue.map((q) => (q.ult ? `<em class="u">필살기</em>` : `<span class="qc">${artOf(q.inst.id) ? `<img src="${artOf(q.inst.id)}" alt="">` : ""}<b>${esc(stat(q.inst).name)}</b></span>`)).join("<i>›</i>");
+  el.innerHTML = `<small>${tr("다음", "Next")}</small>` + B.queue.map((q) => (q.ult ? `<em class="u">${tr("필살기", "Ult")}</em>` : `<span class="qc">${artOf(q.inst.id) ? `<img src="${artOf(q.inst.id)}" alt="">` : ""}<b>${esc(stat(q.inst).name)}</b></span>`)).join("<i>›</i>");
 }
 // bits of the HUD that move every frame: refill rings, cooldowns, the chain's fuse, the dodge button
 const LV = {};
@@ -4108,7 +4118,7 @@ function renderAll() {
     $("energy").classList.toggle("empty", B.energy === 0);
     $("drawn").textContent = B.draw.length;
     $("discn").textContent = B.discard.length;
-    $("hint").textContent = B.swapMode ? "버릴 카드를 고르세요" : "";
+    $("hint").textContent = B.swapMode ? tr("버릴 카드를 고르세요", "Pick a card to discard") : "";
     $("hint").hidden = !B.swapMode;
     $("swapbtn").classList.toggle("on", !!B.swapMode);
     renderUlt();
@@ -4121,7 +4131,7 @@ $("hand").addEventListener("click", (ev) => {
   if (!inst) return;
   if (B.swapMode) return swapCard(uid);
   const c = stat(inst);
-  const why = c.unplay ? "쓸 수 없는 카드예요 · 교체로 버리세요" : c.cost > B.energy ? "에너지가 부족해요" : B.queue.length >= RT.queue && !pureGuard(c) ? "앞의 기술이 끝나길 기다리는 중" : "";
+  const why = c.unplay ? tr("쓸 수 없는 카드예요 · 교체로 버리세요", "This card can't be played · Swap it away") : c.cost > B.energy ? tr("에너지가 부족해요", "Not enough energy") : B.queue.length >= RT.queue && !pureGuard(c) ? tr("앞의 기술이 끝나길 기다리는 중", "Waiting for the last move to finish") : "";
   if (why) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); floatAt(HOME, FLOOR - 90, why, "info"); return; }
   // the card is thrown up off the hand as it goes
   const r = el.getBoundingClientRect(), ghost = el.cloneNode(true);
@@ -4156,13 +4166,13 @@ addEventListener("keydown", (e) => {
 // ---------- between battles ----------
 
 const ROOM = {
-  fight: { name: "전투", desc: "평범한 괴물들", cls: "fight" },
-  elite: { name: "강적", desc: "위험하지만 좋은 보상, 최대 체력 +6", cls: "elite" },
-  rest: { name: "모닥불", desc: "쉬거나 카드를 강화", cls: "rest" },
-  shop: { name: "상점", desc: "골드로 카드와 유물을 산다", cls: "shop" },
-  treasure: { name: "보물", desc: "유물 하나를 고른다", cls: "treasure" },
-  event: { name: "???", desc: "무슨 일이 생길지 모른다", cls: "event" },
-  boss: { name: "보스", desc: "탑의 꼭대기", cls: "boss" },
+  fight: { name: tr("전투", "Battle"), desc: tr("평범한 괴물들", "Ordinary monsters"), cls: "fight" },
+  elite: { name: tr("강적", "Elite"), desc: tr("위험하지만 좋은 보상, 최대 체력 +6", "Dangerous, but rich rewards and +6 max HP"), cls: "elite" },
+  rest: { name: tr("모닥불", "Campfire"), desc: tr("쉬거나 카드를 강화", "Rest or upgrade a card"), cls: "rest" },
+  shop: { name: tr("상점", "Shop"), desc: tr("골드로 카드와 유물을 산다", "Spend gold on cards and relics"), cls: "shop" },
+  treasure: { name: tr("보물", "Treasure"), desc: tr("유물 하나를 고른다", "Pick a relic"), cls: "treasure" },
+  event: { name: "???", desc: tr("무슨 일이 생길지 모른다", "Anything could happen"), cls: "event" },
+  boss: { name: tr("보스", "Boss"), desc: tr("탑의 꼭대기", "The top of the tower"), cls: "boss" },
 };
 // each kind of room, in a picture: a painted token (tools/art.py), one per boss; until those are in, its
 // monster, a campfire, a coin, a chest, a question
@@ -4200,7 +4210,7 @@ function paintTower(base) {
     for (const [k, u] of Object.entries({ torch: T.torch, cold: T.torchCold, brazier: T.brazier, gold: T.ledgeGold, pgold: T.plaqueGold, pboss: T.plaqueBoss })) root.setProperty("--tw-" + k, url(u));
   }
 }
-const skyText = () => `끝없이 이어지는 탑${META.st.endless ? ` · 내 최고 ${META.st.endless}층` : ""}`;
+const skyText = () => tr(`끝없이 이어지는 탑${META.st.endless ? ` · 내 최고 ${META.st.endless}층` : ""}`, `The tower goes on and on${META.st.endless ? ` · My best: F${META.st.endless}` : ""}`);
 function showPath0() {
   scene = "path";
   $("heroui").hidden = true;
@@ -4209,13 +4219,13 @@ function showPath0() {
   $("hud").hidden = true;
   buildBG(bgThemeFor(R.floor + 1, false));
   const next = R.floor + 1, opts = R.path[next - 1];
-  $("pathtitle").textContent = next % 10 === 0 ? `${next}층, 보스가 기다린다` : `${next}층, 어디로 갈까?`;
-  $("pathsub").innerHTML = `<b class="act">${actName(next)}</b> · ${R.endless ? `<b class="asc">무한의 탑</b> · ` : ""}${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">승천 ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">일일 도전</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · 꼭대기의 주인: <b>${esc(ENEMIES[R.boss].name)}</b>`;
+  $("pathtitle").textContent = next % 10 === 0 ? tr(`${next}층, 보스가 기다린다`, `Floor ${next}: the boss awaits`) : tr(`${next}층, 어디로 갈까?`, `Floor ${next}: which way?`);
+  $("pathsub").innerHTML = `<b class="act">${actName(next)}</b> · ${R.endless ? `<b class="asc">${tr("무한의 탑", "Endless Tower")}</b> · ` : ""}${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">${tr("승천", "Ascension")} ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">${tr("일일 도전", "Daily Challenge")}</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · ${tr("꼭대기의 주인", "Waiting at the top")}: <b>${esc(ENEMIES[R.boss].name)}</b>`;
   // the tower, floor by floor: what was taken below, the choice at hand, and everything still to come; every floor
   // is a chamber of its act's stone with a torch on the wall, lit where the hero has been and is going
   const base = Math.floor((next - 1) / 10) * 10, me = `<i class="me">${heroPic(R.hero)}</i>`, bossName = esc(ENEMIES[R.boss].name);
   paintTower(base);
-  const rows = [`<div class="fl ground ${base ? "won" : ""} ${R.floor === base ? "cur" : ""}"><span class="fn">${base || "입구"}</span>${R.floor === base ? me : "<i class=\"me0\"></i>"}<div class="opts"><i class="gateic"></i><span class="gl">${base ? "정복한 꼭대기" : "탑 입구"}</span></div><i class="tch"></i></div>`];
+  const rows = [`<div class="fl ground ${base ? "won" : ""} ${R.floor === base ? "cur" : ""}"><span class="fn">${base || tr("입구", "Gate")}</span>${R.floor === base ? me : "<i class=\"me0\"></i>"}<div class="opts"><i class="gateic"></i><span class="gl">${base ? tr("정복한 꼭대기", "Conquered top") : tr("탑 입구", "Tower gate")}</span></div><i class="tch"></i></div>`];
   for (let f = base + 1; f <= base + 10; f++) {
     const o = R.path[f - 1] || [], st = f <= R.floor ? "done" : f === next ? "next" : "later";
     const name = (k) => (k === "boss" ? bossName : ROOM[k].name);
@@ -4231,7 +4241,7 @@ function showPath0() {
   cap.hidden = !!R.daily;
   if (!R.daily) {
     for (let k = 1; k <= 2; k++) {
-      const note = k > 1 ? "" : base + 10 < runTop() ? `${base + 10}층 보스를 넘으면 열려요` : `${base + 10}층 보스를 쓰러뜨리면 계속 오를 수 있어요`;
+      const note = k > 1 ? "" : base + 10 < runTop() ? tr(`${base + 10}층 보스를 넘으면 열려요`, `Opens after the floor ${base + 10} boss`) : tr(`${base + 10}층 보스를 쓰러뜨리면 계속 오를 수 있어요`, `Beat the floor ${base + 10} boss to keep climbing`);
       rows.push(`<div class="fl haze h${k}"><span class="fn">${base + 10 + k}</span><i class="me0"></i><div class="opts"><span class="gl">${note}</span></div><i class="tch"></i></div>`);
     }
     $("skyline").textContent = skyText();
@@ -4303,7 +4313,7 @@ function showReward(elite, gold = 0, relic = null, pot = null) {
     rewardT.push(setTimeout(() => snd("deal" + i, 300, 0.05, "square", 0.025, 0.7), 200 + i * 200));
     rewardT.push(setTimeout(() => { snd("flip" + i, CARDS[id].rar >= 3 ? 990 : CARDS[id].rar === 2 ? 740 : 560, CARDS[id].rar >= 3 ? 0.4 : 0.12, "triangle", 0.05, 1.5); revealFx(i); }, 760 + i * 200));
   });
-  $("rewardloot").innerHTML = `${gold ? `<span class="loot gold"><i class="lcoin"></i>+${gold} 골드</span>` : ""}${relic ? relicHTML(relic, true) : ""}${pot ? potionHTML(pot, -1, true) : ""}`;
+  $("rewardloot").innerHTML = `${gold ? `<span class="loot gold"><i class="lcoin"></i>+${gold} ${tr("골드", "gold")}</span>` : ""}${relic ? relicHTML(relic, true) : ""}${pot ? potionHTML(pot, -1, true) : ""}`;
   renderTop();
   showScreen("reward");
 }
@@ -4345,7 +4355,7 @@ function revealFx(i) {
     fl.onanimationend = () => fl.remove();
     const tag = document.createElement("i");
     tag.className = "rvtag";
-    tag.textContent = "희귀!";
+    tag.textContent = tr("희귀!", "Rare!");
     tag.style.cssText = `left:${x}px;top:${el.offsetTop}px`;
     row.appendChild(tag);
     snd("rare", 1320, 0.35, "triangle", 0.06, 2);
@@ -4379,8 +4389,8 @@ function showRest() {
   hero.x = hero.tx = HOME + 40;
   fire = createFx(campfireFx, { x: HOME + 92, y: FLOOR, seed: 2 });
   const heal = Math.round(R.max * (0.3 + META.heal * 0.1 - (A(4) ? 0.1 : 0)));
-  $("resttext").textContent = `체력 ${heal} 회복하거나, 카드 한 장을 강화할 수 있어요.`;
-  $("restheal").textContent = `쉬기 (+${heal})`;
+  $("resttext").textContent = tr(`체력 ${heal} 회복하거나, 카드 한 장을 강화할 수 있어요.`, `Heal ${heal} HP, or upgrade one card.`);
+  $("restheal").textContent = `${tr("쉬기", "Rest")} (+${heal})`;
   $("restheal").onclick = () => { healHero(heal); R.hp = Math.min(R.max, R.hp); leaveRest(); };
   $("upgrades").hidden = true;
   renderTop();
@@ -4389,7 +4399,7 @@ function showRest() {
 }
 $("restup").addEventListener("click", () => {
   const list = R.deck.filter((c) => !c.up);
-  $("upgrades").innerHTML = list.map((c, i) => cardHTML({ ...c, up: true }, i, false).replace("<button", `<button data-ruid="${c.uid}"`)).join("") || "<p>강화할 카드가 없어요.</p>";
+  $("upgrades").innerHTML = list.map((c, i) => cardHTML({ ...c, up: true }, i, false).replace("<button", `<button data-ruid="${c.uid}"`)).join("") || tr("<p>강화할 카드가 없어요.</p>", "<p>No cards to upgrade.</p>");
   $("upgrades").hidden = false;
 });
 $("upgrades").addEventListener("click", (e) => {
@@ -4427,8 +4437,8 @@ function victory() {
   const souls = earnSouls(true);
   earnCoins(true);
   const bn = ENEMIES[R.boss].name, jj = (bn.charCodeAt(bn.length - 1) - 0xac00) % 28 ? "이" : "가";
-  $("wintitle").textContent = `${R.floor}층 정복!`;
-  $("wintext").textContent = `${bn}${jj} 무너졌어요.${ascUp ? ` 승천 ${R.asc + 1} 해금!` : ""}`;
+  $("wintitle").textContent = tr(`${R.floor}층 정복!`, `Floor ${R.floor} conquered!`);
+  $("wintext").textContent = tr(`${bn}${jj} 무너졌어요.${ascUp ? ` 승천 ${R.asc + 1} 해금!` : ""}`, `The ${bn} ${R.boss === "eyelord" ? "have" : "has"} fallen.${ascUp ? ` Ascension ${R.asc + 1} unlocked!` : ""}`);
   $("winhead").innerHTML = runHead(true, souls);
   $("wininfo").innerHTML = runStats();
   $("winextra").innerHTML = endExtra();
@@ -4440,31 +4450,31 @@ function victory() {
 function runHead(won, souls) {
   const g = R.st.grades || [0, 0, 0, 0, 0];
   const chips = [4, 3, 2, 1, 0].filter((i) => g[i]).map((i) => `<span class="gch" data-g="${i}"><b>${MO.names[i]}</b>×${g[i]}</span>`).join("");
-  const mode = R.endless ? " · 무한의 탑" : R.daily ? " · 일일 도전" : R.asc ? ` · 승천 ${R.asc}` : "";
-  return `<div class="rh-pic${won ? " won" : ""}"><i class="rh-img">${heroPic(R.hero)}</i><span class="rh-fl"><b>${R.floor}</b>층</span></div>
-    <div class="rh-mid"><b class="rh-name">${esc(HEROES[R.hero].name)}<small>${esc(mode)}</small></b><div class="rh-grades"><small>전투 평가</small>${chips || "<em>아직 없음</em>"}</div></div>
-    <div class="rh-loot"><span class="sl"><i></i><small>영혼</small><b>+${souls}</b></span><span class="cc"><i class="cn"></i><small>코인</small><b>+${R.coins || 0}</b></span></div>`;
+  const mode = R.endless ? ` · ${tr("무한의 탑", "Endless")}` : R.daily ? ` · ${tr("일일 도전", "Daily")}` : R.asc ? ` · ${tr("승천", "Ascension")} ${R.asc}` : "";
+  return `<div class="rh-pic${won ? " won" : ""}"><i class="rh-img">${heroPic(R.hero)}</i><span class="rh-fl">${tr(`<b>${R.floor}</b>층`, `F<b>${R.floor}</b>`)}</span></div>
+    <div class="rh-mid"><b class="rh-name">${esc(HEROES[R.hero].name)}<small>${esc(mode)}</small></b><div class="rh-grades"><small>${tr("전투 평가", "Battle grades")}</small>${chips || `<em>${tr("아직 없음", "None yet")}</em>`}</div></div>
+    <div class="rh-loot"><span class="sl"><i></i><small>${tr("영혼", "Souls")}</small><b>+${souls}</b></span><span class="cc"><i class="cn"></i><small>${tr("코인", "Coins")}</small><b>+${R.coins || 0}</b></span></div>`;
 }
 function runStats() {
   const t = (pic, label, val) => `<div class="stt">${pic}<span>${label}</span><b>${val}</b></div>`;
   const bd = (k) => `<i class="bd" style="--bd:url(${UI.badges[k]})"></i>`, it = (n) => `<i class="itm" style="--ix:${n}"></i>`, mo = R.st.moTop || 0;
-  return t(bd("tower"), "도달한 층", `${R.floor}${R.endless ? "" : `<small>/${runTop()}</small>`}`) + t(it(7), "레벨", `Lv ${R.lv || 1}`) + t(bd("blades"), "최대 연격", R.st.combo)
-    + t(it(0), "최대 피해", R.st.hit) + t(bd("walk"), "완벽 회피", R.st.perfect || 0) + t(bd("fire"), "최고 기세", `<em class="mol" data-r="${mo}">${MO.names[mo]}</em>`);
+  return t(bd("tower"), tr("도달한 층", "Floor reached"), `${R.floor}${R.endless ? "" : `<small>/${runTop()}</small>`}`) + t(it(7), tr("레벨", "Level"), `Lv ${R.lv || 1}`) + t(bd("blades"), tr("최대 연격", "Best chain"), R.st.combo)
+    + t(it(0), tr("최대 피해", "Top hit"), R.st.hit) + t(bd("walk"), tr("완벽 회피", "Perfect dodges"), R.st.perfect || 0) + t(bd("fire"), tr("최고 기세", "Top momentum"), `<em class="mol" data-r="${mo}">${MO.names[mo]}</em>`);
 }
 function endExtra() {
   let h = "";
   const sks = Object.entries(R.sk || {});
-  if (sks.length) h += `<div class="goal build"><small>이번 판의 스킬</small><span>${sks.map(([id, l]) => `<em>${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : ""}${esc(SKILLS[id].name)} <b>${l}</b></em>`).join("")}</span></div>`;
+  if (sks.length) h += `<div class="goal build"><small>${tr("이번 판의 스킬", "Skills this run")}</small><span>${sks.map(([id, l]) => `<em>${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : ""}${esc(SKILLS[id].name)} <b>${l}</b></em>`).join("")}</span></div>`;
   if (R.newAch.length) {
     const sum = R.newAch.reduce((n, id) => n + ACH[id].coins, 0), un = R.newAch.map((id) => unlockText(id) && `<span>${esc(ACH[id].name)} → ${esc(unlockText(id))}</span>`).filter(Boolean).join("");
-    h += `<div class="newach"><small>이번 판에 달성 · <i class="cn"></i>+${sum}</small><div class="nachs">${R.newAch.map((id) => `<span class="nach"><i class="medal" style="${medalOf(ACH[id])}"></i><b>${esc(ACH[id].name)}</b></span>`).join("")}</div>${un}</div>`;
+    h += `<div class="newach"><small>${tr("이번 판에 달성", "Earned this run")} · <i class="cn"></i>+${sum}</small><div class="nachs">${R.newAch.map((id) => `<span class="nach"><i class="medal" style="${medalOf(ACH[id])}"></i><b>${esc(ACH[id].name)}</b></span>`).join("")}</div>${un}</div>`;
   }
   const g = nextGoal();
-  if (g) h += `<div class="goal"><small>다음 목표</small><span>${g}</span></div>`;
-  if (R.endless) h += `<div class="goal"><small>무한의 탑 최고 기록</small><span>${META.st.endless || R.floor}층</span></div>`;
+  if (g) h += `<div class="goal"><small>${tr("다음 목표", "Next goal")}</small><span>${g}</span></div>`;
+  if (R.endless) h += `<div class="goal"><small>${tr("무한의 탑 최고 기록", "Endless Tower best")}</small><span>${FL(META.st.endless || R.floor)}</span></div>`;
   if (R.daily) {
     const rec = META.daily[R.date] || {};
-    h += `<div class="goal"><small>오늘의 도전 기록</small><span>${rec.floor || R.floor}층${rec.won ? " · 정복" : ""}</span></div>`;
+    h += `<div class="goal"><small>${tr("오늘의 도전 기록", "Today's challenge")}</small><span>${FL(rec.floor || R.floor)}${rec.won ? ` · ${tr("정복", "Conquered")}` : ""}</span></div>`;
   }
   return h;
 }
@@ -4500,14 +4510,14 @@ function saveBest(won) {
 
 // ---------- combo meter ----------
 
-const SHOUTS = [[50, "신화!!"], [40, "전설!!"], [30, "무쌍!!"], [20, "굉장해!"], [15, "대단해!"], [10, "멋져!"], [5, "좋아!"]];
+const SHOUTS = tr([[50, "신화!!"], [40, "전설!!"], [30, "무쌍!!"], [20, "굉장해!"], [15, "대단해!"], [10, "멋져!"], [5, "좋아!"]], [[50, "MYTHIC!!"], [40, "LEGENDARY!!"], [30, "UNSTOPPABLE!!"], [20, "AMAZING!"], [15, "SUPERB!"], [10, "GREAT!"], [5, "NICE!"]]);
 function updateCombo(bump = false) {
   const el = $("combo");
   if (!B || !B.combo || B.kind === "demo") { el.hidden = true; return; }
   el.hidden = false;
   el.querySelector("b").textContent = B.combo;
   const cap = B.combo >= RT.comboCap;
-  el.querySelector("span").textContent = `공격 +${Math.min(B.combo, RT.comboCap) * comboPer()}${cap ? " 최대" : ""}`;
+  el.querySelector("span").textContent = `${tr("공격", "ATK")} +${Math.min(B.combo, RT.comboCap) * comboPer()}${cap ? tr(" 최대", " MAX") : ""}`;
   el.style.setProperty("--heat", Math.min(1, B.combo / 8));
   if (bump) {
     el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
@@ -4515,7 +4525,7 @@ function updateCombo(bump = false) {
     const m = SHOUTS.find(([n]) => B.combo >= n);
     if (m && (B.shout || 0) < m[0]) {
       B.shout = m[0];
-      floatAt(hero.x + 24, FLOOR - 118, `${B.combo}연격 ${m[1]}`, "shout");
+      floatAt(hero.x + 24, FLOOR - 118, tr(`${B.combo}연격 ${m[1]}`, `${B.combo} CHAIN ${m[1]}`), "shout");
       [660, 880, 1100].forEach((f, i) => setTimeout(() => snd("sh" + i, f, 0.09, "square", 0.035, 1.25), i * 55));
     }
   }
@@ -4529,7 +4539,7 @@ function showRelicChoice(title, ids, then) {
   flushWipe();
   scene = "relicpick";
   $("relictitle").textContent = title;
-  $("relicopts").innerHTML = ids.length ? ids.map((id) => relicHTML(id, true)).join("") : "<p>남은 유물이 없어요.</p>";
+  $("relicopts").innerHTML = ids.length ? ids.map((id) => relicHTML(id, true)).join("") : tr("<p>남은 유물이 없어요.</p>", "<p>No relics left.</p>");
   $("relicskip").onclick = () => then();
   $("relicopts").onclick = (e) => {
     const b = e.target.closest(".relic");
@@ -4541,7 +4551,7 @@ function showRelicChoice(title, ids, then) {
 }
 function showPickCard(title, list, onPick, onCancel) {
   $("picktitle").textContent = title;
-  $("picklist").innerHTML = list.map((c, i) => cardHTML(c, i, false).replace("<button", `<button data-puid="${c.uid}"`)).join("") || "<p>고를 카드가 없어요.</p>";
+  $("picklist").innerHTML = list.map((c, i) => cardHTML(c, i, false).replace("<button", `<button data-puid="${c.uid}"`)).join("") || tr("<p>고를 카드가 없어요.</p>", "<p>No cards to choose.</p>");
   $("picklist").onclick = (e) => {
     const el = e.target.closest(".card");
     if (!el) return;
@@ -4572,8 +4582,8 @@ function showShop() {
   const render = () => {
     $("shopgold").textContent = R.gold;
     $("shopitems").innerHTML = stock.map((it, i) => {
-      const inner = it.kind === "card" ? cardHTML({ id: it.id, up: false, uid: -10 - i }, i, false) : it.kind === "relic" ? relicHTML(it.id, true) : it.kind === "potion" ? potionHTML(it.id, -1, true) : `<div class="remove"><b>카드 제거</b><span>덱에서 카드 한 장을 없앤다</span></div>`;
-      return `<div class="ware ${it.sold ? "sold" : ""} ${R.gold < it.cost ? "poor" : ""}" data-i="${i}">${inner}<span class="price">${it.sold ? "판매됨" : `<i class="pcoin"></i>${it.cost}`}</span></div>`;
+      const inner = it.kind === "card" ? cardHTML({ id: it.id, up: false, uid: -10 - i }, i, false) : it.kind === "relic" ? relicHTML(it.id, true) : it.kind === "potion" ? potionHTML(it.id, -1, true) : `<div class="remove"><b>${tr("카드 제거", "Remove a card")}</b><span>${tr("덱에서 카드 한 장을 없앤다", "Take one card out of your deck")}</span></div>`;
+      return `<div class="ware ${it.sold ? "sold" : ""} ${R.gold < it.cost ? "poor" : ""}" data-i="${i}">${inner}<span class="price">${it.sold ? tr("판매됨", "Sold") : `<i class="pcoin"></i>${it.cost}`}</span></div>`;
     }).join("");
     renderTop();
   };
@@ -4585,8 +4595,8 @@ function showShop() {
     const pay = () => { R.gold -= it.cost; it.sold = true; snd("buy", 1100, 0.12, "square", 0.04, 1.3); render(); };
     if (it.kind === "card") { R.deck.push({ id: it.id, up: false, uid: R.uid++ }); pay(); }
     else if (it.kind === "relic") { gainRelic(it.id); pay(); }
-    else if (it.kind === "potion") { if (gainPotion(it.id)) pay(); else { showTip("물약 칸이 가득 찼어요", "물약을 쓰고 다시 오세요"); snd("no", 150, 0.12, "square", 0.04); } }
-    else showPickCard("제거할 카드", R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); pay(); });
+    else if (it.kind === "potion") { if (gainPotion(it.id)) pay(); else { showTip(tr("물약 칸이 가득 찼어요", "Potion slots full"), tr("물약을 쓰고 다시 오세요", "Use a potion and come back")); snd("no", 150, 0.12, "square", 0.04); } }
+    else showPickCard(tr("제거할 카드", "Remove which card?"), R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); pay(); });
   };
   $("shopleave").onclick = showPath;
   render();
@@ -4604,73 +4614,75 @@ async function showTreasure() {
   addFx(chestFx, W / 2 + 20, FLOOR, {});
   snd("chest", 330, 0.5, "triangle", 0.05, 2);
   await sleep(1.6);
-  showRelicChoice("보물 상자! 유물 하나를 고르세요", relicPool(3, true), showPath);
+  showRelicChoice(tr("보물 상자! 유물 하나를 고르세요", "A treasure chest! Choose a relic"), relicPool(3, true), showPath);
 }
 
 // ---------- events ----------
 
 const EVENTS = [
   {
-    title: "속삭이는 샘", text: "맑은 물이 고인 샘이 반짝인다. 바닥에 금화가 잔뜩 깔려 있다.",
+    id: "spring", title: tr("속삭이는 샘", "The Whispering Spring"), text: tr("맑은 물이 고인 샘이 반짝인다. 바닥에 금화가 잔뜩 깔려 있다.", "A spring of clear water glitters. Its bed is thick with gold coins."),
     opts: [
-      { label: "물을 마신다", note: "체력 25 회복", go: () => healHero(25) },
-      { label: "금화를 던지며 소원을 빈다", note: "30골드 잃고 유물 1개", ok: () => R.gold >= 30, go: () => { R.gold -= 30; const r = relicPool(1)[0]; if (r) gainRelic(r); } },
-      { label: "지나간다", go: () => {} },
+      { label: tr("물을 마신다", "Drink the water"), note: tr("체력 25 회복", "Heal 25 HP"), go: () => healHero(25) },
+      { label: tr("금화를 던지며 소원을 빈다", "Toss a coin and make a wish"), note: tr("30골드 잃고 유물 1개", "Lose 30 gold, gain a relic"), ok: () => R.gold >= 30, go: () => { R.gold -= 30; const r = relicPool(1)[0]; if (r) gainRelic(r); } },
+      { label: tr("지나간다", "Walk on"), go: () => {} },
     ],
   },
   {
-    title: "버려진 대장간", text: "아직 숯불이 남아 있는 모루. 누군가 급히 떠난 것 같다.",
+    id: "forge", title: tr("버려진 대장간", "The Abandoned Forge"), text: tr("아직 숯불이 남아 있는 모루. 누군가 급히 떠난 것 같다.", "An anvil beside coals that still glow. Someone left in a hurry."),
     opts: [
-      { label: "무기를 벼린다", note: "무작위 카드 2장 강화", go: () => { for (const c of shuffle(R.deck.filter((d) => !d.up)).slice(0, 2)) { c.up = true; floatAt(W / 2, 80, stat(c).name, "buff"); } } },
-      { label: "짐을 정리한다", note: "카드 1장 제거", pick: true, go: (done) => showPickCard("제거할 카드", R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); done(); }, done) },
+      { label: tr("무기를 벼린다", "Hone your weapons"), note: tr("무작위 카드 2장 강화", "Upgrade 2 random cards"), go: () => { for (const c of shuffle(R.deck.filter((d) => !d.up)).slice(0, 2)) { c.up = true; floatAt(W / 2, 80, stat(c).name, "buff"); } } },
+      { label: tr("짐을 정리한다", "Lighten your pack"), note: tr("카드 1장 제거", "Remove a card"), pick: true, go: (done) => showPickCard(tr("제거할 카드", "Remove which card?"), R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); done(); }, done) },
     ],
   },
   {
-    title: "해골 도박사", text: "\"동전 하나에 운명을 걸어 보겠나?\" 해골이 주사위를 굴린다.",
+    id: "gambler", title: tr("해골 도박사", "The Skeleton Gambler"), text: tr("\"동전 하나에 운명을 걸어 보겠나?\" 해골이 주사위를 굴린다.", "\"Care to bet your fate on a coin?\" The skeleton rolls its dice."),
     opts: [
-      { label: "50골드를 건다", note: "절반 확률로 130골드", ok: () => R.gold >= 50, go: () => { R.gold -= 50; if (Math.random() < 0.5) { R.gold += 130; floatAt(W / 2, 80, "+130G", "gold"); snd("win", 880, 0.3, "triangle", 0.05, 1.5); } else floatAt(W / 2, 80, "꽝!", "hurt"); } },
-      { label: "체력을 건다", note: "체력 10 잃고 희귀 카드 1장", go: () => { R.hp = Math.max(1, R.hp - 10); const c = pick(cardPool().filter((c) => c.rar === 3)); R.deck.push({ id: c.id, up: false, uid: R.uid++ }); floatAt(W / 2, 80, c.name, "buff"); } },
-      { label: "거절한다", go: () => {} },
+      { label: tr("50골드를 건다", "Bet 50 gold"), note: tr("절반 확률로 130골드", "50% chance of 130 gold"), ok: () => R.gold >= 50, go: () => { R.gold -= 50; if (Math.random() < 0.5) { R.gold += 130; floatAt(W / 2, 80, "+130G", "gold"); snd("win", 880, 0.3, "triangle", 0.05, 1.5); } else floatAt(W / 2, 80, tr("꽝!", "Bust!"), "hurt"); } },
+      { label: tr("체력을 건다", "Bet your health"), note: tr("체력 10 잃고 희귀 카드 1장", "Lose 10 HP, gain a rare card"), go: () => { R.hp = Math.max(1, R.hp - 10); const c = pick(cardPool().filter((c) => c.rar === 3)); R.deck.push({ id: c.id, up: false, uid: R.uid++ }); floatAt(W / 2, 80, c.name, "buff"); } },
+      { label: tr("거절한다", "Decline"), go: () => {} },
     ],
   },
   {
-    title: "저주받은 제단", text: "검붉은 빛이 감도는 제단. 피를 바치면 힘을 준다고 적혀 있다.",
+    id: "altar", title: tr("저주받은 제단", "The Cursed Altar"), text: tr("검붉은 빛이 감도는 제단. 피를 바치면 힘을 준다고 적혀 있다.", "An altar aglow in dark red. Its carving promises power for blood."),
     opts: [
-      { label: "피를 바친다", note: "최대 체력 -7, 유물 1개", go: () => { R.max -= 7; R.hp = Math.min(R.hp, R.max); const r = relicPool(1, true)[0]; if (r) gainRelic(r); } },
-      { label: "기도만 한다", note: "체력 10 회복", go: () => healHero(10) },
+      { label: tr("피를 바친다", "Offer blood"), note: tr("최대 체력 -7, 유물 1개", "-7 max HP, gain a relic"), go: () => { R.max -= 7; R.hp = Math.min(R.hp, R.max); const r = relicPool(1, true)[0]; if (r) gainRelic(r); } },
+      { label: tr("기도만 한다", "Only pray"), note: tr("체력 10 회복", "Heal 10 HP"), go: () => healHero(10) },
     ],
   },
   {
-    title: "길 잃은 수련생", text: "검술을 배우고 싶다는 소년이 길을 막아선다.",
+    id: "pupil", title: tr("길 잃은 수련생", "The Lost Apprentice"), text: tr("검술을 배우고 싶다는 소년이 길을 막아선다.", "A boy blocks the path, begging to learn the sword."),
     opts: [
-      { label: "가르쳐 준다", note: "고급 카드 1장 얻고 체력 -6", go: () => { R.hp = Math.max(1, R.hp - 6); const c = pick(cardPool().filter((c) => c.rar === 2)); R.deck.push({ id: c.id, up: false, uid: R.uid++ }); floatAt(W / 2, 80, c.name, "buff"); } },
-      { label: "용돈을 준다", note: "20골드 잃고 최대 체력 +5", ok: () => R.gold >= 20, go: () => { R.gold -= 20; R.max += 5; R.hp += 5; } },
+      { label: tr("가르쳐 준다", "Teach him"), note: tr("고급 카드 1장 얻고 체력 -6", "Gain an uncommon card, -6 HP"), go: () => { R.hp = Math.max(1, R.hp - 6); const c = pick(cardPool().filter((c) => c.rar === 2)); R.deck.push({ id: c.id, up: false, uid: R.uid++ }); floatAt(W / 2, 80, c.name, "buff"); } },
+      { label: tr("용돈을 준다", "Give him some coin"), note: tr("20골드 잃고 최대 체력 +5", "Lose 20 gold, +5 max HP"), ok: () => R.gold >= 20, go: () => { R.gold -= 20; R.max += 5; R.hp += 5; } },
     ],
   },
 ];
 // each place has its emblem; each choice shows what it gives (green) and what it costs (red)
-const EV_ART = { "속삭이는 샘": "flask", "버려진 대장간": "fire", "해골 도박사": "skull", "저주받은 제단": "spiral", "길 잃은 수련생": "blades" };
+const EV_ART = { spring: "flask", forge: "fire", gambler: "skull", altar: "spiral", pupil: "blades" };
 function evNote(n) {
   const out = [];
   let rest = n || "";
   while (rest) {
-    const m = rest.match(/(잃고|얻고|,)\s*/);
-    const seg = (m ? rest.slice(0, m.index + m[1].length) : rest).replace(/,$/, "").trim();
+    const m = rest.match(EN ? /(,)\s*/ : /(잃고|얻고|,)\s*/);
+    let seg = (m ? rest.slice(0, m.index + m[1].length) : rest).replace(/,$/, "").trim();
     rest = m ? rest.slice(m.index + m[0].length) : "";
-    if (seg) out.push([seg, /잃|-\d/.test(seg) ? "dn" : "up"]);
+    if (EN) seg = seg.charAt(0).toUpperCase() + seg.slice(1);
+    if (seg) out.push([seg, (EN ? /^lose|-\d/i : /잃|-\d/).test(seg) ? "dn" : "up"]);
   }
   return out;
 }
 function evIcon(segs) {
   const gain = (segs.find(([, c]) => c === "up") || [""])[0];
-  return /유물/.test(gain) ? "gem" : /카드/.test(gain) ? "card" : /골드/.test(gain) ? "bag" : /체력/.test(gain) ? "heart" : "walk";
+  const [relic, card, gold, hp] = EN ? [/relic/i, /card/i, /gold/i, /HP/] : [/유물/, /카드/, /골드/, /체력/];
+  return relic.test(gain) ? "gem" : card.test(gain) ? "card" : gold.test(gain) ? "bag" : hp.test(gain) ? "heart" : "walk";
 }
 function showEvent() {
   flushWipe();
   scene = "event";
   $("heroui").hidden = true;
   const ev = pick(EVENTS), art = UI.badges;
-  $("evimg").src = art[EV_ART[ev.title] || "gem"];
+  $("evimg").src = art[EV_ART[ev.id] || "gem"];
   $("evtitle").textContent = ev.title;
   $("evtext").textContent = ev.text;
   $("evopts").innerHTML = ev.opts.map((o, i) => {
@@ -4696,7 +4708,8 @@ function syncSouls() {
   $("coinn").textContent = META.coins;
 }
 const META_ART = { hp: "heart", gold: "bag", potion: "flask", heal: "fire", choose: "crown" };
-const META_NOW = { hp: (l) => `최대 체력 +${l * 5}`, gold: (l) => `시작 골드 +${l * 40}`, potion: () => "물약 들고 시작", heal: (l) => `회복량 +${l * 10}%`, choose: () => "유물 골라 시작" };
+const META_NOW = tr({ hp: (l) => `최대 체력 +${l * 5}`, gold: (l) => `시작 골드 +${l * 40}`, potion: () => "물약 들고 시작", heal: (l) => `회복량 +${l * 10}%`, choose: () => "유물 골라 시작" },
+  { hp: (l) => `Max HP +${l * 5}`, gold: (l) => `Starting gold +${l * 40}`, potion: () => "Start with a potion", heal: (l) => `Healing +${l * 10}%`, choose: () => "Pick a starting relic" });
 function showMeta() {
   const render = (got) => {
     const ups = Object.entries(META_UP);
@@ -4707,14 +4720,14 @@ function showMeta() {
       for (let i = l; i < u.max; i++) left += u.cost(i);
     }
     $("metasouls").textContent = META.souls;
-    $("metalv").textContent = `강화 ${lv} / ${top}`;
+    $("metalv").textContent = `${tr("강화", "Upgrades")} ${lv} / ${top}`;
     $("metabar").style.setProperty("--p", lv / top);
     $("metaleft").textContent = left;
     $("metalist").innerHTML = ups.map(([k, u]) => {
       const l = META[k] || 0, done = l >= u.max, cost = done ? 0 : u.cost(l);
       const pips = Array.from({ length: u.max }, (_, i) => `<u class="${i < l ? "on" : ""}${got === k && i === l - 1 ? " up" : ""}"></u>`).join("");
       return `<button class="metaup ${done ? "max" : META.souls < cost ? "poor" : ""}${got === k ? " got" : ""}" data-k="${k}" ${done ? "disabled" : ""}>
-        <span class="mslot"><img src="${UI.badges[META_ART[k]]}" alt=""></span><b>${u.name}<small>${done ? "완성" : `Lv ${l} / ${u.max}`}</small></b><span>${u.desc}</span><i class="pips">${pips}${l ? `<small><em>지금 </em>${META_NOW[k](l)}</small>` : ""}</i><em class="buy">${done ? "MAX" : `<i class="sl"></i>${cost}`}</em></button>`;
+        <span class="mslot"><img src="${UI.badges[META_ART[k]]}" alt=""></span><b>${u.name}<small>${done ? tr("완성", "Maxed") : `Lv ${l} / ${u.max}`}</small></b><span>${u.desc}</span><i class="pips">${pips}${l ? `<small><em>${tr("지금 ", "Now: ")}</em>${META_NOW[k](l)}</small>` : ""}</i><em class="buy">${done ? "MAX" : `<i class="sl"></i>${cost}`}</em></button>`;
     }).join("");
     syncSouls();
   };
@@ -4769,7 +4782,7 @@ $("potions").addEventListener("click", (e) => {
   if (usable && potSel === i) return usePotion(i);
   potSel = usable ? i : -1;
   renderPotions();
-  showTip(P.name, usable ? `${P.desc} · 한 번 더 누르면 사용` : `${P.desc} · 전투 중에 사용`);
+  showTip(P.name, usable ? `${P.desc} · ${tr("한 번 더 누르면 사용", "Tap again to use")}` : `${P.desc} · ${tr("전투 중에 사용", "Use it in battle")}`);
 });
 
 // ---------- title + flow ----------
@@ -4792,7 +4805,7 @@ function startRun(heroId = "blade", asc = 0, daily = null, endless = false) {
   renderTop();
   $("top").hidden = false;
   $("hud").hidden = true;
-  if (META.choose) showRelicChoice("시작 유물을 고르세요", relicPool(3), showPath);
+  if (META.choose) showRelicChoice(tr("시작 유물을 고르세요", "Choose a starting relic"), relicPool(3), showPath);
   else showPath();
 }
 
@@ -4851,8 +4864,8 @@ function showHeroSel(mode = "normal") {
   flushWipe();
   audioOn();
   selMode = mode;
-  $("heroseltitle").textContent = mode === "endless" ? "무한의 탑 · 영웅 선택" : "영웅 선택";
-  $("heroselsub").textContent = mode === "endless" ? `끝이 없는 탑. 10층마다 더 강한 보스가 나와요. 최고 기록 ${META.st.endless || 0}층` : "3막 30층의 탑. 10층마다 보스가 기다리고, 오를수록 강해져요";
+  $("heroseltitle").textContent = mode === "endless" ? tr("무한의 탑 · 영웅 선택", "Endless Tower · Choose a hero") : tr("영웅 선택", "Choose a hero");
+  $("heroselsub").textContent = mode === "endless" ? tr(`끝이 없는 탑. 10층마다 더 강한 보스가 나와요. 최고 기록 ${META.st.endless || 0}층`, `A tower without end. A stronger boss every 10 floors. Best: floor ${META.st.endless || 0}`) : tr("3막 30층의 탑. 10층마다 보스가 기다리고, 오를수록 강해져요", "3 acts, 30 floors. A boss every 10 floors, and harder the higher you go");
   if (!isOpen(HEROES[selHero])) selHero = "blade";
   const render = () => {
     $("heroes").innerHTML = Object.entries(HEROES).map(([id, h]) => {
@@ -4860,15 +4873,15 @@ function showHeroSel(mode = "normal") {
       return `<button class="herocard ${id === selHero ? "sel" : ""} ${open ? "" : "locked"}" data-h="${id}" ${open ? "" : 'aria-disabled="true"'}>
         <span class="pic">${PORTRAIT[id] ? `<img src="${PORTRAIT[id]}" alt="">` : ""}</span>
         <b>${open ? esc(h.name) : "???"}</b>
-        <span class="hd">${open ? esc(h.desc) : `해금: ${esc(ACH[h.lock].desc)}`}</span>
-        ${open ? `<span class="hs">체력 ${h.max} · ${esc(RELICS[h.relic].name)}${wins ? ` · 정복 ${wins}회` : ""}</span><span class="hu">필살기 「${esc(h.ult.name)}」 ${esc(h.ult.desc)}</span>` : ""}
+        <span class="hd">${open ? esc(h.desc) : `${tr("해금", "Unlock")}: ${esc(ACH[h.lock].desc)}`}</span>
+        ${open ? `<span class="hs">${tr("체력", "HP")} ${h.max} · ${esc(RELICS[h.relic].name)}${wins ? tr(` · 정복 ${wins}회`, ` · Conquered ×${wins}`) : ""}</span><span class="hu">${tr(`필살기 「${esc(h.ult.name)}」 ${esc(h.ult.desc)}`, `Ult · ${esc(h.ult.name)}: ${esc(h.ult.desc)}`)}</span>` : ""}
       </button>`;
     }).join("");
     const maxA = META.asc[selHero] || 0;
     selAsc = Math.max(0, Math.min(selAsc, maxA));
     $("ascbox").hidden = !maxA || selMode === "endless";
-    $("ascn").textContent = selAsc ? `승천 ${selAsc}` : "보통";
-    $("ascdesc").textContent = selAsc ? ASC.slice(1, selAsc + 1).reverse().slice(0, 1)[0] + (selAsc > 1 ? ` 외 ${selAsc - 1}개` : "") + ` · 영혼 +${selAsc * 20}%` : `탑을 정복하면 다음 단계가 열려요 (최대 ${maxA})`;
+    $("ascn").textContent = selAsc ? `${tr("승천", "Ascension")} ${selAsc}` : tr("보통", "Normal");
+    $("ascdesc").textContent = selAsc ? ASC.slice(1, selAsc + 1).reverse().slice(0, 1)[0] + (selAsc > 1 ? tr(` 외 ${selAsc - 1}개`, ` +${selAsc - 1} more`) : "") + ` · ${tr("영혼", "Souls")} +${selAsc * 20}%` : tr(`탑을 정복하면 다음 단계가 열려요 (최대 ${maxA})`, `Conquer the tower to open the next level (max ${maxA})`);
     $("ascdn").disabled = selAsc <= 0;
     $("ascup").disabled = selAsc >= maxA;
   };
@@ -4876,7 +4889,7 @@ function showHeroSel(mode = "normal") {
     const b = e.target.closest(".herocard");
     if (!b) return;
     const h = HEROES[b.dataset.h];
-    if (!isOpen(h)) { showTip("잠긴 영웅", `${ACH[h.lock].name}: ${ACH[h.lock].desc}`); snd("no", 150, 0.12, "square", 0.04); return; }
+    if (!isOpen(h)) { showTip(tr("잠긴 영웅", "Locked hero"), `${ACH[h.lock].name}: ${ACH[h.lock].desc}`); snd("no", 150, 0.12, "square", 0.04); return; }
     selHero = b.dataset.h;
     selAsc = META.asc[selHero] || 0;
     snd("take", 660, 0.1, "triangle", 0.04, 1.4);
@@ -4941,18 +4954,18 @@ function toTitle() {
 function syncTitle() {
   syncSouls();
   const plan = dailyPlan(), rec = META.daily[plan.date];
-  $("dailyinfo").textContent = rec ? `오늘 기록 ${rec.floor}층${rec.won ? " · 정복" : ""}` : "영혼 2배";
+  $("dailyinfo").textContent = rec ? tr(`오늘 기록 ${rec.floor}층${rec.won ? " · 정복" : ""}`, `Today: F${rec.floor}${rec.won ? " · Conquered" : ""}`) : tr("영혼 2배", "2× souls");
   const n = Object.keys(ACH).filter((k) => META.ach[k]).length;
   $("achn").textContent = `${n}/${Object.keys(ACH).length}`;
-  if (best.floor) $("best").textContent = `최고 기록 ${best.floor}층${best.wins ? ` · 정복 ${best.wins}회` : ""}`;
-  $("endlessinfo").textContent = META.st.endless ? `최고 ${META.st.endless}층` : "끝없는 도전";
+  if (best.floor) $("best").textContent = tr(`최고 기록 ${best.floor}층${best.wins ? ` · 정복 ${best.wins}회` : ""}`, `Best: floor ${best.floor}${best.wins ? ` · Conquered ×${best.wins}` : ""}`);
+  $("endlessinfo").textContent = META.st.endless ? tr(`최고 ${META.st.endless}층`, `Best: F${META.st.endless}`) : tr("끝없는 도전", "No end in sight");
 }
 function showDaily() {
   audioOn();
   const plan = dailyPlan(), h = HEROES[plan.hero], rec = META.daily[plan.date];
   $("dailyhero").innerHTML = `${PORTRAIT[plan.hero] ? `<img src="${PORTRAIT[plan.hero]}" alt="">` : ""}<div><b>${esc(h.name)}</b><span>${esc(h.desc)}</span></div>`;
   $("dailymods").innerHTML = plan.mods.map((k) => `<div class="dmod"><b>${esc(DMODS[k].name)}</b><span>${esc(DMODS[k].desc)}</span></div>`).join("");
-  $("dailyrec").textContent = rec ? `오늘 기록: ${rec.floor}층${rec.won ? " · 정복" : ""} (영혼 2배는 하루 한 번)` : "오늘 첫 도전은 영혼 2배!";
+  $("dailyrec").textContent = rec ? tr(`오늘 기록: ${rec.floor}층${rec.won ? " · 정복" : ""} (영혼 2배는 하루 한 번)`, `Today: floor ${rec.floor}${rec.won ? " · Conquered" : ""} (2× souls once a day)`) : tr("오늘 첫 도전은 영혼 2배!", "Your first try today earns 2× souls!");
   $("dailygo").onclick = () => startRun(plan.hero, 0, plan);
   showScreen("dailymodal");
 }
@@ -4967,7 +4980,7 @@ function showAchList() {
   $("achbar").style.setProperty("--p", (done.length / all.length).toFixed(3));
   $("achgot").textContent = got;
   $("achleft").textContent = left;
-  $("achtabs").innerHTML = [["all", "전체"], ...Object.entries(ACH_CATS)].map(([k, n]) => {
+  $("achtabs").innerHTML = [["all", tr("전체", "All")], ...Object.entries(ACH_CATS)].map(([k, n]) => {
     const l = all.filter(([, a]) => k === "all" || a.cat === k);
     return `<button data-c="${k}" class="${k === achCat ? "on" : ""}">${n}<small>${l.filter(isDone).length}/${l.length}</small></button>`;
   }).join("");
@@ -4978,7 +4991,7 @@ function showAchList() {
     const [id, a] = e, d = isDone(e), u = unlockText(id);
     let bar = "";
     if (!d && a.prog) { const [c, n] = a.prog(); bar = `<span class="pline"><span class="pbar sm"><i style="--p:${Math.min(1, c / n).toFixed(3)}"></i></span><em>${Math.min(c, n)}/${n}</em></span>`; }
-    return `<div class="achrow${d ? " done" : ""}"><i class="medal" style="${medalOf(a)}"></i><div class="at"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${bar}${u ? `<em class="un">해금: ${esc(u)}</em>` : ""}</div><div class="rw"><span class="sl">+${a.souls}</span><span class="cc"><i class="cn"></i>+${a.coins}</span></div>${d ? `<u class="stamp">달성</u>` : ""}</div>`;
+    return `<div class="achrow${d ? " done" : ""}"><i class="medal" style="${medalOf(a)}"></i><div class="at"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${bar}${u ? `<em class="un">${tr("해금", "Unlocks")}: ${esc(u)}</em>` : ""}</div><div class="rw"><span class="sl">+${a.souls}</span><span class="cc"><i class="cn"></i>+${a.coins}</span></div>${d ? `<u class="stamp">${tr("달성", "Done")}</u>` : ""}</div>`;
   }).join("");
   $("achmodal").hidden = false;
 }
@@ -5009,7 +5022,7 @@ $("climbon").addEventListener("click", () => {
   R.boss = bossFor(R.floor / 10);
   R.path.push(...makePath(R.floor / 10));
   snd("climb", 523, 0.3, "triangle", 0.05, 1.5);
-  showRelicChoice(`${R.floor}층 돌파! 유물을 고르세요`, relicPool(3, true), showPath);
+  showRelicChoice(tr(`${R.floor}층 돌파! 유물을 고르세요`, `Floor ${R.floor} cleared! Choose a relic`), relicPool(3, true), showPath);
 });
 $("dailybtn").addEventListener("click", showDaily);
 $("dailyback").addEventListener("click", () => showScreen("title"));
@@ -5018,9 +5031,9 @@ $("achclose").addEventListener("click", () => ($("achmodal").hidden = true));
 
 // ---------- the shop: coins buy looks, nothing that wins fights. the free ones are made to be worn proudly too ----------
 const SHOP = {
-  w: { name: "무기", list: () => WSKINS, worn: () => WORN.w, note: "모든 영웅의 「베기」 검과 검사의 검이 바뀌어요. 권사는 주먹 붕대도!" },
-  t: { name: "검기", list: () => TSKINS, worn: () => WORN.t, note: "베기·찌르기·타격 기술의 궤적 색이 바뀌어요." },
-  o: { name: "의상", list: () => OSKINS[shopHero], worn: () => WORN.o[shopHero], note: "영웅마다 따로 입어요." },
+  w: { name: tr("무기", "Weapons"), list: () => WSKINS, worn: () => WORN.w, note: tr("모든 영웅의 「베기」 검과 검사의 검이 바뀌어요. 권사는 주먹 붕대도!", "Changes every hero's Slash sword and the Swordsman's blade. The Monk's fist wraps too!") },
+  t: { name: tr("검기", "Trails"), list: () => TSKINS, worn: () => WORN.t, note: tr("베기·찌르기·타격 기술의 궤적 색이 바뀌어요.", "Changes the trail color of Slash, Pierce and Blunt moves.") },
+  o: { name: tr("의상", "Outfits"), list: () => OSKINS[shopHero], worn: () => WORN.o[shopHero], note: tr("영웅마다 따로 입어요.", "Each hero wears their own.") },
 };
 let shopTab = "w", shopHero = "blade", shopSel = null, shopRaf = 0, stage = null;
 const ownKey = (tab, id) => (tab === "o" ? `o:${shopHero}:${id}` : `${tab}:${id}`);
@@ -5125,7 +5138,7 @@ function renderShop() {
   $("shopnote").textContent = tab.note;
   $("shopgrid").innerHTML = list.map((s) => {
     const own = owns(shopTab, s), on = s.id === worn, th = thumbOf(shopTab, s), afford = META.coins >= s.price;
-    const tag = on ? `<em class="st wearing">장착 중</em>` : own ? `<em class="st own">${s.price ? "보유" : "무료"}</em>` : `<em class="st price${afford ? "" : " poor"}"><i class="cn"></i>${s.price}</em>`;
+    const tag = on ? `<em class="st wearing">${tr("장착 중", "Equipped")}</em>` : own ? `<em class="st own">${s.price ? tr("보유", "Owned") : tr("무료", "Free")}</em>` : `<em class="st price${afford ? "" : " poor"}"><i class="cn"></i>${s.price}</em>`;
     return `<button class="sitem${own ? " own" : ""}${on ? " on" : ""}${s.id === shopSel ? " sel" : ""}${s.price >= 1000 ? " rare" : ""}" data-id="${s.id}"><span class="th"><img src="${th.src}" alt="" style="width:${th.w}px;height:${th.h}px"></span><b>${esc(s.name)}</b>${tag}</button>`;
   }).join("");
   const s = list.find((q) => q.id === shopSel) || list[0], own = owns(shopTab, s), on = s.id === worn, btn = $("shopbuy");
@@ -5133,10 +5146,10 @@ function renderShop() {
   $("shopdesc").textContent = s.desc;
   btn.className = "big";
   btn.disabled = false;
-  if (on) { btn.textContent = "장착 중"; btn.disabled = true; }
-  else if (own) { btn.textContent = "장착하기"; btn.classList.add("ad"); }
-  else if (META.coins >= s.price) btn.innerHTML = `<i class="cn"></i>${s.price} 구매`;
-  else { btn.innerHTML = `<i class="cn"></i>${s.price - META.coins} 더 필요`; btn.disabled = true; }
+  if (on) { btn.textContent = tr("장착 중", "Equipped"); btn.disabled = true; }
+  else if (own) { btn.textContent = tr("장착하기", "Equip"); btn.classList.add("ad"); }
+  else if (META.coins >= s.price) btn.innerHTML = tr(`<i class="cn"></i>${s.price} 구매`, `Buy <i class="cn"></i>${s.price}`);
+  else { btn.innerHTML = tr(`<i class="cn"></i>${s.price - META.coins} 더 필요`, `Need <i class="cn"></i>${s.price - META.coins} more`); btn.disabled = true; }
 }
 function wear(tab, id) {
   if (tab === "w") WORN.w = id;
@@ -5227,23 +5240,27 @@ $("revive").addEventListener("click", () => {
   battleLoop();
 });
 const muteBtn = $("mute");
-const syncMute = () => { muteBtn.setAttribute("aria-pressed", String(!muted)); muteBtn.setAttribute("aria-label", muted ? "소리 꺼짐" : "소리 켜짐"); };
+const syncMute = () => { muteBtn.setAttribute("aria-pressed", String(!muted)); muteBtn.setAttribute("aria-label", muted ? tr("소리 꺼짐", "Sound off") : tr("소리 켜짐", "Sound on")); };
 muteBtn.addEventListener("click", () => { muted = !muted; try { localStorage.setItem("rs-muted", muted ? "1" : "0"); } catch {} syncMute(); });
 syncMute();
 // the settings window: each help a switch, and two presets
 const OPTS = [
-  ["plate", "공격·수비 표시판", "화면 위 「공격!」「수비!」 판과 테두리 색", "blades"],
-  ["now", "「지금!」 신호", "완벽 타이밍의 「지금!」과 버튼 반짝임", "sun"],
-  ["ring", "회피 타이밍 원", "공격이 올 때 영웅에게 좁혀 오는 원", "spiral"],
-  ["track", "적 행동 순서 막대", "위쪽 막대의 적 얼굴과 남은 시간", "walk"],
-  ["tags", "적 기술 이름표", "적 머리 위의 기술 이름과 막는 법", "card"],
-  ["tips", "도움말", "처음 보는 것의 설명과 타이밍 조언", "@book"],
-  ["shake", "화면 흔들림", "세게 때리면 화면이 흔들려요", "fire"],
-  ["fx", "파티클 효과", "칼끝과 타격에서 튀는 불꽃·파편 (느린 폰이면 끄세요)", "sun"],
-  ["sound", "소리", "효과음", "@sound"],
+  ["plate", tr("공격·수비 표시판", "Attack/Defend sign"), tr("화면 위 「공격!」「수비!」 판과 테두리 색", "The ATTACK!/DEFEND! sign and the edge glow"), "blades"],
+  ["now", tr("「지금!」 신호", "NOW! cue"), tr("완벽 타이밍의 「지금!」과 버튼 반짝임", "The NOW! flash at the perfect moment"), "sun"],
+  ["ring", tr("회피 타이밍 원", "Dodge timing ring"), tr("공격이 올 때 영웅에게 좁혀 오는 원", "A ring closes on your hero as a blow comes"), "spiral"],
+  ["track", tr("적 행동 순서 막대", "Enemy turn bar"), tr("위쪽 막대의 적 얼굴과 남은 시간", "Enemy faces and time left on the top bar"), "walk"],
+  ["tags", tr("적 기술 이름표", "Enemy move tags"), tr("적 머리 위의 기술 이름과 막는 법", "Enemy move names and how to stop them"), "card"],
+  ["tips", tr("도움말", "Tips"), tr("처음 보는 것의 설명과 타이밍 조언", "Explains new things, gives timing advice"), "@book"],
+  ["shake", tr("화면 흔들림", "Screen shake"), tr("세게 때리면 화면이 흔들려요", "Big hits shake the screen"), "fire"],
+  ["fx", tr("파티클 효과", "Particles"), tr("칼끝과 타격에서 튀는 불꽃·파편 (느린 폰이면 끄세요)", "Sparks and shards (turn off on slow phones)"), "sun"],
+  ["sound", tr("소리", "Sound"), tr("효과음", "Sound effects"), "@sound"],
+  // the language, in both tongues so either reader finds it; switching reloads the page (only offered on the title)
+  ["lang", tr("언어 · Language", "Language · 언어"), "한국어 / English", "card"],
 ];
 function renderOpt() {
-  $("optlist").innerHTML = OPTS.map(([k, name, desc, ic]) => {
+  const atTitle = document.body.classList.contains("title");
+  $("optlist").innerHTML = OPTS.filter(([k]) => k !== "lang" || atTitle).map(([k, name, desc, ic]) => {
+    if (k === "lang") return `<button class="opt on lang" data-k="lang"><i class="oi" style="--oi:url(${UI.badges[ic]})"></i><span><b>${name}</b><small>${desc}</small></span><i class="sw"><u></u><em>${EN ? "EN" : "한"}</em></i></button>`;
     const on = k === "sound" ? !muted : !!OPT[k], pic = ic[0] === "@" ? `var(--ic-${ic.slice(1)})` : `url(${UI.badges[ic]})`;
     return `<button class="opt${on ? " on" : ""}" data-k="${k}" aria-pressed="${on}"><i class="oi" style="--oi:${pic}"></i><span><b>${name}</b><small>${desc}</small></span><i class="sw"><u></u><em>${on ? "ON" : "OFF"}</em></i></button>`;
   }).join("");
@@ -5253,20 +5270,35 @@ $("optlist").addEventListener("click", (e) => {
   const b = e.target.closest(".opt");
   if (!b) return;
   const k = b.dataset.k;
+  if (k === "lang") { OPT.lang = EN ? "ko" : "en"; saveOpt(); location.reload(); return; }
   if (k === "sound") muteBtn.click();
   else { OPT[k] = OPT[k] ? 0 : 1; saveOpt(); }
   audioOn();
   snd("tick", OPT[k] || (k === "sound" && !muted) ? 880 : 520, 0.05, "square", 0.03, 1);
   renderOpt();
 });
-$("optall").addEventListener("click", () => { OPT = { ...OPT0 }; saveOpt(); renderOpt(); snd("tick", 880, 0.08, "triangle", 0.04, 1.4); });
+$("optall").addEventListener("click", () => { OPT = { ...OPT0, ...(OPT.lang ? { lang: OPT.lang } : {}) }; saveOpt(); renderOpt(); snd("tick", 880, 0.08, "triangle", 0.04, 1.4); });
 $("optpro").addEventListener("click", () => { Object.assign(OPT, { plate: 0, now: 0, ring: 0, tips: 0 }); saveOpt(); renderOpt(); snd("tick", 660, 0.08, "square", 0.04, 1); });
 $("optclose").addEventListener("click", () => ($("optmodal").hidden = true));
 $("optbtn").addEventListener("click", showOpt);
 $("pzopt").addEventListener("click", showOpt);
 
 // the title's tip line turns over every few seconds
-const HINTS = [
+const HINTS = EN ? [
+  "When the sign says ATTACK!, tap a card to attack.",
+  "A red DEFEND! sign: dodge, or play a guard card!",
+  "Dodge on NOW! for a perfect dodge and a counter.",
+  "Guard cards played on NOW! bounce the blow back.",
+  "Red DODGE ONLY! attacks can't be blocked.",
+  "Opening! means the enemy is wide open. Hit it!",
+  "The top bar shows who attacks next, and when.",
+  "Play cards in a listed order to set off a combo.",
+  "Ultimate gauge full? Tap the flame button or U!",
+  "Space, Dodge button, or tap empty space: all dodge.",
+  "Souls buy upgrades that make every climb easier.",
+  "Unsure of the controls? Practice in Tutorial.",
+  "Try to beat your best in the Endless Tower!",
+] : [
   "화면 위 표시판이 「공격!」이면 카드를 눌러 공격하세요.",
   "표시판이 빨간 「수비!」로 바뀌면 공격이 와요. 회피 버튼이나 방어 카드!",
   "「지금!」이 뜨는 순간 회피하면 완벽 회피! 곧바로 반격할 수 있어요.",
@@ -5380,17 +5412,17 @@ function pauseRun() {
   const rel = (R.relics || []).map((id) => `<i class="pr" title="${esc(RELICS[id].name)}">${ICONS[id] ? `<img src="${ICONS[id]}" alt="">` : ""}</i>`).join("");
   const sks = Object.entries(R.sk || {}).map(([id, l]) => `<i class="ps" title="${esc(SKILLS[id].name)}">${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : ""}<b>${l}</b></i>`).join("");
   $("pzrun").innerHTML = `<i class="pp">${heroCard(R.hero)}</i><div class="pzr"><b>${esc(HEROES[R.hero].name)} <small>Lv ${R.lv || 1}</small></b><span class="hpb"><i style="--p:${Math.max(0, Math.min(1, R.hp / R.max)).toFixed(3)}"></i><em>${R.hp} / ${R.max}</em></span>
-    <div class="pzc"><span>${bd("tower")}<b>${R.floor}층</b></span><span><i class="itm" style="--ix:5"></i><b>${R.gold + (B && !B.banked ? B.gold : 0)}</b><small>골드</small></span><span><i class="cn"></i><b>${R.coins || 0}</b><small>코인</small></span><span>${bd("card")}<b>${R.deck.length}</b><small>장</small></span></div></div>
-    <div class="pzb"><small>유물</small>${rel || "<em>없음</em>"}<small>스킬</small>${sks || "<em>레벨업하면 생겨요</em>"}</div>`;
+    <div class="pzc"><span>${bd("tower")}<b>${FL(R.floor)}</b></span><span><i class="itm" style="--ix:5"></i><b>${R.gold + (B && !B.banked ? B.gold : 0)}</b><small>${tr("골드", "gold")}</small></span><span><i class="cn"></i><b>${R.coins || 0}</b><small>${tr("코인", "coins")}</small></span><span>${bd("card")}<b>${R.deck.length}</b><small>${tr("장", "cards")}</small></span></div></div>
+    <div class="pzb"><small>${tr("유물", "Relics")}</small>${rel || `<em>${tr("없음", "None")}</em>`}<small>${tr("스킬", "Skills")}</small>${sks || `<em>${tr("레벨업하면 생겨요", "Level up to get some")}</em>`}</div>`;
 }
 // the four faces of the plate, drawn as the plate draws them; on a phone the guide below turns into cards to swipe
 function pauseGuide() {
   pzCards();
   const el = $("pzplates");
   if (el.childElementCount) return;
-  const row = [["atk", "카드로 공격"], ["def", touchy.matches ? "회피 · 방어 카드" : "Space · 방어 카드"], ["now", "바로 누르면 완벽!"], ["peril", "막을 수 없어요"]];
+  const row = [["atk", tr("카드로 공격", "Attack with cards")], ["def", touchy.matches ? tr("회피 · 방어 카드", "Dodge · Guard card") : tr("Space · 방어 카드", "Space · Guard card")], ["now", tr("바로 누르면 완벽!", "Press right then: perfect!")], ["peril", tr("막을 수 없어요", "Can't be blocked")]];
   el.innerHTML = row.map(([k, hint]) => {
-    const [w, , ic] = k === "now" ? ["지금!", "", ICON.def] : PHASE[k]();
+    const [w, , ic] = k === "now" ? [tr("지금!", "NOW!"), "", ICON.def] : PHASE[k]();
     return `<div class="mplate" data-k="${k}"><i class="pi">${ic}</i><b>${esc(w)}</b><small>${esc(hint)}</small></div>`;
   }).join("");
 }
@@ -5412,12 +5444,12 @@ function pzCards() {
 }
 // giving up: the first press arms it, the second ends the run
 let quitT = 0;
-function disarmQuit() { quitT = 0; const b = $("giveup"); b.lastElementChild.textContent = "포기하기"; b.classList.remove("arm"); }
+function disarmQuit() { quitT = 0; const b = $("giveup"); b.lastElementChild.textContent = tr("포기하기", "Give up"); b.classList.remove("arm"); }
 $("giveup").addEventListener("click", () => {
   if (!quitT || performance.now() - quitT > 3000) {
     quitT = performance.now();
     const b = $("giveup");
-    b.lastElementChild.textContent = "다시 눌러 포기";
+    b.lastElementChild.textContent = tr("다시 눌러 포기", "Tap again to give up");
     b.classList.add("arm");
     snd("no", 150, 0.12, "square", 0.04);
     return;
@@ -5509,5 +5541,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { BUST, PORTRAIT, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { BUST, PORTRAIT, sprite: (id = "blade", pose = {}, k = 1) => { const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();

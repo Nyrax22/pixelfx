@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>폐허의 탑</title>
 <meta name="claude:search" content="A real-time deckbuilding roguelike card battler prototype in pixel art: climb a ruined tower floor by floor, tap attack and skill cards as they refill, read each monster's wind-up and dodge it yourself, punish the opening after its blow, stagger and interrupt perilous attacks, trigger fever time, level up mid-fight and pick skills, chase golden treasure bats, and watch the hero act out every move against slimes, bats, ghosts and a skull lord. Three heroes to unlock, ascension difficulty levels, a daily challenge, achievements that unlock new cards and relics, potions, relics, shops and random bosses. Night ruins, warm bronze hero, glowing spell effects; similar to card-battle roguelikes.">
+<script>(function(){var l="";try{var o=JSON.parse(localStorage.getItem("rs-opt"));if(o&&(o.lang==="ko"||o.lang==="en"))l=o.lang}catch(e){}if(!l){var n="";try{n=(navigator.languages&&navigator.languages[0])||navigator.language||""}catch(e){}l=/^ko\b/i.test(n)?"ko":"en"}var h=document.documentElement;h.lang=l;if(l==="en"){h.className+=" i18n";document.title="Ruinspire"}})();</script>
 <style>
 /*FONTS*/
+html.i18n body{visibility:hidden}
 :root{color-scheme:dark;--bg:#0a0b18;--panel:rgba(20,20,40,.82);--line:rgba(255,255,255,.1);--ink:#f2eee8;--dim:#a6a3c0;--ember:#ff7a3d;--gold:#ffcf5a;--teal:#46d6c8;--red:#ff4d5e;--green:#7be35a;--violet:#a98bff;--top:52px;--handh:clamp(170px,30vh,250px)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(120% 80% at 50% 30%,#1b1838 0,#0a0b18 70%);color:var(--ink);font:500 12px/1.4 "Galmuri11","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -932,7 +934,14 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
   #start{font-size:36px;padding:6px 40px 2px}
   #start .ic{width:36px;height:36px}
   #title .dock{position:absolute;left:18px;bottom:18px}
-  .hintline{max-width:min(620px,calc(100vw - 500px))}
+  /* the tip ticker sits bottom right, across from the dock, so neither ever covers the other; its row stays reserved so the
+     mode buttons keep clear of the dock */
+  #title .inner{padding-bottom:37px}
+  #title .hintline{position:absolute;right:18px;bottom:18px;max-width:calc(100vw - 400px);justify-content:flex-end;text-align:left}
+}
+/* narrower, the mode buttons would reach over the dock: they rise above it */
+@media(min-width:700px) and (max-width:1239px){
+  #title .inner{padding-bottom:max(76px,calc(90px - 2.5vh))}
 }
 @media(min-width:700px) and (max-height:640px){
   #title{padding-top:14px}
@@ -1365,7 +1374,7 @@ body:not(.title) #optbtn{display:none}
 .optpre{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 8px}
 .optpre .ghost{display:grid;gap:3px;justify-items:center;font:700 18px/1.2 var(--pf);padding-top:6px}
 .optpre .ghost small{font:400 12px/1.3 var(--pf);color:#c9c2dc}
-.optlist{display:grid;gap:6px;overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#5e5478 #0d0a14}
+.optlist{display:grid;grid-auto-rows:max-content;gap:6px;overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#5e5478 #0d0a14}
 #optmodal .panel{display:flex;flex-direction:column;max-height:calc(100dvh - 32px);overflow:hidden}
 #optmodal .panel>*{flex:none}
 #optmodal .panel>#optlist{flex:0 1 auto;min-height:0}
@@ -1651,6 +1660,29 @@ i.cn{flex:none;display:inline-block;width:12px;height:12px;background:var(--ic-c
   #metamodal .metaup .mslot{width:44px;height:44px}#metamodal .metaup .mslot img{width:30px;height:30px}
   #metamodal .metaup .pips small em{display:none}
 }
+
+/* the words CSS draws, in English */
+html:lang(en) .eu.covered .intent::after{content:"Blocked"}
+html:lang(en) .eu.covered .cast .gh::after{content:"Blocked"}
+html:lang(en) #hand[data-cue] .card.gd:not(.off)::after{content:"Block"}
+html:lang(en) #hand[data-cue="now"] .card.gd:not(.off)::after{content:"NOW!"}
+/* English words run longer: the round dodge button and the sample move tag on the pause screen make room */
+html:lang(en) #dodgebtn.rbtn{font-size:18px}
+html:lang(en) .hw:has(.mcast){grid-template-columns:98px minmax(0,1fr)}
+@media(max-width:600px){html:lang(en) #dodgebtn.rbtn{font-size:12px}}
+/* English words are longer: a tab label stays one word, the gift note one line, a record name may take two lines */
+html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shopheroes button{overflow-wrap:normal;white-space:nowrap}
+#shopgift{width:max-content;max-width:calc(100vw - 48px)}
+@media(max-width:600px){
+  html:lang(en) .shoptabs button{gap:3px;padding:0 2px}
+  html:lang(en) .shopheroes button{flex-direction:column;gap:1px;padding:2px}
+  html:lang(en) .rec small{white-space:normal;line-height:1.15}
+}
+/* a narrow phone: the name sits below the two corner buttons, and the buttons step aside while a window is open */
+@media(max-width:480px){#title{padding-top:62px}}
+@media(max-width:600px),(max-height:500px){
+  body:has(.screen:not(#title):not([hidden])) #optbtn,body:has(.screen:not(#title):not([hidden])) #mute{display:none}
+}
 </style>
 </head>
 <body class="title">
@@ -1770,7 +1802,7 @@ i.cn{flex:none;display:inline-block;width:12px;height:12px;background:var(--ic-c
     <div id="overextra" class="extra"></div>
     <div id="overrank" class="overrank" hidden><span id="rankline"></span><button class="ghost" onclick="document.getElementById('rankbtn').click()">기록 보기</button></div>
     <div class="row">
-      <button id="revive" class="big ad">광고 보고 부활<small>프로토타입: 광고 없이 바로 부활</small></button>
+      <button id="revive" class="big ad">부활하기<small>한 판에 한 번</small></button>
       <button id="overshop" class="ghost shopgo"><i class="cn"></i>상점</button>
       <button id="again" class="ghost">처음부터</button>
     </div>
