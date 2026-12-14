@@ -1,0 +1,213 @@
+// Small pixel art for the interface, painted once on canvases from letter grids: the hand that points the way in
+// the first fight, and the badges of the records book and the soul shrine. Shown at 2x or 3x, pixelated.
+
+function paint(rows, pal) {
+  const h = rows.length, w = Math.max(...rows.map((r) => r.length));
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d");
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { const col = pal[ch]; if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } }));
+  return c;
+}
+
+// a hand, the finger pointing down at what to press (drawn pointing up, then turned over)
+const HAND = { k: "#0d0a14", w: "#fff6e8", l: "#f0d8b8", m: "#d0a880", d: "#8a5a3a", c: "#ffd24a", r: "#c8803a" };
+const handUp = [
+  "......kk........",
+  ".....kwlk.......",
+  ".....kwlk.......",
+  ".....kwlk.......",
+  ".....kwlk.......",
+  ".....kwlkkk.....",
+  ".....kwlkwlkkk..",
+  ".kk..kwlkwlkwlk.",
+  "kwlk.kwlkwlkwlkk",
+  "kwllkkwllwllwlmk",
+  ".kwllwllllllllmk",
+  "..kwlllllllllmk.",
+  "...kwllllllllmk.",
+  "....kmlllllmmk..",
+  ".....kmmmmmmk...",
+  ".....kcccccck...",
+  ".....krrrrrrk...",
+  ".....kkkkkkkk...",
+];
+// badges for the records book: the tower, the endless spiral, the daily seal, a skull, a crown, crossed blades
+const BADGE = { k: "#0d0a14", g: "#ffd24a", G: "#c8913a", h: "#fff2b0", s: "#c8c0e0", S: "#7a7098", b: "#e8e0d0", B: "#a89878", r: "#ff5a4a", R: "#a8202e", p: "#b46cff", P: "#6a2ab0", t: "#7af0ff", T: "#2a8ab0", w: "#ffffff" };
+const BADGES = {
+  tower: [
+    "....kkkkk....",
+    "...kgkgkgk...",
+    "...kgggggk...",
+    "....kGhGk....",
+    "....kGhGk....",
+    "...kkGGGkk...",
+    "...kgggggk...",
+    "...kGkkkGk...",
+    "...kGkhkGk...",
+    "..kkGkhkGkk..",
+    "..kgggggggk..",
+    "..kGGGGGGGk..",
+    "..kkkkkkkkk..",
+  ],
+  spiral: [
+    "...kkkkkkk...",
+    "..kTtttttTk..",
+    ".kTtkkkkktTk.",
+    ".ktkTTTTTkTk.",
+    ".ktkTkkkTkTk.",
+    ".ktkTkwkTkTk.",
+    ".ktkTkTkTkTk.",
+    ".ktkTkkTTkTk.",
+    ".ktkTTTTkkTk.",
+    ".kTtkkkkkTtk.",
+    "..kTtttttTk..",
+    "...kkkkkkk...",
+    ".............",
+  ],
+  sun: [
+    "..kk.....kk..",
+    ".krRkkkkkRrk.",
+    ".kRrrrrrrrRk.",
+    "..kwwwwwwwk..",
+    "..kwkkwkkwk..",
+    "..kwwwwwwwk..",
+    "..kwkgggkwk..",
+    "..kwkghgkwk..",
+    "..kwkgggkwk..",
+    "..kwwwwwwwk..",
+    "..kwkkwkkwk..",
+    "..kkkkkkkkk..",
+    ".............",
+  ],
+  skull: [
+    "...kkkkkkk...",
+    "..kbbbbbbbk..",
+    ".kbbbbbbbbbk.",
+    ".kbbbbbbbbbk.",
+    ".kbkkkbkkkbk.",
+    ".kbkrkbkrkbk.",
+    ".kbkkkbkkkbk.",
+    ".kBbbbkbbbBk.",
+    "..kBbbbbbBk..",
+    "...kbkbkbk...",
+    "...kBkBkBk...",
+    "....kkkkk....",
+    ".............",
+  ],
+  crown: [
+    ".............",
+    ".............",
+    "..k...k...k..",
+    ".kgk.kgk.kgk.",
+    ".kgk.kgk.kgk.",
+    ".kggkkgkkggk.",
+    ".kgggggggggk.",
+    ".kgrgggtgggk.",
+    ".kgggggggggk.",
+    ".kGGGGGGGGGk.",
+    ".kkkkkkkkkkk.",
+    ".............",
+    ".............",
+  ],
+  blades: [
+    "kk.........kk",
+    "kwk.......kwk",
+    ".kwk.....kwk.",
+    "..kwk...kwk..",
+    "...kwk.kwk...",
+    "....kwkwk....",
+    ".....kwk.....",
+    "....kwkwk....",
+    "...kgk.kgk...",
+    "..kgkk.kkgk..",
+    ".krk.....krk.",
+    "kRk.......kRk",
+    "kk.........kk",
+  ],
+  heart: [
+    ".............",
+    "..kkk...kkk..",
+    ".krrrk.krrrk.",
+    "krwrrrkrrrrRk",
+    "krwrrrrrrrrRk",
+    "krrrrrrrrrrRk",
+    ".krrrrrrrrRk.",
+    "..krrrrrrRk..",
+    "...krrrrRk...",
+    "....krrRk....",
+    ".....kRk.....",
+    "......k......",
+    ".............",
+  ],
+  bag: [
+    "....kkkkk....",
+    ".....kGk.....",
+    "....kkgkk....",
+    "...kgggggk...",
+    "..kgghggggk..",
+    ".kgghgggggGk.",
+    ".kgggkkkggGk.",
+    ".kggkgggkgGk.",
+    ".kgggkkkggGk.",
+    ".kggggggggGk.",
+    "..kGGGGGGGk..",
+    "...kkkkkkk...",
+    ".............",
+  ],
+  flask: [
+    "....kkkkk....",
+    "....kBBBk....",
+    ".....kwk.....",
+    ".....kwk.....",
+    "....kwttk....",
+    "...kwttttk...",
+    "..kwtttttTk..",
+    "..ktwttttTk..",
+    "..kttttttTk..",
+    "..kTttttTTk..",
+    "...kTTTTTk...",
+    "....kkkkk....",
+    ".............",
+  ],
+  fire: [
+    "......k......",
+    ".....krk.....",
+    "....krgrk....",
+    "...krgggrk...",
+    "..krgghggrk..",
+    "..krghwhgrk..",
+    "..krghwhgrk..",
+    "...krgggrk...",
+    ".kkkkkkkkkkk.",
+    "kBbBkbBkBbBk.",
+    ".kkkkkkkkkkk.",
+    ".............",
+    ".............",
+  ],
+  gem: [
+    ".............",
+    "...kkkkkkk...",
+    "..kpwpppPPk..",
+    ".kpwpppppPPk.",
+    "kkkkkkkkkkkkk",
+    ".kPpppppppPk.",
+    "..kPpppppPk..",
+    "...kPpppPk...",
+    "....kPpPk....",
+    ".....kPk.....",
+    "......k......",
+    ".............",
+    ".............",
+  ],
+};
+
+let memo = null;
+export function uiArt() {
+  if (memo) return memo;
+  const badges = {};
+  for (const [k, rows] of Object.entries(BADGES)) badges[k] = paint(rows, BADGE).toDataURL();
+  memo = { hand: paint([...handUp].reverse(), HAND).toDataURL(), badges };
+  return memo;
+}

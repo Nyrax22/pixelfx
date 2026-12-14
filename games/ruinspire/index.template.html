@@ -1131,6 +1131,66 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
 @media(min-width:700px){.fl{min-height:52px}.fl .node{width:32px;height:32px}.fl.top .node{width:40px;height:40px}.fl.next .room{grid-template-columns:68px minmax(0,1fr)}.fl.next .room .ric{margin:8px 8px 8px 6px}}
 @media(min-width:700px) and (max-height:800px){.fl{min-height:48px}.fl .node{width:32px;height:32px}.fl.top .node{width:40px;height:40px}}
 @media(max-width:600px){.fl{min-height:50px}.fl .node{width:32px;height:32px}.fl.top .node{width:40px;height:40px}.fl .opts{gap:24px}.fl.next .room .ric{width:52px;height:52px}}
+
+/* ---------- the beat of the fight: a plate that says whose move it is, the stage's edge in its colour ---------- */
+#phase{--ac:#ffd24a;--bg:#2e2206;--gl:rgba(255,210,74,.4);--p:1;position:absolute;left:50%;top:calc(3% + 100px);translate:-50% 0;z-index:4;pointer-events:none;display:grid;grid-template-columns:28px auto;grid-template-areas:"i w" "i h";column-gap:8px;align-items:center;justify-items:start;min-width:156px;padding:5px 14px 9px 8px;background:var(--bg);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px var(--ac),0 0 0 6px #0d0a14,0 0 20px var(--gl)}
+#phase .pi{grid-area:i;width:28px;height:28px;color:var(--ac);filter:drop-shadow(2px 2px 0 #0d0a14)}
+#phase .pi svg{display:block;width:100%;height:100%}
+#phase b{grid-area:w;font:700 24px/1 var(--pf);color:#fff;white-space:nowrap;text-shadow:0 2px 0 #0d0a14,2px 0 0 #0d0a14,-2px 0 0 #0d0a14,0 -2px 0 #0d0a14}
+#phase small{grid-area:h;font:400 12px/1.25 var(--pf);color:var(--ac);white-space:nowrap;text-shadow:0 1px 0 #0d0a14}
+#phase .pb{position:absolute;left:0;right:0;bottom:0;height:4px;background:#0d0a14}
+#phase .pb i{position:absolute;inset:0 auto 0 0;width:calc(var(--p) * 100%);background:var(--ac)}
+#phase.pop{animation:phpop .28s steps(4,end)}
+@keyframes phpop{0%{scale:1.4}60%{scale:.94}100%{scale:1}}
+#phase[data-k=atk],#phase[data-k=wait]{--ac:#ffd24a;--bg:#2e2206;--gl:rgba(255,210,74,.4)}
+#phase[data-k=wait] b{color:#d8d0ea}
+#phase[data-k=open],#phase[data-k=stun]{--ac:#fff07a;--bg:#4a3606;--gl:rgba(255,230,110,.8)}
+#phase[data-k=open] b,#phase[data-k=stun] b{animation:phblink .3s steps(2,jump-none) infinite}
+#phase[data-k=warn]{--ac:#ff9a3a;--bg:#341606;--gl:rgba(255,150,60,.45)}
+#phase[data-k=def]{--ac:#ff5a4a;--bg:#3a0a0e;--gl:rgba(255,70,60,.6)}
+#phase[data-k=safe]{--ac:#46d6c8;--bg:#06302a;--gl:rgba(70,214,200,.5)}
+#phase[data-k=peril]{--ac:#ff2a2a;--bg:#4a0406;--gl:rgba(255,30,30,.85)}
+#phase[data-k=peril] .pi{animation:phshake .12s steps(2,end) infinite}
+#phase[data-k=curse]{--ac:#b46cff;--bg:#26083a;--gl:rgba(180,108,255,.6)}
+#phase.now{--ac:#ffd84a;--bg:#5a4004;--gl:rgba(255,216,74,.95);scale:1.12}
+#phase.now b{color:#fff6c0}
+@keyframes phblink{50%{color:#ffd24a}}
+@keyframes phshake{50%{translate:2px 0}}
+#banner{z-index:5}
+#phasev{position:absolute;inset:0;pointer-events:none;transition:box-shadow .15s}
+#stage[data-ph=def] #phasev{box-shadow:inset 0 0 0 3px rgba(255,90,74,.75),inset 0 0 46px rgba(255,50,40,.42)}
+#stage[data-ph=warn] #phasev{box-shadow:inset 0 0 0 2px rgba(255,154,58,.45),inset 0 0 30px rgba(255,120,40,.22)}
+#stage[data-ph=peril] #phasev{box-shadow:inset 0 0 0 4px rgba(255,42,42,.9),inset 0 0 60px rgba(255,20,20,.55);animation:phperil .3s steps(2,end) infinite}
+#stage[data-ph=curse] #phasev{box-shadow:inset 0 0 0 3px rgba(180,108,255,.75),inset 0 0 46px rgba(150,60,255,.4)}
+#stage[data-ph=safe] #phasev{box-shadow:inset 0 0 0 3px rgba(70,214,200,.6),inset 0 0 36px rgba(70,214,200,.25)}
+#stage[data-ph=open] #phasev,#stage[data-ph=stun] #phasev{box-shadow:inset 0 0 0 3px rgba(255,230,110,.5),inset 0 0 30px rgba(255,210,74,.22)}
+#stage.ph-now #phasev{box-shadow:inset 0 0 0 4px rgba(255,216,74,.95),inset 0 0 50px rgba(255,216,74,.5);transition:none}
+@keyframes phperil{50%{box-shadow:inset 0 0 0 4px rgba(255,42,42,.5),inset 0 0 40px rgba(255,20,20,.3)}}
+#dodgebtn.rbtn[data-cue="on"]:not(.on){animation:dgon .5s steps(2,end) infinite}
+@keyframes dgon{50%{box-shadow:0 0 0 3px #0d0a14,0 0 0 6px #ff7a5a,0 0 0 9px #0d0a14,inset 0 -6px 0 rgba(10,30,90,.45),inset 0 4px 0 rgba(255,255,255,.3),0 0 24px rgba(255,90,60,.7)}}
+@media(max-width:600px){#phase{top:calc(3% + 84px);min-width:0;grid-template-columns:20px auto;grid-template-areas:"i w";column-gap:6px;padding:3px 10px 7px 6px}#phase .pi{width:20px;height:20px}#phase b{font-size:18px}#phase small{display:none}}
+@media(prefers-reduced-motion:reduce){#phase.pop,#phase b,#phase .pi,#stage[data-ph=peril] #phasev,#dodgebtn.rbtn[data-cue="on"]:not(.on){animation:none!important}}
+
+/* ---------- the first fight's lesson: a word up top, a hand that points, a ring round what to press ---------- */
+#tut{position:fixed;left:0;right:0;top:calc(var(--top) + 6px);z-index:7;display:grid;justify-items:center;gap:6px;pointer-events:none}
+#tut .tbub{max-width:min(560px,94vw);padding:4px 14px 6px;text-align:center;display:grid;justify-items:center;gap:2px;border:9px solid transparent;border-image:var(--fr-plate) 3 / 9px stretch;background:#1a1424 padding-box;box-shadow:0 8px 0 rgba(0,0,0,.35),0 0 30px rgba(255,210,74,.22)}
+#tut .tstep{font:400 12px/1.2 var(--pf);font-style:normal;color:#8ad8ff;letter-spacing:.02em}
+#tut b{font:700 24px/1.25 var(--pf);color:#ffd98a;text-shadow:0 2px 0 #0d0a14,2px 0 0 #0d0a14,-2px 0 0 #0d0a14}
+#tut span{font:400 12px/1.6 var(--pf);color:#ece4ff}
+#tut .tap{display:block;margin-top:4px;font:700 12px/1.4 var(--pf);color:#ffd24a;animation:coachblink 1s steps(2,jump-none) infinite}
+#tut .tskip{pointer-events:auto;padding:3px 10px 2px;font:400 12px/1.2 var(--pf);color:#c8c0e0;background:rgba(13,10,20,.86);box-shadow:0 0 0 2px #0d0a14,0 0 0 3px #3e2f58}
+#tut .tskip:active{translate:0 2px}
+#tut .tbub.pop{animation:tutpop .25s steps(3,end)}
+#tut .tbub.nope{animation:tutnope .3s steps(4,end)}
+@keyframes tutpop{0%{scale:.82;opacity:.4}100%{scale:1;opacity:1}}
+@keyframes tutnope{25%{translate:-6px 0}75%{translate:6px 0}}
+#tutptr{position:fixed;z-index:9;width:48px;height:54px;pointer-events:none;background:var(--ui-hand) 0 0/100% 100%;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(0,0,0,.5));animation:tutbob .32s steps(2,end) infinite alternate}
+@keyframes tutbob{to{translate:0 8px}}
+.tut-ring{position:fixed;z-index:8;pointer-events:none;box-shadow:0 0 0 3px #ffd24a,0 0 0 6px #0d0a14,0 0 22px rgba(255,210,74,.8);animation:tutring .5s steps(2,end) infinite}
+@keyframes tutring{50%{box-shadow:0 0 0 3px #fff6c0,0 0 0 6px #0d0a14,0 0 34px rgba(255,210,74,1)}}
+body.tut #fever,body.tut #tline{visibility:hidden}
+@media(max-width:600px){#tut b{font-size:18px}#tut .tbub{padding:2px 10px 4px}}
+@media(prefers-reduced-motion:reduce){#tutptr,.tut-ring,#tut .tbub{animation:none!important}}
 </style>
 </head>
 <body class="title">
@@ -1156,6 +1216,7 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
   <div id="stage">
     <canvas id="stage-cv" aria-label="전투 화면"></canvas>
     <div id="vignette"></div>
+<div id="phasev"></div>
     <div id="eui"></div>
     <div id="heroui" hidden>
       <div class="bar"><i id="hhptrail" class="trail"></i><i id="hhpfill"></i><i id="hhppv" class="pv" hidden></i><span id="hhp"></span><em class="blk" id="hblk" hidden></em></div>
@@ -1166,6 +1227,7 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
     <div id="seq" hidden></div>
     <div id="fever" hidden><small>피버</small><span class="fb"><i></i></span></div>
     <div id="tline" hidden><div class="tl-track" id="tltrack"></div></div>
+<div id="phase" hidden><i class="pi"></i><b></b><small></small><span class="pb"><i></i></span></div>
     <div id="floats"></div>
     <div id="banner"></div>
   </div>
@@ -1390,6 +1452,8 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
 
 <div id="achtoast" hidden></div>
 <div id="tip" hidden></div>
+<div id="tut" hidden><div class="tbub"><em class="tstep"></em><b></b><span></span></div><button id="tutskip" class="tskip">튜토리얼 건너뛰기</button></div>
+<i id="tutptr" hidden></i>
 
 <section id="deckmodal" class="screen" hidden>
   <div class="panel">

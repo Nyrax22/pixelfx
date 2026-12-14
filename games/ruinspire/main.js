@@ -44,6 +44,7 @@ import * as snakeC from "../../src/fx/critters/snake.js";
 import { rigFoe, rigBox, rigTop } from "./foes.js";
 import { towerArt } from "./towerart.js";
 import { lootArt } from "./lootart.js";
+import { uiArt } from "./uiart.js";
 import * as bluntFx from "../../src/fx/impacts/blunt-hit.js";
 import * as sparkFx from "../../src/fx/impacts/hit-spark.js";
 import * as critFx from "../../src/fx/impacts/crit-hit.js";
@@ -1192,11 +1193,14 @@ const lungeT = (m) => (ranged(m) ? 0.26 : 0.16);
 const openT = (e, m) => (m.peril ? 2 : e.D.boss ? 1.1 : 1.4);
 const FEVER_T = 6;
 
-function startBattle(kind, forced) {
+function startBattle(kind, forced, lesson = false) {
   flushWipe();
   holdAchToast();
   endCoach();
+  if (TUT) tutEnd();
   const f = R.floor;
+  // the very first fight is a lesson: one skeleton, taken slowly
+  if (!forced && kind === "fight" && !META.st.rt && !META.st.tut && !R.daily && !R.endless) { forced = ["skel"]; lesson = true; }
   const E = ENCOUNTERS[Math.min(actOf(f), ENCOUNTERS.length - 1)], fa = ((Math.max(1, f) - 1) % 10) + 1;
   const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? E.elite : fa <= 3 ? E.easy : fa > 6 && Math.random() < (f > 10 ? 0.4 : 0.25) ? E.hard : E.mid;
   let ids = forced || pick(pool);
@@ -1206,7 +1210,7 @@ function startBattle(kind, forced) {
   const xs = SLOTS[ids.length];
   buildBG(bgThemeFor(f, kind === "boss"));
   B = {
-    kind, energy: 2, maxE: RT.eMax, eT: 0, drawT: 0, busy: true, live: false, gen: 0, acting: false, cine: false,
+    kind, tut: lesson, energy: 2, maxE: RT.eMax, eT: 0, drawT: 0, busy: true, live: false, gen: 0, acting: false, cine: false,
     tok: null, tokT: 0, pend: null, commit: false, cutReq: false, dodgeCd: 0, dodgeBuf: 0, ctrT: 0, guardT: 0,
     combo: 0, comboT: 0, seq: [], atkN: 0, gold: 0, queue: [], focus: null, swapT: 0, swapMode: false, tickT: 0, lampT: 0,
     fever: R.fever || 0, feverT: 0, feverMax: FEVER_T, bell: false, lvT: 0,
@@ -1240,13 +1244,7 @@ function startBattle(kind, forced) {
     await sleep(0.35);
     if (B !== b) return;
     banner(kind === "boss" ? ENEMIES[R.boss].name : kind === "elite" ? "강적 등장" : treasure ? "황금 박쥐 출현!" : "전투 시작!", treasure ? "gold" : "");
-    if ((META.st.rt || 0) < 2) {
-      const first = !META.st.rt;
-      META.st.rt = (META.st.rt || 0) + 1;
-      saveMeta();
-      if (first) coachTip("실시간 전투", "카드를 누르면 바로 공격! 적이 공격하면 주인공 둘레의 링이 줄어들어요. 링이 노랗게 바뀌고 「지금!」이 뜨면 회피(Space·화면 터치)! 초록일 때 누르면 완벽 회피예요.", "tline");
-      else coachTip("방어 타이밍", "방어 카드는 누르는 순간 막아요. 공격이 오면 방어 카드가 빛나고, 링이 노래지면 「지금!」 그때 쓰면 완벽 방어! 튕겨내고 반격해요. 빨간 링(회피만!)은 막을 수 없어요");
-    }
+    if ((META.st.rt || 0) < 2) { META.st.rt = (META.st.rt || 0) + 1; saveMeta(); }
     else if (treasure && (META.st.goldTips || 0) < 2) { META.st.goldTips = (META.st.goldTips || 0) + 1; saveMeta(); coachTip("황금 박쥐", "게이지가 차면 도망가요! 박쥐를 눌러 목표로 삼고 잡으면 골드를 왕창 줘요"); }
     B.combo = has("beads") ? 1 : 0;
     updateCombo();
@@ -1257,7 +1255,8 @@ function startBattle(kind, forced) {
     B.live = true;
     renderAll();
     battleLoop();
-    if (coachNext) coachTip(...coachNext);
+    if (b.tut) tutStart(R.practice);
+    else if (coachNext) coachTip(...coachNext);
   })();
 }
 function makeEnemy(id, x, floor) {
@@ -1493,6 +1492,7 @@ function battleTick(dt) {
   if ((b.tickT += dt) >= RT.tick) { b.tickT = 0; statusTick(); if (!b.live) return; }
   for (const e of b.enemies) {
     if (e.dead) continue;
+    if (TUT && TUT.freeze) continue;
     // a boss at half health loses its temper, between blows
     if (e.D.boss && !e.rage && !e.broken && e.hp <= e.max / 2 && (e.st === "charge" || e.st === "ready" || e.st === "open")) enrage(e);
     if (e.broken > 0) {
@@ -1505,6 +1505,7 @@ function battleTick(dt) {
     enemyTick(e, dt);
     if (!b.live) return;
   }
+  if (TUT) tutTick(dt);
   if (TICK) TICK(dt);
 }
 function statusTick() {
@@ -1565,6 +1566,7 @@ function playCard(uid, target) {
   const q = { inst, target: target || null };
   if (guard) q.pre = raiseGuard(c);
   B.queue.push(q);
+  if (TUT && c.kind === "공격") tutDid("atk");
   B.swapMode = false;
   snd("play", 300, 0.08, "triangle", 0.04, 1.6);
   renderAll();
@@ -1739,6 +1741,210 @@ addEventListener("keydown", (e) => {
   e.stopImmediatePropagation();
   if (!e.repeat && performance.now() - coach.t0 >= 350) endCoach();
 }, { capture: true });
+
+// ---------- the first fight teaches itself: one skeleton, and a hand that points at what to press ----------
+// it holds the skeleton still while the player learns to strike, then lets one blow come at a time, slows it, and
+// stops the clock on the very instant to press: first the dodge, then a guard card. nothing in it can go wrong.
+let TUT = null;
+const UI = uiArt();
+document.documentElement.style.setProperty("--ui-hand", `url(${UI.hand})`);
+const tutKeys = () => (touchy.matches ? "" : " (Space)");
+function tutStart(practice) {
+  const b = B;
+  TUT = { b, step: "", hold: false, freeze: true, slow: false, want: null, tgt: null, t: 0, n0: 0, practice: !!practice, nope: 0 };
+  // a hand to learn with: two blows to strike, a guard to hold up
+  const isAtk = (c) => stat(c).kind === "공격", isGd = (c) => pureGuard(stat(c));
+  const swapIn = (want, drop) => {
+    const j = b.draw.findIndex(want), i = b.hand.findIndex(drop);
+    if (j >= 0 && i >= 0) [b.hand[i], b.draw[j]] = [b.draw[j], b.hand[i]];
+  };
+  while (b.hand.filter(isAtk).length < 2 && b.draw.some(isAtk)) swapIn(isAtk, isGd);
+  if (!b.hand.some(isGd) && b.hand.filter(isAtk).length > 2) swapIn(isGd, isAtk);
+  b.energy = Math.max(b.energy, 2);
+  document.body.classList.add("tut");
+  $("tut").hidden = false;
+  renderAll();
+  tutStep("hit1");
+}
+function tutSay(n, title, text, more = "") {
+  const el = $("tut");
+  el.querySelector(".tstep").textContent = n;
+  el.querySelector("b").textContent = title;
+  el.querySelector("span").innerHTML = esc(text) + (more ? `<small class="tap">${esc(more)}</small>` : "");
+  const bub = el.querySelector(".tbub");
+  if (!calm.matches) { bub.classList.remove("pop"); void bub.offsetWidth; bub.classList.add("pop"); }
+}
+const tutCard = (cls) => () => [...$("hand").children].find((el) => el.classList.contains(cls) && !el.classList.contains("off")) || null;
+function tutStep(id) {
+  const T = TUT;
+  if (!T) return;
+  T.step = id; T.t = 0; T.want = null; T.tgt = null; T.hold = false; T.slow = false; T.at = performance.now();
+  const foe = alive()[0];
+  if (id === "hit1") {
+    T.freeze = true;
+    T.want = "atk";
+    T.tgt = tutCard("atk");
+    tutSay("튜토리얼 1/4 · 공격", "카드를 눌러 공격!", "아래의 공격 카드를 누르면 주인공이 해골을 베어요");
+  } else if (id === "hit2") {
+    T.want = "atk";
+    T.tgt = tutCard("atk");
+    T.ring = $("energy");
+    tutSay("튜토리얼 1/4 · 공격", "한 번 더!", "카드마다 에너지(왼쪽 아래 숫자)가 들어요. 에너지는 시간이 지나면 다시 차요");
+  } else if (id === "ready" || id === "ready2") {
+    T.ring = null;
+    tutSay(id === "ready" ? "튜토리얼 2/4 · 수비" : "튜토리얼 3/4 · 방어", "적이 공격하려 해요!", "적이 빨갛게 달아오르며 공격을 모으면 「수비!」예요. 주인공 둘레의 링을 보세요");
+  } else if (id === "dodgeNow") {
+    T.hold = true;
+    T.want = "dodge";
+    T.tgt = () => $("dodgebtn");
+    snd("tutnow", 990, 0.12, "square", 0.04, 1.2);
+    tutSay("튜토리얼 2/4 · 회피", "지금! 회피!", `링이 노래졌어요. 회피 버튼을 누르세요${tutKeys()}`);
+  } else if (id === "guardNow") {
+    T.hold = true;
+    T.want = "guard";
+    T.tgt = tutCard("gd");
+    snd("tutnow", 990, 0.12, "square", 0.04, 1.2);
+    tutSay("튜토리얼 3/4 · 방어", "지금! 방어 카드!", "빛나는 방어 카드를 누르면 공격을 튕겨내요");
+  } else if (id === "dodged") {
+    T.hold = true;
+    T.want = "tap";
+    tutSay("튜토리얼 2/4 · 회피", "완벽 회피!", "공격이 닿기 직전 「지금!」에 피하면 하나도 안 아프고 반격까지 해요", "화면을 누르면 계속 ▶");
+  } else if (id === "guarded") {
+    T.hold = true;
+    T.want = "tap";
+    tutSay("튜토리얼 3/4 · 방어", "완벽 방어!", "방어 카드도 「지금!」에 쓰면 공격을 튕겨내요. 미리 써 두면 방어도로 피해를 줄여요", "화면을 누르면 계속 ▶");
+  } else if (id === "free") {
+    T.hold = true;
+    T.want = "tap";
+    T.ring = $("phase");
+    tutSay("튜토리얼 4/4 · 실전", "이제 직접 싸워요!", "위의 표시판이 「공격!」이면 카드로 공격, 「수비!」면 회피나 방어. 빨간 「회피만!」은 꼭 피하세요", "화면을 누르면 시작 ▶");
+  }
+  if (foe && (id === "ready" || id === "ready2")) T.foe = foe;
+  renderAll();
+}
+// the lesson's clock: called once a battle tick, after the monsters have moved
+function tutTick(dt) {
+  const T = TUT, b = B;
+  if (!T || b !== T.b) return;
+  T.t += dt;
+  const e = T.foe && !T.foe.dead ? T.foe : alive()[0];
+  if ((T.step === "ready" || T.step === "ready2") && !T.armed) {
+    // once the hero has finished what he was doing, the skeleton gathers one plain blow
+    if (b.queue.length || b.acting || b.commit || hero.iT > 0 || b.dodgeCd > 0 || !e) return;
+    if (T.step === "ready2") {
+      b.energy = Math.max(b.energy, 1);
+      if (!b.hand.some((c) => pureGuard(stat(c)))) {
+        const j = b.draw.findIndex((c) => pureGuard(stat(c))), k = b.discard.findIndex((c) => pureGuard(stat(c)));
+        const card = j >= 0 ? b.draw.splice(j, 1)[0] : k >= 0 ? b.discard.splice(k, 1)[0] : { id: "defend", up: false, uid: R.uid++ };
+        if (b.hand.length >= RT.handCap) b.discard.push(b.hand.shift());
+        b.hand.push(card);
+      }
+    }
+    T.foe = e;
+    e.broken = 0;
+    nextIntent(e, 0);
+    e.atb = 0.82;
+    T.freeze = false;
+    T.armed = true;
+    renderAll();
+    return;
+  }
+  if (T.armed && (T.step === "ready" || T.step === "ready2") && e) {
+    const left = blowLeft(e);
+    if (left !== null) T.slow = true;
+    if (left !== null && left <= 0.13) { T.armed = false; T.slow = false; tutStep(T.step === "ready" ? "dodgeNow" : "guardNow"); }
+    return;
+  }
+  // after the blow is slipped or turned: a breath for the riposte, then a word
+  if (T.step === "dodging" && R.st.slips > T.n0 && T.t > 0.9) tutStep("dodged");
+  if (T.step === "guarding" && R.st.parries > T.n0 && T.t > 0.9) tutStep("guarded");
+}
+// what the player did, when the lesson was waiting for it
+function tutDid(what) {
+  const T = TUT;
+  if (!T) return;
+  if (what === "atk" && T.want === "atk") tutStep(T.step === "hit1" ? "hit2" : "ready");
+  else if (what === "dodge" && T.want === "dodge") {
+    T.hold = false; T.want = null; T.tgt = null; T.n0 = R.st.slips || 0; T.step = "dodging"; T.t = 0;
+    R.st.slips = R.st.slips || 0;
+    dodge();
+  } else if (what === "guard" && T.want === "guard") {
+    T.hold = false; T.want = null; T.tgt = null; T.n0 = R.st.parries || 0; T.step = "guarding"; T.t = 0;
+    R.st.parries = R.st.parries || 0;
+  } else if (what === "tap" && T.want === "tap") {
+    if (T.step === "dodged") tutStep("ready2");
+    else if (T.step === "guarded") tutStep("free");
+    else if (T.step === "free") tutEnd();
+  }
+}
+function tutEnd(skipped) {
+  const T = TUT;
+  if (!T) return;
+  TUT = null;
+  META.st.tut = 1;
+  saveMeta();
+  document.body.classList.remove("tut");
+  $("tut").hidden = true;
+  $("tutptr").hidden = true;
+  if (T.practice && skipped) { toTitle(); return; }
+  renderAll();
+}
+$("tutskip").addEventListener("click", (e) => { e.stopPropagation(); tutEnd(true); });
+// the pointing hand and the ring, kept on their target every frame
+function tutSync() {
+  const ptr = $("tutptr"), T = TUT;
+  const live = T && scene === "battle" && !paused && $("levelup").hidden;
+  const el = live ? (T.tgt && T.tgt()) || null : null;
+  const ring = live ? (T.ring && !T.ring.hidden ? T.ring : el) : null;
+  let rg = document.querySelector(".tut-ring");
+  if (!ring) { if (rg) rg.remove(); }
+  else {
+    if (!rg) { rg = document.createElement("i"); rg.className = "tut-ring"; document.body.appendChild(rg); }
+    const r = ring.getBoundingClientRect();
+    rg.style.cssText = `left:${Math.round(r.left - 6)}px;top:${Math.round(r.top - 6)}px;width:${Math.round(r.width + 12)}px;height:${Math.round(r.height + 12)}px`;
+  }
+  if (!el) { if (!ptr.hidden) ptr.hidden = true; return; }
+  const r = el.getBoundingClientRect();
+  ptr.hidden = false;
+  ptr.style.left = Math.round(r.left + r.width / 2 - 20) + "px";
+  ptr.style.top = Math.round(Math.max(4, r.top - 58)) + "px";
+}
+// while the lesson waits, only what it asks for goes through
+function tutGate(e) {
+  const T = TUT;
+  if (!T || scene !== "battle" || paused) return;
+  const t = e.target;
+  if (t.closest && (t.closest("#tutskip") || t.closest("#pausebtn") || t.closest("#pause") || t.closest("#mute") || t.closest("#levelup"))) return;
+  const key = e.type === "keydown", sp = key && e.key === " ";
+  const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  const nope = (msg) => { eat(); if (e.type !== "click" && performance.now() - T.nope > 500) { T.nope = performance.now(); floatAt(HOME, FLOOR - 92, msg, "info"); const bub = $("tut").querySelector(".tbub"); bub.classList.remove("nope"); void bub.offsetWidth; bub.classList.add("nope"); } };
+  if (T.want === "tap") {
+    eat();
+    if ((e.type === "pointerdown" || (key && (sp || e.key === "Enter"))) && !e.repeat && performance.now() - (T.at || 0) > 350) tutDid("tap");
+    return;
+  }
+  if (T.want === "dodge") {
+    const ok = sp || (!key && (t.closest("#dodgebtn") || (t.closest("#stage") && !t.closest(".eu"))));
+    if (ok) { eat(); if (e.type === "pointerdown" || (sp && !e.repeat)) tutDid("dodge"); return; }
+    return nope(touchy.matches ? "회피 버튼을 누르세요!" : "Space나 회피 버튼!");
+  }
+  if (T.want === "guard") {
+    if (key && "123456789".includes(e.key)) { const c = $("hand").children["123456789".indexOf(e.key)]; if (c && c.classList.contains("gd")) { tutDid("guard"); return; } return nope("방어 카드를 누르세요!"); }
+    const card = t.closest && t.closest(".card");
+    if (card && card.classList.contains("gd") && !card.classList.contains("off")) { if (e.type === "click") tutDid("guard"); return; }
+    return nope("빛나는 방어 카드를 누르세요!");
+  }
+  // a blow on its way, slowed down: it's not time yet
+  if (T.armed) {
+    if (sp || (!key && (t.closest("#dodgebtn") || t.closest("#hand .card") || (t.closest("#stage") && !t.closest(".eu"))))) nope("아직! 링이 노래질 때까지");
+    return;
+  }
+  // striking: the cards and nothing else that would get in the way
+  if (T.want === "atk" && (sp || (!key && t.closest("#dodgebtn")))) nope("먼저 카드로 공격해요!");
+}
+addEventListener("pointerdown", tutGate, { capture: true });
+addEventListener("click", tutGate, { capture: true });
+addEventListener("keydown", tutGate, { capture: true });
 
 // ---------- input: the dodge, any time ----------
 // the dodge button, Space, or a tap on an open spot of the stage
@@ -2777,6 +2983,7 @@ function draw() {
   ctx.putImageData(img, sx, sy);
   positionEnemyUI();
   syncLive();
+  if (TUT || !$("tutptr").hidden) tutSync();
 }
 // ---------- the timing ring: it closes on the hero as a blow comes; dodge as it meets the circle ----------
 // one blow comes at a time, so one ring: white while it gathers, yellow once a dodge would slip it, green for a
@@ -2823,7 +3030,8 @@ function drawRing() {
       if (inGood && hero.iT <= 0) show = "now";
       // the guard cards in hand light up for a blow a guard can take, gold in the window; the dodge button too
       cue = guardable(m) ? (inGood ? "now" : "on") : "";
-      dcue = inGood && hero.iT <= 0 ? "now" : "";
+      // the dodge button wakes as soon as a blow gathers, and flares in the window
+      dcue = hero.iT > 0 ? "" : inGood ? "now" : "on";
     }
     // the blow arrives: the ring snaps shut in a flash
     if (ringFlash > 0) {
@@ -2842,6 +3050,69 @@ function drawRing() {
     tag.style.left = ((hero.x + 2) / W) * 100 + "%";
     tag.style.top = ((FLOOR - 52) / H) * 100 + "%";
   }
+}
+
+// ---------- the beat of the fight, in one word: attack while nothing is coming, defend while a blow gathers ----------
+// a plate under the action track says whose move it is, a bar under it how long that lasts, and the stage's edge
+// takes its colour: gold to attack, red to defend (teal when the guard already holds it, violet for a curse)
+const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1l2.6 7.4L22 9l-5.8 4.8L18.2 22 12 17.6 5.8 22l2-8.2L2 9l7.4-.6z" fill="currentColor"/></svg>';
+const BANG_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1 23 21H1z" fill="currentColor"/><path d="M10.6 8h2.8l-.5 7h-1.8zM10.6 16.4h2.8v2.8h-2.8z" fill="#0d0a14"/></svg>';
+const touchy = matchMedia("(hover:none)");
+const PHASE = {
+  atk: () => ["공격!", "카드를 내세요", ICON.atk],
+  wait: () => ["공격!", "에너지 모으는 중…", ICON.atk],
+  open: () => ["빈틈!", "지금 때리면 더 아파요", STAR_SVG],
+  stun: () => ["그로기!", "마구 때리세요", STAR_SVG],
+  warn: () => ["또 와요!", "수비 준비", ICON.def],
+  def: () => ["수비!", touchy.matches ? "방어 카드 · 회피 버튼" : "방어 카드 · 회피 Space", ICON.def],
+  safe: () => ["막아요", "방어도가 다 막아요", ICON.def],
+  peril: () => ["회피만!", "막을 수 없어요", BANG_SVG],
+  curse: () => ["회피!", "저주는 회피로만", ICON.curse],
+};
+const PH = { k: "", now: false, hint: "", p: -1 };
+function phaseOf(eta) {
+  const b = B, e = b.tok, left = blowLeft(e);
+  if (left !== null) {
+    const m = e.intent;
+    const k = m.peril ? "peril" : m.t === "curse" ? "curse" : guardable(m) && b.hero.block >= enemyDmg(e, m) ? "safe" : "def";
+    const tot = ((e.st === "wind" ? e.windT : 0) + lungeT(m)) / GAME_SPEED;
+    return { k, p: tot > 0 ? Math.min(1, left / tot) : 0, now: left <= DG.iframe && hero.iT <= 0 };
+  }
+  // the hero's moment: until the next blow starts to gather
+  let t = 1e9;
+  if (eta) for (const f of b.enemies) {
+    if (f.dead || f.broken || !hostile(f.intent)) continue;
+    t = Math.min(t, ((eta.get(f) ?? 0) - windGuess(f, f.intent) - lungeT(f.intent)) / GAME_SPEED);
+  }
+  if (b.pend) t = 0;
+  if (t < 0.5) return { k: "warn", p: Math.max(0, t / 0.5), now: false };
+  const p = Math.min(1, t / 3);
+  if (b.enemies.some((f) => !f.dead && f.broken > 0)) return { k: "stun", p, now: false };
+  if (b.enemies.some((f) => !f.dead && !f.broken && f.st === "open")) return { k: "open", p, now: false };
+  return { k: b.hand.some((c) => canPlay(c)) || b.queue.length ? "atk" : "wait", p, now: false };
+}
+function syncPhase(eta) {
+  const el = LV.ph || (LV.ph = $("phase")), st = LV.st || (LV.st = $("stage"));
+  const show = !!B && B.live && !B.cine && scene === "battle" && B.kind !== "demo" && !hero.dead && !B.noPhase;
+  if (el.hidden === show) el.hidden = !show;
+  const ph = show ? phaseOf(eta) : null, k = ph ? ph.k : "";
+  if (st.dataset.ph !== k) { if (k) st.dataset.ph = k; else delete st.dataset.ph; }
+  st.classList.toggle("ph-now", !!(ph && ph.now));
+  if (!ph) { PH.k = ""; return; }
+  const [word, hint, icon] = PHASE[k]();
+  if (k !== PH.k || ph.now !== PH.now || hint !== PH.hint) {
+    // a new beat pops in; the window flares
+    const fresh = (k === "atk" || k === "wait" ? "a" : k) !== (PH.k === "atk" || PH.k === "wait" ? "a" : PH.k) || (ph.now && !PH.now);
+    PH.k = k; PH.now = ph.now; PH.hint = hint;
+    el.dataset.k = k;
+    el.classList.toggle("now", ph.now);
+    el.querySelector("b").textContent = ph.now ? "지금!" : word;
+    el.querySelector("small").textContent = ph.now ? (k === "def" || k === "safe" ? (touchy.matches ? "회피 버튼 · 방어 카드" : "Space · 방어 카드") : touchy.matches ? "회피 버튼!" : "Space!") : hint;
+    el.querySelector(".pi").innerHTML = icon;
+    if (fresh && !calm.matches) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+  }
+  const p = Math.round(ph.p * 100) / 100;
+  if (p !== PH.p) { PH.p = p; el.style.setProperty("--p", p); }
 }
 
 // the hero's guard: a bright shield in front of him while a guard card's catch window is open, a faint one while block holds
@@ -3348,7 +3619,7 @@ function renderQueue() {
 // bits of the HUD that move every frame: refill rings, cooldowns, the chain's fuse, the dodge button
 const LV = {};
 function syncLive() {
-  if (!B || scene !== "battle" || B.kind === "demo" || !B.queue) return;
+  if (!B || scene !== "battle" || B.kind === "demo" || !B.queue) { if (PH.k || !(LV.ph || $("phase")).hidden) syncPhase(null); return; }
   const en = LV.en || (LV.en = $("energy")), sw = LV.sw || (LV.sw = $("swapbtn")), cb = LV.cb || (LV.cb = $("combo")), db = LV.db || (LV.db = $("dodgebtn")), hb = LV.hb || (LV.hb = $("hblk"));
   en.style.setProperty("--e", (B.energy >= B.maxE ? 1 : B.eT / RT.eEvery).toFixed(3));
   en.classList.toggle("fv", B.feverT > 0);
@@ -3405,6 +3676,7 @@ function syncLive() {
       el.style.width = (pv / R.max) * 100 + "%";
     }
   }
+  syncPhase(eta);
 }
 const TL_HZ = 6; // seconds the action track looks ahead
 function renderAll() {
@@ -4310,7 +4582,7 @@ function startDemo() {
 
 let paused = false;
 const deckM = $("deckmodal"), cbM = $("cbmodal"), lvM = $("levelup");
-const halted = () => scene === "battle" && !demo && !!B && B.kind !== "demo" && (paused || !!coach || !deckM.hidden || !cbM.hidden || !lvM.hidden);
+const halted = () => scene === "battle" && !demo && !!B && B.kind !== "demo" && (paused || !!coach || !!(TUT && TUT.hold) || !deckM.hidden || !cbM.hidden || !lvM.hidden);
 function setPause(on) {
   if (on && !(scene === "battle" && B && B.live && !demo)) return;
   paused = on;
@@ -4335,6 +4607,8 @@ function loop(now) {
   // a hit-stop: the picture holds (still shaking) for a few frames
   if (stopT > 0) { stopT -= dt; draw(); return; }
   if (slowT > 0) { slowT -= dt; dt *= 0.3; }
+  // the lesson's blow comes in slow motion
+  if (TUT && TUT.slow) dt *= 0.35;
   const k = SPEED * (scene === "battle" && !demo ? GAME_SPEED : 1), n = Math.ceil(k);
   for (let i = 0; i < n; i++) update((dt * k) / n);
   draw();
