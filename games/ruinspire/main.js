@@ -477,7 +477,7 @@ function cardText(inst, live = false) {
     const who = c.aoe ? "모든 적에게 " : c.random ? "무작위 적에게 " : c.chain ? "적 최대 3명에게 " : "";
     out.push(`${who}피해 ${dd}${c.n > 1 ? `×${c.n}` : ""}`);
   }
-  if (c.comboK) out.push(`연격당 +${c.comboK} · 연격 소모`);
+  if (c.comboK) out.push(`연격당 +${c.comboK}\u00a0· 연격 소모`);
   if (c.comboAdd) out.push(`연격 +${c.comboAdd}`);
   if (c.block) out.push(`방어도 <b>${c.block + (live ? 3 * sk("iron") : 0)}</b>`);
   if (c.vuln) out.push(`취약 ${c.vuln}`);
@@ -489,7 +489,7 @@ function cardText(inst, live = false) {
   if (c.energy) out.push(`에너지 +${c.energy}`);
   if (c.exhaust) out.push(`<i>소멸</i>`);
   if (c.unplay) out.push(`<i>사용할 수 없음</i>`);
-  return out.join(" · ");
+  return out.join("\u00a0· "); // the dot stays with the word before it when the line wraps
 }
 
 // card art: one frame of the move at its first hit, straw target and all (shown until the painted pictures arrive)
@@ -988,23 +988,28 @@ function strike(e, d, cls = "dmg") {
 const ENEMIES = {
   slime: { name: "산성 슬라임", mod: slimeC, hp: [11, 14], dy: 0, top: 30, moves: [{ t: "atk", d: 6, nm: "몸통 박치기" }, { t: "atk", d: 3, poison: 2, fx: "acid", nm: "산성 침" }] },
   bat: { name: "흡혈 박쥐", mod: batC, hp: [7, 9], dy: -36, top: 58, moves: [{ t: "atk", d: 3, n: 2, nm: "연속 할퀴기" }, { t: "atk", d: 5, nm: "흡혈 물기" }] },
-  ghost: { name: "울보 유령", mod: ghostC, hp: [16, 19], dy: 0, top: 44, moves: [{ t: "atk", d: 7, nm: "원한의 손톱" }, { t: "curse", weak: 2, nm: "서글픈 울음" }] },
-  snake: { name: "독뱀", mod: snakeC, hp: [13, 16], dy: 0, top: 30, flip: true, moves: [{ t: "atk", d: 4, poison: 3, nm: "독니" }, { t: "def", b: 6, nm: "똬리 틀기" }] },
+  ghost: { name: "울보 유령", mod: ghostC, hp: [16, 19], dy: 0, top: 46, opts: { weep: true }, moves: [{ t: "atk", d: 7, nm: "원한의 손톱" }, { t: "curse", weak: 2, nm: "서글픈 울음" }] },
+  snake: { name: "독뱀", mod: snakeC, hp: [13, 16], dy: 0, top: 38, flip: true, opts: { rear: true }, moves: [{ t: "atk", d: 4, poison: 3, nm: "독니" }, { t: "def", b: 6, nm: "똬리 틀기" }] },
   eye: { name: "감시자의 눈", mod: eyeC, hp: [20, 24], dy: 0, top: 78, moves: [{ t: "atk", d: 9, fx: "zap", nm: "눈빛 광선" }, { t: "curse", vuln: 2, nm: "꿰뚫는 시선" }] },
   frog: { name: "늪 개구리", mod: frogC, hp: [14, 17], dy: 0, top: 34, flip: true, moves: [{ t: "atk", d: 5, nm: "혀 채찍" }, { t: "buff", str: 2, nm: "몸 부풀리기" }] },
   jelly: { name: "유령 해파리", mod: jellyC, hp: [12, 15], dy: -46, top: 84, moves: [{ t: "atk", d: 2, n: 3, fx: "zap", nm: "전기 촉수" }, { t: "def", b: 8, nm: "젤리 막" }] },
-  skull: { name: "불타는 해골", mod: skullC, hp: [40, 46], dy: 0, top: 84, elite: true, moves: [{ t: "atk", d: 11, fx: "breath", nm: "불꽃 숨결" }, { t: "buff", str: 3, nm: "분노의 불길" }, { t: "atk", d: 6, n: 2, nm: "뼈 연타" }, { t: "atk", d: 20, fx: "breath", peril: "지옥불 숨결" }] },
+  skull: { name: "불타는 해골", mod: skullC, hp: [40, 46], dy: 0, top: 104, elite: true, grow: 1.4, box: [190, 186, 95, 166], breath: [-24, 44], opts: { grow: 1.4, hover: 46 }, moves: [{ t: "atk", d: 11, fx: "breath", nm: "불꽃 숨결" }, { t: "buff", str: 3, nm: "분노의 불길" }, { t: "atk", d: 6, n: 2, nm: "뼈 연타" }, { t: "atk", d: 20, fx: "breath", peril: "지옥불 숨결" }] },
   wisp: { name: "도깨비불", mod: wispC, hp: [34, 38], dy: 0, top: 70, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap", nm: "도깨비 불꽃" }, { t: "curse", weak: 2, vuln: 2, nm: "홀림" }, { t: "def", b: 12, nm: "불꽃 장막" }, { t: "atk", d: 17, fx: "zap", peril: "도깨비 폭발" }] },
-  boss: { name: "해골 군주", mod: skullC, hp: [135, 135], dy: 0, top: 150, scale: 2, boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"] },
+  // the bosses are their monsters grown at full pixel detail (not blown up), each in its own bigger canvas
+  boss: { name: "해골 군주", mod: skullC, hp: [135, 135], dy: 0, top: 132, grow: 2, box: [240, 214, 120, 200], breath: [-30, 40], boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"], grow: 2, hover: 54, crown: true },
     moves: [{ t: "atk", d: 13, fx: "breath", nm: "망령의 숨결" }, { t: "def", b: 14, str: 3, nm: "뼈 갑옷" }, { t: "atk", d: 6, n: 3, nm: "해골 연타" }, { t: "curse", vuln: 2, weak: 2, nm: "죽음의 저주" }, { t: "atk", d: 26, fx: "breath", peril: "멸망의 불길" }], seq: true },
-  slimeking: { name: "슬라임 왕", mod: slimeC, hp: [165, 165], dy: 0, top: 40, scale: 2.4, boss: true, opts: { palette: ["#120a02", "#3a2206", "#6a4a0c", "#a87a14", "#e0b828", "#ffe46a", "#fffbd2"], hop: 12 },
+  slimeking: { name: "슬라임 왕", mod: slimeC, hp: [165, 165], dy: 0, top: 96, grow: 2.4, box: [184, 150, 92, 126], boss: true, opts: { palette: ["#120a02", "#3a2206", "#6a4a0c", "#a87a14", "#e0b828", "#ffe46a", "#fffbd2"], hop: 12, grow: 2.4, crown: true, hoard: true },
     moves: [{ t: "atk", d: 9, poison: 3, fx: "acid", nm: "산성 해일" }, { t: "def", b: 12, str: 2, nm: "왕의 점액" }, { t: "atk", d: 5, n: 3, nm: "연속 짓누르기" }, { t: "atk", d: 24, peril: "대지 압살" }], seq: true },
-  eyelord: { name: "천 개의 눈", mod: eyeC, hp: [152, 152], dy: 0, top: 72, scale: 1.8, boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 40 },
+  eyelord: { name: "천 개의 눈", mod: eyeC, hp: [152, 152], dy: 0, top: 128, grow: 2, box: [184, 176, 92, 164], boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 62, grow: 2, brood: 9, slit: true },
     moves: [{ t: "curse", vuln: 2, weak: 2, nm: "천 개의 시선" }, { t: "atk", d: 5, n: 3, fx: "zap", nm: "광선 난사" }, { t: "atk", d: 22, fx: "zap", peril: "파멸의 시선" }, { t: "def", b: 15, str: 3, nm: "눈꺼풀 장벽" }], seq: true },
   // a treasure that won't fight: it flees when its gauge fills, and drops a fortune if caught
   goldbat: { name: "황금 박쥐", mod: batC, hp: [15, 18], dy: -40, top: 58, treasure: true, opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8"], eyes: ["#5c3a08", "#fff6c8", "#ffffff", "#ffffff"] }, moves: [{ t: "flee", nm: "도망" }] },
 };
 const BOSSES = ["boss", "slimeking", "eyelord"];
+// a monster's own canvas [w, h, origin x, origin y]: its module's, or the bigger one a grown boss brings
+const boxOf = (D) => D.box || [...D.mod.meta.size, ...D.mod.meta.origin];
+// how big it stands, for sizing what bursts and flies off it
+const bulk = (D) => D.grow || D.scale || 1;
 const ENCOUNTERS = {
   easy: [["slime"], ["bat", "bat"], ["snake"], ["slime", "bat"]],
   mid: [["ghost", "bat"], ["eye"], ["slime", "slime", "bat"], ["snake", "frog"], ["jelly", "ghost"], ["eye", "bat"], ["frog", "frog"], ["ghost", "bat", "bat"], ["slime", "snake", "bat"]],
@@ -1216,9 +1221,10 @@ function makeEnemy(id, x, floor) {
   if (R && R.endless && floor > 10) hpK *= Math.pow(D0(id).boss ? 1.045 : 1.06, floor - 10);
   const D = ENEMIES[id], hp = Math.round(ri(D.hp[0], D.hp[1]) * hpK);
   const e = { id, D, x, y: FLOOR + D.dy, hp, max: hp, block: 0, str: 0, weak: 0, vuln: 0, poison: 0, lx: 0, ltx: 0, flash: 0, skin: 0, skinT: 0, dead: false, fade: 1, mi: 0, uid: Math.random() };
-  e.fx = createFx(D.mod, { x: D.mod.meta.origin[0], y: D.mod.meta.origin[1], flip: !!D.flip, seed: ri(1, 99), ...(D.opts || {}) });
+  const [bw, bh, bx, by] = boxOf(D);
+  e.fx = createFx(D.mod, { x: bx, y: by, flip: !!D.flip, seed: ri(1, 99), ...(D.opts || {}) });
   e.fx.update(rnd(0, 2));
-  e.f = createFrame(D.mod.meta.size[0], D.mod.meta.size[1]);
+  e.f = createFrame(bw, bh);
   e.mi = D.seq ? 0 : ri(0, D.moves.length - 1);
   if (D.moves[e.mi].peril) e.mi = 0;
   e.intent = D.moves[e.mi];
@@ -1925,7 +1931,7 @@ function killEnemy(e) {
   e.hp = 0;
   e.dead = true;
   e.dying = 0.35;
-  const s = e.D.scale || 1;
+  const s = bulk(e.D);
   addFx(poofFx, e.x, FLOOR - 4, { scale: s });
   shatter(e, e.D.boss ? 2.4 : e.D.elite ? 1.6 : 1);
   snd("die", 240, 0.3, "sawtooth", 0.05, 0.3);
@@ -2135,12 +2141,15 @@ function windUp(e, i) {
   snd(i ? "wind2" : "wind", m.peril ? 150 : i ? 420 : 300, e.windT, "triangle", m.peril ? 0.04 : 0.028, m.peril ? 2.2 : 1.7);
 }
 function lunge(e) {
-  const m = e.intent, s = e.D.scale || 1;
+  const m = e.intent, s = bulk(e.D);
   e.st = "lunge";
   e.stT = e.lungeT = lungeT(m);
   if (ranged(m)) {
     e.ltx = -5;
-    if (m.fx === "breath") addFx(breathFx, e.x - 18 * s, FLOOR - 40 * s, { flip: true, life: 0.7 });
+    if (m.fx === "breath") {
+      const [bx, by] = e.D.breath || [-18 * s, 40 * s];
+      addFx(breathFx, e.x + bx, FLOOR - by, { flip: true, life: 0.7 });
+    }
     snd("shot", m.t === "curse" ? 260 : 700, 0.2, "sawtooth", 0.03, 0.5);
   } else {
     e.ltx = Math.min(0, -(e.x - hero.x - 40) * 0.45);
@@ -2470,7 +2479,7 @@ function punchZoom() {
   punchZoom.t = setTimeout(() => st.classList.remove("punch"), 320);
 }
 function shatter(e, k = 1) {
-  const f = e.f, C = f.color, s = e.D.scale || 1, [ox, oy] = e.D.mod.meta.origin;
+  const f = e.f, C = f.color, s = e.D.scale || 1, big = bulk(e.D), [, , ox, oy] = boxOf(e.D);
   const x0 = Math.round(e.x + e.lx - ox * s), y0 = Math.round(e.y - oy * s), pts = [];
   for (let i = 0; i < C.length; i++) if ((C[i] >>> 24) > 150) pts.push(i);
   if (!pts.length) return;
@@ -2478,11 +2487,11 @@ function shatter(e, k = 1) {
   let mx = 0, my = 0;
   for (const i of pts) { mx += i % f.w; my += (i / f.w) | 0; }
   mx /= pts.length; my /= pts.length;
-  const n = Math.min(pts.length, Math.round((44 + 18 * s) * k)), step = pts.length / n;
+  const n = Math.min(pts.length, Math.round((44 + 18 * big) * k)), step = pts.length / n;
   for (let j = 0; j < n; j++) {
     const i = pts[Math.min(pts.length - 1, Math.floor((j + Math.random()) * step))], px = i % f.w, py = (i / f.w) | 0;
     bits.push({
-      x: x0 + px * s, y: y0 + py * s, c: C[i] >>> 0, sz: s > 1 ? 3 : 2, t: 0, life: rnd(0.55, 1.15), glow: Math.random() < 0.3,
+      x: x0 + px * s, y: y0 + py * s, c: C[i] >>> 0, sz: big > 1 ? 3 : 2, t: 0, life: rnd(0.55, 1.15), glow: Math.random() < 0.3,
       // away from the hero, up and out from the middle
       vx: (px - mx) * rnd(3, 6) * s + rnd(30, 110), vy: (py - my) * rnd(1.5, 3) * s - rnd(110, 230),
     });
@@ -2682,7 +2691,7 @@ function draw() {
     if (e.fade <= 0) continue;
     clearFrame(e.f);
     e.fx.draw(e.f);
-    const s = e.D.scale || 1, [ox, oy] = e.D.mod.meta.origin;
+    const s = e.D.scale || 1, [, , ox, oy] = boxOf(e.D);
     let tint = e.flash > 0 ? 0xffffffff : e.skinT > 0 ? e.skin : 0, tk = e.flash > 0 ? 0.85 : e.skinT > 0 ? 0.55 * Math.min(1, e.skinT / 0.3) : 0, wob = 0;
     if (!tint && B.live && !e.dead && !e.broken && B.kind !== "demo") {
       const m = e.intent;
@@ -2808,8 +2817,8 @@ function drawGuard() {
 }
 // a shot from a monster to the hero: a hot core in a halo
 function drawShot(e) {
-  const m = e.intent, s = e.D.scale || 1, p = 1 - Math.max(0, e.stT) / e.lungeT;
-  const x0 = e.x + e.lx - 8 * s, y0 = e.y - Math.min(40 * s, e.D.top * s * 0.5), x1 = hero.x + 4, y1 = FLOOR - 22;
+  const m = e.intent, s = bulk(e.D), p = 1 - Math.max(0, e.stT) / e.lungeT;
+  const x0 = e.x + e.lx - 8 * s, y0 = e.y - Math.min(40 * s, e.D.top * (e.D.scale || 1) * 0.5), x1 = hero.x + 4, y1 = FLOOR - 22;
   const cx = Math.round(x0 + (x1 - x0) * p), cy = Math.round(y0 + (y1 - y0) * p);
   const [r, g, bl] = m.t === "curse" ? [176, 96, 255] : m.fx === "acid" ? [120, 230, 70] : [140, 220, 255];
   const C = frame.color, L = frame.light;
@@ -2961,7 +2970,8 @@ const FOEPIC = {};
 function foePic(id) {
   if (FOEPIC[id]) return FOEPIC[id];
   const D = ENEMIES[id], mod = D.mod, [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin;
-  const fx = createFx(mod, { x: ox, y: oy, flip: !!D.flip, seed: 7, ...(D.opts || {}) });
+  // (a boss's badge is its monster at plain size: a grown one would only be shrunk back down)
+  const fx = createFx(mod, { x: ox, y: oy, flip: !!D.flip, seed: 7, ...(D.opts || {}), grow: 1 });
   fx.update(0.4);
   const f = createFrame(w, h);
   fx.draw(f);
@@ -4218,5 +4228,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();

@@ -263,12 +263,19 @@ def px(names):
             continue
         im = Image.open(src).convert("RGB")
         if n.startswith("card-"):
-            # the card's picture window is 132 x 84, trimmed in from the sides: the painter sometimes signs a
-            # corner or draws a frame
+            # the card's picture window (132 x 84 in the card's layout), trimmed in from the sides: the painter
+            # sometimes signs a corner or draws a frame. Pixelized at twice that, with a richer palette, and kept
+            # as a lossy WebP: the page scales it smoothly to the card, so it stays sharp at any card size
             l, wf = 0.07, 0.86
             hf = wf * 84 / 132
-            q = pixelize(im, (132, 84), (l, brightest_band(im, l, wf, hf), wf, hf), 48)
-            dst = os.path.join(OUT, "cards", n[5:] + ".png")
+            q = pixelize(im, (264, 168), (l, brightest_band(im, l, wf, hf), wf, hf), 96)
+            dst = os.path.join(OUT, "cards", n[5:] + ".webp")
+            q.convert("RGB").save(dst, quality=90, method=6)
+            old = os.path.join(OUT, "cards", n[5:] + ".png")
+            if os.path.exists(old):
+                os.remove(old)
+            print(n, os.path.getsize(dst), "bytes")
+            continue
         elif n.startswith("room-"):
             # a map token (32 px, 40 for a boss) and the bigger one on the choice at hand (52 px), both trimmed a
             # little so the subject fills the round frame the page puts around it

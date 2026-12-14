@@ -1,12 +1,12 @@
 // The puddle (a domed wet surface with glints sliding along it, bubbles that swell and pop) is adapted from
 // Sprite Fusion's open-source poison puddle (https://www.spritefusion.com/pixel-art-vfx/poison),
 // MIT License, Copyright (c) 2026 Hugo Duprez.
-import { fit, clamp, wrap, smooth, seg, ease, lerp, rng, cycle, sparkle, TAU } from "../../core/index.js";
+import { fit, hex, mix, clamp, wrap, smooth, seg, ease, lerp, rng, cycle, sparkle, TAU } from "../../core/index.js";
 import { Grid, shift, curve, spring, toss, lnoise } from "./_lib.js";
 
 export const meta = {
   name: "Slime",
-  desc: "A glossy slime hops in place: it squashes to wind up, stretches into the jump, rounds out in the air, splats down flinging droplets that creep back, then wobbles and blinks.",
+  desc: "A glossy slime hops: squash, stretch, splat, droplets creeping back, a wobble and a blink. grow scales it at full detail; crown and hoard make it a king with sunk treasure.",
   tags: ["critter", "slime", "monster", "hop", "goo", "loop"],
   size: [112, 88],
   origin: [56, 72],
@@ -14,15 +14,27 @@ export const meta = {
   loop: true,
   fps: 30,
   bg: "ground",
-  options: { palette: ["#061412", "#0b2f2b", "#12594a", "#1f8f4f", "#47c752", "#a6f06a", "#f0ffd2"], hop: 24, seed: 1 },
+  options: { palette: ["#061412", "#0b2f2b", "#12594a", "#1f8f4f", "#47c752", "#a6f06a", "#f0ffd2"], hop: 24, grow: 1, crown: false, hoard: false, seed: 1 },
 };
 
-const GRID = new Grid(-30, -64, 60, 66);
+// the body's canvas, grown with it: room for it at full stretch at the top of its hop, and for a crown
+const GRIDS = new Map();
+function gridFor(k, hop) {
+  const key = `${k}:${hop}`;
+  if (!GRIDS.has(key)) {
+    if (k === 1 && hop <= 24) GRIDS.set(key, new Grid(-30, -64, 60, 66));
+    else {
+      const hw = Math.ceil(30 * k), top = Math.ceil(hop + H0 * k * 1.4 + 16 * k + 6);
+      GRIDS.set(key, new Grid(-hw, -top, hw * 2, top + 2));
+    }
+  }
+  return GRIDS.get(key);
+}
 const D = meta.duration, T_SQ = 0.5, T_UP = 0.84, T_LIFT = 0.9, T_LAND = 1.44, SNAP = 0.965;
 const W0 = 30, H0 = 22, VC = 0.4, G = 640, NDROP = 12;
 
 // the body's shape and squash at loop time t: s > 0 stretched tall, s < 0 squashed flat
-function pose(t, hop) {
+function pose(t, hop, k = 1) {
   const age = wrap(t - T_LAND, D);
   let s, by = 0, lean = 0, round = 0.1, q = -1;
   if (t >= T_LIFT && t < T_LAND) {
@@ -40,7 +52,7 @@ function pose(t, hop) {
     lean = 0.07 * Math.exp(-age * 4) * Math.sin(age * TAU * 1.9);
     if (t < T_SQ) s += 0.02 * Math.sin((t / T_SQ) * TAU);
   }
-  return { s, by, lean, round, q, age, W: W0 / Math.sqrt(1 + s), H: H0 * (1 + s) };
+  return { s, by, lean, round, q, age, k, e: Math.sqrt(k), W: (W0 * k) / Math.sqrt(1 + s), H: H0 * k * (1 + s) };
 }
 
 // half the body's width at height v (0 base .. 1 top): a dome over a soft foot with rounded corners
@@ -51,7 +63,7 @@ function halfW(v, P) {
     const q = (v - VC) / (1 - VC);
     return (W / 2) * Math.sqrt(1 - q * q);
   }
-  const q = (VC - v) / VC, hb = v * H, rc = 3;
+  const q = (VC - v) / VC, hb = v * H, rc = 3 * P.k;
   let hw = (W / 2) * Math.sqrt(Math.max(0, 1 - round * q * q));
   if (hb < rc) hw -= rc - Math.sqrt(rc * rc - (rc - hb) ** 2);
   return hw;
@@ -65,7 +77,7 @@ const inside = (P, x, y) => {
 // crescent (the rim the body leaves bare when nudged toward the light), a glossy streak hugging the top-left
 // contour with a hot spot under it, light bounced up off the floor caught just inside the lower rim
 function body(g, C, P) {
-  const yb = P.by - 1, half = P.W / 2 + 3;
+  const yb = P.by - 1, half = P.W / 2 + 3, e = P.e;
   const cx = P.lean * 0.45 * P.H, cy = yb - P.H * 0.5, lx = cx - P.W * 0.24, ly = cy - P.H * 0.36;
   const lit = (x, y, k) => inside(P, lx + (x - lx) / k, ly + (y - ly) / k);
   g.clear();
@@ -76,20 +88,24 @@ function body(g, C, P) {
     let i = lit(x, y, 0.42) ? 5 : lit(x, y, 0.7) ? 4 : 3;
     // light pooled in the jelly along the bottom, brightest just inside the rim
     const v = (yb - y) / P.H;
-    if (v < 0.3 && inside(P, x, y + 1.4)) i = !inside(P, x, y + 2.4) ? 5 : v < 0.2 ? 4 : i;
-    if (!inside(P, x + 2, y + 2.4)) (i = 2), (o.a = 1);
+    if (v < 0.3 && inside(P, x, y + 1.4 * e)) i = !inside(P, x, y + 2.4 * e) ? 5 : v < 0.2 ? 4 : i;
+    if (!inside(P, x + 2 * e, y + 2.4 * e)) (i = 2), (o.a = 1);
     const ang = Math.atan2(y - cy, (x - cx) * (P.H / P.W));
-    if (!inside(P, x - 1.6, y - 1.6) && inside(P, x - 0.7, y - 0.7) && ang > -2.75 && ang < -1.55) (i = ang > -2.45 && ang < -1.8 ? 6 : 5), (o.a = 1);
-    if (i === 2 && inside(P, x + 1, y + 1.2) && !inside(P, x + 2, y + 2.4) && ang > 0.3 && ang < 1.5) i = 4;
+    if (!inside(P, x - 1.6 * e, y - 1.6 * e) && inside(P, x - 0.7 * e, y - 0.7 * e) && ang > -2.75 && ang < -1.55) (i = ang > -2.45 && ang < -1.8 ? 6 : 5), (o.a = 1);
+    if (i === 2 && inside(P, x + e, y + 1.2 * e) && !inside(P, x + 2 * e, y + 2.4 * e) && ang > 0.3 && ang < 1.5) i = 4;
     return C[i];
   });
   // the hot spot: a tiny bright window reflection under the streak
   const hx = Math.round(cx - P.W * 0.27), hy = Math.round(cy - P.H * 0.14);
-  if (inside(P, hx - 1, hy) && inside(P, hx + 1, hy + 1)) g.set(hx, hy, C[6]), g.set(hx, hy + 1, C[5]);
+  if (inside(P, hx - 1, hy) && inside(P, hx + 1, hy + 1)) {
+    g.set(hx, hy, C[6]), g.set(hx, hy + 1, C[5]);
+    if (P.k >= 1.6) g.set(hx + 1, hy, C[6]), g.set(hx - 1, hy, C[5]), g.set(hx, hy - 1, C[5]), g.set(hx + 1, hy + 1, C[5]);
+  }
 }
 
 // the eyes ride the squash: squint while winding up, wide in the air, screwed shut on the splat, a blink at rest
-function face(g, C, P, t) {
+function face(g, C, P, t, king) {
+  if (P.k >= 1.5) return bigFace(g, C, P, t, king);
   const yb = P.by - 1, ev = 0.47, ey = Math.round(yb - P.H * ev), ex = Math.max(3, Math.round(P.W * 0.16)), xc = Math.round(P.lean * ev * P.H);
   const air = P.q >= 0, shut = P.age < 0.16 && !air, blink = t > 0.22 && t < 0.29;
   const wind = t >= T_SQ && t < T_LIFT ? seg(t, T_SQ, T_UP) : 0, look = air ? (P.q < 0.45 ? -1 : P.q > 0.7 ? 1 : 0) : 0;
@@ -115,22 +131,125 @@ function face(g, C, P, t) {
   else if (!shut) g.set(xc, my, C[1]), g.set(xc - 1, my, C[1]);
 }
 
+function bigFace(g, C, P, t, king) {
+  const k = P.k, yb = P.by - 1, ev = 0.47, ey = yb - P.H * ev, ex = P.W * 0.17, xc = P.lean * ev * P.H;
+  const air = P.q >= 0, shut = P.age < 0.16 && !air, blink = t > 0.22 && t < 0.29;
+  const wind = t >= T_SQ && t < T_LIFT ? seg(t, T_SQ, T_UP) : 0, look = air ? (P.q < 0.45 ? -1 : P.q > 0.7 ? 1 : 0) : 0;
+  const ew = 1.15 * k, eh = clamp((4 * (1 + P.s * 0.8) - wind * 2 + (air && P.q < 0.6 ? 1 : 0)) * k * 0.8, 1.2, 5 * k * 0.8);
+  const lw = Math.max(0.8, k * 0.38);
+  for (const side of [-1, 1]) {
+    const x = xc + side * ex;
+    if (shut) {
+      // screwed shut: a chevron pointing in
+      g.tube([[x + side * ew, ey - ew], [x - side * ew * 0.7, ey], [x + side * ew, ey + ew]], lw, C[0]);
+      continue;
+    }
+    if (blink) {
+      g.tube([[x - ew, ey + 1], [x + ew, ey + 1]], lw, C[0]);
+      continue;
+    }
+    const top = ey + 2 - eh + look * k * 0.5, cy = top + eh / 2, lx = look * k * 0.35;
+    g.ellipse(x + lx, cy, ew, eh / 2, C[0]);
+    g.ellipse(x + lx - ew * 0.25, cy - eh * 0.22, ew * 0.45, Math.min(ew * 0.5, eh * 0.2), C[6]);
+    if (eh > 3 * k) g.set(x + lx + ew * 0.4, cy + eh * 0.3, C[2]);
+    // a king glowers: a heavy brow slanting down to the middle
+    if (king) g.tube([[x + side * ew * 1.5, top - 1.6 * k], [x - side * ew * 1.1, top - 0.2 * k]], lw * 1.1, C[0]);
+  }
+  const my = yb - P.H * 0.3;
+  if (air && P.q < 0.75) {
+    g.ellipse(xc, my + 0.5 * k, 1.5 * k, 1.1 * k, (nx, ny) => (ny > 0.2 ? C[1] : C[0]));
+  } else if (king && !shut) {
+    // a wide, smug grin with a glint of teeth
+    g.shade(xc - 3.2 * k, my - 1.2 * k, xc + 3.2 * k, my + 1.4 * k, (x, y) => {
+      const u = (x - xc) / (3.2 * k), lo = my + 0.9 * k * (1 - u * u), hi = my - 0.4 * k + 0.6 * k * u * u;
+      if (Math.abs(u) > 1 || y < hi || y > lo) return 0;
+      return y < hi + Math.max(1, k * 0.4) && Math.abs(u) < 0.7 && Math.floor(x - xc + 99) % 3 !== 0 ? C[6] : C[0];
+    });
+  } else if (!shut) g.tube([[xc - 1.2 * k, my], [xc + 1.2 * k, my]], lw * 0.8, C[1]);
+}
+
+// treasure the king has swallowed, sunk in its jelly and tinted by it: it rides the squash with the body
+const HOARD = [
+  { u: -0.3, v: 0.2, kind: "coin" }, { u: 0.22, v: 0.14, kind: "coin" }, { u: 0.02, v: 0.3, kind: "gem", c: "#e8344a" },
+  { u: 0.34, v: 0.36, kind: "skull" }, { u: -0.12, v: 0.12, kind: "gem", c: "#3aa0ff" }, { u: -0.38, v: 0.42, kind: "coin" },
+];
+const BONE = ["#5a4a40", "#b8a890", "#efe6d2"], COIN = ["#7a4a0c", "#d8a020", "#fff0a0"];
+function hoard(g, C, P, t) {
+  const yb = P.by - 1, e = P.e;
+  for (const [i, it] of HOARD.entries()) {
+    const v = it.v + 0.02 * Math.sin((t / D) * TAU + i), x = P.lean * v * P.H + it.u * P.W, y = yb - v * P.H, sunk = (c) => mix(hex(c), C[3], 0.42);
+    if (!inside(P, x, y)) continue;
+    if (it.kind === "coin") g.ellipse(x, y, 2.2 * e, 1.5 * e, (nx, ny) => sunk(nx + ny < -0.6 ? COIN[2] : nx + ny > 0.7 ? COIN[0] : COIN[1]));
+    else if (it.kind === "gem")
+      g.shade(x - 2 * e, y - 2 * e, x + 2 * e, y + 2 * e, (px, py) => {
+        const dx = (px - x) / (2 * e), dy = (py - y) / (2 * e);
+        if (Math.abs(dx) + Math.abs(dy) > 1) return 0;
+        return sunk(dx + dy < -0.3 ? "#ffffff" : dx + dy > 0.4 ? mix(hex(it.c), hex("#000000"), 0.5) : it.c);
+      });
+    else {
+      g.ellipse(x, y, 2.6 * e, 2.2 * e, (nx, ny) => sunk(nx + ny < -0.5 ? BONE[2] : BONE[1]));
+      for (const s of [-1, 1]) g.ellipse(x + s * 1.1 * e, y, 0.7 * e, 0.8 * e, sunk(BONE[0]));
+      g.shade(x - e, y + 1.4 * e, x + e, y + 2.6 * e, () => sunk(BONE[1]));
+    }
+  }
+}
+
+// the king's crown, riding the top of the dome: a gold band, five points tipped with pearls, gems set in the band
+const GOLD = ["#2a1404", "#7a4a0c", "#c4881a", "#f0c43a", "#fff2a8"];
+function crown(g, P) {
+  const yb = P.by - 1, k = P.k, Gd = GOLD.map(hex), v = 0.84, w = P.W * 0.3, bh = 2.6 * k;
+  const x0 = P.lean * v * P.H, y0 = yb - v * P.H - 0.6 * k, tilt = P.lean * 0.9;
+  const tips = [[-1, 4.2], [-0.5, 6.2], [0, 7.6], [0.5, 6.2], [1, 4.2]].map(([u, h]) => [u, h * k]);
+  // the band and the points, lit from the top left, darker to the right, a dark seam at the foot
+  g.shade(x0 - w - 2, y0 - bh - 8 * k - 2, x0 + w + 2, y0 + 1, (x, y) => {
+    const u = (x - x0) / w, up = y0 - y + tilt * (x - x0);
+    if (Math.abs(u) > 1.02 || up < 0) return 0;
+    let inPt = up <= bh;
+    if (!inPt)
+      for (let j = 0; j < tips.length - 1; j++) {
+        const [ua, ha] = tips[j], [ub, hb] = tips[j + 1];
+        if (u < ua || u > ub) continue;
+        const f = (u - ua) / (ub - ua), dip = bh + 1.2 * k, edge = f < 0.5 ? lerp(ha, dip, f * 2) : lerp(dip, hb, (f - 0.5) * 2);
+        inPt = up <= edge;
+      }
+    if (!inPt) return 0;
+    if (up < 0.9) return Gd[1];
+    const shade = u < -0.45 ? 4 : u < 0.35 ? 3 : 2;
+    return Gd[up <= bh && up > bh - 0.9 ? Math.min(4, shade + 1) : shade];
+  });
+  // pearls on the tips
+  for (const [u, h] of tips) {
+    const px = x0 + u * w, py = y0 - h - tilt * u * w - 0.4 * k, r = 0.9 * k;
+    g.ellipse(px, py, r, r, (nx, ny) => hex(nx + ny < -0.4 ? "#ffffff" : nx + ny > 0.6 ? "#b8a890" : "#efe6d2"));
+  }
+  // gems in the band: a ruby in the middle, sapphires either side
+  for (const [u, c, r] of [[0, "#e8344a", 1.3], [-0.6, "#3aa0ff", 0.95], [0.6, "#3aa0ff", 0.95]]) {
+    const gx = x0 + u * w, gy = y0 - bh / 2 - tilt * u * w, R = r * k;
+    g.ellipse(gx, gy, R, R * 0.9, (nx, ny) => (nx + ny < -0.5 ? hex("#ffffff") : nx + ny > 0.5 ? mix(hex(c), hex("#000000"), 0.45) : hex(c)));
+  }
+}
+
 // a bubble works its way up through the jelly while it rests and pops at the top
 const POP = 0.4;
 function bubbleIn(g, C, P, t) {
   if (t > POP) return;
   const v = lerp(0.18, 0.86, ease.inQuad(t / POP)), hw = halfW(v, P), x = P.lean * v * P.H - hw * lerp(0.35, 0.05, t / POP), y = P.by - 1 - v * P.H;
-  g.set(x, y, C[6]); g.set(x + 1, y, C[5]); g.set(x, y + 1, C[5]); g.set(x + 1, y + 1, C[4]);
+  if (P.k < 1.5) {
+    g.set(x, y, C[6]); g.set(x + 1, y, C[5]); g.set(x, y + 1, C[5]); g.set(x + 1, y + 1, C[4]);
+    return;
+  }
+  const r = P.e * 1.3;
+  g.ellipse(x + r * 0.5, y + r * 0.5, r, r, (nx, ny) => (nx + ny < -0.6 ? C[6] : nx + ny > 0.5 ? C[4] : C[5]));
 }
 
 // droplets flung off the splat: they arc, land with a little splat, and creep back to the body to rejoin it
 function droplet(i, o, age) {
-  const r = rng(o.seed, i, 7), a = -Math.PI / 2 + r.range(-1.2, 1.2), sp = r.range(60, 118), size = r.chance(0.35) ? 1 : r.chance(0.7) ? 2 : 3;
-  const fa = a + Math.PI / 2, x0 = Math.sin(fa) * 21, y0 = -1 - Math.cos(fa) * 12.5;
+  const k = o.grow || 1, r = rng(o.seed, i, 7), a = -Math.PI / 2 + r.range(-1.2, 1.2), sp = r.range(60, 118) * Math.sqrt(k), size = r.chance(0.35) ? 1 : r.chance(0.7) ? 2 : 3;
+  const fa = a + Math.PI / 2, x0 = Math.sin(fa) * 21 * k, y0 = -1 - Math.cos(fa) * 12.5 * k;
   const f = toss(x0, y0, Math.cos(a) * sp * 0.75, Math.sin(a) * sp, age, G, -1);
   f.size = size;
   if (f.landed) {
-    const home = Math.sign(f.lx || 1) * (W0 / 2 - 2), dur = Math.min(0.55, 0.22 + Math.abs(f.lx - home) / 60), u = seg(age - f.at - 0.14, 0, dur);
+    const home = Math.sign(f.lx || 1) * ((W0 * k) / 2 - 2), dur = Math.min(0.55, 0.22 + Math.abs(f.lx - home) / (60 * k)), u = seg(age - f.at - 0.14, 0, dur);
     f.x = lerp(f.lx, home, ease.inOutSine(u));
     f.k = 1 - u;
     f.gone = u >= 1;
@@ -141,25 +260,27 @@ function droplet(i, o, age) {
 
 // the wet patch it sits in: wider while squashed, splashed out on landing, left behind while it jumps
 function puddleR(t, P) {
-  if (P.q >= 0) return (W0 / Math.sqrt(1.36) / 2 + 3) * (1 - 0.22 * P.q);
-  return P.W / 2 + 3 + 9 * Math.exp(-P.age * 5) * (1 - Math.exp(-P.age * 40)) * (t >= T_LAND || t < T_SQ ? 1 : 0);
+  if (P.q >= 0) return ((W0 * P.k) / Math.sqrt(1.36) / 2 + 3) * (1 - 0.22 * P.q);
+  return P.W / 2 + 3 + 9 * P.k * Math.exp(-P.age * 5) * (1 - Math.exp(-P.age * 40)) * (t >= T_LAND || t < T_SQ ? 1 : 0);
 }
 
 export function draw(p, time, o) {
-  const t = shift(time, D, o.seed), C = fit(o.palette, 7), P = pose(t, o.hop), yb = P.by - 1, age = P.age;
-  const g = GRID;
+  const k = o.grow || 1, t = shift(time, D, o.seed), C = fit(o.palette, 7), P = pose(t, o.hop, k), yb = P.by - 1, age = P.age;
+  const g = gridFor(k, o.hop);
   body(g, C, P);
-  face(g, C, P, t);
+  if (o.hoard) hoard(g, C, P, t);
+  face(g, C, P, t, !!o.crown);
   bubbleIn(g, C, P, t);
+  if (o.crown) crown(g, P);
   g.outline((x, y, nx, ny) => (ny < 0 && nx <= 0 && y < yb - P.H * 0.5 ? C[1] : C[0]));
   g.draw(p);
 
   // the bubble pops out of the top: a ring and two flecks
   if (t >= POP && t < POP + 0.16) {
-    const k = (t - POP) / 0.16, x = P.lean * P.H - halfW(0.86, P) * 0.05, y = yb - P.H - 0.5;
-    for (let a = 0; a < TAU; a += 0.6) p.dot(x + Math.cos(a) * (1 + k * 3), y + Math.sin(a) * (1 + k * 3) * 0.7, C[6], 1.2 - k);
-    for (const s of [-1, 1]) p.dot(x + s * (1 + k * 4), y - 1 - k * 6 + k * k * 4, C[5], 1.3 - k);
-    p.glow(x, y, 6, C[5], 0.4 * (1 - k));
+    const u = (t - POP) / 0.16, x = P.lean * P.H - halfW(0.86, P) * 0.05, y = yb - P.H - 0.5 - (o.crown ? 8 * k : 0), e = P.e;
+    for (let a = 0; a < TAU; a += 0.6 / e) p.dot(x + Math.cos(a) * (1 + u * 3) * e, y + Math.sin(a) * (1 + u * 3) * 0.7 * e, C[6], 1.2 - u);
+    for (const s of [-1, 1]) p.dot(x + s * (1 + u * 4) * e, y - (1 + u * 6 - u * u * 4) * e, C[5], 1.3 - u);
+    p.glow(x, y, 6 * e, C[5], 0.4 * (1 - u));
   }
   // droplets in flight
   for (let i = 0; i < NDROP; i++) {
@@ -174,8 +295,8 @@ export function draw(p, time, o) {
   }
   // spores drifting up out of the puddle, glowing
   cycle(t, D, 7, o.seed * 13 + 1, (r) => r.range(1.2, 1.8), (ag, L, r, i) => {
-    const k = ag / L, x = r.range(-24, 24) + Math.sin(ag * 2.1 + i * 1.7) * 3, y = -2 - r.range(9, 17) * ag - 5 * ag * ag;
-    const a = Math.min(1, k * 4) * Math.min(1, (1 - k) * 2.5), tw = 0.6 + 0.4 * Math.sin(ag * 7 + i * 2.3), big = r.chance(0.35);
+    const u = ag / L, x = r.range(-24, 24) * k + Math.sin(ag * 2.1 + i * 1.7) * 3, y = -2 - (r.range(9, 17) * ag + 5 * ag * ag) * Math.sqrt(k);
+    const a = Math.min(1, u * 4) * Math.min(1, (1 - u) * 2.5), tw = 0.6 + 0.4 * Math.sin(ag * 7 + i * 2.3), big = r.chance(0.35);
     p.dot(x, y, tw > 0.8 ? C[6] : C[5], a);
     if (big) p.dot(x + 1, y, C[5], a), p.dot(x, y + 1, C[4], a), p.dot(x + 1, y + 1, C[4], a * 0.6);
     p.glow(x, y, big ? 9 : 6, C[5], (big ? 0.45 : 0.32) * a * tw);
@@ -184,34 +305,34 @@ export function draw(p, time, o) {
   for (const [t0, dx] of DRIPS) {
     const a2 = wrap(t - t0, D);
     if (a2 > 0.6) continue;
-    const P0 = pose(t0, o.hop), f = toss(dx, P0.by - 0.5, 0, 12, a2, G, -1);
-    if (!f.landed) p.px(dx, f.y, C[5]), p.px(dx, f.y - 1, C[4]), p.glow(dx, f.y, 4, C[4], 0.3);
+    const P0 = pose(t0, o.hop, k), x = dx * k, f = toss(x, P0.by - 0.5, 0, 12, a2, G, -1);
+    if (!f.landed) p.px(x, f.y, C[5]), p.px(x, f.y - 1, C[4]), p.glow(x, f.y, 4, C[4], 0.3);
     else if (a2 - f.at < 0.14) {
-      const k = (a2 - f.at) / 0.14;
-      for (const s2 of [-1, 1]) p.dot(dx + s2 * (1 + k * 3), -2 - k * 3 + k * k * 3, C[5], 1.2 - k);
+      const u = (a2 - f.at) / 0.14;
+      for (const s2 of [-1, 1]) p.dot(x + s2 * (1 + u * 3), -2 - u * 3 + u * u * 3, C[5], 1.2 - u);
     }
   }
   // a glint on the dome at the top of the hop
   if (P.q > 0.4 && P.q < 0.64) {
-    const k = Math.sin(Math.PI * seg(P.q, 0.4, 0.64));
-    sparkle(p, P.lean * 0.8 * P.H - P.W * 0.21, yb - P.H * 0.8, 1 + 2.5 * k, C[6], C[5], 0.5 * k);
+    const u = Math.sin(Math.PI * seg(P.q, 0.4, 0.64));
+    sparkle(p, P.lean * 0.8 * P.H - P.W * 0.21, yb - P.H * 0.8, (1 + 2.5 * u) * P.e, C[6], C[5], 0.5 * u);
   }
   // light: the slime glows through and tints the air round it, the puddle lights the floor, a flash on the splat
   const cx = P.lean * P.H * 0.4, cy = yb - P.H * 0.45, near = clamp(1 + P.by / (o.hop * 1.1));
   const R = puddleR(t, P), br = 0.9 + 0.1 * Math.sin((t / D) * TAU * 2);
-  p.glow(cx * 0.5, -14, 64, C[3], 0.3 * br);
+  p.glow(cx * 0.5, -14 * k, 64 * P.e, C[3], 0.3 * br);
   p.glow(cx, cy, 30 + P.W * 0.3, C[4], 0.2);
-  p.glow(cx, cy + 3, 14, C[5], 0.16);
+  p.glow(cx, cy + 3, 14 * k, C[5], 0.16);
   p.glow(0, -2, R * 1.3 + 6, C[4], 0.12 + 0.08 * near);
-  if (t >= T_LAND || t < T_SQ) p.glow(0, -3, 40, C[5], 0.42 * Math.exp(-age * 9));
+  if (t >= T_LAND || t < T_SQ) p.glow(0, -3, 40 * k, C[5], 0.42 * Math.exp(-age * 9));
 }
 
 const DRIPS = [[1.02, -4], [1.18, 3]];
 
 export function drawBack(p, time, o) {
-  const t = shift(time, D, o.seed), C = fit(o.palette, 7), P = pose(t, o.hop), age = P.age;
+  const k = o.grow || 1, t = shift(time, D, o.seed), C = fit(o.palette, 7), P = pose(t, o.hop, k), age = P.age;
   // the puddle: a low dome of goo, lit along its top with glints sliding over it, darker where it meets the floor
-  const R = puddleR(t, P), hp = Math.min(2.4, 0.9 + R * 0.06);
+  const R = puddleR(t, P), hp = Math.min(2.4 * P.e, 0.9 + R * 0.06);
   for (let x = Math.floor(-R); x <= Math.ceil(R); x++) {
     const d = Math.abs(x + 0.5) / R;
     if (d > 1) continue;
@@ -229,7 +350,7 @@ export function drawBack(p, time, o) {
   }
   // bubbles swell out of the puddle and pop, flicking flecks
   cycle(t, D, 4, o.seed * 17 + 3, (r) => r.range(0.45, 0.75), (ag, L, r) => {
-    const x = r.range(-0.85, 0.85) * R, k = ag / L, rb = r.range(1.4, 2.6) * (0.3 + 0.7 * ease.outCubic(Math.min(1, k * 1.25)));
+    const x = r.range(-0.85, 0.85) * R, k = ag / L, rb = r.range(1.4, 2.6) * P.e * (0.3 + 0.7 * ease.outCubic(Math.min(1, k * 1.25)));
     if (Math.abs(x) < P.W / 2 + 1 && P.q < 0) return;
     const sy = -1 - Math.round(Math.sqrt(Math.max(0, 1 - (x / R) ** 2)) * hp);
     if (k < 0.85) {
@@ -267,7 +388,7 @@ export function drawBack(p, time, o) {
       if (m * u < 0.45) p.px(0, y, C[3]);
     }
   } else if (t >= SNAP && t < SNAP + 0.3) {
-    const a2 = t - SNAP, ys = pose(SNAP, o.hop).by - 1, f = toss(-1, ys * 0.45, 0, 0, a2, G * 1.3, -2);
+    const a2 = t - SNAP, ys = pose(SNAP, o.hop, k).by - 1, f = toss(-1, ys * 0.45, 0, 0, a2, G * 1.3, -2);
     if (!f.landed) p.px(-1, f.y, C[5]), p.px(-1, f.y - 1, C[3]);
     const nub = 3 * (1 - a2 / 0.12);
     for (let j = 0; j < nub; j++) p.px(-1, P.by + j, j === 0 ? C[3] : C[4]);
