@@ -42,6 +42,8 @@ import * as eyeC from "../../src/fx/critters/eyeball.js";
 import * as skullC from "../../src/fx/critters/flying-skull.js";
 import * as snakeC from "../../src/fx/critters/snake.js";
 import { rigFoe, rigBox, rigTop } from "./foes.js";
+import { towerArt } from "./towerart.js";
+import { lootArt } from "./lootart.js";
 import * as bluntFx from "../../src/fx/impacts/blunt-hit.js";
 import * as sparkFx from "../../src/fx/impacts/hit-spark.js";
 import * as critFx from "../../src/fx/impacts/crit-hit.js";
@@ -998,8 +1000,8 @@ const ENEMIES = {
   knight: { name: "저주받은 기사", rig: { style: "great", build: "plate", size: 1.4, skin: "knight" }, hp: [46, 52], dy: 0, elite: true, moves: [{ t: "atk", d: 12, nm: "대검 내려치기" }, { t: "def", b: 14, nm: "철벽 자세" }, { t: "atk", d: 6, n: 2, nm: "연속 베기" }, { t: "atk", d: 22, peril: "저주받은 일격" }] },
   priest: { name: "피의 사제", rig: { style: "cast", build: "robe", size: 1.35, skin: "priest" }, hp: [36, 40], dy: 0, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap", nm: "피의 화살비" }, { t: "curse", weak: 2, vuln: 2, nm: "피의 계약" }, { t: "def", b: 12, nm: "피의 장막" }, { t: "atk", d: 18, fx: "zap", peril: "핏빛 폭발" }] },
   // the bosses, drawn at full pixel detail in their own bigger canvases
-  warden: { name: "묘지기", rig: { style: "reap", build: "brute", size: 2.3, skin: "warden" }, hp: [150, 150], dy: 0, boss: true,
-    moves: [{ t: "atk", d: 13, nm: "사신의 낫" }, { t: "def", b: 14, str: 2, nm: "무덤의 맹세" }, { t: "atk", d: 6, n: 3, nm: "연속 베어내기" }, { t: "curse", vuln: 2, weak: 2, nm: "망자의 종소리" }, { t: "atk", d: 26, peril: "처형" }], seq: true },
+  warden: { name: "묘지기", rig: { style: "reap", build: "brute", size: 2.3, skin: "warden" }, hp: [140, 140], dy: 0, boss: true,
+    moves: [{ t: "atk", d: 12, nm: "사신의 낫" }, { t: "def", b: 12, str: 2, nm: "무덤의 맹세" }, { t: "atk", d: 5, n: 3, nm: "연속 베어내기" }, { t: "curse", vuln: 1, weak: 1, nm: "망자의 종소리" }, { t: "atk", d: 24, peril: "처형" }], seq: true },
   eyelord: { name: "천 개의 눈", mod: eyeC, hp: [152, 152], dy: 0, top: 128, grow: 2, box: [184, 176, 92, 164], boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 62, grow: 2, brood: 9, slit: true },
     moves: [{ t: "curse", vuln: 2, weak: 2, nm: "천 개의 시선" }, { t: "atk", d: 5, n: 3, fx: "zap", nm: "광선 난사" }, { t: "atk", d: 22, fx: "zap", peril: "파멸의 시선" }, { t: "def", b: 15, str: 3, nm: "눈꺼풀 장벽" }], seq: true },
   boss: { name: "해골 군주", mod: skullC, hp: [135, 135], dy: 0, top: 132, grow: 2, box: [240, 214, 120, 200], breath: [-30, 40], boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"], grow: 2, hover: 54, crown: true },
@@ -2883,6 +2885,11 @@ wipeC.id = "wipe";
 document.body.appendChild(wipeC);
 let wipeA = null;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+// the spoils' pixel art for the styles: the turning coin, the twinkle, the back of a reward card
+{
+  const L = lootArt(), rs = document.documentElement.style;
+  for (const [k, u] of Object.entries({ coin: L.coin, spark: L.spark, back: L.back })) rs.setProperty("--lt-" + k, `url(${u})`);
+}
 function wipe(mid, inT = 0.2, outT = 0.3) {
   // already wiping: the change happens now, and the opening goes on from where it is
   if (wipeA) { const m = wipeA.mid; wipeA.mid = null; m && m(); mid && mid(); return; }
@@ -3209,27 +3216,60 @@ function setGold(v) {
 function coinsFly(x, y, g) {
   const st = $("stage").getBoundingClientRect(), gb = $("gold").closest(".goldbox").getBoundingClientRect();
   if (!st.width || !gb.width || $("top").hidden || calm.matches) return;
-  const sx = st.left + (x / W) * st.width, sy = st.top + (y / H) * st.height, n = Math.min(9, 2 + Math.floor(g / 7));
-  const tx = gb.left + 6 - sx, ty = gb.top + gb.height / 2 - sy;
+  const u = st.height / H, sx = st.left + (x / W) * st.width, sy = st.top + (y / H) * st.height, fy = st.top + (FLOOR / H) * st.height;
+  const n = Math.min(16, 4 + Math.floor(g / 3)), sz = Math.max(16, Math.round(u * 6) * 2), tx = gb.left + 8, ty = gb.top + gb.height / 2;
   goldHold += g;
-  let left = n;
+  lootPop(sx, sy - 14 * u, `+${g}`, "gold");
+  const fl = document.createElement("i");
+  fl.className = "goldflash";
+  fl.style.cssText = `left:${Math.round(sx)}px;top:${Math.round(sy)}px;--s:${Math.round(70 * u)}px`;
+  document.body.appendChild(fl);
+  fl.onanimationend = () => fl.remove();
+  let left = n, paid = 0;
   for (let i = 0; i < n; i++) {
     const c = document.createElement("i");
-    c.className = "coin flyc";
-    c.style.cssText = `left:${Math.round(sx)}px;top:${Math.round(sy)}px`;
+    c.className = "coin2";
+    c.style.cssText = `left:${Math.round(sx)}px;top:${Math.round(sy)}px;--sz:${sz}px;--spin:${(0.34 + Math.random() * 0.22).toFixed(2)}s;--ph:${(-Math.random()).toFixed(2)}s`;
     document.body.appendChild(c);
-    const a = Math.random() * Math.PI * 2, r = 16 + Math.random() * 26;
-    const mx = Math.round(Math.cos(a) * r), my = Math.round(Math.sin(a) * r * 0.7 - 26);
-    c.animate([
-      { transform: "translate(0,0) scale(.5)", opacity: 0, easing: "cubic-bezier(.2,.8,.4,1)" },
-      { transform: `translate(${mx}px,${my}px) scale(1.25)`, opacity: 1, offset: 0.32, easing: "cubic-bezier(.6,0,.9,.5)" },
-      { transform: `translate(${Math.round(tx)}px,${Math.round(ty)}px) scale(.8)`, opacity: 1 },
-    ], { duration: 620 + i * 55, fill: "forwards" }).onfinish = () => {
+    // the hop and the bounces, stepped at thirty frames a second
+    const kf = [], dt = 1 / 30, G = 820 * u, floor = fy - sy - Math.random() * 7 * u;
+    let px = 0, py = 0, vx = (Math.random() - 0.5) * 170 * u, vy = -(150 + Math.random() * 120) * u, t = 0, hits = 0;
+    while (hits < 2 && t < 1.6) {
+      kf.push([t, px, py]);
+      t += dt;
+      vy += G * dt;
+      px += vx * dt;
+      py += vy * dt;
+      if (py >= floor) { py = floor; vy *= -0.4; vx *= 0.55; hits++; }
+    }
+    kf.push([t, px, py]);
+    const t1 = t + 0.06 + Math.random() * 0.12 + i * 0.025, fly = 0.34 + Math.random() * 0.1, ex = tx - sx, ey = ty - sy;
+    kf.push([t1, px, py]);
+    for (let k = 1; k <= 8; k++) {
+      const q = k / 8, e = q * q, lift = Math.sin(q * Math.PI) * 26 * u;
+      kf.push([t1 + fly * q, px + (ex - px) * e, py + (ey - py) * e - lift]);
+    }
+    const total = t1 + fly;
+    c.animate(kf.map(([tt, kx, ky], j) => ({ transform: `translate(${kx.toFixed(1)}px,${ky.toFixed(1)}px)${j === kf.length - 1 ? " scale(.55)" : ""}`, offset: Math.min(1, tt / total) })), { duration: total * 1000, fill: "forwards" }).onfinish = () => {
       c.remove();
-      snd("coin" + (i % 3), 1320 + i * 60, 0.05, "square", 0.025, 1.2);
-      if (--left === 0) { goldHold = Math.max(0, goldHold - g); setGold(liveGold()); }
+      snd("coin" + (i % 3), 1240 + (n - left) * 45, 0.05, "square", 0.025, 1.2);
+      // the purse counts up as each coin drops in
+      const share = left === 1 ? g - paid : Math.floor(g / n);
+      paid += share;
+      goldHold = Math.max(0, goldHold - share);
+      setGold(liveGold());
+      if (--left === 0) lootPop(gb.right + 10, ty, `+${g}`, "gold small");
     };
   }
+}
+// a number that pops out of the action and floats away: gold won, a card's rarity
+function lootPop(x, y, text, cls = "") {
+  const el = document.createElement("i");
+  el.className = "lootpop " + cls;
+  el.textContent = text;
+  el.style.cssText = `left:${Math.round(x)}px;top:${Math.round(y)}px`;
+  document.body.appendChild(el);
+  el.onanimationend = () => el.remove();
 }
 function renderHero() {
   $("heroui").hidden = !(B && scene === "battle" && !demo);
@@ -3450,6 +3490,25 @@ function roomPic(k, big) {
   return `<img src="${ICONS[key]}" alt="">`;
 }
 function showPath() { wipe(showPath0); }
+// hands the tower's pixel art to the map's styles: the stone of the act in view, the next act's for the floors above
+// it, and the torches, braziers and gates every act shares
+function paintTower(base) {
+  const T = towerArt(), el = $("rooms"), act = (f) => Math.min(actOf(f), 3), a = act(base + 1), up = act(base + 11);
+  const url = (u) => `url(${u})`, set = (k, u) => el.style.setProperty("--tw-" + k, url(u));
+  set("wall", T.wall[a]);
+  set("ledge", T.ledge[a]);
+  set("plaque", T.plaque[a]);
+  set("gate", T.gate[a]);
+  set("wall2", T.wall[up]);
+  set("ledge2", T.ledge[up]);
+  set("won", base ? T.gateOpen[act(base)] : T.door);
+  el.dataset.act = a;
+  if (!paintTower.done) {
+    paintTower.done = true;
+    const root = document.documentElement.style;
+    for (const [k, u] of Object.entries({ torch: T.torch, cold: T.torchCold, brazier: T.brazier, gold: T.ledgeGold, pgold: T.plaqueGold, pboss: T.plaqueBoss })) root.setProperty("--tw-" + k, url(u));
+  }
+}
 const skyText = () => `끝없이 이어지는 탑${META.st.endless ? ` · 내 최고 ${META.st.endless}층` : ""}${RK.top ? ` · 1위 ${RK.top}층` : ""}`;
 function showPath0() {
   scene = "path";
@@ -3461,16 +3520,20 @@ function showPath0() {
   const next = R.floor + 1, opts = R.path[next - 1];
   $("pathtitle").textContent = next % 10 === 0 ? `${next}층, 보스가 기다린다` : `${next}층, 어디로 갈까?`;
   $("pathsub").innerHTML = `<b class="act">${actName(next)}</b> · ${R.endless ? `<b class="asc">무한의 탑</b> · ` : ""}${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">승천 ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">일일 도전</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · 꼭대기의 주인: <b>${esc(ENEMIES[R.boss].name)}</b>`;
-  // the tower, floor by floor: what was taken below, the choice at hand, and everything still to come
+  // the tower, floor by floor: what was taken below, the choice at hand, and everything still to come; every floor
+  // is a chamber of its act's stone with a torch on the wall, lit where the hero has been and is going
   const base = Math.floor((next - 1) / 10) * 10, me = `<i class="me">${heroPic(R.hero)}</i>`, bossName = esc(ENEMIES[R.boss].name);
-  const rows = [`<div class="fl ground ${R.floor === base ? "cur" : ""}"><span class="fn">${base ? base + "층" : "입구"}</span>${R.floor === base ? me : "<i class=\"me0\"></i>"}<div class="opts"><span class="gl">${base ? "정복한 꼭대기" : "탑 입구"}</span></div></div>`];
+  paintTower(base);
+  const rows = [`<div class="fl ground ${base ? "won" : ""} ${R.floor === base ? "cur" : ""}"><span class="fn">${base || "입구"}</span>${R.floor === base ? me : "<i class=\"me0\"></i>"}<div class="opts"><i class="gateic"></i><span class="gl">${base ? "정복한 꼭대기" : "탑 입구"}</span></div><i class="tch"></i></div>`];
   for (let f = base + 1; f <= base + 10; f++) {
     const o = R.path[f - 1] || [], st = f <= R.floor ? "done" : f === next ? "next" : "later";
     const name = (k) => (k === "boss" ? bossName : ROOM[k].name);
     const inner = st === "next"
       ? o.map((k, i) => `<button class="room ${ROOM[k].cls}" data-k="${k}" data-i="${i}" style="--d:${i * 0.06}s"><i class="ric" data-room="${roomKey(k)}" data-sz="l">${roomPic(k, true)}</i><b>${name(k)}</b><span>${ROOM[k].desc}</span></button>`).join("")
       : o.map((k, i) => `<i class="node ${ROOM[k].cls} ${st === "done" && R.taken && R.taken[f - 1] === i ? "took" : ""}" data-room="${roomKey(k)}" data-sz="s" title="${name(k)}">${roomPic(k)}</i>`).join("") + (f % 10 === 0 && st !== "next" ? `<b class="bn">${bossName}</b>` : "");
-    rows.push(`<div class="fl ${st} ${f % 10 === 0 ? "top" : ""} ${f === R.floor ? "cur" : ""}"><span class="fn">${f}</span>${f === R.floor ? me : "<i class=\"me0\"></i>"}<div class="opts">${inner}</div></div>`);
+    // the floors above fade into the dark the higher they are
+    const fog = st === "later" ? `style="--fog:${Math.min(0.62, 0.16 + (f - next) * 0.06).toFixed(2)}"` : "";
+    rows.push(`<div class="fl ${st} ${f % 10 === 0 ? "top" : ""} ${f === R.floor ? "cur" : ""}" ${fog}><span class="fn">${f}</span>${f === R.floor ? me : "<i class=\"me0\"></i>"}<div class="opts">${inner}</div>${f % 10 ? `<i class="tch"></i>` : ""}</div>`);
   }
   // above the ten in view the tower goes on: floors fading into the clouds, and over the box, no top to it
   const cap = $("towercap");
@@ -3478,7 +3541,7 @@ function showPath0() {
   if (!R.daily) {
     for (let k = 1; k <= 2; k++) {
       const note = k > 1 ? "" : base + 10 < runTop() ? `${base + 10}층 보스를 넘으면 열려요` : `${base + 10}층 보스를 쓰러뜨리면 계속 오를 수 있어요`;
-      rows.push(`<div class="fl haze h${k}"><span class="fn">${base + 10 + k}</span><i class="me0"></i><div class="opts"><span class="gl">${note}</span></div></div>`);
+      rows.push(`<div class="fl haze h${k}"><span class="fn">${base + 10 + k}</span><i class="me0"></i><div class="opts"><span class="gl">${note}</span></div><i class="tch"></i></div>`);
     }
     $("skyline").textContent = skyText();
     if (RK.top === undefined) {
@@ -3551,11 +3614,55 @@ function showReward(elite, gold = 0, relic = null, pot = null) {
   // dealt face down, then turned over one by one (the rarer, the brighter the chime)
   ids.forEach((id, i) => {
     rewardT.push(setTimeout(() => snd("deal" + i, 300, 0.05, "square", 0.025, 0.7), 200 + i * 200));
-    rewardT.push(setTimeout(() => snd("flip" + i, CARDS[id].rar >= 3 ? 990 : CARDS[id].rar === 2 ? 740 : 560, CARDS[id].rar >= 3 ? 0.4 : 0.12, "triangle", 0.05, 1.5), 760 + i * 200));
+    rewardT.push(setTimeout(() => { snd("flip" + i, CARDS[id].rar >= 3 ? 990 : CARDS[id].rar === 2 ? 740 : 560, CARDS[id].rar >= 3 ? 0.4 : 0.12, "triangle", 0.05, 1.5); revealFx(i); }, 760 + i * 200));
   });
-  $("rewardloot").innerHTML = `<span class="loot gold">+${gold} 골드</span>${relic ? relicHTML(relic, true) : ""}${pot ? potionHTML(pot, -1, true) : ""}`;
+  $("rewardloot").innerHTML = `${gold ? `<span class="loot gold"><i class="lcoin"></i>+${gold} 골드</span>` : ""}${relic ? relicHTML(relic, true) : ""}${pot ? potionHTML(pot, -1, true) : ""}`;
   renderTop();
   showScreen("reward");
+}
+// a reward card turning face up: light bursts behind it in its rarity's colour (rays that stay, for a rare one),
+// sparks fly, a shine runs across its face; a rare card flashes the screen and gets its name called
+const RV = { 1: ["#fff6e0", "#e8d8b0"], 2: ["#bfe6ff", "#5ab0ff"], 3: ["#fff2a0", "#ffb020"] };
+function revealFx(i) {
+  const row = $("rewardcards"), el = row.querySelectorAll(".card")[i];
+  if (!el || el.dataset.rv || calm.matches || scene !== "reward") return;
+  el.dataset.rv = 1;
+  const rar = Math.max(1, Math.min(3, CARDS[el.dataset.id]?.rar || 1)), [c0, c1] = RV[rar];
+  const x = el.offsetLeft + el.offsetWidth / 2, y = el.offsetTop + el.offsetHeight / 2;
+  const burst = document.createElement("i");
+  burst.className = "rvburst r" + rar;
+  burst.style.cssText = `left:${x}px;top:${y}px;--w:${Math.round(el.offsetWidth * 2.6)}px`;
+  row.appendChild(burst);
+  if (rar < 3) burst.onanimationend = () => burst.remove();
+  const n = [0, 10, 16, 28][rar];
+  for (let k = 0; k < n; k++) {
+    const s = document.createElement("i"), a = (k / n) * Math.PI * 2 + Math.random() * 0.5, d = (0.55 + Math.random() * 0.6) * el.offsetWidth * (rar === 3 ? 1.3 : 1);
+    s.className = "rvspark";
+    s.style.cssText = `left:${x}px;top:${y}px;--c:${k % 3 ? c0 : c1}`;
+    row.appendChild(s);
+    const dx = Math.cos(a) * d, dy = Math.sin(a) * d * 0.85;
+    s.animate([
+      { transform: "translate(0,0) scale(1.4)", opacity: 1 },
+      { transform: `translate(${(dx * 0.75).toFixed(1)}px,${(dy * 0.75 - 12).toFixed(1)}px) scale(1)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx.toFixed(1)}px,${(dy + 14).toFixed(1)}px) scale(.3)`, opacity: 0 },
+    ], { duration: 640 + Math.random() * 380, easing: "cubic-bezier(.15,.8,.35,1)" }).onfinish = () => s.remove();
+  }
+  const sh = document.createElement("i");
+  sh.className = "rvshine";
+  el.appendChild(sh);
+  sh.onanimationend = () => sh.remove();
+  if (rar >= 3) {
+    const fl = document.createElement("i");
+    fl.className = "rvflash";
+    $("reward").appendChild(fl);
+    fl.onanimationend = () => fl.remove();
+    const tag = document.createElement("i");
+    tag.className = "rvtag";
+    tag.textContent = "희귀!";
+    tag.style.cssText = `left:${x}px;top:${el.offsetTop}px`;
+    row.appendChild(tag);
+    snd("rare", 1320, 0.35, "triangle", 0.06, 2);
+  }
 }
 // a tap while the cards are still being dealt turns them all over at once; the next one picks
 $("rewardcards").addEventListener("click", (e) => {
@@ -3567,6 +3674,7 @@ $("rewardcards").addEventListener("click", (e) => {
     rewardT = [];
     for (const a of $("rewardcards").getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
     snd("flipall", 740, 0.12, "triangle", 0.05, 1.5);
+    $("rewardcards").querySelectorAll(".card").forEach((_, i) => revealFx(i));
     return;
   }
   R.deck.push({ id: el.dataset.id, up: false, uid: R.uid++ });
@@ -4282,5 +4390,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { mkpath: (seg) => makePath(seg), set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();
