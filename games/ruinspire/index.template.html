@@ -956,6 +956,11 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
 @media(prefers-reduced-motion:reduce){.panel,#start,#title .logo h1{animation:none}}
 
 /* ---------- fun: the finishing blow, chain shouts, rewards dealt face down ---------- */
+/* a crit or a break: the camera punches in and eases back; a multi-kill shout in gold */
+#stage.punch{animation:punchz .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes punchz{0%{scale:1.035}100%{scale:1}}
+.float.multi{color:#ffd84a;text-shadow:var(--ol),0 4px 0 #6a3a06,0 0 20px rgba(255,170,40,.95)}
+@media(prefers-reduced-motion:reduce){#stage.punch{animation:none}}
 #stage.finale::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:#fff;animation:finflash .45s steps(4,end) forwards}
 #stage.finale{animation:finzoom .9s cubic-bezier(.2,.9,.3,1)}
 @keyframes finflash{0%{opacity:.7}100%{opacity:0}}

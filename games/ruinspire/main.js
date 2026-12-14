@@ -896,7 +896,7 @@ const ENEMIES = {
 const BOSSES = ["boss", "slimeking", "eyelord"];
 const ENCOUNTERS = {
   easy: [["slime"], ["bat", "bat"], ["snake"], ["slime", "bat"]],
-  mid: [["ghost", "bat"], ["eye"], ["slime", "slime", "bat"], ["snake", "frog"], ["jelly", "ghost"], ["eye", "bat"], ["frog", "frog"]],
+  mid: [["ghost", "bat"], ["eye"], ["slime", "slime", "bat"], ["snake", "frog"], ["jelly", "ghost"], ["eye", "bat"], ["frog", "frog"], ["ghost", "bat", "bat"], ["slime", "snake", "bat"]],
   elite: [["skull"], ["wisp", "bat"], ["skull", "bat"]],
   hard: [["eye", "ghost", "bat"], ["snake", "snake", "frog"], ["wisp"], ["jelly", "jelly", "ghost"], ["skull"]],
 };
@@ -1010,7 +1010,7 @@ const ranged = (m) => m.t === "curse" || m.fx === "zap" || m.fx === "breath" || 
 let TICK = null; // a test hook, called every battle tick
 function periodOf(e) {
   const f = R.floor || 1;
-  let k = 1 + Math.min(0.2, f * 0.012) + (R.endless && f > 10 ? Math.min(0.35, (f - 10) * 0.012) : 0);
+  let k = 1 + Math.min(0.28, f * 0.02) + (R.endless && f > 10 ? Math.min(0.35, (f - 10) * 0.012) : 0);
   if (has("clock")) k *= 0.88;
   if (e.rage) k *= 1.2;
   // a perilous blow takes longer to gather: the window to cut it off
@@ -1035,7 +1035,7 @@ function startBattle(kind, forced) {
   holdAchToast();
   endCoach();
   const f = R.floor;
-  const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? ENCOUNTERS.elite : f <= 3 ? ENCOUNTERS.easy : f > 14 && Math.random() < 0.4 ? ENCOUNTERS.hard : ENCOUNTERS.mid;
+  const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? ENCOUNTERS.elite : f <= 3 ? ENCOUNTERS.easy : f > 6 && Math.random() < (f > 14 ? 0.4 : 0.25) ? ENCOUNTERS.hard : ENCOUNTERS.mid;
   let ids = forced || pick(pool);
   // now and then a golden bat tags along: catch it before it flies off
   const treasure = forced ? forced.includes("goldbat") : kind === "fight" && f >= 2 && ids.length < 3 && Math.random() < 0.13;
@@ -1099,7 +1099,7 @@ function startBattle(kind, forced) {
 }
 function makeEnemy(id, x, floor) {
   // real-time fights run hot (dodges, staggers, chains), so the tower's monsters are hardier than their turn-based selves
-  let hpK = D0(id).boss ? 3.1 * (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 2.2 * (1 + floor * 0.075);
+  let hpK = D0(id).boss ? 3.3 * (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 2.2 * (1 + floor * 0.09);
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
   // past the tenth floor the endless tower compounds
   if (R && R.endless && floor > 10) hpK *= Math.pow(D0(id).boss ? 1.045 : 1.06, floor - 10);
@@ -1507,6 +1507,9 @@ function poiseHit(e, p) {
   floatAt(e.x, e.y - e.D.top - 22, cut ? "차단!" : winding ? "끊었다!" : "그로기!", "crit");
   shake(cut ? 0.4 : 0.25, cut ? 5 : 3);
   slowT = Math.max(slowT, cut ? 0.45 : winding ? 0.25 : 0.18);
+  hitStop(cut ? 0.1 : 0.07);
+  kick(4, -1);
+  punchZoom();
   snd("break", 140, 0.35, "square", 0.06, 0.4);
   noise(0.2, 0.08);
   gainUlt(6);
@@ -1772,17 +1775,18 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
     floatAt(e.x, e.y - e.D.top - 14, "치명타!", "critlabel");
     shake(0.2, 3);
     snd("crit", 900, 0.18, "square", 0.05, 0.4);
+    if (B.kind !== "demo") { hitStop(0.07); kick(4, -1); punchZoom(); }
   }
   const blocked = Math.min(e.block, d);
   e.block -= blocked;
   const dmg = d - blocked;
   e.hp -= dmg;
   e.flash = 0.09;
-  e.lx += (h.push ?? 1) * 7 * (e.D.boss ? 0.3 : 1);
+  e.lx += (h.push ?? 1) * (ctx.crit ? 13 : dmg >= 15 ? 10 : 7) * (e.D.boss ? 0.35 : 1);
   if (h.skin && SKIN[h.skin]) { e.skin = SKIN[h.skin]; e.skinT = 0.6; }
   floatAt(e.x, e.y - e.D.top + 8, dmg ? String(dmg) : "막힘", ctx.crit || dmg >= 20 ? "crit" : blocked && !dmg ? "blocked" : "dmg");
   if (open && first && !ctx.opened) { ctx.opened = true; floatAt(e.x + 6, e.y - e.D.top - 26, "빈틈!", "good"); if (!B.lastJudge) B.lastJudge = "good"; gainUlt(3); }
-  if (dmg >= 15 && B.kind !== "demo") slowT = Math.max(slowT, 0.07);
+  if (dmg >= 15 && B.kind !== "demo") { slowT = Math.max(slowT, 0.07); hitStop(0.045); kick(2); }
   snd("hit", 160 + Math.random() * 60, 0.09, "square", 0.05, 0.5);
   noise(0.08, 0.05);
   if (first && c.vuln) e.vuln += c.vuln;
@@ -1811,8 +1815,12 @@ function killEnemy(e) {
   e.dying = 0.35;
   const s = e.D.scale || 1;
   addFx(poofFx, e.x, FLOOR - 4, { scale: s });
+  shatter(e, e.D.boss ? 2.4 : e.D.elite ? 1.6 : 1);
   snd("die", 240, 0.3, "sawtooth", 0.05, 0.3);
   if (B.kind === "demo") return;
+  hitStop(alive().length ? 0.075 : 0.12);
+  kick(3, -2);
+  multiKill(e);
   if (B.tok === e) { B.tok = null; B.tokT = 0.3; }
   e.ltx = 0;
   addFx(coinDropFx, e.x, FLOOR, {});
@@ -1853,9 +1861,27 @@ function killEnemy(e) {
   }
 }
 
+// two or more falling within a breath of each other: a shout, and a little fever for it
+function multiKill(e) {
+  const b = B, now = b.rclock || 0;
+  b.kills = now - (b.killAt ?? -9) < 0.8 ? (b.kills || 1) + 1 : 1;
+  b.killAt = now;
+  if (b.kills < 2 || b.multiP) return;
+  // the whole sweep is counted before it is called out: a fire that fells three says it once
+  b.multiP = true;
+  queueMicrotask(() => {
+    b.multiP = false;
+    if (B !== b) return;
+    const n = b.kills;
+    floatAt(e.x, FLOOR - 104, n >= 4 ? "몰살!" : n === 3 ? "트리플 킬!" : "더블 킬!", "perfect multi");
+    gainFever(6 * (n - 1));
+    [659, 880, 1175].slice(0, n).forEach((f, i) => setTimeout(() => snd("mk" + i, f, 0.09, "square", 0.04, 1.2), i * 70));
+  });
+}
+
 function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
-  d *= 1.3 + (R.floor || 0) * 0.03;
+  d *= 1.3 + (R.floor || 0) * 0.045;
   if (R.endless && R.floor > 10) d *= Math.pow(1.04, R.floor - 10);
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
   // a boss swings often, so each blow is a little lighter
@@ -2067,6 +2093,8 @@ function parried(e, m) {
   setTimeout(() => snd("parry2", 2090, 0.16, "triangle", 0.04, 0.8), 40);
   shake(0.15, 2);
   slowT = Math.max(slowT, 0.22);
+  hitStop(0.06);
+  kick(3);
   const st = $("stage");
   st.classList.remove("parry"); void st.offsetWidth; st.classList.add("parry");
   gainUlt(8);
@@ -2180,6 +2208,8 @@ function hurtHero(d, poison = false, pierce = false) {
   hero.hurtT = 0.35;
   hero.flash = 0.09;
   shake(0.25, 2.5);
+  if (!poison) kick(-3);
+  if (!poison && (dmg >= 12 || pierce)) hitStop(0.06);
   floatAt(HOME, FLOOR - 58, String(dmg), poison ? "poison" : "hurt");
   snd("hurt", 120, 0.2, "square", 0.06, 0.6);
   noise(0.12, 0.07);
@@ -2311,11 +2341,78 @@ function addFx(mod, x, y, o = {}) {
   return item;
 }
 function shake(t, a) { shakeT = Math.max(shakeT, t); shakeA = Math.max(shakeA * (shakeT > 0 ? 1 : 0), a); }
+// ---------- weight: a blow that lands holds the picture still for a few frames, the camera jolts the way it went,
+// and a monster that falls bursts into its own pixels ----------
+let stopT = 0, kickX = 0, kickY = 0, bits = [];
+function hitStop(t) { if (B && B.kind !== "demo") stopT = Math.max(stopT, t); }
+function kick(dx, dy = 0) {
+  if (Math.abs(dx) >= Math.abs(kickX)) kickX = dx;
+  if (Math.abs(dy) >= Math.abs(kickY)) kickY = dy;
+}
+function punchZoom() {
+  const st = $("stage");
+  if (calm.matches || st.classList.contains("finale")) return;
+  st.classList.remove("punch"); void st.offsetWidth; st.classList.add("punch");
+  clearTimeout(punchZoom.t);
+  punchZoom.t = setTimeout(() => st.classList.remove("punch"), 320);
+}
+function shatter(e, k = 1) {
+  const f = e.f, C = f.color, s = e.D.scale || 1, [ox, oy] = e.D.mod.meta.origin;
+  const x0 = Math.round(e.x + e.lx - ox * s), y0 = Math.round(e.y - oy * s), pts = [];
+  for (let i = 0; i < C.length; i++) if ((C[i] >>> 24) > 150) pts.push(i);
+  if (!pts.length) return;
+  // the middle of the body, for the pieces to fly out from
+  let mx = 0, my = 0;
+  for (const i of pts) { mx += i % f.w; my += (i / f.w) | 0; }
+  mx /= pts.length; my /= pts.length;
+  const n = Math.min(pts.length, Math.round((44 + 18 * s) * k)), step = pts.length / n;
+  for (let j = 0; j < n; j++) {
+    const i = pts[Math.min(pts.length - 1, Math.floor((j + Math.random()) * step))], px = i % f.w, py = (i / f.w) | 0;
+    bits.push({
+      x: x0 + px * s, y: y0 + py * s, c: C[i] >>> 0, sz: s > 1 ? 3 : 2, t: 0, life: rnd(0.55, 1.15), glow: Math.random() < 0.3,
+      // away from the hero, up and out from the middle
+      vx: (px - mx) * rnd(3, 6) * s + rnd(30, 110), vy: (py - my) * rnd(1.5, 3) * s - rnd(110, 230),
+    });
+  }
+  if (bits.length > 500) bits.splice(0, bits.length - 500);
+}
+function updateBits(dt) {
+  for (const p of bits) {
+    p.t += dt;
+    p.vy += 620 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.y >= FLOOR - 1 && p.vy > 0) { p.y = FLOOR - 1; p.vy *= -0.34; p.vx *= 0.55; }
+  }
+  bits = bits.filter((p) => p.t < p.life);
+}
+function drawBits() {
+  const C = frame.color, L = frame.light;
+  for (const p of bits) {
+    // white-hot as they burst, then their own colour, fading as they settle
+    const k = Math.min(1, (p.life - p.t) / 0.3), hot = Math.max(0, 1 - p.t / 0.12);
+    const c = (Math.round(255 * k) << 24) | ((hot ? tintc(p.c, 0xffffffff, hot) : p.c) & 0xffffff);
+    const x = Math.round(p.x), y = Math.round(p.y);
+    for (let v = 0; v < p.sz; v++) for (let u = 0; u < p.sz; u++) {
+      const xx = x + u, yy = y - v;
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      put(C, yy * W + xx, c);
+      if (p.glow) addL(L, yy * W + xx, scaleL(p.c, 0.4 * k));
+    }
+  }
+}
 
 // ---------- update + draw ----------
 
 let heroT = 0;
 function update(dt) {
+  // the jolt springs back (first, so a jolt dealt this step shows whole through its hit-stop)
+  if (kickX || kickY) {
+    const k = Math.min(1, dt * 16);
+    kickX -= kickX * k; kickY -= kickY * k;
+    if (Math.abs(kickX) < 0.3) kickX = 0;
+    if (Math.abs(kickY) < 0.3) kickY = 0;
+  }
   tickWaits(dt);
   if (scene === "battle" && B && B.live && !demo) battleTick(dt);
   const frozen = hero.act && hero.act.frozen;
@@ -2335,6 +2432,7 @@ function update(dt) {
   }
   if (!frozen) for (const f of fxs) f.update(dt);
   fxs = fxs.filter((f) => !f.done());
+  if (!frozen && bits.length) updateBits(dt);
   if (ambient) ambient.update(dt);
   if (fire) fire.update(dt);
   if (shakeT > 0) shakeT -= dt;
@@ -2397,6 +2495,7 @@ function draw() {
     blit(e.f, frame, Math.round(e.x + e.lx - ox * s) + wob, Math.round(e.y - oy * s), s, tint, tk, e.fade);
   }
   if (fire) fire.draw(frame);
+  if (bits.length) drawBits();
   // shots in flight
   if (B && scene === "battle" && B.kind !== "demo") for (const e of B.enemies) if (e.st === "lunge" && !e.dead && ranged(e.intent) && e.intent.fx !== "breath") drawShot(e);
   drawRing();
@@ -2411,7 +2510,7 @@ function draw() {
   let sx = 0, sy = 0;
   if (shakeT > 0) { sx = Math.round(rnd(-shakeA, shakeA)); sy = Math.round(rnd(-shakeA, shakeA) * 0.6); }
   const as = hero.act ? hero.act.shake : [0, 0];
-  sx += as[0]; sy += as[1];
+  sx += as[0] + Math.round(kickX); sy += as[1] + Math.round(kickY);
   if (sx || sy) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); }
   ctx.putImageData(img, sx, sy);
   positionEnemyUI();
@@ -3849,6 +3948,8 @@ function loop(now) {
   last = now;
   if (achQ.length && !achShowing && !inFight()) showAchToast();
   if (halted()) { draw(); return; }
+  // a hit-stop: the picture holds (still shaking) for a few frames
+  if (stopT > 0) { stopT -= dt; draw(); return; }
   if (slowT > 0) { slowT -= dt; dt *= 0.3; }
   const k = SPEED * (scene === "battle" && !demo ? GAME_SPEED : 1), n = Math.ceil(k);
   for (let i = 0; i < n; i++) update((dt * k) / n);
@@ -3908,5 +4009,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED };
+window.__rs = { set speed(v) { SPEED = v; }, rank: () => showRanking("online"), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();

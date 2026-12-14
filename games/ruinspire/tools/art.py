@@ -95,6 +95,72 @@ ROOMS = {
     "boss-slimeking": "a giant glossy golden yellow slime king wearing a small crown, menacing grin",
     "boss-eyelord": "a monstrous floating red eyeball surrounded by many smaller eyes, dark crimson aura",
 }
+# the three heroes, as portraits (hero select, the HUD, the rankings)
+HERO_STYLE = ("pixel art, detailed 16-bit fantasy RPG character portrait, {s}, head and shoulders, centered, "
+              "dramatic rim lighting, rich colors, plain dark background, no text, no letters, no border, no frame")
+HEROS = {
+    "blade": "a young swordsman hero with short brown hair, tan leather armor with steel shoulder guards, a sword hilt "
+             "over the shoulder, determined look",
+    "mage": "a young mage in a deep purple hood, a glowing green poison spell swirling over one hand, mysterious eyes",
+    "monk": "a martial artist with a red headband and bandaged fists raised, fierce look, orange gi",
+}
+# the events, as a picture over their text
+EVENT_STYLE = ("pixel art, 16-bit fantasy RPG event illustration, {s}, inside a dark ruined tower, atmospheric "
+               "lighting, rich colors, wide landscape composition, no text, no letters, no border, no frame")
+EVENTPICS = {
+    "spring": "a glowing spring of clear water with gold coins shining at the bottom, sparkles in the air",
+    "forge": "an abandoned blacksmith forge with still glowing embers and a heavy anvil",
+    "gambler": "a skeleton gambler in a top hat sitting at a small table with dice and gold coins, candlelight",
+    "altar": "a cursed stone altar glowing with dark crimson light, ominous carved runes",
+    "trainee": "a young apprentice swordsman with a wooden practice sword standing on a ruined stone path",
+}
+# relics and potions, as item icons
+ICON_STYLE = ("pixel art, detailed 16-bit fantasy RPG item icon, {s}, single object centered and filling the picture, "
+              "strong clear silhouette, bright rim light, rich saturated colors, plain dark background, no text, "
+              "no letters, no border, no frame")
+RELICPICS = {
+    "ember": "a glowing heart made of burning embers and flames",
+    "ruby": "a large faceted red ruby gem, sparkling",
+    "quartz": "a cluster of glowing blue quartz crystals",
+    "star": "a glowing golden star shaped shard",
+    "lens": "a golden amulet shaped like a hawk's eye with a sharp amber pupil",
+    "amulet": "a paper talisman charm with glowing red symbols, tied with a red string",
+    "fang": "a sharp white vampire fang with a crimson glow",
+    "purse": "a small leather coin purse with gold coins spilling out",
+    "orb": "a round glass flask filled with glowing blue mana liquid",
+    "venom": "a small glass bottle of green venom with a snake coiled around it",
+    "thorns": "a piece of iron chest armor covered in sharp thorns",
+    "frost": "a glowing pale blue snowflake ice crystal",
+    "key": "an ornate golden key",
+    "boots": "a teal star wrapped in swirling wind",
+    "phoenix": "a fiery phoenix feather glowing orange and gold",
+    "belt": "a leather belt with small potion vials attached",
+    "grimoire": "a dark green spellbook with a skull emblem and a toxic green glow",
+    "beads": "a string of jade prayer beads glowing softly",
+    "lantern": "an old lantern with a glowing blue spirit flame inside",
+    "glove": "a purple velvet glove holding two golden dice",
+    "hourglass": "an ornate hourglass with glowing golden sand",
+    "clock": "a broken antique pocket watch with cracked glass",
+    "metronome": "a wooden metronome with a golden pendulum",
+    "cloak": "a dark hooded shadow cloak with purple wisps",
+    "ultgem": "a glowing crimson gem pulsing with fiery rage energy",
+    "edge": "a steel crest emblem with a sword on a shield",
+    "mark": "a wooden hunter's token with a red target painted on it and an arrow through it",
+    "anvil": "a heavy iron blacksmith anvil with sparks",
+    "tome": "a glowing violet crystal orb on a small golden stand",
+    "aegis": "a round bronze shield with spikes, reflecting light",
+    "bell": "a small golden meditation bell with soft glowing ripples",
+}
+POTIONPICS = {
+    "heal": "a round glass potion bottle with glowing red healing liquid",
+    "fire": "a glass potion bottle with swirling orange fire inside",
+    "str": "a glass potion bottle with dark red liquid and golden sparkles",
+    "block": "a glass potion bottle with glowing steel blue liquid",
+    "energy": "a glass potion bottle with crackling yellow lightning inside",
+    "poison": "a glass potion bottle with bubbling toxic green liquid and a skull cork",
+    "swift": "a glass potion bottle with swirling teal wind inside",
+    "fury": "a glass potion bottle with glowing pink liquid and sparks",
+}
 TITLE = ("pixel art, 16-bit fantasy game title key art, a colossal ruined stone tower rising endlessly into the "
          "clouds and a starry night sky, glowing purple windows along its height, a lone small hero with a sword "
          "on a cliff in the foreground looking up at it, epic scale, moonlight, deep blue and purple palette, "
@@ -105,6 +171,10 @@ def jobs():
     out = {f"card-{k}": CARD_STYLE.format(s=v) for k, v in CARDS.items()}
     out.update({k: BG_STYLE.format(s=v) for k, v in BGS.items()})
     out.update({f"room-{k}": ROOM_STYLE.format(s=v) for k, v in ROOMS.items()})
+    out.update({f"hero-{k}": HERO_STYLE.format(s=v) for k, v in HEROS.items()})
+    out.update({f"event-{k}": EVENT_STYLE.format(s=v) for k, v in EVENTPICS.items()})
+    out.update({f"relic-{k}": ICON_STYLE.format(s=v) for k, v in RELICPICS.items()})
+    out.update({f"potion-{k}": ICON_STYLE.format(s=v) for k, v in POTIONPICS.items()})
     out["title"] = TITLE
     return out
 
@@ -139,7 +209,7 @@ def gen(names):
     todo = [n for n in (names or J) if n in J]
     steps = int(os.environ.get("STEPS", "4"))
     with ThreadPoolExecutor(4) as ex:
-        for line in ex.map(lambda n: gen_one(n, J[n], 8 if n.startswith(("bg", "room-")) or n == "title" else steps, acct), todo):
+        for line in ex.map(lambda n: gen_one(n, J[n], 8 if n.startswith(("bg", "room-", "hero-", "event-")) or n == "title" else steps, acct), todo):
             print(line, flush=True)
 
 
@@ -183,7 +253,8 @@ BGDARK = {"bg3": 0.32, "bg4": 0.24, "bg1": 0.22}
 def px(names):
     from PIL import Image
     os.makedirs(os.path.join(OUT, "cards"), exist_ok=True)
-    os.makedirs(os.path.join(OUT, "rooms"), exist_ok=True)
+    for d in ("rooms", "heroes", "events", "relics", "potions"):
+        os.makedirs(os.path.join(OUT, d), exist_ok=True)
     J = jobs()
     for n in names or J:
         src = os.path.join(RAW, n + ".jpg")
@@ -208,6 +279,30 @@ def px(names):
                 q.save(dst, optimize=True)
                 print(n, tag, os.path.getsize(dst), "bytes")
             continue
+        elif n.startswith(("relic-", "potion-")):
+            # an item icon: 32 px in bars and lists, 56 px where it is offered
+            kind, k = n.split("-", 1)
+            for tag, side, cols in (("s", 32, 36), ("l", 56, 56)):
+                q = pixelize(im, (side, side), (0.1, 0.1, 0.8, 0.8), cols, sat=1.1)
+                dst = os.path.join(OUT, kind + "s", f"{k}-{tag}.png")
+                q.save(dst, optimize=True)
+            print(n, "icons", flush=True)
+            continue
+        elif n.startswith("hero-"):
+            # a face for the HUD and the rankings (40 px), a bust for hero select (88 x 100)
+            k = n[5:]
+            for tag, size, box, cols in (("s", (40, 40), (0.27, 0.08, 0.46, 0.46), 48),
+                                         ("l", (88, 100), (0.14, 0.04, 0.72, 0.72 * 100 / 88), 64)):
+                q = pixelize(im, size, box, cols, sat=1.05)
+                dst = os.path.join(OUT, "heroes", f"{k}-{tag}.png")
+                q.save(dst, optimize=True)
+            print(n, "portraits", flush=True)
+            continue
+        elif n.startswith("event-"):
+            # the picture over an event's text: 240 x 100, the band holding the most light
+            hf = 100 / 240
+            q = pixelize(im, (240, 100), (0, brightest_band(im, 0, 1, hf, 0.05, 0.5), 1, hf), 64, sat=0.95)
+            dst = os.path.join(OUT, "events", n[6:] + ".png")
         elif n.startswith("bg"):
             # the stage: 640 x 216, its floor line 30 px above the bottom
             q = pixelize(im, (640, 216), (0, BGTOP.get(n, 0.45), 1, 216 / 640), 128, dark=BGDARK.get(n, 0.18), sat=0.85)
