@@ -1091,7 +1091,8 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
 @keyframes bosscall{from{box-shadow:0 0 0 2px #0b0812,0 0 0 4px #a8283a,0 0 10px rgba(255,40,60,.35)}to{box-shadow:0 0 0 2px #0b0812,0 0 0 4px #e04050,0 0 24px rgba(255,40,60,.8)}}
 .fl.haze .opts{padding-right:28px}
 /* the floor the climb starts from: the tower's door, or the gate of the boss just beaten, its bars raised */
-.fl.ground{min-height:76px}
+.fl.ground{min-height:76px;background:linear-gradient(rgba(6,4,12,.4),rgba(6,4,12,.4)),var(--tw-wall0) 0 0/192px 44px,#1d1829}
+.fl.ground::after{background-image:var(--tw-ledge0)}
 .fl.ground .opts{justify-content:center;align-items:flex-end;gap:10px}
 .fl.ground .gateic{flex:none;width:60px;height:60px;background:var(--tw-won) 50% 100%/60px 60px no-repeat;image-rendering:pixelated}
 .fl.ground.won{min-height:112px}

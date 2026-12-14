@@ -3502,6 +3502,8 @@ function paintTower(base) {
   set("wall2", T.wall[up]);
   set("ledge2", T.ledge[up]);
   set("won", base ? T.gateOpen[act(base)] : T.door);
+  set("wall0", T.wall[base ? act(base) : a]);
+  set("ledge0", T.ledge[base ? act(base) : a]);
   el.dataset.act = a;
   if (!paintTower.done) {
     paintTower.done = true;
