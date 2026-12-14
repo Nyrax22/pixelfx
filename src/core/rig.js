@@ -431,7 +431,8 @@ function finish(S, restFrames) {
     const f = Fr[i];
     if (f < 0 || !restFrames) return -1;
     const name = FRAME_IDS[f], A = B[name], R0 = restFrames[name], wx = (i % BW) - OX, wy = OY - ((i / BW) | 0), P = [wx, wy, Zb[i]];
-    const lp = mul(tv(A.R, sub(P, A.t)), 1 / (S.g || 1)), rp = add(R0.t, mv(R0.R, lp)), c = Math.round(rp[0]) + 12, r = 38 - Math.round(rp[1]);
+    const fit = S.build && S.build.fit && name === "head" ? S.build.head ?? 1 : 1;
+    const lp = mul(tv(A.R, sub(P, A.t)), 1 / ((S.g || 1) * fit)), rp = add(R0.t, mv(R0.R, lp)), c = Math.round(rp[0]) + 12, r = 38 - Math.round(rp[1]);
     return c < 0 || r < 0 || c >= W0 || r >= H0 ? -1 : r * W0 + c;
   };
   let k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -472,9 +473,14 @@ const scaleAll = (S, g) => {
 };
 /** Builds for bodies that aren't his: { head, face, neck, chest, waist, pelvis, shoulder, upper, elbow, fore, hand, thigh,
  * knee, shin, foot } scale those parts' thickness (1 is his), and adds: [{ on: bone, at: [x, y, z], r: [rx, ry, rz], part }]
- * (or { on, at, to, r: [r0], r1, part } for a horn) puts more on a bone, in that bone's own frame. A pose picks one by name. */
+ * (or { on, at, to, r: [r0], r1, part } for a horn) puts more on a bone, in that bone's own frame. A pose picks one by name.
+ * fit: true maps a head drawn bigger back onto the plain head, so a costume (and its eye) sits where it would. */
 export const BUILDS = {};
 const NOBUILD = {};
+// the build a pose gets when it names none (a game's hero, in whatever build it wears now); a pose naming one keeps it
+let BUILD0;
+/** Draw every pose that names no build in this one from now on (undefined for his own). */
+export function setBuild(name) { BUILD0 = name; }
 function render(pose) {
   const S = solve(pose), q = S.q, whole = (q.yaw ?? 0) + (q.face === -1 ? Math.PI : 0);
   S.g = q.size ?? 1;
@@ -530,6 +536,7 @@ export function skinned(r, fn = skinFn) {
 
 /** The pixels of a pose: { n, xs, ys, color, src, ink, part, tone, x0, y0, x1, y1 }, in local space with the feet at (0, 0). */
 export function posed(pose) {
+  if (pose.build === undefined && BUILD0) pose = { ...pose, build: BUILD0 };
   const key = keyOf(pose);
   let r = CACHE.get(key);
   if (!r) {

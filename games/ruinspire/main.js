@@ -1,6 +1,8 @@
 // 폐허의 탑 (Ruinspire): a deckbuilding roguelike prototype. Every card is a pixelfx move, acted out.
 
-import { createFrame, clearFrame, createFx, createAct, composite, actSpan, actBounds, posed, READY, DUMMY_PAL, hex, setSkin, skinned, STEEL } from "../../src/core/index.js";
+import { createFrame, clearFrame, createFx, createAct, composite, actSpan, actBounds, posed, READY, DUMMY_PAL, hex, setSkin, skinned, setBuild, BUILDS, STEEL } from "../../src/core/index.js";
+import { paintBust, BUST_W, BUST_H } from "./faces.js";
+import { createSparks } from "./sparks.js";
 // moves and melee
 import * as swordSlash from "../../src/fx/melee/sword-slash.js";
 import * as doubleSlash from "../../src/fx/melee/double-slash.js";
@@ -154,7 +156,7 @@ const isShin = (p) => p === P_.shinN || p === P_.shinF, isFoot = (p) => p === P_
 const COSTUME = {
   // a young swordsman: brown hair, a blue tunic with a leather strap and a steel shoulder plate, bracers, boots
   blade: {
-    ink: "#1c1426", eye: "#1c1426", mark: "#ffd24a",
+    ink: "#1c1426", eye: "#1c1426", mark: "#ffd24a", white: "#f4f0ff", brow: "hair",
     wear(p, c, r) {
       if (p === P_.head) return r <= 2 || (c <= 11 && r <= 5) ? MAT.hair : MAT.skin;
       if (p === P_.face || p === P_.neck) return MAT.skin;
@@ -190,7 +192,7 @@ const COSTUME = {
   },
   // a fighter: black hair under a red headband, an orange gi open at the collar, a black belt, wrapped fists, bare feet
   monk: {
-    ink: "#200f10", eye: "#200f10", mark: "#ffd24a",
+    ink: "#200f10", eye: "#200f10", mark: "#ffd24a", white: "#f4f0ff",
     wear(p, c, r) {
       if (p === P_.head) return r <= 2 ? MAT.black : r === 3 ? MAT.red : MAT.skin;
       if (p === P_.face) return r === 3 ? MAT.red : MAT.skin;
@@ -209,6 +211,26 @@ const COSTUME = {
     },
   },
 };
+// the heroes drawn as game heroes: a big head (fit: the costume and its eye sit on it where they would), big fists and
+// boots, and a shape to know each by at a glance: the swordsman's swept-back spikes, the mage's hood point, the fighter's
+// bristling crop. adds ride the head in its own frame (x forward, y up), placed for the bigger head
+// (spikes and points are given on the plain head, crown at y 3.3, and grow with the head)
+const onHead = (k, adds) => adds.map(([at, to, r, r1]) => ({ on: "head", at: at.map((v) => v * k), to: to.map((v) => v * k), r: [r * k], r1: r1 * k, part: "head" }));
+Object.assign(BUILDS, {
+  heroBlade: {
+    fit: true, head: 1.4, face: 1.4, neck: 0.85, shoulder: 1.08, hand: 1.25, foot: 1.2,
+    adds: onHead(1.4, [[[0.4, 2.6, 0.3], [-0.5, 5.0, 0.3], 1.2, 0.22], [[-0.9, 2.4, 0.15], [-3.1, 4.5, 0.15], 1.25, 0.22], [[-1.8, 1.4, 0], [-4.5, 2.2, 0], 1.2, 0.22], [[1.4, 2.3, 0.5], [3.3, 2.0, 0.5], 0.85, 0.2]]),
+  },
+  heroMage: {
+    fit: true, head: 1.36, face: 1.36, neck: 0.85, hand: 1.15, foot: 1.12,
+    adds: onHead(1.36, [[[-1.2, 2.4, 0], [-4.4, 4.5, 0], 1.6, 0.25]]),
+  },
+  heroMonk: {
+    fit: true, head: 1.36, face: 1.36, neck: 1.0, chest: 1.06, shoulder: 1.16, upper: 1.08, fore: 1.1, hand: 1.4, foot: 1.15,
+    adds: onHead(1.36, [[[0.5, 2.6, 0.25], [1.0, 4.8, 0.25], 0.95, 0.2], [[-0.6, 2.7, 0.25], [-1.5, 5.0, 0.25], 1.0, 0.2], [[-1.7, 2.2, 0.15], [-3.7, 3.7, 0.15], 0.95, 0.2], [[1.4, 2.2, 0.3], [2.7, 3.8, 0.3], 0.8, 0.2]]),
+  },
+});
+const HERO_BUILD = { blade: "heroBlade", mage: "heroMage", monk: "heroMonk" };
 // a part's middle on the standing body, for the few pixels that can't say where they came from
 const MIDR = { 1: 18, 2: 15, 3: 10, 4: 7, 5: 4, 6: 4, 7: 12, 8: 16, 9: 19, 10: 23, 11: 12, 12: 16, 13: 19, 14: 23, 15: 22, 16: 27, 17: 32, 18: 36, 19: 22, 20: 27, 21: 32, 22: 36 };
 // ---------- looks bought with coins: the metal of a blade, the colour of its swing, a hero's clothes. never power ----------
@@ -280,6 +302,8 @@ function costumeOf(id, L = lookFor(id)) {
   const K = COSTUME[id];
   if (!K) return null;
   const ink = hex(K.ink) >>> 0, eye = hex(L.os.eye || K.eye) >>> 0, mark = hex(L.os.mark || K.mark) >>> 0, wm = L.wmap, sub = L.sub;
+  // a face at this size is three pixels: the white of the eye before the pupil, and a brow over it
+  const white = K.white ? hex(K.white) >>> 0 : 0, brow = K.brow ? ((sub && sub.get(MAT[K.brow])) || MAT[K.brow])[3] : 0;
   return (r) => {
     const out = new Uint32Array(r.n);
     for (let k = 0; k < r.n; k++) {
@@ -287,9 +311,14 @@ function costumeOf(id, L = lookFor(id)) {
       if (t === 5) { out[k] = ink; continue; }
       if (t === 7 || !p || p > 22) { const c0 = r.color[k]; out[k] = wm && p > 22 ? wm.get(c0) ?? c0 : c0; continue; }
       if (t === 6) { out[k] = mark; continue; }
-      const c = s >= 0 ? s % 24 : 13, rr = s >= 0 ? (s / 24) | 0 : MIDR[p] ?? 10;
+      // (a head's pixel the plain head never had, a spike of hair or a hood's point, is the crown: hair or hood)
+      const hd = p === P_.head || p === P_.face, c = s >= 0 ? s % 24 : 13, rr = s >= 0 ? (s / 24) | 0 : hd ? 0 : MIDR[p] ?? 10;
       // the eye: just behind the brow, on the side towards us
-      if ((p === P_.head || p === P_.face) && rr === 4 && c === 14) { out[k] = eye; continue; }
+      if (hd && s >= 0) {
+        if (rr === 4 && c === 14) { out[k] = eye; continue; }
+        if (white && rr === 4 && c === 13) { out[k] = white; continue; }
+        if (brow && rr === 3 && c === 14) { out[k] = brow; continue; }
+      }
       let m = K.wear(p, c, rr);
       if (m && sub) m = sub.get(m) ?? m;
       out[k] = m ? m[t === 4 ? 3 : Math.min(3, t)] : r.color[k];
@@ -305,6 +334,7 @@ function setDress(id) {
   const L = lookFor(id);
   WSK = L.ws; WGLOW = L.glow; WGK = L.gk; WSET = L.set; OSUB = L.sub; OSK = L.os;
   setSkin(costumeOf(id, L));
+  setBuild(HERO_BUILD[id]);
 }
 const subMat = (m) => (OSUB && OSUB.get(m)) || m;
 // the swing's colours for a move, if a look other than its own is worn
@@ -804,7 +834,7 @@ const saveMeta = () => { try { localStorage.setItem("rs-meta", JSON.stringify(ME
 const isOpen = (x) => !x.lock || !!META.ach[x.lock];
 
 // ---------- settings: the helps a newcomer leans on; a veteran can switch each one off ----------
-const OPT0 = { plate: 1, now: 1, ring: 1, track: 1, tags: 1, tips: 1, shake: 1 };
+const OPT0 = { plate: 1, now: 1, ring: 1, track: 1, tags: 1, tips: 1, shake: 1, fx: 1 };
 let OPT = { ...OPT0 };
 try { OPT = { ...OPT0, ...(JSON.parse(localStorage.getItem("rs-opt")) || {}) }; } catch {}
 function applyOpt() {
@@ -1226,6 +1256,50 @@ let B = null; // the battle
 let scene = "title";
 const hero = { x: 96, tx: HOME, act: null, hurtT: 0, flash: 0, ghost: 0, dead: false, poisonFx: null };
 let fxs = []; // things that play out on the stage: { update(dt), draw(frame), done(), layer }
+// particles: off the blade as it swings, out of every blow by its kind and element, round spells, heals and guards
+const SPK = createSparks(() => FLOOR - 1, () => calm.matches, () => !!OPT.fx);
+const CARD_EL = { fireball: "fire", ring: "fire", meteor: "fire", nova: "ice", lance: "ice", icicle: "ice", chain: "shock", clap: "shock", call: "shock", smite: "holy", starfall: "holy", heal: "holy", bulwark: "holy", drain: "shadow", hands: "shadow", scythe: "shadow", plague: "poison", missiles: "arcane", beam: "arcane", stomp: "earth", pound: "earth" };
+const SKIN_EL = { char: "fire", ice: "ice", shock: "shock", holy: "holy", shadow: "shadow", curse: "shadow", poison: "poison" };
+// a swing bought in the shop lends its element to plain blows
+const TRAIL_EL = { fire: "fire", ice: "ice", venom: "poison", bolt: "shock", abyss: "shadow", aurora: "arcane", royal: "holy" };
+const HERO_EL = { blade: "holy", mage: "arcane", monk: "fire" };
+function elOf(c, h) {
+  const e = SKIN_EL[h && h.skin] || CARD_EL[c.id];
+  if (e) return e;
+  if (c.id === "ult") return HERO_EL[R && R.hero] || "holy";
+  if (c.tag === "magic") return "arcane";
+  return TRAIL_EL[WORN.t] || "steel";
+}
+// the swing's particles: those of the look worn, else the move's own brightest colours
+const looks = new Map();
+function swingLook(c) {
+  const T = skinOf(TSKINS, WORN.t);
+  if (T.p) return { key: T.id };
+  let L = looks.get(c.fx);
+  if (!L) {
+    const pal = c.fx.meta && c.fx.meta.options && c.fx.meta.options.palette;
+    const sp = Array.isArray(pal) && pal.length >= 4 ? pal.slice(-4).reverse() : SPK.PAL.steel;
+    looks.set(c.fx, (L = { key: null, sparks: sp, id: "move:" + sp.join() }));
+  }
+  return L;
+}
+// where the blade's tip is this frame: the piece of it farthest from his body (its white edge left out, as the
+// arcs of the moves are white too)
+let TIPSET = null, tipOf = null;
+function bladeTip(f) {
+  if (tipOf !== WSET) { tipOf = WSET; TIPSET = new Set([...WSET].slice(1)); }
+  const C = f.color, w = f.w, cx = Math.round(hero.x), cy = FLOOR - 22;
+  const x0 = Math.max(0, cx - 70), x1 = Math.min(w - 1, cx + 110), y0 = Math.max(0, FLOOR - 130), y1 = Math.min(f.h - 1, FLOOR + 2);
+  let best = 150, bx = -1, by = 0;
+  for (let y = y0; y <= y1; y++) for (let x = x0, i = y * w + x0; x <= x1; x++, i++) {
+    const c = C[i];
+    if (!c || !TIPSET.has(c >>> 0)) continue;
+    const d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+    if (d > best) { best = d; bx = x; by = y; }
+  }
+  return bx < 0 ? null : [bx, by];
+}
+const SWINGS = new Set(["slash", "pierce", "blunt"]);
 let shakeT = 0, shakeA = 0, ambient = null, fire = null;
 
 function newRun(heroId = "blade", asc = 0, daily = null, endless = false) {
@@ -1321,6 +1395,7 @@ const FEVER_T = 6;
 
 function startBattle(kind, forced, lesson = false) {
   flushWipe();
+  SPK.clear();
   holdAchToast();
   endCoach();
   if (TUT) tutEnd();
@@ -2280,13 +2355,14 @@ function gainBlock(n, hold = RT.blockT) {
   B.hero.block += n;
   B.hero.blockT = Math.max(B.hero.blockT || 0, hold);
   floatAt(HOME, FLOOR - 58, `+${n}`, "block");
+  SPK.guard(hero.x, FLOOR - 26);
   snd("block", 700, 0.12, "sine", 0.05, 0.6);
   return n;
 }
 function healHero(n) {
   const before = R.hp;
   R.hp = Math.min(R.max, R.hp + n);
-  if (R.hp > before) floatAt(hero.x, FLOOR - 60, `+${R.hp - before}`, "heal");
+  if (R.hp > before) { floatAt(hero.x, FLOOR - 60, `+${R.hp - before}`, "heal"); if (scene === "battle") SPK.heal(hero.x, FLOOR - 30); }
   snd("heal", 660, 0.25, "triangle", 0.05, 1.5);
 }
 
@@ -2316,6 +2392,8 @@ async function performCard(c, target) {
   if (live) B.commit = "swing";
   const act = createAct(mod, { x: ox, y: FLOOR, seed: ri(1, 99), ...trailOpts(c) });
   act.X = ox;
+  act.card = c;
+  if (c.tag === "magic") SPK.cast(ox + 12, FLOOR - 34, elOf(c, null));
   const landed = (a.hits ?? []).filter((h) => h.target !== false);
   const ctx = { combo: Math.min(B.combo || 0, RT.comboCap), crit: false, mult: 1 };
   B.lastJudge = null;
@@ -2392,6 +2470,11 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   d *= moMult();
   d = Math.max(0, Math.floor(d));
   if (R.st && d > R.st.hit) { R.st.hit = d; checkAch(); }
+  {
+    const hy = e.y - Math.min(40, e.D.top * 0.5), big = (ctx.crit ? 1.5 : 1) * (e.D.boss ? 1.4 : 1) * (c.id === "ult" ? 1.6 : 1);
+    SPK.impact(e.x - 6 + rnd(-3, 3), hy + rnd(-6, 6), c.tag === "guard" || c.tag === "focus" || !c.tag ? "slash" : c.tag, elOf(c, h), big);
+    if (ctx.crit && first) SPK.crit(e.x - 4, hy);
+  }
   if (ctx.crit && first) {
     addFx(critFx, e.x - 4, e.y - Math.min(40, e.D.top * 0.5), {});
     floatAt(e.x, e.y - e.D.top - 14, "치명타!", "critlabel");
@@ -2438,6 +2521,7 @@ function killEnemy(e) {
   const s = bulk(e.D);
   addFx(poofFx, e.x, FLOOR - 4, { scale: s });
   shatter(e, e.D.boss ? 2.4 : e.D.elite ? 1.6 : 1);
+  SPK.kill(e.x, e.y - Math.min(30, e.D.top * 0.4), e.D.boss ? 2 : e.D.elite ? 1.4 : 1);
   snd("die", 240, 0.3, "sawtooth", 0.05, 0.3);
   if (B.kind === "demo") return;
   hitStop(alive().length ? 0.075 : 0.12);
@@ -2543,6 +2627,7 @@ function dodge() {
   b.dodgeCd = b.dodgeCdMax = DG.cd * (1 + 0.7 * (b.fat || 0));
   b.cutReq = true;
   hero.tx = Math.max(HOME - 28, visL() + 22, hero.x - 34);
+  SPK.dodge(hero.x, FLOOR, false);
   snd("slip", 520, 0.09, "triangle", 0.03, 1.5);
   // pressed on the very instant a blow landed: still in time
   if (b.pend) { const p = b.pend; b.pend = null; slipped(p.e, p.m, true); }
@@ -2586,6 +2671,7 @@ async function resolveUlt() {
   saveMeta();
   renderAll();
   banner(u.name, "ult");
+  SPK.ult(hero.x + 10, FLOOR - 30, HERO_EL[R.hero] || "holy");
   $("stage").classList.add("ultflash");
   setTimeout(() => $("stage").classList.remove("ultflash"), 900);
   [262, 330, 392, 523, 659].forEach((f, i) => setTimeout(() => snd("ult" + i, f, 0.2, "sawtooth", 0.04, 1.3), i * 60));
@@ -2731,6 +2817,7 @@ function parried(e, m) {
   META.st.parries = (META.st.parries || 0) + 1;
   floatAt(hero.x + 8, FLOOR - 70, "완벽 방어!", "perfect parry");
   addFx(sparkFx, hero.x + 18, FLOOR - 24, {});
+  SPK.parry(hero.x + 18, FLOOR - 26);
   snd("parry", 1560, 0.08, "square", 0.05, 0.5);
   setTimeout(() => snd("parry2", 2090, 0.16, "triangle", 0.04, 0.8), 40);
   shake(0.15, 2);
@@ -2778,6 +2865,7 @@ function slipped(e, m, perfect) {
   if (m.peril) { META.st.perilSlips = (META.st.perilSlips || 0) + 1; }
   moGain(m.peril ? 22 : 14);
   floatAt(hero.x, FLOOR - 70, m.peril ? "간파!" : "완벽 회피!", "perfect");
+  SPK.dodge(hero.x, FLOOR, true);
   snd("dodge", 1100, 0.12, "triangle", 0.05, 1.6);
   setTimeout(() => snd("dodge2", 1480, 0.1, "triangle", 0.04, 1.3), 60);
   slowT = Math.max(slowT, m.peril ? 0.45 : 0.3);
@@ -3104,6 +3192,7 @@ function update(dt) {
     if (e.dead) e.fade = Math.max(0, e.fade - dt * 3);
   }
   if (!frozen) for (const f of fxs) f.update(dt);
+  if (!frozen) SPK.update(dt);
   fxs = fxs.filter((f) => !f.done());
   if (!frozen && bits.length) updateBits(dt);
   if (ambient) ambient.update(dt);
@@ -3264,6 +3353,7 @@ function draw() {
   }
   if (fire) fire.draw(frame);
   if (bits.length) drawBits();
+  SPK.draw(frame, "back");
   // shots in flight
   if (B && scene === "battle" && B.kind !== "demo") for (const e of B.enemies) if (e.st === "lunge" && !e.dead && ranged(e.intent) && e.intent.fx !== "breath") drawShot(e);
   drawRing();
@@ -3272,9 +3362,13 @@ function draw() {
   drawHero(heroLayer);
   dress(heroLayer);
   bladeLight(heroLayer, !hero.act && !hero.dead);
+  // sparks off the tip of a swinging blade
+  const swing = hero.act && hero.act.card && SWINGS.has(hero.act.card.tag) && OPT.fx ? bladeTip(heroLayer) : null;
+  if (swing) SPK.trail(swing[0], swing[1], swingLook(hero.act.card)); else SPK.endTrail();
   merge(heroLayer, frame);
   drawGuard();
   for (const f of fxs) f.draw(frame);
+  SPK.draw(frame, "front");
   composite(frame, img.data, BG);
   let sx = 0, sy = 0;
   if (shakeT > 0) { sx = Math.round(rnd(-shakeA, shakeA)); sy = Math.round(rnd(-shakeA, shakeA) * 0.6); }
@@ -3776,7 +3870,7 @@ function renderTop() {
   // the lost part of the bar lingers a moment in pale, then drains away
   $("hpfill").style.width = $("hptrail").style.width = (R.hp / R.max) * 100 + "%";
   const tp = $("tpic");
-  if (tp.dataset.h !== R.hero) { tp.dataset.h = R.hero; tp.innerHTML = heroPic(R.hero); }
+  if (tp.dataset.h !== R.hero) { tp.dataset.h = R.hero; tp.innerHTML = heroBust(R.hero); }
   $("floor").textContent = `${Math.max(1, R.floor)}층`;
   renderXP();
   $("deckn").textContent = R.deck.length;
@@ -4706,9 +4800,9 @@ function startRun(heroId = "blade", asc = 0, daily = null, endless = false) {
 
 const PORTRAIT = {};
 function bakePortrait(id) {
-  const w = 44, h = 50, f = createFrame(w, h), r = posed(READY), prev = dressed;
+  const w = 44, h = 50, f = createFrame(w, h), prev = dressed;
   setDress(id);
-  const col = skinned(r);
+  const r = posed(READY), col = skinned(r);
   for (let i = 0; i < r.n; i++) { const x = 22 + r.xs[i], y = 47 + r.ys[i]; if (x >= 0 && y >= 0 && x < w && y < h) f.color[y * w + x] = col[i]; }
   dress(f); setDress(prev || id);
   const out = new Uint8ClampedArray(w * h * 4);
@@ -4718,6 +4812,38 @@ function bakePortrait(id) {
   const im = new ImageData(w, h); im.data.set(out);
   c.getContext("2d").putImageData(im, 0, 0);
   PORTRAIT[id] = c.toDataURL();
+}
+// the close-up for the panels: head and shoulders with a face, in the clothes they wear now (faces.js)
+const BUST = {};
+function bakeBust(id) {
+  const L = lookFor(id), K = COSTUME[id], m = (k) => (L.sub && L.sub.get(MAT[k])) || MAT[k];
+  const ink = hex(K.ink) >>> 0, eye = hex(L.os.eye || K.eye) >>> 0, white = hex("#ffffff") >>> 0, blush = hex("#f29a86") >>> 0;
+  const P = id === "mage" ? { skin: m("pale"), cloth: m("robe"), cloth2: m("hood"), trim: m("gold"), ink, eye, glow: eye, white: eye }
+    : id === "monk" ? { skin: m("skin"), hair: m("black"), cloth: m("gi"), band: m("red"), ink, eye: hex("#4a2a1a") >>> 0, white, blush }
+      : { skin: m("skin"), hair: m("hair"), cloth: m("tunic"), trim: m("leather"), metal: m("steel"), ink, eye: hex("#3a6ab0") >>> 0, white, blush };
+  const b = paintBust(id, P), f = createFrame(BUST_W, BUST_H);
+  f.color.set(b.color); f.light.set(b.light);
+  const out = new Uint8ClampedArray(BUST_W * BUST_H * 4);
+  composite(f, out, null);
+  const c = document.createElement("canvas");
+  c.width = BUST_W; c.height = BUST_H;
+  const im = new ImageData(BUST_W, BUST_H); im.data.set(out);
+  c.getContext("2d").putImageData(im, 0, 0);
+  BUST[id] = c.toDataURL();
+}
+const heroBust = (id) => (BUST[id] ? `<img src="${BUST[id]}" alt="">` : heroPic(id));
+// the hero whole, standing on the pause card in what they wear now: the swordsman with his blade raised
+const CARD_POSE = { blade: { weapon: "sword", fx: 10, fy: -20, sa: -1.2 } };
+function heroCard(id) {
+  try {
+    const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], build: HERO_BUILD[id] }), id, L);
+    bladeLight(f, false, L, 0.3);
+    const u = frameURL(f, 2);
+    return `<img src="${u.src}" width="${u.w}" height="${u.h}" alt="">`;
+  } catch (err) {
+    console.warn("card", id, err);
+    return heroPic(id);
+  }
 }
 let selHero = "blade", selAsc = 0, selMode = "normal";
 try { const sv = JSON.parse(localStorage.getItem("rs-pick")) || {}; if (HEROES[sv.h]) selHero = sv.h; selAsc = sv.a || 0; } catch {}
@@ -4933,7 +5059,7 @@ function thumbOf(tab, s) {
   if (tab === "w") {
     // the blade alone, held up at a slant
     const L = lookFor("blade", s.id, "base");
-    f = bakeBody(posed({ ...READY, weapon: "sword", fx: 4, fy: -22, sa: -0.785 }), "blade", L, (r, k) => r.part[k] >= 23);
+    f = bakeBody(posed({ ...READY, weapon: "sword", fx: 4, fy: -22, sa: -0.785, build: HERO_BUILD.blade }), "blade", L, (r, k) => r.part[k] >= 23);
     bladeLight(f, false, L, 0.3);
   } else if (tab === "t") {
     // the arc of a blow in that colour
@@ -4948,7 +5074,7 @@ function thumbOf(tab, s) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * W0 + x, j = (y - y0) * f.w + x - x0; f.color[j] = g.color[i]; f.light[j] = g.light[i]; }
   } else {
     const L = lookFor(shopHero, WORN.w, s.id);
-    f = bakeBody(posed({ ...READY, ...holdOf(shopHero) }), shopHero, L);
+    f = bakeBody(posed({ ...READY, ...holdOf(shopHero), build: HERO_BUILD[shopHero] }), shopHero, L);
     bladeLight(f, false, L, 0.3);
   }
   const sc = tab === "t" ? (f.w > 70 ? 1 : 2) : 2;
@@ -4978,6 +5104,7 @@ function stageTick(now) {
   clearFrame(f);
   // worn for this drawing only, then the hero's own look goes back on
   setSkin(costumeOf(S.hero, S.L));
+  setBuild(HERO_BUILD[S.hero]);
   S.act.draw(f, { target: false });
   setDress(dressed || "blade");
   const DR = new Map(Object.entries(LOOKS[S.hero]).map(([k, v]) => [hex(DUMMY_PAL[k]) >>> 0, hex(v) >>> 0]));
@@ -5017,7 +5144,8 @@ function wear(tab, id) {
   else WORN.o[shopHero] = id;
   saveMeta();
   setDress(dressed || "blade");
-  for (const h of Object.keys(HEROES)) bakePortrait(h);
+  for (const h of Object.keys(HEROES)) { bakePortrait(h); bakeBust(h); }
+  $("tpic").dataset.h = "";
   for (const k of Object.keys(THUMB)) if (k.startsWith("o:")) delete THUMB[k];
 }
 function showStore(tab) {
@@ -5111,6 +5239,7 @@ const OPTS = [
   ["tags", "적 기술 이름표", "적 머리 위의 기술 이름과 막는 법", "card"],
   ["tips", "도움말", "처음 보는 것의 설명과 타이밍 조언", "@book"],
   ["shake", "화면 흔들림", "세게 때리면 화면이 흔들려요", "fire"],
+  ["fx", "파티클 효과", "칼끝과 타격에서 튀는 불꽃·파편 (느린 폰이면 끄세요)", "sun"],
   ["sound", "소리", "효과음", "@sound"],
 ];
 function renderOpt() {
@@ -5245,30 +5374,50 @@ function setPause(on) {
 }
 $("pausebtn").addEventListener("click", () => setPause(true));
 $("resume").addEventListener("click", () => setPause(false));
-// the run at a glance, over the guide
+// the run at a glance, over the guide: the hero's face, life, where they are, and what the run has picked up
 function pauseRun() {
   const bd = (k) => `<i class="bd" style="--bd:url(${UI.badges[k]})"></i>`;
-  $("pzrun").innerHTML = `<i class="pp">${heroPic(R.hero)}</i><div class="pzr"><b>${esc(HEROES[R.hero].name)} <small>Lv ${R.lv || 1}</small></b><span class="hpb"><i style="--p:${Math.max(0, Math.min(1, R.hp / R.max)).toFixed(3)}"></i><em>${R.hp} / ${R.max}</em></span></div>
-    <div class="pzc"><span>${bd("tower")}<b>${R.floor}층</b></span><span><i class="itm" style="--ix:5"></i><b>${R.gold + (B && !B.banked ? B.gold : 0)}</b><small>골드</small></span><span><i class="cn"></i><b>${R.coins || 0}</b><small>코인</small></span><span>${bd("card")}<b>${R.deck.length}</b><small>장</small></span></div>`;
+  const rel = (R.relics || []).map((id) => `<i class="pr" title="${esc(RELICS[id].name)}">${ICONS[id] ? `<img src="${ICONS[id]}" alt="">` : ""}</i>`).join("");
+  const sks = Object.entries(R.sk || {}).map(([id, l]) => `<i class="ps" title="${esc(SKILLS[id].name)}">${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : ""}<b>${l}</b></i>`).join("");
+  $("pzrun").innerHTML = `<i class="pp">${heroCard(R.hero)}</i><div class="pzr"><b>${esc(HEROES[R.hero].name)} <small>Lv ${R.lv || 1}</small></b><span class="hpb"><i style="--p:${Math.max(0, Math.min(1, R.hp / R.max)).toFixed(3)}"></i><em>${R.hp} / ${R.max}</em></span>
+    <div class="pzc"><span>${bd("tower")}<b>${R.floor}층</b></span><span><i class="itm" style="--ix:5"></i><b>${R.gold + (B && !B.banked ? B.gold : 0)}</b><small>골드</small></span><span><i class="cn"></i><b>${R.coins || 0}</b><small>코인</small></span><span>${bd("card")}<b>${R.deck.length}</b><small>장</small></span></div></div>
+    <div class="pzb"><small>유물</small>${rel || "<em>없음</em>"}<small>스킬</small>${sks || "<em>레벨업하면 생겨요</em>"}</div>`;
 }
-// the four faces of the plate, drawn as the plate draws them
+// the four faces of the plate, drawn as the plate draws them; on a phone the guide below turns into cards to swipe
 function pauseGuide() {
+  pzCards();
   const el = $("pzplates");
   if (el.childElementCount) return;
-  const row = [["atk", "카드를 눌러 공격"], ["def", touchy.matches ? "회피 버튼 · 방어 카드" : "Space · 방어 카드"], ["now", "바로 누르면 완벽!"], ["peril", "막을 수 없어요"]];
+  const row = [["atk", "카드로 공격"], ["def", touchy.matches ? "회피 · 방어 카드" : "Space · 방어 카드"], ["now", "바로 누르면 완벽!"], ["peril", "막을 수 없어요"]];
   el.innerHTML = row.map(([k, hint]) => {
     const [w, , ic] = k === "now" ? ["지금!", "", ICON.def] : PHASE[k]();
     return `<div class="mplate" data-k="${k}"><i class="pi">${ic}</i><b>${esc(w)}</b><small>${esc(hint)}</small></div>`;
   }).join("");
 }
+let pzSet = false;
+function pzCards() {
+  const how = $("pzhow"), dots = $("pzdots"), n = how.children.length;
+  const page = () => Math.max(0, Math.min(n - 1, Math.round(how.scrollLeft / Math.max(1, how.clientWidth))));
+  const mark = () => { const k = page(); [...dots.children].forEach((d, i) => d.classList.toggle("on", i === k)); $("pzpg").textContent = `${k + 1} / ${n}`; };
+  const to = (k) => { how.scrollTo({ left: ((k + n) % n) * how.clientWidth, behavior: "smooth" }); snd("tick", 900, 0.03, "square", 0.02); };
+  if (!pzSet) {
+    pzSet = true;
+    dots.innerHTML = Array.from({ length: n }, (_, i) => `<i data-i="${i}"></i>`).join("");
+    how.addEventListener("scroll", () => requestAnimationFrame(mark), { passive: true });
+    document.querySelector(".pzprev").addEventListener("click", () => to(page() - 1));
+    document.querySelector(".pznext").addEventListener("click", () => to(page() + 1));
+    dots.addEventListener("click", (e) => { const i = e.target.dataset && e.target.dataset.i; if (i != null) to(+i); });
+  }
+  requestAnimationFrame(mark);
+}
 // giving up: the first press arms it, the second ends the run
 let quitT = 0;
-function disarmQuit() { quitT = 0; const b = $("giveup"); b.textContent = "포기하기"; b.classList.remove("arm"); }
+function disarmQuit() { quitT = 0; const b = $("giveup"); b.lastElementChild.textContent = "포기하기"; b.classList.remove("arm"); }
 $("giveup").addEventListener("click", () => {
   if (!quitT || performance.now() - quitT > 3000) {
     quitT = performance.now();
     const b = $("giveup");
-    b.textContent = "한 번 더 누르면 포기";
+    b.lastElementChild.textContent = "다시 눌러 포기";
     b.classList.add("arm");
     snd("no", 150, 0.12, "square", 0.04);
     return;
@@ -5334,7 +5483,7 @@ async function boot() {
   // the first screen is up: now the painted pictures come in behind it
   setTimeout(loadArtPack, 60);
   syncSpeed();
-  for (const id of Object.keys(HEROES)) try { bakePortrait(id); } catch (err) { console.warn("portrait", id, err); }
+  for (const id of Object.keys(HEROES)) try { bakePortrait(id); bakeBust(id); } catch (err) { console.warn("portrait", id, err); }
   syncTitle();
   await bakeAllArt();
   for (const id of Object.keys(RELICS)) { await new Promise((r) => setTimeout(r, 0)); try { bakeIcon(id); } catch (err) { console.warn("icon", id, err); } }
@@ -5360,5 +5509,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { BUST, PORTRAIT, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();

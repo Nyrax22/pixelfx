@@ -396,8 +396,9 @@ function swingOf(S, m) {
   if (m.peril && S.heavy) return S.heavy;
   return S.atk;
 }
-// a pose, as a body of this kind and size: build and size ride along with every pose so each is drawn as itself
-const as = (R, q) => ({ ...q, build: R.build, size: R.size });
+// a pose, as a body of this kind and size: build and size ride along with every pose so each is drawn as itself (one
+// with no build of its own is "plain", never the hero's)
+const as = (R, q) => ({ ...q, build: R.build || "plain", size: R.size });
 
 /** The bounds of every pose a rig monster strikes, mirrored to face left, as its canvas [w, h, origin x, origin y]. */
 export function rigBox(R) {

@@ -819,7 +819,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 #top{gap:12px;padding:0 10px}
 #top .unit{display:flex;align-items:center;gap:10px;flex:0 1 290px;min-width:0}
 .tpic{position:relative;flex:none;width:38px;height:38px;margin:0 3px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#5a4680,#2a2040 70%);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #c8913a,0 0 0 6px #0d0a14}
-.tpic img{position:absolute;left:-27px;top:-19px;width:88px;height:100px;image-rendering:pixelated}
+.tpic img{position:absolute;left:-26px;top:-14px;width:80px;height:80px;image-rendering:pixelated}
 #top .ubars{display:grid;gap:5px;flex:1;min-width:0}
 #top .hpbox{display:block;flex:none;min-width:0}
 #top .hpbar{display:block;width:100%;height:16px}
@@ -875,7 +875,7 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
 @media(max-width:600px){
   #top{gap:6px;padding:0 6px}
   #top .unit{flex:1 1 140px;gap:8px}
-  .tpic{width:32px;height:32px}.tpic img{left:-30px;top:-20px}
+  .tpic{width:32px;height:32px}.tpic img{left:-30px;top:-17px}
   #top .hpbar{height:14px}
   #top .floorbox{flex:none}
   .tbtn.ib{min-width:36px;height:38px;padding:0 2px}
@@ -1536,21 +1536,77 @@ i.cn{flex:none;display:inline-block;width:12px;height:12px;background:var(--ic-c
 .newach small i.cn{vertical-align:-2px;margin:0 2px 0 4px}
 .shopgo{display:flex;align-items:center;gap:6px}
 .shopgo i.cn{width:18px;height:18px}
-/* the pause: the run at a glance */
-.pzrun{display:grid;grid-template-columns:auto minmax(0,220px) minmax(0,1fr);align-items:center;gap:14px;width:min(640px,100%);padding:4px 12px;border:8px solid transparent;border-image:var(--fr-card2) 4 / 8px stretch;background:#211a30 padding-box;text-align:left}
-.pzrun .pp img{display:block;width:44px;height:50px;image-rendering:pixelated}
-.pzr{display:grid;gap:6px}
+/* the pause: the run at a glance, a portrait in a gold frame, what this run has picked up */
+.pzrun{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"p r" "p b";align-items:center;column-gap:16px;row-gap:8px;width:min(640px,100%);padding:6px 12px 8px;border:8px solid transparent;border-image:var(--fr-card2) 4 / 8px stretch;background:linear-gradient(180deg,#2a2140,#1c1628) padding-box;text-align:left}
+.pzrun .pp{grid-area:p;position:relative;display:flex;align-items:flex-end;justify-content:center;width:84px;height:112px;margin:6px;overflow:hidden;background:radial-gradient(ellipse 46% 10% at 50% 92%,rgba(255,222,140,.55),rgba(255,180,80,.16) 62%,transparent 74%),radial-gradient(ellipse 70% 60% at 50% 44%,#6a54a0 0,#3a2c60 48%,#1c1530 86%);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #f6d48a,0 0 0 6px #c8913a,0 0 0 8px #0d0a14,inset 0 -10px 12px rgba(8,4,16,.4)}
+/* a stone step under the feet, and the light along the top of it */
+.pzrun .pp::before{content:"";position:absolute;left:10px;right:10px;bottom:5px;height:7px;background:linear-gradient(180deg,#8a7aa8 0 2px,#4a3e66 2px 5px,#2a2240 5px);box-shadow:0 0 0 2px #0d0a14}
+.pzrun .pp::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.12),transparent 34%);pointer-events:none}
+.pzrun .pp img{position:relative;display:block;max-width:none;margin-bottom:6px;image-rendering:pixelated;animation:pzbob 1.5s steps(1) infinite}
+@keyframes pzbob{50%{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.pzrun .pp img{animation:none}}
+.pzr{grid-area:r;display:grid;gap:6px;min-width:0}
 .pzr>b{font:700 18px/1.2 var(--pf);color:#ffd98a;text-shadow:var(--ol1)}
 .pzr>b small{font:700 12px/1 var(--pf);color:#7be35a}
 .hpb{position:relative;display:block;height:16px;background:#0d0a14;box-shadow:0 0 0 2px #5e5478}
 .hpb i{position:absolute;left:2px;top:2px;bottom:2px;width:calc((100% - 4px)*var(--p,1));background:linear-gradient(#ff8e7c 0 30%,#e83c3c 30% 70%,#aa2232 70%)}
 .hpb em{position:absolute;inset:0;display:grid;place-items:center;font:700 12px/1 var(--pf);font-style:normal;color:#fff;text-shadow:var(--ol1)}
-.pzc{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 14px}
+.pzc{display:flex;flex-wrap:wrap;gap:4px 16px}
 .pzc span{display:flex;align-items:center;gap:5px;font:700 18px/1.2 var(--pf);color:#f2eee8;text-shadow:var(--ol1)}
 .pzc small{font:400 12px/1 var(--pf);color:#a89cb8}
 .pzc .itm,.pzc .bd{width:24px;height:24px;background-size:312px 24px;background-position:calc(var(--ix)*-24px) 0}
 .pzc .bd{background:var(--bd) center/contain no-repeat}
 .pzc i.cn{width:20px;height:20px}
+.pzb{grid-area:b;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:7px;border-top:2px solid #3a3052;box-shadow:0 -2px 0 #120d1c}
+.pzb>small{font:700 12px/1 var(--pf);color:#a89cb8;margin-right:-2px}
+.pzb>small~small{margin-left:8px}
+.pzb .pr,.pzb .ps{position:relative;display:grid;place-items:center;width:28px;height:28px;background:#151020;box-shadow:0 0 0 2px #0d0a14,0 0 0 3px #3e3456}
+.pzb .ps{box-shadow:0 0 0 2px #0d0a14,0 0 0 3px #6a5a2a}
+.pzb img{width:24px;height:24px;image-rendering:pixelated}
+.pzb .ps b{position:absolute;right:-5px;bottom:-6px;font:700 12px/1 var(--pf);color:#ffe36e;text-shadow:var(--ol1)}
+.pzb em{font:400 12px/1 var(--pf);font-style:normal;color:#6e6488}
+/* the guide: a grid on wide screens, cards to swipe through on a phone */
+#pause .pzgh small{font:700 12px/1 var(--pf);color:#ffd98a}
+.pzguide{display:block;width:min(640px,100%);min-height:0;overflow:auto;scrollbar-width:thin}
+.pzarr,.pzdots,#pzpg{display:none}
+.pzbtns{gap:14px;align-items:center}
+.pzbtns button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.pzbtns .bi{width:12px;height:12px;flex:none}
+.pzbtns .big .bi{width:18px;height:18px}
+#giveup{color:#ffd6cf}
+#giveup .bi{color:#ff7a66}
+#giveup.arm{border-image-source:var(--fr-ember);color:#fff}
+#giveup.arm .bi{color:#fff}
+#pzopt .bi{color:#c8d4ee}
+@media(max-width:600px){
+  .pzpanel{gap:8px!important}
+  .pzrun{grid-template-areas:"p r" "b b";column-gap:12px;row-gap:6px;padding:4px 8px 6px}
+  .pzrun .pp{margin:7px 4px 7px 7px}
+  .pzr{gap:5px}
+  .pzc{display:grid;grid-template-columns:repeat(2,max-content);gap:3px 14px}
+  .pzc span{font-size:12px}
+  .pzc .itm,.pzc .bd{width:18px;height:18px;background-size:234px 18px;background-position:calc(var(--ix)*-18px) 0}
+  .pzc .bd{background-size:contain;background-position:center}
+  .pzc i.cn{width:16px;height:16px}
+  .pzb .pr,.pzb .ps{width:24px;height:24px}.pzb img{width:20px;height:20px}
+  .pzguide{display:grid;grid-template-columns:24px minmax(0,1fr) 24px;align-items:center;gap:6px}
+  #pause .howto{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:100%;gap:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+  #pause .howto::-webkit-scrollbar{display:none}
+  #pause .hw{scroll-snap-align:start;scroll-snap-stop:always;padding:6px 8px;min-height:72px}
+  .pzarr{display:grid;place-items:center;width:24px;height:44px;padding:0;color:#ffd98a;background:#211a30;border:0;box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #4a3a68;filter:drop-shadow(0 2px 0 #0d0a14)}
+  .pzarr svg{width:8px;height:12px}
+  .pzarr:active{transform:translateY(2px)}
+  .pzdots{display:flex;justify-content:center;gap:8px;margin-top:-2px}
+  .pzdots i{width:8px;height:8px;background:#3a3052;box-shadow:0 0 0 2px #0d0a14;cursor:pointer;transition:background .15s,transform .15s}
+  .pzdots i.on{background:#ffd24a;transform:scale(1.25)}
+  #pzpg{display:inline}
+  .pzbtns{display:grid!important;grid-template-columns:1fr 1fr;gap:4px 10px;width:min(330px,100%)}
+  .pzbtns .ghost{padding:3px 8px 1px;white-space:nowrap}
+  .pzbtns .big{grid-column:1/-1;min-width:0;white-space:nowrap}
+}
+@media(max-width:360px){.pzc small{display:none}.pzc{gap:3px 10px}.pzb{gap:5px 7px}.pzb>small{font-size:11px}.pzb>small~small{margin-left:1px}.pzb .pr,.pzb .ps{width:22px;height:22px}.pzb img{width:18px;height:18px}}
+@media(max-width:600px) and (max-height:700px){.pzlh{display:none!important}#pause .hw{min-height:64px}#pause .panel.pzpanel{overflow-y:auto;scrollbar-width:none}#pause .pzpanel>*{flex-shrink:0}}
+@media(max-width:600px) and (max-height:620px){.mplate small{display:none}.mplate{row-gap:0;padding:4px 8px}.pzgh{margin-top:-2px!important}}
 @media(max-width:600px){
   .runhead{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:4px 8px 6px}
   .rh-pic{width:72px;height:84px;grid-row:span 2}.rh-pic img{width:99px;height:112px;bottom:-3px}
@@ -1565,12 +1621,6 @@ i.cn{flex:none;display:inline-block;width:12px;height:12px;background:var(--ic-c
   .stats .stt{grid-template-columns:1fr;grid-template-areas:"l" "v";justify-items:center;text-align:center;padding:4px 2px 3px}
   .stt>i{display:none}
   .stt>b{font-size:18px!important}
-  .pzrun{grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:2px 8px}
-  .pzrun .pp{grid-row:span 2}
-  .pzc{justify-content:flex-start;gap:4px 10px}
-  .pzc span{font-size:12px}
-  .pzc .itm,.pzc .bd{width:18px;height:18px;background-size:234px 18px;background-position:calc(var(--ix)*-18px) 0}
-  .pzc .bd{background-size:contain;background-position:center}
 }
 /* ---------- soul upgrades: the same summary and slots as the trophy room ---------- */
 .metapanel{width:min(660px,100%)!important}
@@ -1883,23 +1933,29 @@ i.cn{flex:none;display:inline-block;width:12px;height:12px;background:var(--ic-c
 </section>
 
 <section id="pause" class="screen" hidden>
-  <div class="panel">
+  <div class="panel pzpanel">
     <h2>일시정지</h2>
     <div class="pzrun" id="pzrun"></div>
-    <h3 class="rechead">화면 위 표시판을 보세요</h3>
+    <h3 class="rechead pzlh">화면 위 표시판을 보세요</h3>
     <div class="pzplates" id="pzplates"></div>
-    <div class="howto">
+    <h3 class="rechead pzgh">전투 요령 <small id="pzpg"></small></h3>
+    <div class="pzguide">
+      <button class="pzarr pzprev" aria-label="이전 요령"><svg viewBox="0 0 8 12" shape-rendering="crispEdges"><path d="M5 1h2v2H6v2H5v2h1v2h1v2H5V9H4V7H3V5h1V3h1z" fill="currentColor"/></svg></button>
+      <div class="howto" id="pzhow">
       <div class="hw"><i class="vis"><span class="mtrack"><i></i><i></i></span></i><div><b>적 행동 순서</b><span>위쪽 막대에서 적 얼굴이 왼쪽 빨간 칸에 닿으면 공격이 와요.</span></div></div>
       <div class="hw"><i class="vis"><span class="mcast">박치기<small>막기·회피</small></span></i><div><b>기술 이름표</b><span><b>막기·회피</b>는 방어로 막을 수 있고, <b>회피만!</b>은 꼭 피해야 해요.</span></div></div>
       <div class="hw"><i class="vis"><span class="mbtn">회피</span></i><div><b>완벽 회피</b><span>「지금!」에 회피하면 피해 0! 다음 카드가 반격(1.5배)이 돼요.</span></div></div>
       <div class="hw"><i class="vis"><svg class="mguard" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/></svg></i><div><b>완벽 방어</b><span>「지금!」에 방어 카드를 쓰면 튕겨내고 반격!</span></div></div>
       <div class="hw"><i class="vis"><span class="mopen">빈틈!</span></i><div><b>빈틈 · 그로기</b><span>공격 직후의 적은 더 아프게 맞아요. 쉬지 않고 때리면 <b>그로기</b>!</span></div></div>
       <div class="hw"><i class="vis"><span class="mfever"></span></i><div><b class="pink">피버</b><span>잘 싸우면 차요. 가득 차면 잠깐 에너지 3배, 피해 1.5배!</span></div></div>
+      </div>
+      <button class="pzarr pznext" aria-label="다음 요령"><svg viewBox="0 0 8 12" shape-rendering="crispEdges"><path d="M1 1h2v2h1v2h1v2H4v2H3v2H1V9h1V7h1V5H2V3H1z" fill="currentColor"/></svg></button>
     </div>
+    <div class="pzdots" id="pzdots"></div>
     <div class="row pzbtns">
-      <button id="giveup" class="ghost">포기하기</button>
-      <button id="pzopt" class="ghost">설정</button>
-      <button id="resume" class="big">계속하기</button>
+      <button id="giveup" class="ghost pzq"><svg class="bi" viewBox="0 0 12 12" shape-rendering="crispEdges"><path d="M2 1h1v10H2zM3 1h6v1H8v1H7v1h1v1h1v1H3z" fill="currentColor"/></svg><span>포기하기</span></button>
+      <button id="pzopt" class="ghost pzo"><svg class="bi" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M5 0h2v2h1V1h2v2H9v1h2v1h1v2h-1v1H9v1h1v2H8V9H7v3H5V9H4v2H2V9h1V8H1V7H0V5h1V4h2V3H2V1h2v1h1zM5 4v1H4v2h1v1h2V7h1V5H7V4z" fill="currentColor"/></svg><span>설정</span></button>
+      <button id="resume" class="big"><svg class="bi" viewBox="0 0 12 12" shape-rendering="crispEdges"><path d="M3 1h2v1h1v1h1v1h1v1h1v2H8v1H7v1H6v1H5v1H3z" fill="currentColor"/></svg><span>계속하기</span></button>
     </div>
   </div>
 </section>
