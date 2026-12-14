@@ -1000,8 +1000,8 @@ const ENEMIES = {
   knight: { name: "저주받은 기사", rig: { style: "great", build: "plate", size: 1.4, skin: "knight" }, hp: [46, 52], dy: 0, elite: true, moves: [{ t: "atk", d: 12, nm: "대검 내려치기" }, { t: "def", b: 14, nm: "철벽 자세" }, { t: "atk", d: 6, n: 2, nm: "연속 베기" }, { t: "atk", d: 22, peril: "저주받은 일격" }] },
   priest: { name: "피의 사제", rig: { style: "cast", build: "robe", size: 1.35, skin: "priest" }, hp: [36, 40], dy: 0, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap", nm: "피의 화살비" }, { t: "curse", weak: 2, vuln: 2, nm: "피의 계약" }, { t: "def", b: 12, nm: "피의 장막" }, { t: "atk", d: 18, fx: "zap", peril: "핏빛 폭발" }] },
   // the bosses, drawn at full pixel detail in their own bigger canvases
-  warden: { name: "묘지기", rig: { style: "reap", build: "brute", size: 2.3, skin: "warden" }, hp: [140, 140], dy: 0, boss: true,
-    moves: [{ t: "atk", d: 12, nm: "사신의 낫" }, { t: "def", b: 12, str: 2, nm: "무덤의 맹세" }, { t: "atk", d: 5, n: 3, nm: "연속 베어내기" }, { t: "curse", vuln: 1, weak: 1, nm: "망자의 종소리" }, { t: "atk", d: 24, peril: "처형" }], seq: true },
+  warden: { name: "묘지기", rig: { style: "reap", build: "brute", size: 2.3, skin: "warden" }, hp: [130, 130], dy: 0, boss: true,
+    moves: [{ t: "atk", d: 11, nm: "사신의 낫" }, { t: "def", b: 12, str: 2, nm: "무덤의 맹세" }, { t: "atk", d: 5, n: 3, nm: "연속 베어내기" }, { t: "curse", vuln: 1, weak: 1, nm: "망자의 종소리" }, { t: "atk", d: 22, peril: "처형" }], seq: true },
   eyelord: { name: "천 개의 눈", mod: eyeC, hp: [152, 152], dy: 0, top: 128, grow: 2, box: [184, 176, 92, 164], boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 62, grow: 2, brood: 9, slit: true },
     moves: [{ t: "curse", vuln: 2, weak: 2, nm: "천 개의 시선" }, { t: "atk", d: 5, n: 3, fx: "zap", nm: "광선 난사" }, { t: "atk", d: 22, fx: "zap", peril: "파멸의 시선" }, { t: "def", b: 15, str: 3, nm: "눈꺼풀 장벽" }], seq: true },
   boss: { name: "해골 군주", mod: skullC, hp: [135, 135], dy: 0, top: 132, grow: 2, box: [240, 214, 120, 200], breath: [-30, 40], boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"], grow: 2, hover: 54, crown: true },
@@ -1990,8 +1990,8 @@ function killEnemy(e) {
   addFx(coinDropFx, e.x, FLOOR, {});
   const g = Math.round((e.D.boss ? 60 : e.D.elite ? ri(18, 26) : e.D.treasure ? ri(55, 75) : ri(6, 11)) * (has("purse") ? 1.5 : 1) * (A(6) ? 0.8 : 1) * (M("giant") ? 1.5 : 1));
   B.gold += g;
-  floatAt(e.x, FLOOR - 20, `+${g}G`, "gold");
-  coinsFly(e.x, FLOOR - 24, g);
+  // the coins call out the sum themselves; with motion turned down, a plain number does
+  if (!coinsFly(e.x, FLOOR - 24, g)) floatAt(e.x, FLOOR - 20, `+${g}G`, "gold");
   if (e.D.treasure) {
     // caught: a shower of gold
     addFx(collectFx, e.x, e.y + 20, { opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8", "#ffffff"] } });
@@ -3215,7 +3215,7 @@ function setGold(v) {
 }
 function coinsFly(x, y, g) {
   const st = $("stage").getBoundingClientRect(), gb = $("gold").closest(".goldbox").getBoundingClientRect();
-  if (!st.width || !gb.width || $("top").hidden || calm.matches) return;
+  if (!st.width || !gb.width || $("top").hidden || calm.matches) return false;
   const u = st.height / H, sx = st.left + (x / W) * st.width, sy = st.top + (y / H) * st.height, fy = st.top + (FLOOR / H) * st.height;
   const n = Math.min(16, 4 + Math.floor(g / 3)), sz = Math.max(16, Math.round(u * 6) * 2), tx = gb.left + 8, ty = gb.top + gb.height / 2;
   goldHold += g;
@@ -3261,6 +3261,7 @@ function coinsFly(x, y, g) {
       if (--left === 0) lootPop(gb.right + 10, ty, `+${g}`, "gold small");
     };
   }
+  return true;
 }
 // a number that pops out of the action and floats away: gold won, a card's rarity
 function lootPop(x, y, text, cls = "") {
