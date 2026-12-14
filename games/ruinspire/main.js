@@ -38,13 +38,10 @@ import * as chargeFx from "../../src/fx/lightning/charge-up.js";
 // enemies and their attacks
 import * as slimeC from "../../src/fx/critters/slime.js";
 import * as batC from "../../src/fx/critters/bat.js";
-import * as ghostC from "../../src/fx/critters/ghost.js";
 import * as eyeC from "../../src/fx/critters/eyeball.js";
 import * as skullC from "../../src/fx/critters/flying-skull.js";
 import * as snakeC from "../../src/fx/critters/snake.js";
-import * as frogC from "../../src/fx/critters/frog.js";
-import * as jellyC from "../../src/fx/critters/jellyfish.js";
-import * as wispC from "../../src/fx/critters/wisp.js";
+import { rigFoe, rigBox, rigTop } from "./foes.js";
 import * as bluntFx from "../../src/fx/impacts/blunt-hit.js";
 import * as sparkFx from "../../src/fx/impacts/hit-spark.js";
 import * as critFx from "../../src/fx/impacts/crit-hit.js";
@@ -986,36 +983,73 @@ function strike(e, d, cls = "dmg") {
 // ---------- enemies ----------
 
 const ENEMIES = {
-  slime: { name: "산성 슬라임", mod: slimeC, hp: [11, 14], dy: 0, top: 30, moves: [{ t: "atk", d: 6, nm: "몸통 박치기" }, { t: "atk", d: 3, poison: 2, fx: "acid", nm: "산성 침" }] },
-  bat: { name: "흡혈 박쥐", mod: batC, hp: [7, 9], dy: -36, top: 58, moves: [{ t: "atk", d: 3, n: 2, nm: "연속 할퀴기" }, { t: "atk", d: 5, nm: "흡혈 물기" }] },
-  ghost: { name: "울보 유령", mod: ghostC, hp: [16, 19], dy: 0, top: 46, opts: { weep: true }, moves: [{ t: "atk", d: 7, nm: "원한의 손톱" }, { t: "curse", weak: 2, nm: "서글픈 울음" }] },
+  // the crypt's vermin: an ooze that has eaten its fill of the dead, and the bats that roost over them
+  slime: { name: "부패한 점액", mod: slimeC, hp: [11, 14], dy: 0, top: 40, grow: 1.25, box: [128, 100, 64, 84], opts: { rot: true, hop: 10, grow: 1.25, palette: ["#050604", "#0e140a", "#1a2612", "#2a3c1a", "#405a22", "#647e30", "#98ac5c"] }, moves: [{ t: "atk", d: 6, nm: "덮치기" }, { t: "atk", d: 3, poison: 2, fx: "acid", nm: "부식액" }] },
+  bat: { name: "흡혈 박쥐", mod: batC, hp: [7, 9], dy: -36, top: 58, opts: { palette: ["#07050a", "#140e1a", "#261a2c", "#3a2436", "#562e40", "#7a3e52", "#a45a6a"] }, moves: [{ t: "atk", d: 3, n: 2, nm: "연속 할퀴기" }, { t: "atk", d: 5, nm: "흡혈 물기" }] },
+  // the tower's dead and its faithful, built on the same skeleton as the heroes (foes.js)
+  skel: { name: "해골 병사", rig: { style: "blade", build: "bone", size: 1.15, skin: "skel" }, hp: [14, 17], dy: 0, moves: [{ t: "atk", d: 6, nm: "녹슨 검" }, { t: "def", b: 7, nm: "방패 들기" }, { t: "atk", d: 3, n: 2, nm: "연속 베기" }] },
+  ghoul: { name: "구울", rig: { style: "claw", build: "gaunt", size: 1.2, skin: "ghoul" }, hp: [15, 18], dy: 0, moves: [{ t: "atk", d: 3, n: 2, nm: "할퀴기" }, { t: "atk", d: 4, poison: 3, nm: "썩은 이빨" }, { t: "buff", str: 2, nm: "굶주린 광기" }] },
+  cultist: { name: "광신도", rig: { style: "cast", build: "robe", size: 1.08, skin: "cultist" }, hp: [16, 19], dy: 0, moves: [{ t: "atk", d: 8, fx: "zap", nm: "피의 화살" }, { t: "curse", weak: 2, nm: "저주의 주문" }, { t: "atk", d: 5, nm: "의식용 단검" }] },
+  wraith: { name: "망령", rig: { style: "haunt", build: "shroud", size: 1.12, skin: "wraith" }, hp: [17, 20], dy: 0, moves: [{ t: "atk", d: 7, nm: "망자의 손톱" }, { t: "curse", weak: 2, vuln: 1, nm: "울부짖음" }, { t: "atk", d: 3, n: 3, fx: "zap", nm: "영혼 흡수" }] },
   snake: { name: "독뱀", mod: snakeC, hp: [13, 16], dy: 0, top: 38, flip: true, opts: { rear: true }, moves: [{ t: "atk", d: 4, poison: 3, nm: "독니" }, { t: "def", b: 6, nm: "똬리 틀기" }] },
   eye: { name: "감시자의 눈", mod: eyeC, hp: [20, 24], dy: 0, top: 78, moves: [{ t: "atk", d: 9, fx: "zap", nm: "눈빛 광선" }, { t: "curse", vuln: 2, nm: "꿰뚫는 시선" }] },
-  frog: { name: "늪 개구리", mod: frogC, hp: [14, 17], dy: 0, top: 34, flip: true, moves: [{ t: "atk", d: 5, nm: "혀 채찍" }, { t: "buff", str: 2, nm: "몸 부풀리기" }] },
-  jelly: { name: "유령 해파리", mod: jellyC, hp: [12, 15], dy: -46, top: 84, moves: [{ t: "atk", d: 2, n: 3, fx: "zap", nm: "전기 촉수" }, { t: "def", b: 8, nm: "젤리 막" }] },
   skull: { name: "불타는 해골", mod: skullC, hp: [40, 46], dy: 0, top: 104, elite: true, grow: 1.4, box: [190, 186, 95, 166], breath: [-24, 44], opts: { grow: 1.4, hover: 46 }, moves: [{ t: "atk", d: 11, fx: "breath", nm: "불꽃 숨결" }, { t: "buff", str: 3, nm: "분노의 불길" }, { t: "atk", d: 6, n: 2, nm: "뼈 연타" }, { t: "atk", d: 20, fx: "breath", peril: "지옥불 숨결" }] },
-  wisp: { name: "도깨비불", mod: wispC, hp: [34, 38], dy: 0, top: 70, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap", nm: "도깨비 불꽃" }, { t: "curse", weak: 2, vuln: 2, nm: "홀림" }, { t: "def", b: 12, nm: "불꽃 장막" }, { t: "atk", d: 17, fx: "zap", peril: "도깨비 폭발" }] },
-  // the bosses are their monsters grown at full pixel detail (not blown up), each in its own bigger canvas
-  boss: { name: "해골 군주", mod: skullC, hp: [135, 135], dy: 0, top: 132, grow: 2, box: [240, 214, 120, 200], breath: [-30, 40], boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"], grow: 2, hover: 54, crown: true },
-    moves: [{ t: "atk", d: 13, fx: "breath", nm: "망령의 숨결" }, { t: "def", b: 14, str: 3, nm: "뼈 갑옷" }, { t: "atk", d: 6, n: 3, nm: "해골 연타" }, { t: "curse", vuln: 2, weak: 2, nm: "죽음의 저주" }, { t: "atk", d: 26, fx: "breath", peril: "멸망의 불길" }], seq: true },
-  slimeking: { name: "슬라임 왕", mod: slimeC, hp: [165, 165], dy: 0, top: 96, grow: 2.4, box: [184, 150, 92, 126], boss: true, opts: { palette: ["#120a02", "#3a2206", "#6a4a0c", "#a87a14", "#e0b828", "#ffe46a", "#fffbd2"], hop: 12, grow: 2.4, crown: true, hoard: true },
-    moves: [{ t: "atk", d: 9, poison: 3, fx: "acid", nm: "산성 해일" }, { t: "def", b: 12, str: 2, nm: "왕의 점액" }, { t: "atk", d: 5, n: 3, nm: "연속 짓누르기" }, { t: "atk", d: 24, peril: "대지 압살" }], seq: true },
+  captain: { name: "해골 대장", rig: { style: "great", build: "bone", size: 1.5, skin: "captain" }, hp: [42, 48], dy: 0, elite: true, moves: [{ t: "atk", d: 11, nm: "녹슨 대검" }, { t: "def", b: 12, nm: "뼈 갑주" }, { t: "atk", d: 5, n: 2, nm: "연속 베기" }, { t: "atk", d: 20, peril: "참수" }] },
+  knight: { name: "저주받은 기사", rig: { style: "great", build: "plate", size: 1.4, skin: "knight" }, hp: [46, 52], dy: 0, elite: true, moves: [{ t: "atk", d: 12, nm: "대검 내려치기" }, { t: "def", b: 14, nm: "철벽 자세" }, { t: "atk", d: 6, n: 2, nm: "연속 베기" }, { t: "atk", d: 22, peril: "저주받은 일격" }] },
+  priest: { name: "피의 사제", rig: { style: "cast", build: "robe", size: 1.35, skin: "priest" }, hp: [36, 40], dy: 0, elite: true, moves: [{ t: "atk", d: 4, n: 3, fx: "zap", nm: "피의 화살비" }, { t: "curse", weak: 2, vuln: 2, nm: "피의 계약" }, { t: "def", b: 12, nm: "피의 장막" }, { t: "atk", d: 18, fx: "zap", peril: "핏빛 폭발" }] },
+  // the bosses, drawn at full pixel detail in their own bigger canvases
+  warden: { name: "묘지기", rig: { style: "reap", build: "brute", size: 2.3, skin: "warden" }, hp: [150, 150], dy: 0, boss: true,
+    moves: [{ t: "atk", d: 13, nm: "사신의 낫" }, { t: "def", b: 14, str: 2, nm: "무덤의 맹세" }, { t: "atk", d: 6, n: 3, nm: "연속 베어내기" }, { t: "curse", vuln: 2, weak: 2, nm: "망자의 종소리" }, { t: "atk", d: 26, peril: "처형" }], seq: true },
   eyelord: { name: "천 개의 눈", mod: eyeC, hp: [152, 152], dy: 0, top: 128, grow: 2, box: [184, 176, 92, 164], boss: true, opts: { iris: ["#2a0c0c", "#6a1a1a", "#c22a2a", "#ff5a3a", "#ffd0a0"], hover: 62, grow: 2, brood: 9, slit: true },
     moves: [{ t: "curse", vuln: 2, weak: 2, nm: "천 개의 시선" }, { t: "atk", d: 5, n: 3, fx: "zap", nm: "광선 난사" }, { t: "atk", d: 22, fx: "zap", peril: "파멸의 시선" }, { t: "def", b: 15, str: 3, nm: "눈꺼풀 장벽" }], seq: true },
+  boss: { name: "해골 군주", mod: skullC, hp: [135, 135], dy: 0, top: 132, grow: 2, box: [240, 214, 120, 200], breath: [-30, 40], boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"], grow: 2, hover: 54, crown: true },
+    moves: [{ t: "atk", d: 13, fx: "breath", nm: "망령의 숨결" }, { t: "def", b: 14, str: 3, nm: "뼈 갑옷" }, { t: "atk", d: 6, n: 3, nm: "해골 연타" }, { t: "curse", vuln: 2, weak: 2, nm: "죽음의 저주" }, { t: "atk", d: 26, fx: "breath", peril: "멸망의 불길" }], seq: true },
   // a treasure that won't fight: it flees when its gauge fills, and drops a fortune if caught
   goldbat: { name: "황금 박쥐", mod: batC, hp: [15, 18], dy: -40, top: 58, treasure: true, opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8"], eyes: ["#5c3a08", "#fff6c8", "#ffffff", "#ffffff"] }, moves: [{ t: "flee", nm: "도망" }] },
 };
-const BOSSES = ["boss", "slimeking", "eyelord"];
+// a rig monster's height, its canvas and how big it stands, from its poses
+for (const D of Object.values(ENEMIES)) if (D.rig) { D.top = rigTop(D.rig); D.grow = D.rig.size; }
+const BOSSES = ["boss", "warden", "eyelord"];
+// a run climbs three acts of ten floors with a boss at the top of each, every act harder than the last (the daily
+// challenge is a single act); the endless tower goes on past them, a boss every ten floors
+const ACTS = [
+  { name: "지하 묘지", boss: "warden" },
+  { name: "저주받은 회랑", boss: "eyelord" },
+  { name: "탑의 심장", boss: "boss" },
+];
+const actOf = (f) => Math.floor(Math.max(0, f - 1) / 10);
+const runTop = () => (R.daily ? 10 : R.endless ? Infinity : ACTS.length * 10);
+const bossFor = (seg) => (R.daily || seg >= ACTS.length ? pick(BOSSES) : ACTS[seg].boss);
+const actName = (f) => (actOf(f) < ACTS.length ? `${actOf(f) + 1}막 · ${ACTS[actOf(f)].name}` : `${actOf(f) + 1}구역 · 끝없는 탑`);
 // a monster's own canvas [w, h, origin x, origin y]: its module's, or the bigger one a grown boss brings
-const boxOf = (D) => D.box || [...D.mod.meta.size, ...D.mod.meta.origin];
+const boxOf = (D) => D.box || (D.box = D.rig ? rigBox(D.rig) : [...D.mod.meta.size, ...D.mod.meta.origin]);
 // how big it stands, for sizing what bursts and flies off it
 const bulk = (D) => D.grow || D.scale || 1;
-const ENCOUNTERS = {
-  easy: [["slime"], ["bat", "bat"], ["snake"], ["slime", "bat"]],
-  mid: [["ghost", "bat"], ["eye"], ["slime", "slime", "bat"], ["snake", "frog"], ["jelly", "ghost"], ["eye", "bat"], ["frog", "frog"], ["ghost", "bat", "bat"], ["slime", "snake", "bat"]],
-  elite: [["skull"], ["wisp", "bat"], ["skull", "bat"]],
-  hard: [["eye", "ghost", "bat"], ["snake", "snake", "frog"], ["wisp"], ["jelly", "jelly", "ghost"], ["skull"]],
-};
+// who stands in each act's fights: a few gentler ones for its first floors, then the usual run, the hard ones further
+// up, and the elites
+const ENCOUNTERS = [
+  // act 1, the catacombs: the dead and what feeds on them
+  {
+    easy: [["skel"], ["bat", "bat"], ["slime"], ["skel", "bat"]],
+    mid: [["skel", "skel"], ["ghoul"], ["slime", "slime", "bat"], ["ghoul", "bat"], ["skel", "slime"], ["ghoul", "skel"], ["bat", "bat", "skel"], ["slime", "ghoul", "bat"]],
+    hard: [["ghoul", "ghoul"], ["skel", "skel", "bat"], ["ghoul", "skel", "slime"], ["snake", "skel"]],
+    elite: [["skull"], ["captain"], ["skull", "bat"], ["captain", "bat"]],
+  },
+  // act 2, the cursed corridor: cultists at their rites, wraiths, serpents and the watching eye
+  {
+    easy: [["cultist"], ["wraith"], ["snake", "bat"], ["skel", "cultist"]],
+    mid: [["cultist", "skel"], ["wraith", "bat"], ["eye"], ["snake", "ghoul"], ["cultist", "wraith"], ["eye", "bat"], ["snake", "snake"], ["ghoul", "cultist", "bat"], ["wraith", "skel", "bat"]],
+    hard: [["eye", "wraith", "bat"], ["cultist", "cultist", "ghoul"], ["snake", "snake", "cultist"], ["wraith", "wraith"], ["captain"]],
+    elite: [["knight"], ["priest", "bat"], ["priest", "cultist"], ["skull", "wraith"]],
+  },
+  // act 3, the tower's heart: its knights and priests, and everything it has gathered
+  {
+    easy: [["cultist", "wraith"], ["skel", "skel", "cultist"], ["ghoul", "ghoul", "bat"]],
+    mid: [["knight"], ["wraith", "wraith"], ["cultist", "eye"], ["snake", "wraith", "bat"], ["ghoul", "cultist", "skel"], ["eye", "skel", "skel"], ["priest"], ["captain", "bat"]],
+    hard: [["knight", "cultist"], ["eye", "wraith", "cultist"], ["priest", "wraith"], ["skull", "skel"], ["knight", "bat", "bat"], ["captain", "ghoul"]],
+    elite: [["knight", "wraith"], ["skull", "cultist"], ["priest", "eye"], ["knight", "skel"], ["captain", "priest"]],
+  },
+];
 
 // ---------- tiny coroutine scheduler ----------
 
@@ -1081,6 +1115,9 @@ function newRun(heroId = "blade", asc = 0, daily = null, endless = false) {
   if (M("rich")) R.gold += 150;
   if (M("hoard")) for (const id of relicPool(3)) R.relics.push(id);
   if (META.potion) R.potions.push(pick(Object.keys(POTIONS)));
+  R.boss = bossFor(0);
+  // how high the climb stays gentle: a run's three acts; the endless tower is steep from its first boss on
+  R.calmTo = endless ? 10 : ACTS.length * 10;
   R.path = makePath();
   META.st.runs++;
   saveMeta();
@@ -1118,15 +1155,22 @@ const RT = { eMax: 5, eEvery: 2.3, dEvery: 1.5, hand: 5, handCap: 7, queue: 2, c
 // the dodge: how long the hero slips through blows, how fresh a dodge must be to count as perfect, how soon he
 // can go again, the grace given a press on the very instant of a hit, and the counter window a perfect one opens
 const DG = { iframe: 0.36, perfect: 0.16, cd: 0.5, grace: 0.07, ctr: 1.4, guard: 0.45 };
-const SPD = { slime: 2.7, bat: 2.2, ghost: 2.9, snake: 2.5, eye: 3.1, frog: 2.6, jelly: 2.4, skull: 2.8, wisp: 2.5, boss: 2.5, slimeking: 2.75, eyelord: 2.5, goldbat: 7.5 };
+const SPD = { slime: 2.7, bat: 2.2, skel: 2.6, ghoul: 2.4, cultist: 3.0, wraith: 2.8, snake: 2.5, eye: 3.1, skull: 2.8, captain: 2.8, knight: 2.9, priest: 2.6, boss: 2.5, warden: 2.7, eyelord: 2.5, goldbat: 7.5 };
 // how long each monster draws back before an ordinary blow: the quick ones give less warning
-const WIND = { slime: 0.8, bat: 0.55, ghost: 0.75, snake: 0.65, eye: 0.85, frog: 0.7, jelly: 0.7, skull: 0.85, wisp: 0.75, boss: 0.75, slimeking: 0.8, eyelord: 0.75 };
+const WIND = { slime: 0.8, bat: 0.55, skel: 0.75, ghoul: 0.6, cultist: 0.85, wraith: 0.7, snake: 0.65, eye: 0.85, skull: 0.85, captain: 0.85, knight: 0.9, priest: 0.8, boss: 0.75, warden: 0.85, eyelord: 0.75 };
 const hostile = (m) => m.t === "atk" || m.t === "curse";
 const ranged = (m) => m.t === "curse" || m.fx === "zap" || m.fx === "breath" || m.fx === "acid";
 let TICK = null; // a test hook, called every battle tick
+// past the tenth floor the climb compounds: gently through a run's three acts, steeply in the endless tower beyond them
+// (calm and wild are the rates per floor; a run that climbs on past its top keeps the calm rate for the floors below it)
+function steep(f, calm, wild) {
+  if (f <= 10) return 1;
+  const top = Math.max(10, (R && R.calmTo) || 10);
+  return Math.pow(calm, Math.min(f, top) - 10) * Math.pow(wild, Math.max(0, f - top));
+}
 function periodOf(e) {
-  const f = R.floor || 1;
-  let k = 1 + Math.min(0.28, f * 0.02) + (R.endless && f > 10 ? Math.min(0.35, (f - 10) * 0.012) : 0);
+  const f = R.floor || 1, top = Math.max(10, R.calmTo || 10);
+  let k = 1 + Math.min(0.28, f * 0.02) + (f > 10 ? Math.min(0.35, (Math.min(f, top) - 10) * 0.006 + Math.max(0, f - top) * 0.012) : 0);
   if (has("clock")) k *= 0.88;
   if (e.rage) k *= 1.2;
   // a perilous blow takes longer to gather: the window to cut it off
@@ -1151,7 +1195,8 @@ function startBattle(kind, forced) {
   holdAchToast();
   endCoach();
   const f = R.floor;
-  const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? ENCOUNTERS.elite : f <= 3 ? ENCOUNTERS.easy : f > 6 && Math.random() < (f > 14 ? 0.4 : 0.25) ? ENCOUNTERS.hard : ENCOUNTERS.mid;
+  const E = ENCOUNTERS[Math.min(actOf(f), ENCOUNTERS.length - 1)], fa = ((Math.max(1, f) - 1) % 10) + 1;
+  const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? E.elite : fa <= 3 ? E.easy : fa > 6 && Math.random() < (f > 10 ? 0.4 : 0.25) ? E.hard : E.mid;
   let ids = forced || pick(pool);
   // now and then a golden bat tags along: catch it before it flies off
   const treasure = forced ? forced.includes("goldbat") : kind === "fight" && f >= 2 && ids.length < 3 && Math.random() < 0.13;
@@ -1217,12 +1262,11 @@ function makeEnemy(id, x, floor) {
   // real-time fights run hot (dodges, staggers, chains), so the tower's monsters are hardier than their turn-based selves
   let hpK = D0(id).boss ? 3.3 * (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 2.2 * (1 + floor * 0.09);
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
-  // past the tenth floor the endless tower compounds
-  if (R && R.endless && floor > 10) hpK *= Math.pow(D0(id).boss ? 1.045 : 1.06, floor - 10);
+  if (R) hpK *= D0(id).boss ? steep(floor, 1.015, 1.045) : steep(floor, 1.02, 1.06);
   const D = ENEMIES[id], hp = Math.round(ri(D.hp[0], D.hp[1]) * hpK);
   const e = { id, D, x, y: FLOOR + D.dy, hp, max: hp, block: 0, str: 0, weak: 0, vuln: 0, poison: 0, lx: 0, ltx: 0, flash: 0, skin: 0, skinT: 0, dead: false, fade: 1, mi: 0, uid: Math.random() };
   const [bw, bh, bx, by] = boxOf(D);
-  e.fx = createFx(D.mod, { x: bx, y: by, flip: !!D.flip, seed: ri(1, 99), ...(D.opts || {}) });
+  e.fx = D.rig ? rigFoe(D.rig, e, [bw, bh, bx, by]) : createFx(D.mod, { x: bx, y: by, flip: !!D.flip, seed: ri(1, 99), ...(D.opts || {}) });
   e.fx.update(rnd(0, 2));
   e.f = createFrame(bw, bh);
   e.mi = D.seq ? 0 : ri(0, D.moves.length - 1);
@@ -2000,7 +2044,7 @@ function multiKill(e) {
 function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
   d *= 1.3 + (R.floor || 0) * 0.045;
-  if (R.endless && R.floor > 10) d *= Math.pow(1.04, R.floor - 10);
+  d *= steep(R.floor, 1, 1.04);
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
   // a boss swings often, so each blow is a little lighter
   if (e.D.boss) d *= 0.85;
@@ -2370,12 +2414,12 @@ async function winBattle() {
   if (B.kind === "boss") {
     META.st.bosses++;
     saveMeta();
-    if (!R.endless) return victory();
-    // the endless tower: heal up, take a relic, and another ten floors rise
+    if (!R.endless && R.floor >= runTop()) return victory();
+    // the tower goes on: heal up, take a relic, and the next ten floors rise
     R.max += 5;
     healHero(Math.round(R.max * 0.35));
     R.hp = Math.min(R.max, R.hp);
-    R.boss = pick(BOSSES);
+    R.boss = bossFor(R.floor / 10);
     R.path.push(...makePath(R.floor / 10));
     saveBest();
     checkAch();
@@ -2969,9 +3013,18 @@ function buildEnemyUI() {
 const FOEPIC = {};
 function foePic(id) {
   if (FOEPIC[id]) return FOEPIC[id];
-  const D = ENEMIES[id], mod = D.mod, [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin;
+  const D = ENEMIES[id];
+  let w, h, fx;
   // (a boss's badge is its monster at plain size: a grown one would only be shrunk back down)
-  const fx = createFx(mod, { x: ox, y: oy, flip: !!D.flip, seed: 7, ...(D.opts || {}), grow: 1 });
+  if (D.rig) {
+    const R = { ...D.rig, size: Math.min(D.rig.size, 1.2) }, box = rigBox(R);
+    [w, h] = box;
+    fx = rigFoe(R, { st: "charge", hp: 1, intent: {} }, box);
+  } else {
+    const mod = D.mod, [ox, oy] = mod.meta.origin;
+    [w, h] = mod.meta.size;
+    fx = createFx(mod, { x: ox, y: oy, flip: !!D.flip, seed: 7, ...(D.opts || {}), grow: 1 });
+  }
   fx.update(0.4);
   const f = createFrame(w, h);
   fx.draw(f);
@@ -3390,7 +3443,7 @@ function roomPic(k, big) {
   const art = ROOMART[roomKey(k)]?.[big ? "l" : "s"];
   if (art) return `<img class="art" src="${art}" alt="">`;
   if (k === "event") return `<em>?</em>`;
-  const id = { fight: "slime", elite: "skull", boss: R.boss }[k];
+  const id = { fight: "skel", elite: "skull", boss: R.boss }[k];
   if (id) return `<img src="${foePic(id)}" alt="">`;
   const key = "room-" + k;
   if (!ICONS[key]) bakeIcon(key, { rest: campfireFx, shop: coinI, treasure: chestFx }[k], null);
@@ -3407,7 +3460,7 @@ function showPath0() {
   buildBG(bgThemeFor(R.floor + 1, false));
   const next = R.floor + 1, opts = R.path[next - 1];
   $("pathtitle").textContent = next % 10 === 0 ? `${next}층, 보스가 기다린다` : `${next}층, 어디로 갈까?`;
-  $("pathsub").innerHTML = `${R.endless ? `<b class="asc">무한의 탑</b> · ` : ""}${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">승천 ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">일일 도전</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · 꼭대기의 주인: <b>${esc(ENEMIES[R.boss].name)}</b>`;
+  $("pathsub").innerHTML = `<b class="act">${actName(next)}</b> · ${R.endless ? `<b class="asc">무한의 탑</b> · ` : ""}${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">승천 ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">일일 도전</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · 꼭대기의 주인: <b>${esc(ENEMIES[R.boss].name)}</b>`;
   // the tower, floor by floor: what was taken below, the choice at hand, and everything still to come
   const base = Math.floor((next - 1) / 10) * 10, me = `<i class="me">${heroPic(R.hero)}</i>`, bossName = esc(ENEMIES[R.boss].name);
   const rows = [`<div class="fl ground ${R.floor === base ? "cur" : ""}"><span class="fn">${base ? base + "층" : "입구"}</span>${R.floor === base ? me : "<i class=\"me0\"></i>"}<div class="opts"><span class="gl">${base ? "정복한 꼭대기" : "탑 입구"}</span></div></div>`];
@@ -3424,7 +3477,7 @@ function showPath0() {
   cap.hidden = !!R.daily;
   if (!R.daily) {
     for (let k = 1; k <= 2; k++) {
-      const note = k > 1 ? "" : R.endless ? `${base + 10}층 보스를 넘으면 열려요` : "10층 보스를 쓰러뜨리면 계속 오를 수 있어요";
+      const note = k > 1 ? "" : base + 10 < runTop() ? `${base + 10}층 보스를 넘으면 열려요` : `${base + 10}층 보스를 쓰러뜨리면 계속 오를 수 있어요`;
       rows.push(`<div class="fl haze h${k}"><span class="fn">${base + 10 + k}</span><i class="me0"></i><div class="opts"><span class="gl">${note}</span></div></div>`);
     }
     $("skyline").textContent = skyText();
@@ -3577,6 +3630,7 @@ function victory() {
   $("hud").hidden = true;
   const souls = earnSouls(true);
   const bn = ENEMIES[R.boss].name, jj = (bn.charCodeAt(bn.length - 1) - 0xac00) % 28 ? "이" : "가";
+  $("wintitle").textContent = `${R.floor}층 정복!`;
   $("wintext").textContent = `${bn}${jj} 무너졌어요.${ascUp ? ` 승천 ${R.asc + 1} 해금!` : ""}`;
   $("wininfo").innerHTML = runStats(souls);
   $("winextra").innerHTML = endExtra();
@@ -3585,7 +3639,7 @@ function victory() {
   showScreen("win");
 }
 function runStats(souls) {
-  return `<div><span>도달한 층</span><b>${R.endless ? R.floor + "층" : R.floor + " / 10"}</b></div><div><span>레벨</span><b>Lv ${R.lv || 1}</b></div><div><span>최대 연격</span><b>${R.st.combo}</b></div>
+  return `<div><span>도달한 층</span><b>${R.endless ? R.floor + "층" : R.floor + " / " + runTop()}</b></div><div><span>레벨</span><b>Lv ${R.lv || 1}</b></div><div><span>최대 연격</span><b>${R.st.combo}</b></div>
     <div><span>최대 피해</span><b>${R.st.hit}</b></div><div><span>완벽 회피</span><b>${R.st.perfect || 0}</b></div><div><span>얻은 영혼</span><b class="soul">+${souls}</b></div>`;
 }
 function endExtra() {
@@ -3917,7 +3971,7 @@ function showHeroSel(mode = "normal") {
   audioOn();
   selMode = mode;
   $("heroseltitle").textContent = mode === "endless" ? "무한의 탑 · 영웅 선택" : "영웅 선택";
-  $("heroselsub").textContent = mode === "endless" ? `끝이 없는 탑. 10층마다 더 강한 보스가 나와요. 최고 기록 ${META.st.endless || 0}층` : "";
+  $("heroselsub").textContent = mode === "endless" ? `끝이 없는 탑. 10층마다 더 강한 보스가 나와요. 최고 기록 ${META.st.endless || 0}층` : "3막 30층의 탑. 10층마다 보스가 기다리고, 오를수록 강해져요";
   if (!isOpen(HEROES[selHero])) selHero = "blade";
   const render = () => {
     $("heroes").innerHTML = Object.entries(HEROES).map(([id, h]) => {
@@ -4020,7 +4074,7 @@ $("climbon").addEventListener("click", () => {
   R.soulsGiven = 0;
   R.max += 5;
   R.hp = Math.min(R.max, R.hp + Math.round(R.max * 0.35));
-  R.boss = pick(BOSSES);
+  R.boss = bossFor(R.floor / 10);
   R.path.push(...makePath(R.floor / 10));
   snd("climb", 523, 0.3, "triangle", 0.05, 1.5);
   showRelicChoice(`${R.floor}층 돌파! 유물을 고르세요`, relicPool(3, true), showPath);
@@ -4135,7 +4189,7 @@ if (window.__ART0) applyArt(window.__ART0);
 function startDemo() {
   R = { hp: 1, max: 1, floor: 0, deck: [], path: [], relics: [] };
   buildBG(0);
-  B = { kind: "demo", busy: true, hero: { block: 0, str: 0, weak: 0, vuln: 0, poison: 0 }, hand: [], draw: [], discard: [], enemies: [makeEnemy("slime", SLOTS[2][0], 0), makeEnemy("bat", SLOTS[2][1], 0)] };
+  B = { kind: "demo", busy: true, hero: { block: 0, str: 0, weak: 0, vuln: 0, poison: 0 }, hand: [], draw: [], discard: [], enemies: [makeEnemy("skel", SLOTS[2][0], 0), makeEnemy("bat", SLOTS[2][1], 0)] };
   for (const e of B.enemies) e.hp = e.max = 1e9;
   scene = "battle";
   demoLoop();

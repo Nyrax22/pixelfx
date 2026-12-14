@@ -6,7 +6,7 @@ import { Grid, shift, curve, spring, toss, lnoise } from "./_lib.js";
 
 export const meta = {
   name: "Slime",
-  desc: "A glossy slime hops: squash, stretch, splat, droplets creeping back, a wobble and a blink. grow scales it at full detail; crown and hoard make it a king with sunk treasure.",
+  desc: "A glossy slime hops: squash, stretch, splat, droplets creeping back, a wobble and a blink. grow scales it at full detail; crown and hoard make it a king with sunk treasure; rot makes it a faceless ooze with the dead it has swallowed sunk in it.",
   tags: ["critter", "slime", "monster", "hop", "goo", "loop"],
   size: [112, 88],
   origin: [56, 72],
@@ -14,7 +14,7 @@ export const meta = {
   loop: true,
   fps: 30,
   bg: "ground",
-  options: { palette: ["#061412", "#0b2f2b", "#12594a", "#1f8f4f", "#47c752", "#a6f06a", "#f0ffd2"], hop: 24, grow: 1, crown: false, hoard: false, seed: 1 },
+  options: { palette: ["#061412", "#0b2f2b", "#12594a", "#1f8f4f", "#47c752", "#a6f06a", "#f0ffd2"], hop: 24, grow: 1, crown: false, hoard: false, rot: false, seed: 1 },
 };
 
 // the body's canvas, grown with it: room for it at full stretch at the top of its hop, and for a crown
@@ -194,6 +194,30 @@ function hoard(g, C, P, t) {
   }
 }
 
+// what a rotting ooze has swallowed: a skull with embers still in its sockets, and bones, turning slowly in the murk
+const REMAINS = [{ u: 0.02, v: 0.42, kind: "skull" }, { u: -0.22, v: 0.2, kind: "bone", a: 0.55 }, { u: 0.24, v: 0.16, kind: "bone", a: -0.85 }];
+function remains(g, C, P, t) {
+  const yb = P.by - 1, e = P.e, embers = [];
+  for (const [i, it] of REMAINS.entries()) {
+    const v = it.v + 0.025 * Math.sin((t / D) * TAU + i * 2.1), x = P.lean * v * P.H + it.u * P.W, y = yb - v * P.H, sunk = (c) => mix(hex(c), C[2], 0.34);
+    if (!inside(P, x, y)) continue;
+    if (it.kind === "skull") {
+      const s = 1.75 * e;
+      g.ellipse(x, y, 2.7 * s, 2.3 * s, (nx, ny) => sunk(nx + ny < -0.5 ? BONE[2] : nx + ny > 0.8 ? BONE[0] : BONE[1]));
+      g.shade(x - 1.5 * s, y + 1.4 * s, x + 1.5 * s, y + 2.9 * s, (px) => sunk(Math.floor(px - x + 9) % 2 ? BONE[1] : BONE[0]));
+      for (const sx of [-1, 1]) {
+        g.ellipse(x + sx * 1.15 * s, y + 0.1 * s, 0.85 * s, 0.95 * s, sunk("#120806"));
+        embers.push([x + sx * 1.15 * s, y + 0.1 * s]);
+      }
+    } else {
+      const L = 4.2 * e, dx = Math.cos(it.a + 0.2 * Math.sin((t / D) * TAU)) * L, dy = Math.sin(it.a) * L * 0.6;
+      g.line(x - dx, y - dy, x + dx, y + dy, sunk(BONE[1]));
+      for (const sg of [-1, 1]) g.ellipse(x + sg * dx, y + sg * dy, 0.9 * e, 0.9 * e, sunk(BONE[2]));
+    }
+  }
+  return embers;
+}
+
 // the king's crown, riding the top of the dome: a gold band, five points tipped with pearls, gems set in the band
 const GOLD = ["#2a1404", "#7a4a0c", "#c4881a", "#f0c43a", "#fff2a8"];
 function crown(g, P) {
@@ -269,11 +293,18 @@ export function draw(p, time, o) {
   const g = gridFor(k, o.hop);
   body(g, C, P);
   if (o.hoard) hoard(g, C, P, t);
-  face(g, C, P, t, !!o.crown);
+  const embers = o.rot ? remains(g, C, P, t) : null;
+  if (!o.rot) face(g, C, P, t, !!o.crown);
   bubbleIn(g, C, P, t);
   if (o.crown) crown(g, P);
   g.outline((x, y, nx, ny) => (ny < 0 && nx <= 0 && y < yb - P.H * 0.5 ? C[1] : C[0]));
   g.draw(p);
+  // the swallowed skull's eyes, smouldering through the murk
+  if (embers) for (const [x, y] of embers) {
+    const fl = 0.75 + 0.25 * Math.sin((t / D) * TAU * 3 + x);
+    p.px(x, y, hex("#ff7a2a"));
+    p.glow(x, y, 4 * P.e, hex("#ff5a1a"), 0.45 * fl);
+  }
 
   // the bubble pops out of the top: a ring and two flecks
   if (t >= POP && t < POP + 0.16) {

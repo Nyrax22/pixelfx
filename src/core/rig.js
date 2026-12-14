@@ -141,7 +141,7 @@ const BW = 300, BH = 240, OX = 150, OY = 180; // the scratch grid, big enough fo
 const Zb = new Float32Array(BW * BH), Tone = new Float32Array(BW * BH), Part = new Int8Array(BW * BH), Mat = new Int8Array(BW * BH), Fr = new Int8Array(BW * BH), LX = new Float32Array(BW * BH), LY = new Float32Array(BW * BH), Col = new Uint32Array(BW * BH);
 const touched = [];
 const LIGHT = unit([-0.55, 0.72, 0.5]);
-let clipBody = false, clipWeapon = false, curFrameIndex = 0, curDim = 0, onlyPart = 0;
+let clipBody = false, clipWeapon = false, curFrameIndex = 0, onlyPart = 0;
 const FRAME_IDS = ["pelvis", "waist", "chest", "head", "neck", "upperN", "foreN", "upperF", "foreF", "thighN", "shinN", "thighF", "shinF", "footN", "footF"];
 function plot(i, z, tone, part, mat, wx, wy, color) {
   if (onlyPart && part !== onlyPart) return;
@@ -197,51 +197,57 @@ const PART = { pelvis: 1, waist: 2, chest: 3, neck: 4, head: 5, face: 6, upperN:
 const useFrame = (name) => { curFrameIndex = FRAME_IDS.indexOf(name); };
 
 function drawBody(S) {
-  const { B, armN, armF, legN, legF, sN, sF, hipN, hipF, turn } = S, F_ = (name) => B[name];
+  const { B, armN, armF, legN, legF, sN, sF, hipN, hipF } = S, F_ = (name) => B[name], g = S.g, bd = S.build;
+  // how thick a part is drawn: the body's size, times what its build makes of that part
+  const k = (name) => g * (bd[name] ?? 1), r3 = (v, name) => [v[0] * k(name), v[1] * k(name), v[2] * k(name)];
   useFrame("pelvis");
-  ellipsoid(add(F_("pelvis").t, mv(F_("pelvis").R, [0, -0.2, 0])), F_("pelvis").R, [2.9, 2.6, 4.2], PART.pelvis, 0);
+  ellipsoid(add(F_("pelvis").t, mv(F_("pelvis").R, [0, -0.2 * g, 0])), F_("pelvis").R, r3([2.9, 2.6, 4.2], "pelvis"), PART.pelvis, 0);
   useFrame("waist");
-  sweep(F_("pelvis").t, F_("chest").t, 3, 3.3, PART.waist, 1);
+  sweep(F_("pelvis").t, F_("chest").t, 3 * k("waist"), 3.3 * k("waist"), PART.waist, 1);
   useFrame("chest");
-  ellipsoid(add(F_("chest").t, mv(F_("chest").R, [0.2, 0.9, 0])), F_("chest").R, [3.4, 4.2, 5.5], PART.chest, 0);
+  ellipsoid(add(F_("chest").t, mv(F_("chest").R, [0.2 * g, 0.9 * g, 0])), F_("chest").R, r3([3.4, 4.2, 5.5], "chest"), PART.chest, 0);
   useFrame("neck");
-  sweep(F_("neck").t, add(F_("neck").t, mv(F_("head").R, [0, 1.6, 0])), 1.25, 1.15, PART.neck, 1);
+  sweep(F_("neck").t, add(F_("neck").t, mv(F_("head").R, [0, 1.6 * g, 0])), 1.25 * k("neck"), 1.15 * k("neck"), PART.neck, 1);
   useFrame("head");
-  ellipsoid(F_("head").t, F_("head").R, [3, 3.3, 2.8], PART.head, 0);
-  ellipsoid(add(F_("head").t, mv(F_("head").R, [0.85, -0.45, 0])), F_("head").R, [2.4, 2.7, 2.35], PART.face, 0);
-  const arm = (far, A, sh, up, el, fo, ha, nameU, nameF) => {
-    curDim = far ? 1 : 0;
+  const hk = bd.head ?? 1;
+  ellipsoid(F_("head").t, F_("head").R, r3([3, 3.3, 2.8], "head"), PART.head, 0);
+  ellipsoid(add(F_("head").t, mv(F_("head").R, [0.85 * g * hk, -0.45 * g * hk, 0])), F_("head").R, r3([2.4, 2.7, 2.35], "face"), PART.face, 0);
+  const arm = (A, sh, up, el, fo, ha, nameU, nameF) => {
     useFrame(nameU);
-    sphere(sh, 2.5, up, 0);
-    sweep(sh, A.joint, 2.1, 1.6, up, 0);
-    sphere(A.joint, 1.45, el, 1);
+    sphere(sh, 2.5 * k("shoulder"), up, 0);
+    sweep(sh, A.joint, 2.1 * k("upper"), 1.6 * k("upper"), up, 0);
+    sphere(A.joint, 1.45 * k("elbow"), el, 1);
     useFrame(nameF);
-    sweep(A.joint, A.end, 1.6, 1.2, fo, 0, 0.15);
-    sphere(A.end, 1.9, ha, 0);
-    curDim = 0;
+    sweep(A.joint, A.end, 1.6 * k("fore"), 1.2 * k("fore"), fo, 0, 0.15 * k("fore"));
+    sphere(A.end, 1.9 * k("hand"), ha, 0);
   };
-  arm(false, armN, sN, PART.upperN, PART.elbowN, PART.foreN, PART.handN, "upperN", "foreN");
-  arm(true, armF, sF, PART.upperF, PART.elbowF, PART.foreF, PART.handF, "upperF", "foreF");
-  const leg = (far, L, hip, th, kn, sh, fo, nameT, nameS, nameFt) => {
+  arm(armN, sN, PART.upperN, PART.elbowN, PART.foreN, PART.handN, "upperN", "foreN");
+  arm(armF, sF, PART.upperF, PART.elbowF, PART.foreF, PART.handF, "upperF", "foreF");
+  const leg = (L, hip, th, kn, sh, fo, nameT, nameS, nameFt) => {
     useFrame(nameT);
-    sweep(hip, L.joint, 3.2, 2.2, th, 0);
-    sphere(L.joint, 1.9, kn, 1);
+    sweep(hip, L.joint, 3.2 * k("thigh"), 2.2 * k("thigh"), th, 0);
+    sphere(L.joint, 1.9 * k("knee"), kn, 1);
     useFrame(nameS);
-    sweep(L.joint, L.end, 2.15, 1.4, sh, 0, 0.4);
+    sweep(L.joint, L.end, 2.15 * k("shin"), 1.4 * k("shin"), sh, 0, 0.4 * k("shin"));
     useFrame(nameFt);
     const R = F_(nameFt).R, a = F_(nameFt).t;
-    sweep(add(a, mv(R, [-1.5, -0.6, 0])), add(a, mv(R, [4.6, -1.1, 0])), 1.7, 1.25, fo, 0);
+    sweep(add(a, mv(R, [-1.5 * g, -0.6 * g, 0])), add(a, mv(R, [4.6 * g, -1.1 * g, 0])), 1.7 * k("foot"), 1.25 * k("foot"), fo, 0);
   };
-  leg(false, legN, hipN, PART.thighN, PART.kneeN, PART.shinN, PART.footN, "thighN", "shinN", "footN");
-  leg(true, legF, hipF, PART.thighF, PART.kneeF, PART.shinF, PART.footF, "thighF", "shinF", "footF");
-  void turn;
+  leg(legN, hipN, PART.thighN, PART.kneeN, PART.shinN, PART.footN, "thighN", "shinN", "footN");
+  leg(legF, hipF, PART.thighF, PART.kneeF, PART.shinF, PART.footF, "thighF", "shinF", "footF");
+  // what the build adds, each riding a bone: a lump (at, radii r) or a horn swept from at to to (radius r[0] to r1)
+  for (const x of bd.adds || []) {
+    const F = F_(x.on), P = (v) => add(F.t, mv(F.R, mul(v, g)));
+    useFrame(x.on);
+    if (x.to) sweep(P(x.at), P(x.to), x.r[0] * g, (x.r1 ?? x.r[0]) * g, PART[x.part], x.mat ?? 0);
+    else ellipsoid(P(x.at), F.R, mul(x.r, g), PART[x.part], x.mat ?? 0);
+  }
 }
 
 // ---- what they hold: drawn along the handle from the fist, through the same depth buffer
-function along(H, axis, side, part) {
+function along(H, axis, side, part, g = 1, turn = 0) {
   const n = cross(axis, side);
-  const T = (i, k, c, lift = 0) => {
-    const x = H[0] + axis[0] * i + side[0] * k + n[0] * lift, y = H[1] + axis[1] * i + side[1] * k + n[1] * lift, z = H[2] + axis[2] * i + side[2] * k + n[2] * lift;
+  const put = (x, y, z, c) => {
     const wx = Math.round(x), wy = Math.round(y);
     if (clipWeapon && wy < 0) return;
     const idx = (OY - wy) * BW + (OX + wx);
@@ -249,10 +255,17 @@ function along(H, axis, side, part) {
     curFrameIndex = -1;
     plot(idx, z + 0.05, 2, part, 2, wx, wy, c);
   };
-  T.at = (i, k) => [H[0] + axis[0] * i + side[0] * k, H[1] + axis[1] * i + side[1] * k, H[2] + axis[2] * i + side[2] * k];
+  const T = (i, k, c, lift = 0) => {
+    i *= g; k *= g; lift *= g;
+    put(H[0] + axis[0] * i + side[0] * k + n[0] * lift, H[1] + axis[1] * i + side[1] * k + n[1] * lift, H[2] + axis[2] * i + side[2] * k + n[2] * lift, c);
+  };
+  T.at = (i, k) => [H[0] + axis[0] * i * g + side[0] * k * g, H[1] + axis[1] * i * g + side[1] * k * g, H[2] + axis[2] * i * g + side[2] * k * g];
+  // a flat thing worn on the hand (a shield): a up, b across a face turned mostly to us and a little forward
+  const U = [0, 1, 0], V = mv(rotY(-turn), unit([0.8, 0, -0.6])), N = mv(rotY(-turn), unit([0.6, 0, 0.8]));
+  T.flat = (a, b, c, out = 0) => put(H[0] + (U[0] * a + V[0] * b + N[0] * out) * g, H[1] + (U[1] * a + V[1] * b + N[1] * out) * g, H[2] + (U[2] * a + V[2] * b + N[2] * out) * g, c);
   return T;
 }
-const STEEL = Object.fromEntries(Object.entries({ hi: "#ffffff", a: "#e8edf6", b: "#a4afc6", d: "#68748f", gold: "#ffd84a", goldD: "#b8862a", grip: "#7a3a2a", gripD: "#4a2018", wood: "#8a5a32", woodD: "#5a3820", dark: "#3a3448", darkD: "#262033", olive: "#58663f", oliveA: "#7d8c58", oliveD: "#3a4529" }).map(([k, v]) => [k, hex(v) >>> 0]));
+export const STEEL = Object.fromEntries(Object.entries({ hi: "#ffffff", a: "#e8edf6", b: "#a4afc6", d: "#68748f", gold: "#ffd84a", goldD: "#b8862a", grip: "#7a3a2a", gripD: "#4a2018", wood: "#8a5a32", woodD: "#5a3820", dark: "#3a3448", darkD: "#262033", olive: "#58663f", oliveA: "#7d8c58", oliveD: "#3a4529" }).map(([k, v]) => [k, hex(v) >>> 0]));
 function blade(T, from, length, w) {
   for (let i = from; i <= from + length + 0.01; i += 0.4) {
     const r = i - from, wd = r > length - 5 ? Math.max(0, ((length - r) / 5) * w) : w;
@@ -349,6 +362,17 @@ export const WEAPONS = {
     haft(T, -2.6, 6, STEEL.grip, STEEL.gripD);
     for (let k = -1.6; k <= 1.6; k += 0.4) (T(-3, k, STEEL.gold), T(6.4, k, STEEL.gold));
   } },
+  // a round shield strapped to the forearm: planks in an iron rim, a boss in the middle; it faces out past the fist
+  shield: { draw(T) {
+    const R = 6.4;
+    for (let a = -R; a <= R; a += 0.35) for (let b = -R; b <= R; b += 0.35) {
+      const d = Math.hypot(a, b);
+      if (d > R) continue;
+      const rim = d > R - 1.2, boss = d < 1.6, lit = a - b * 0.5 > 0;
+      const c = rim ? (lit ? STEEL.b : STEEL.d) : boss ? (a > 0.4 ? STEEL.hi : STEEL.b) : (Math.floor((b + R) / 2.6) & 1 ? STEEL.woodD : STEEL.wood);
+      T.flat(a, b + 1.2, c, 1.4);
+    }
+  } },
 };
 
 // ---- flat tones, seams, and one clean ink line
@@ -407,7 +431,7 @@ function finish(S, restFrames) {
     const f = Fr[i];
     if (f < 0 || !restFrames) return -1;
     const name = FRAME_IDS[f], A = B[name], R0 = restFrames[name], wx = (i % BW) - OX, wy = OY - ((i / BW) | 0), P = [wx, wy, Zb[i]];
-    const lp = tv(A.R, sub(P, A.t)), rp = add(R0.t, mv(R0.R, lp)), c = Math.round(rp[0]) + 12, r = 38 - Math.round(rp[1]);
+    const lp = mul(tv(A.R, sub(P, A.t)), 1 / (S.g || 1)), rp = add(R0.t, mv(R0.R, lp)), c = Math.round(rp[0]) + 12, r = 38 - Math.round(rp[1]);
     return c < 0 || r < 0 || c >= W0 || r >= H0 ? -1 : r * W0 + c;
   };
   let k = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -440,20 +464,34 @@ const turnAll = (S, a) => {
   S.axis = P(S.axis); S.side = P(S.side);
 };
 let REST_FRAMES = null;
+const scaleAll = (S, g) => {
+  // a bigger body: every joint further from the feet, the bones' turns unchanged
+  for (const f of Object.values(S.B)) f.t = mul(f.t, g);
+  for (const A of [S.armN, S.armF, S.legN, S.legF]) { A.joint = mul(A.joint, g); A.end = mul(A.end, g); }
+  S.sN = mul(S.sN, g); S.sF = mul(S.sF, g); S.hipN = mul(S.hipN, g); S.hipF = mul(S.hipF, g);
+};
+/** Builds for bodies that aren't his: { head, face, neck, chest, waist, pelvis, shoulder, upper, elbow, fore, hand, thigh,
+ * knee, shin, foot } scale those parts' thickness (1 is his), and adds: [{ on: bone, at: [x, y, z], r: [rx, ry, rz], part }]
+ * (or { on, at, to, r: [r0], r1, part } for a horn) puts more on a bone, in that bone's own frame. A pose picks one by name. */
+export const BUILDS = {};
+const NOBUILD = {};
 function render(pose) {
   const S = solve(pose), q = S.q, whole = (q.yaw ?? 0) + (q.face === -1 ? Math.PI : 0);
+  S.g = q.size ?? 1;
+  S.build = BUILDS[q.build] || NOBUILD;
+  if (S.g !== 1) scaleAll(S, S.g);
   if (whole) turnAll(S, whole);
   const air = (q.y ?? 0) < -0.5;
   clipBody = !air;
   clipWeapon = !air;
   drawBody(S);
   clipBody = false;
-  if (S.W) S.W.draw(along(S.armN.end, S.axis, S.side, PART.weapon), q, S.armF.end);
+  if (S.W) S.W.draw(along(S.armN.end, S.axis, S.side, PART.weapon, S.g, whole), q, S.armF.end);
   if (S.OW) {
     const sb = q.sb ?? Math.PI;
     let ax = [Math.cos(sb), -Math.sin(sb), 0], sd = [-Math.sin(sb), -Math.cos(sb), 0];
     if (whole) { const R = rotY(-whole); ax = mv(R, ax); sd = mv(R, sd); }
-    S.OW.draw(along(S.armF.end, ax, sd, PART.offWeapon), q, S.armF.end);
+    S.OW.draw(along(S.armF.end, ax, sd, PART.offWeapon, S.g, whole), q, S.armF.end);
   }
   clipWeapon = false;
   return finish(S, REST_FRAMES);
@@ -466,7 +504,7 @@ const keyOf = (p) => {
   for (const k of Object.keys(p).sort()) {
     const v = p[k];
     if (v === undefined || k === "x" || k === "y" || k === "ghost") continue;
-    s += k + (typeof v === "number" ? (k === "sa" || k === "sb" || k === "wl" || k === "yaw" || k === "turn" ? Math.round(v * 20) : Math.round(v)) : v) + ",";
+    s += k + (typeof v === "number" ? (k === "sa" || k === "sb" || k === "wl" || k === "yaw" || k === "turn" ? Math.round(v * 20) : k === "size" ? Math.round(v * 100) : Math.round(v)) : v) + ",";
   }
   return s;
 };
@@ -480,11 +518,13 @@ export function shortfall(pose) {
 let skinFn = null, skinMemo = new WeakMap();
 /** Dress every posed body from now on: fn(r) returns the colours for r's pixels (null puts the bare body back). */
 export function setSkin(fn) { skinFn = fn; skinMemo = new WeakMap(); }
-/** A pose's colours, dressed if a costume is set. */
-export function skinned(r) {
-  if (!skinFn) return r.color;
-  let c = skinMemo.get(r);
-  if (!c) skinMemo.set(r, (c = skinFn(r)));
+/** A pose's colours, dressed in the costume set, or in fn if one is given (a monster's own); each kept with the pose. */
+export function skinned(r, fn = skinFn) {
+  if (!fn) return r.color;
+  let m = skinMemo.get(r);
+  if (!m) skinMemo.set(r, (m = new Map()));
+  let c = m.get(fn);
+  if (!c) m.set(fn, (c = fn(r)));
   return c;
 }
 
@@ -506,6 +546,7 @@ export function posed(pose) {
  */
 export function skeleton(pose) {
   const S = solve(pose), q = S.q, whole = (q.yaw ?? 0) + (q.face === -1 ? Math.PI : 0);
+  if ((q.size ?? 1) !== 1) scaleAll(S, q.size);
   if (whole) turnAll(S, whole);
   const { B, armN, armF, legN, legF, sN, sF, hipN, hipF } = S, at = (f, v) => add(f.t, mv(f.R, v));
   const J = {
