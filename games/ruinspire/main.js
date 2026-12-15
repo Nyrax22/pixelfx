@@ -2407,6 +2407,8 @@ async function performCard(c, target) {
   act.card = c;
   if (c.tag === "magic") SPK.cast(ox + 12, FLOOR - 34, elOf(c, null));
   const landed = (a.hits ?? []).filter((h) => h.target !== false);
+  // an ultimate is a burst, not a cutscene: its move plays fast enough that the last blow lands within ~2.6s
+  if (R && c === HEROES[R.hero]?.ult) act.rate = Math.max(1.15, Math.min(2.6, ((landed.length ? landed[landed.length - 1].t : actSpan(mod).to) + 0.55) / 2.6));
   const ctx = { combo: Math.min(B.combo || 0, RT.comboCap), crit: false, mult: 1 };
   B.lastJudge = null;
   if (c.d && live) {
@@ -3193,7 +3195,7 @@ function update(dt) {
   const dx = hero.tx - hero.x;
   if (Math.abs(dx) > 0.5) hero.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 620);
   else hero.x = hero.tx;
-  if (hero.act) hero.act.update(dt * 1.15);
+  if (hero.act) hero.act.update(dt * (hero.act.rate || 1.15));
   updateTrims(dt);
   hero.hurtT -= dt; hero.flash -= dt; hero.ghost -= dt;
   if (!frozen && B) for (const e of B.enemies) {
@@ -3687,7 +3689,7 @@ function buildEnemyUI() {
       <div class="bot">
         <div class="bar"><i class="trail"></i><i class="fill"></i><span></span><em class="blk"></em></div>
         <div class="pz"><i></i></div>
-        <div class="nm">${esc(e.D.name)}</div>
+        <div class="nm" data-full="${esc(e.D.name)}" data-short="${esc(SHORT_NAME[e.id] || e.D.name)}">${esc(e.D.name)}</div>
         <div class="chips"></div>
       </div>
     </div>`).join("");
@@ -3769,12 +3771,18 @@ function etaAll() {
 const etaOf = (e) => etaAll().get(e) ?? 0;
 const moveName = (m) => m.peril || m.nm || "";
 // health bars as wide as the room between monsters allows
+// the short form a monster's name takes when three stand close together
+const SHORT_NAME = { slime: tr("점액", "Slime"), bat: tr("박쥐", "Bat"), skel: tr("해골 병사", "Skeleton"), eye: tr("눈", "Eye"), skull: tr("해골", "Skull"), captain: tr("대장", "Captain"), knight: tr("기사", "Knight"), priest: tr("사제", "Priest"), goldbat: tr("황금 박쥐", "Gold Bat") };
 function sizeEnemyUI() {
   if (!B || !B.enemies || !B.enemies.length) return;
   const n = B.enemies.length, gap = n > 1 ? SLOTS[n][1] - SLOTS[n][0] : 140;
   LV.stw = $("stage").clientWidth;
   LV.sth = $("stage").clientHeight;
   $("eui").style.setProperty("--bw", Math.min(200, Math.round(LV.stw * (gap / W) * 0.92)) + "px");
+  for (const nm of $("eui").querySelectorAll(".nm")) {
+    nm.textContent = nm.dataset.full;
+    if (nm.scrollWidth > nm.clientWidth + 1) nm.textContent = nm.dataset.short;
+  }
 }
 // (a towering boss keeps its badges low enough to clear the action track)
 const uiTop = (e) => Math.max(e.D.boss ? 84 : 28, FLOOR - e.D.top * (e.D.scale || 1) + (e.D.boss ? 30 : 0));
@@ -5579,5 +5587,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { BUST, PORTRAIT, music: () => BAND.song, renderMusic, foe: (id, t = 0.5, floor = 10) => { const e = makeEnemy(id, 0, floor); e.fx.update(t); clearFrame(e.f); e.fx.draw(e.f); return { ...frameURL(e.f, 1), scale: e.D.scale || 1 }; }, sprite: (id = "blade", pose = {}, k = 1) => { const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { BUST, PORTRAIT, render: () => renderAll(), music: () => BAND.song, renderMusic, foe: (id, t = 0.5, floor = 10) => { const e = makeEnemy(id, 0, floor); e.fx.update(t); clearFrame(e.f); e.fx.draw(e.f); return { ...frameURL(e.f, 1), scale: e.D.scale || 1 }; }, sprite: (id = "blade", pose = {}, k = 1) => { const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();
