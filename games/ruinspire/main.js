@@ -1,6 +1,7 @@
 // 폐허의 탑 (Ruinspire): a deckbuilding roguelike prototype. Every card is a pixelfx move, acted out.
 
 import { tr, EN, LANG, localizePage } from "./lang.js";
+import { startMusic, renderMusic } from "./music.js";
 import { createFrame, clearFrame, createFx, createAct, composite, actSpan, actBounds, posed, READY, DUMMY_PAL, hex, setSkin, skinned, setBuild, BUILDS, STEEL } from "../../src/core/index.js";
 import { paintBust, BUST_W, BUST_H } from "./faces.js";
 import { createSparks } from "./sparks.js";
@@ -841,7 +842,7 @@ const saveMeta = () => { try { localStorage.setItem("rs-meta", JSON.stringify(ME
 const isOpen = (x) => !x.lock || !!META.ach[x.lock];
 
 // ---------- settings: the helps a newcomer leans on; a veteran can switch each one off ----------
-const OPT0 = { plate: 1, now: 1, ring: 1, track: 1, tags: 1, tips: 1, shake: 1, fx: 1 };
+const OPT0 = { plate: 1, now: 1, ring: 1, track: 1, tags: 1, tips: 1, shake: 1, fx: 1, music: 1 };
 let OPT = { ...OPT0 };
 try { OPT = { ...OPT0, ...(JSON.parse(localStorage.getItem("rs-opt")) || {}) }; } catch {}
 function applyOpt() {
@@ -1379,7 +1380,7 @@ function steep(f, calm, wild) {
 }
 function periodOf(e) {
   const f = R.floor || 1, top = Math.max(10, R.calmTo || 10);
-  let k = 1 + Math.min(0.28, f * 0.02) + (f > 10 ? Math.min(0.35, (Math.min(f, top) - 10) * 0.006 + Math.max(0, f - top) * 0.012) : 0);
+  let k = 1 + Math.min(0.3, f * 0.022) + (f > 10 ? Math.min(0.35, (Math.min(f, top) - 10) * 0.006 + Math.max(0, f - top) * 0.012) : 0);
   if (has("clock")) k *= 0.88;
   if (e.rage) k *= 1.2;
   // a perilous blow takes longer to gather: the window to cut it off
@@ -1473,7 +1474,8 @@ function startBattle(kind, forced, lesson = false) {
 }
 function makeEnemy(id, x, floor) {
   // real-time fights run hot (dodges, staggers, chains), so the tower's monsters are hardier than their turn-based selves
-  let hpK = D0(id).boss ? 3.3 * (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 2.2 * (1 + floor * 0.09);
+  // (from the second floor on, a little hardier again: the first fight stays a gentle start)
+  let hpK = D0(id).boss ? 3.3 * 1.06 * (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 2.2 * (1 + floor * 0.09) * (floor > 1 ? 1.08 : 1);
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
   if (R) hpK *= D0(id).boss ? steep(floor, 1.015, 1.045) : steep(floor, 1.02, 1.06);
   const D = ENEMIES[id], hp = Math.round(ri(D.hp[0], D.hp[1]) * hpK);
@@ -2605,7 +2607,7 @@ function multiKill(e) {
 
 function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
-  d *= 1.3 + (R.floor || 0) * 0.045;
+  d *= (1.3 + (R.floor || 0) * 0.045) * ((R.floor || 0) > 1 ? 1.08 : 1);
   d *= steep(R.floor, 1, 1.04);
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
   // a boss swings often, so each blow is a little lighter
@@ -5253,7 +5255,8 @@ const OPTS = [
   ["tips", tr("도움말", "Tips"), tr("처음 보는 것의 설명과 타이밍 조언", "Explains new things, gives timing advice"), "@book"],
   ["shake", tr("화면 흔들림", "Screen shake"), tr("세게 때리면 화면이 흔들려요", "Big hits shake the screen"), "fire"],
   ["fx", tr("파티클 효과", "Particles"), tr("칼끝과 타격에서 튀는 불꽃·파편 (느린 폰이면 끄세요)", "Sparks and shards (turn off on slow phones)"), "sun"],
-  ["sound", tr("소리", "Sound"), tr("효과음", "Sound effects"), "@sound"],
+  ["music", tr("배경 음악", "Music"), tr("탑을 오르는 동안 흐르는 칩튠 음악", "Chiptune music while you climb"), "@note"],
+  ["sound", tr("소리", "Sound"), tr("효과음과 음악 모두", "All sound: effects and music"), "@sound"],
   // the language, in both tongues so either reader finds it; switching reloads the page (only offered on the title)
   ["lang", tr("언어 · Language", "Language · 언어"), "한국어 / English", "card"],
 ];
@@ -5282,6 +5285,16 @@ $("optpro").addEventListener("click", () => { Object.assign(OPT, { plate: 0, now
 $("optclose").addEventListener("click", () => ($("optmodal").hidden = true));
 $("optbtn").addEventListener("click", showOpt);
 $("pzopt").addEventListener("click", showOpt);
+
+// ---------- the music (music.js): calm on the title and the climb, a driving loop in fights, a darker one for bosses.
+// Browsers keep sound off until the first tap or key, so the band starts then ----------
+const songNow = () => {
+  if (!$("over").hidden || !$("win").hidden) return "calm";
+  return scene === "battle" && B && B.kind !== "demo" ? (B.kind === "boss" ? "boss" : "battle") : "calm";
+};
+const BAND = startMusic({ ctx: () => AC, on: () => !muted && !!OPT.music, want: songNow });
+addEventListener("pointerdown", audioOn, { capture: true, once: true });
+addEventListener("keydown", audioOn, { capture: true, once: true });
 
 // the title's tip line turns over every few seconds
 const HINTS = EN ? [
@@ -5375,12 +5388,37 @@ function loadArtPack() {
   artAsked = true;
   if (window.__ARTPACK) return applyArt(window.__ARTPACK);
   const s = document.createElement("script");
-  s.src = "art.js";
+  s.src = "art.js" + (window.__ARTV ? "?v=" + window.__ARTV : "");
   s.async = true;
   s.onload = () => applyArt(window.__ARTPACK);
   document.head.appendChild(s);
 }
 if (window.__ART0) applyArt(window.__ART0);
+
+// ---------- an app of its own: where the browser offers to install the game, a button by the corner ones does it;
+// a service worker keeps it playable offline. Neither runs inside a frame (a portal, the artifact viewer) ----------
+const TOP_LEVEL = (() => { try { return window.self === window.top; } catch { return false; } })();
+const asApp = () => matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
+let installEv = null;
+addEventListener("beforeinstallprompt", (e) => {
+  if (!TOP_LEVEL || asApp()) return;
+  e.preventDefault();
+  installEv = e;
+  $("installbtn").hidden = false;
+});
+$("installbtn").addEventListener("click", async () => {
+  const ev = installEv;
+  if (!ev) return;
+  installEv = null;
+  $("installbtn").hidden = true;
+  try { await ev.prompt(); await ev.userChoice; } catch { /* the browser said no: nothing to do */ }
+});
+addEventListener("appinstalled", () => { installEv = null; $("installbtn").hidden = true; });
+if ("serviceWorker" in navigator && TOP_LEVEL && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
+  && !/crazygames|1001juegos/i.test(location.hostname)) {
+  const reg = () => navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (document.readyState === "complete") reg(); else addEventListener("load", reg);
+}
 
 function startDemo() {
   R = { hp: 1, max: 1, floor: 0, deck: [], path: [], relics: [] };
@@ -5541,5 +5579,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { BUST, PORTRAIT, sprite: (id = "blade", pose = {}, k = 1) => { const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { BUST, PORTRAIT, music: () => BAND.song, renderMusic, foe: (id, t = 0.5, floor = 10) => { const e = makeEnemy(id, 0, floor); e.fx.update(t); clearFrame(e.f); e.fx.draw(e.f); return { ...frameURL(e.f, 1), scale: e.D.scale || 1 }; }, sprite: (id = "blade", pose = {}, k = 1) => { const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.D.moves.findIndex((m) => m.peril)); }, poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();

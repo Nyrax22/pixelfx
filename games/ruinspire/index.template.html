@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>폐허의 탑</title>
 <meta name="claude:search" content="A real-time deckbuilding roguelike card battler prototype in pixel art: climb a ruined tower floor by floor, tap attack and skill cards as they refill, read each monster's wind-up and dodge it yourself, punish the opening after its blow, stagger and interrupt perilous attacks, trigger fever time, level up mid-fight and pick skills, chase golden treasure bats, and watch the hero act out every move against slimes, bats, ghosts and a skull lord. Three heroes to unlock, ascension difficulty levels, a daily challenge, achievements that unlock new cards and relics, potions, relics, shops and random bosses. Night ruins, warm bronze hero, glowing spell effects; similar to card-battle roguelikes.">
-<script>(function(){var l="";try{var o=JSON.parse(localStorage.getItem("rs-opt"));if(o&&(o.lang==="ko"||o.lang==="en"))l=o.lang}catch(e){}if(!l){var n="";try{n=(navigator.languages&&navigator.languages[0])||navigator.language||""}catch(e){}l=/^ko\b/i.test(n)?"ko":"en"}var h=document.documentElement;h.lang=l;if(l==="en"){h.className+=" i18n";document.title="Ruinspire"}})();</script>
+<meta name="theme-color" content="#0b0814">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="폐허의 탑">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>(function(){var l="";try{var o=JSON.parse(localStorage.getItem("rs-opt"));if(o&&(o.lang==="ko"||o.lang==="en"))l=o.lang}catch(e){}if(!l){var n="";try{n=(navigator.languages&&navigator.languages[0])||navigator.language||""}catch(e){}l=/^ko\b/i.test(n)?"ko":"en"}var h=document.documentElement;h.lang=l;if(l==="en"){h.className+=" i18n";document.title="Ruinspire";var t=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(t)t.content="Ruinspire"}var m=document.createElement("link");m.rel="manifest";m.href=l==="ko"?"manifest.ko.webmanifest":"manifest.webmanifest";document.head.appendChild(m)})();</script>
 <style>
 /*FONTS*/
 html.i18n body{visibility:hidden}
@@ -1368,6 +1376,14 @@ body.no-tags .eu .cast{display:none!important}
 #optbtn{position:fixed;top:10px;right:62px;z-index:9;width:44px;height:44px;display:grid;place-items:center;padding:0;border-style:solid;border-color:transparent;background:none;border-width:6px 6px 10px;border-image:var(--fr-stone) 3 3 5 3 fill / 6px 6px 10px stretch;transition:transform .06s,filter .12s}
 #optbtn:hover{filter:brightness(1.12)}#optbtn:active{transform:translateY(3px);filter:brightness(.88)}
 body:not(.title) #optbtn{display:none}
+/* install as an app: shown only where the browser offers it, on the title, left of the settings button */
+:root{--ic-note:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%230d0a14' d='M6 0h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM5 2h1v1h-1zM8 2h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM5 4h1v1h-1zM7 4h2v1h-2zM10 4h1v1h-1zM5 5h1v1h-1zM7 5h2v1h-2zM11 5h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM2 7h4v1h-4zM7 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM7 8h1v1h-1zM0 9h1v1h-1zM7 9h1v1h-1zM0 10h1v1h-1zM6 10h1v1h-1zM1 11h5v1h-5z'/%3E%3Cpath fill='%23ffd24a' d='M6 1h1v1h-1zM6 2h2v1h-2zM6 3h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM6 5h1v1h-1zM9 5h2v1h-2zM6 6h1v1h-1zM10 6h1v1h-1zM6 7h1v1h-1zM2 8h5v1h-5zM1 9h1v1h-1zM4 9h3v1h-3zM1 10h5v1h-5z'/%3E%3Cpath fill='%23fff3c4' d='M2 9h2v1h-2z'/%3E%3C/svg%3E")}
+:root{--ic-install:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%230d0a14' d='M4 0h4v1h-4zM4 1h1v1h-1zM7 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM1 4h4v1h-4zM7 4h4v1h-4zM2 5h1v1h-1zM9 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM5 8h2v1h-2zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM11 10h1v1h-1zM0 11h12v1h-12z'/%3E%3Cpath fill='%23ffd24a' d='M5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2zM5 4h2v1h-2zM3 5h6v1h-6zM4 6h4v1h-4zM5 7h2v1h-2z'/%3E%3Cpath fill='%23f2eee8' d='M1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h10v1h-10z'/%3E%3Cpath fill='%23a6a0bc' d='M1 10h10v1h-10z'/%3E%3C/svg%3E")}
+#installbtn{position:fixed;top:10px;right:114px;z-index:9;width:44px;height:44px;display:grid;place-items:center;padding:0;border-style:solid;border-color:transparent;background:none;border-width:6px 6px 10px;border-image:var(--fr-stone) 3 3 5 3 fill / 6px 6px 10px stretch;transition:transform .06s,filter .12s}
+#installbtn:hover{filter:brightness(1.12)}#installbtn:active{transform:translateY(3px);filter:brightness(.88)}
+#installbtn[hidden],body:not(.title) #installbtn{display:none}
+#installbtn .ic{--ic:var(--ic-install);animation:instbob 1.6s steps(2,jump-none) infinite}
+@keyframes instbob{50%{translate:0 2px}}
 #optbtn .ic{--ic:var(--ic-gear)}
 #optmodal{z-index:30}
 .optpanel{width:min(580px,100%)}
@@ -1680,8 +1696,9 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 }
 /* a narrow phone: the name sits below the two corner buttons, and the buttons step aside while a window is open */
 @media(max-width:480px){#title{padding-top:62px}}
+@media(max-width:600px){body:has(#installbtn:not([hidden])) #title{padding-top:62px}}
 @media(max-width:600px),(max-height:500px){
-  body:has(.screen:not(#title):not([hidden])) #optbtn,body:has(.screen:not(#title):not([hidden])) #mute{display:none}
+  body:has(.screen:not(#title):not([hidden])) #optbtn,body:has(.screen:not(#title):not([hidden])) #mute,body:has(.screen:not(#title):not([hidden])) #installbtn{display:none}
 }
 </style>
 </head>
@@ -2016,6 +2033,7 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 
 <button id="mute" aria-pressed="true" aria-label="소리"><i class="ic"></i></button>
 <button id="optbtn" aria-label="설정"><i class="ic"></i></button>
+<button id="installbtn" aria-label="앱 설치" hidden><i class="ic"></i></button>
 
 <script>/*BUNDLE*/</script>
 </body>

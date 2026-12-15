@@ -151,6 +151,7 @@ const ATTR_EN = {
   "다음 요령": "Next tip",
   "소리": "Sound",
   "설정": "Settings",
+  "앱 설치": "Install app",
 };
 
 /** Put the page's own words into the player's language, then show the page (hidden meanwhile when not Korean). */
