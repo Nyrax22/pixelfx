@@ -49,6 +49,7 @@ const PAGE_EN = {
   "영혼 강화": "Upgrades",
   "도전과제": "Achievements",
   "도감": "Codex",
+  "돌아가기": "Back",
   "상점": "Shop",
   "내 기록": "Records",
   "배우기": "Tutorial",

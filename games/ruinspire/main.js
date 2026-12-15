@@ -5651,37 +5651,61 @@ function moveDesc(m) {
   return o.join(" · ");
 }
 const moveIcon = (m) => m.t === "atk" ? [m.peril ? "atk peril" : "atk", ICON.atk] : m.thorns || m.t === "thorn" ? ["thorn", ICON.thorn] : m.t === "def" ? ["def", ICON.def] : m.t === "buff" ? ["buff", ICON.buff] : m.t === "heal" ? ["heal", ICON.heal] : m.t === "summon" ? ["summon", ICON.summon] : m.t === "ghost" ? ["ghost", ICON.ghost] : m.t === "flee" ? ["flee", ICON.buff] : m.seal ? ["curse", ICON.seal] : ["curse", ICON.curse];
-let dexTab = "me";
+let dexTab = "card";
+const DEX_TABS = [["card", tr("카드", "Cards")], ["skill", tr("스킬", "Skills")], ["foe", tr("몬스터", "Monsters")], ["boss", tr("보스", "Bosses")]];
+const BOSS_ACT = (id) => ACTS.findIndex((a) => a.boss === id);
 function dexTally() {
-  const d = META.dex, cards = DEX_CARDS(), sks = Object.keys(SKILLS), foes = Object.keys(ENEMIES), moves = foes.flatMap((id) => foeMoves(ENEMIES[id]));
-  return {
-    d, cards, sks, foes,
-    me: [cards.filter((id) => d.c[id]).length + sks.filter((id) => d.s[id]).length, cards.length + sks.length],
-    foe: [foes.filter((id) => d.f[id]).length + moves.filter((m) => d.m[m.key]).length, foes.length + moves.length],
-  };
+  const d = META.dex, cards = DEX_CARDS(), sks = Object.keys(SKILLS), all = Object.keys(ENEMIES);
+  const foes = all.filter((id) => !ENEMIES[id].boss), bosses = all.filter((id) => ENEMIES[id].boss).sort((a, b) => BOSS_ACT(a) - BOSS_ACT(b));
+  const fn = (ids) => { const ms = ids.flatMap((id) => foeMoves(ENEMIES[id])); return [ids.filter((id) => d.f[id]).length + ms.filter((m) => d.m[m.key]).length, ids.length + ms.length]; };
+  const t = { card: [cards.filter((id) => d.c[id]).length, cards.length], skill: [sks.filter((id) => d.s[id]).length, sks.length], foe: fn(foes), boss: fn(bosses) };
+  const got = Object.values(t).reduce((n, v) => n + v[0], 0), of = Object.values(t).reduce((n, v) => n + v[1], 0);
+  return { d, cards, sks, foes, bosses, t, got, of };
+}
+const pct = (a, b) => (b ? Math.floor((a / b) * 100) : 0);
+// a ribbon over each shelf: its name, how much of it is found, and a bar
+const dexBand = (cls, name, a, b) => `<div class="dexband ${cls}"><b>${name}</b><span class="pbar"><i style="--p:${(a / Math.max(1, b)).toFixed(3)}"></i></span><small>${a}/${b}</small></div>`;
+function moveRow(m, seen) {
+  if (!seen) return `<li class="q"><i class="mi">?</i><b>???</b><span>${tr("아직 못 본 기술", "Not seen yet")}</span></li>`;
+  const [c, svg] = moveIcon(m);
+  return `<li class="${m.peril ? "pr" : ""}"><i class="mi ${c}">${svg}</i><b>${esc(moveName(m))}</b><span>${esc(moveDesc(m))}</span></li>`;
 }
 function showDex() {
   const T = dexTally(), { d } = T;
-  $("dextabs").innerHTML = [["me", tr("내 스킬", "My Skills")], ["foe", tr("적 기술", "Enemy Skills")]].map(([k, n]) => `<button data-c="${k}" class="${k === dexTab ? "on" : ""}">${n}<small>${T[k][0]}/${T[k][1]}</small></button>`).join("");
+  $("dexpct").textContent = pct(T.got, T.of) + "%";
+  $("dexbar").style.setProperty("--p", (T.got / Math.max(1, T.of)).toFixed(3));
+  $("dexcount").textContent = tr(`${T.got} / ${T.of} 기록`, `${T.got} / ${T.of} recorded`);
+  $("dextabs").innerHTML = DEX_TABS.map(([k, n]) => `<button data-c="${k}" class="dt-${k}${k === dexTab ? " on" : ""}"><i class="ti"></i>${n}<small>${pct(...T.t[k])}%</small></button>`).join("");
   let h = "";
-  if (dexTab === "me") {
-    const nc = T.cards.filter((id) => d.c[id]).length, ns = T.sks.filter((id) => d.s[id]).length;
-    $("dexnote").textContent = tr("카드는 손에 넣거나 보상·상점에서 보면, 스킬은 레벨업에서 만나면 기록돼요.", "Cards are recorded when you own or are offered them; skills when a level-up offers them.");
-    h += `<h3 class="dexh">${tr("카드", "Cards")}<small>${nc}/${T.cards.length}</small></h3><div class="dexcards">`;
-    h += T.cards.map((id, i) => (d.c[id] ? cardHTML({ id, up: false, uid: -200 - i }, i, false) : `<div class="card dexq r${CARDS[id].rar || 0}" aria-label="???"><b>?</b></div>`)).join("") + "</div>";
-    h += `<h3 class="dexh">${tr("레벨업 스킬", "Level-up skills")}<small>${ns}/${T.sks.length}</small></h3><div class="dexsk">`;
-    h += T.sks.map((id) => { const S = SKILLS[id], im = ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : "<img alt=\"\">"; return d.s[id] ? `<div class="dsk">${im}<b>${esc(S.name)}</b><span>${esc(S.desc(1))}</span></div>` : `<div class="dsk q">${im}<b>???</b><span>${tr("레벨업에서 만나면 기록돼요", "Met on a level-up")}</span></div>`; }).join("") + "</div>";
+  if (dexTab === "card") {
+    $("dexnote").textContent = tr("카드를 얻거나 보상·상점에서 보면 기록돼요. 기록된 카드를 누르면 강화 모습도 볼 수 있어요.", "Recorded when you own a card or see it offered. Tap a recorded card to see it upgraded.");
+    for (let r = 0; r <= 4; r++) {
+      const ids = T.cards.filter((id) => (CARDS[id].rar || 0) === r);
+      if (!ids.length) continue;
+      h += dexBand("r" + r, RAR[r], ids.filter((id) => d.c[id]).length, ids.length) + `<div class="dexcards">`;
+      h += ids.map((id, i) => (d.c[id] ? cardHTML({ id, up: false, uid: -200 - i }, i, false).replace('<button class="card', `<button data-dex="c:${id}" class="card`) : `<button class="card dexq r${r}" data-dex="" aria-label="???"><b>?</b></button>`)).join("") + "</div>";
+    }
+  } else if (dexTab === "skill") {
+    $("dexnote").textContent = tr("레벨업에서 고를 수 있게 나오면 기록돼요. 누르면 단계별 효과를 볼 수 있어요.", "Recorded when a level-up offers it. Tap one to see every level.");
+    h += dexBand("sk", tr("레벨업 스킬", "Level-up skills"), T.t.skill[0], T.t.skill[1]) + `<div class="dexsk">`;
+    h += T.sks.map((id) => { const im = ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : "<img alt=\"\">"; return d.s[id] ? `<button class="dsk" data-dex="s:${id}"><i class="gem">${im}</i><b>${esc(SKILLS[id].name)}</b></button>` : `<button class="dsk q" data-dex=""><i class="gem">${im}</i><b>???</b></button>`; }).join("") + "</div>";
+  } else if (dexTab === "foe") {
+    $("dexnote").textContent = tr("만난 몬스터와 쓰는 걸 본 기술이 기록돼요. 몬스터를 누르면 기술을 볼 수 있어요.", "Monsters you meet and moves you see are recorded. Tap a monster to see its moves.");
+    for (const t of ["common", "treasure", "elite"]) {
+      const ids = T.foes.filter((id) => tierOf(ENEMIES[id]) === t);
+      if (!ids.length) continue;
+      h += dexBand(t, t === "common" ? tr("일반 몬스터", "Monsters") : t === "elite" ? tr("정예 몬스터", "Elites") : tr("보물 몬스터", "Treasure"), ids.filter((id) => d.f[id]).length, ids.length) + `<div class="dexfoes">`;
+      h += ids.map((id) => {
+        const D = ENEMIES[id], seen = !!d.f[id], ms = foeMoves(D);
+        return `<button class="dft ${t}${seen ? "" : " q"}" data-dex="${seen ? "f:" + id : ""}"><span class="pt"><img src="${foePic(id)}" alt=""></span><b>${seen ? esc(D.name) : "???"}</b><span class="pips">${ms.map((m) => `<i class="${d.m[m.key] ? "on" : ""}"></i>`).join("")}</span></button>`;
+      }).join("") + "</div>";
+    }
   } else {
-    $("dexnote").textContent = tr("몬스터는 만나면, 기술은 쓰는 걸 보면 기록돼요. 처음 보는 기술엔 NEW가 떠요.", "Monsters are recorded when met, moves when you see them used. A move seen for the first time shows NEW.");
-    const order = T.foes.slice().sort((a, b) => TIER[tierOf(ENEMIES[a])][0] - TIER[tierOf(ENEMIES[b])][0]);
-    h += order.map((id) => {
-      const D = ENEMIES[id], seen = !!d.f[id], all = foeMoves(D), t = tierOf(D);
-      const mv = (m) => {
-        if (!d.m[m.key]) return `<li class="q"><i class="mi">?</i><b>???</b><span>${tr("아직 못 본 기술", "Not seen yet")}</span></li>`;
-        const [c, svg] = moveIcon(m);
-        return `<li><i class="mi ${c}">${svg}</i><b>${esc(moveName(m))}</b><span>${esc(moveDesc(m))}</span></li>`;
-      };
-      return `<div class="dfoe ${t}${seen ? "" : " q"}"><img src="${foePic(id)}" alt=""><div class="fh"><b>${seen ? esc(D.name) : "???"}</b><em class="tier ${t}">${TIER[t][1]}</em><small>${all.filter((m) => d.m[m.key]).length}/${all.length}</small></div><ul>${D.moves.map(mv).join("")}${D.rage ? `<li class="ph">${tr("2페이즈 · 격노", "Phase 2 · Enraged")}</li>${D.rage.map(mv).join("")}` : ""}</ul></div>`;
+    $("dexnote").textContent = tr("10층마다 기다리는 탑의 주인들. 체력이 절반 아래로 떨어지면 격노해 기술이 바뀌어요.", "The tower's masters, one every 10 floors. Below half health they rage and change their moves.");
+    h += T.bosses.map((id) => {
+      const D = ENEMIES[id], seen = !!d.f[id], ai = BOSS_ACT(id), ms = foeMoves(D), n = ms.filter((m) => d.m[m.key]).length;
+      const where = ai >= 0 ? tr(`${(ai + 1) * 10}층 · ${ACTS[ai].name}`, `Floor ${(ai + 1) * 10} · ${ACTS[ai].name}`) : "";
+      return `<div class="dboss${seen ? "" : " q"}"><div class="bp"><img src="${foePic(id)}" alt=""><em>${where}</em></div><div class="bi"><div class="bh"><b>${seen ? esc(D.name) : "???"}</b><small>${tr("기술", "Moves")} ${n}/${ms.length}</small></div>${seen ? "" : `<p class="lock">${tr("아직 만나지 못한 보스예요", "Not met yet")}</p>`}<div class="phs"><div class="ph1"><h4>${tr("1페이즈", "Phase 1")}</h4><ul>${D.moves.map((m) => moveRow(m, d.m[m.key])).join("")}</ul></div>${D.rage ? `<div class="ph2"><h4>${tr("2페이즈 · 격노", "Phase 2 · Enraged")}</h4><ul>${D.rage.map((m) => moveRow(m, d.m[m.key])).join("")}</ul></div>` : ""}</div></div></div>`;
     }).join("");
   }
   $("dexlist").innerHTML = h;
@@ -5689,6 +5713,31 @@ function showDex() {
   if (META.dex.n) { META.dex.n = 0; saveMeta(); dexBadge(); }
   $("dexmodal").hidden = false;
 }
+// one entry, up close
+function showDexEntry(key) {
+  const [k, id] = key.split(":"), d = META.dex;
+  let h = "";
+  if (k === "c") {
+    const c = CARDS[id];
+    h = `<div class="dxh"><b class="rr r${c.rar || 0}">${RAR[c.rar || 0]}</b><h3>${esc(c.name)}</h3></div><div class="dxcards"><div>${cardHTML({ id, up: false, uid: -300 }, 0, false)}<small>${tr("기본", "Base")}</small></div>${c.up ? `<i class="arr">▶</i><div>${cardHTML({ id, up: true, uid: -301 }, 1, false)}<small>${tr("강화", "Upgraded")}</small></div>` : ""}</div>`;
+  } else if (k === "s") {
+    const S = SKILLS[id];
+    h = `<div class="dxh"><i class="gem lg">${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : ""}</i><h3>${esc(S.name)}</h3></div><ol class="dxlv">${[1, 2, 3].map((l) => `<li><em>Lv ${l}</em><span>${esc(S.desc(l))}</span></li>`).join("")}</ol>`;
+  } else {
+    const D = ENEMIES[id], t = tierOf(D), ms = foeMoves(D);
+    h = `<div class="dxfoe"><span class="pt"><img src="${foePic(id)}" alt=""></span><div><em class="tier ${t}">${TIER[t][1]}</em><h3>${esc(D.name)}</h3><small>${tr("기술", "Moves")} ${ms.filter((m) => d.m[m.key]).length}/${ms.length}</small></div></div><ul class="dxmoves">${D.moves.map((m) => moveRow(m, d.m[m.key])).join("")}</ul>`;
+  }
+  $("dexpopbody").innerHTML = h;
+  $("dexpop").hidden = false;
+  snd("tick", 880, 0.06, "square", 0.03, 1.2);
+}
+$("dexlist").addEventListener("click", (e) => {
+  const el = e.target.closest("[data-dex]");
+  if (!el) return;
+  if (!el.dataset.dex) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); snd("nope", 200, 0.08, "square", 0.03, 0.8); return; }
+  showDexEntry(el.dataset.dex);
+});
+$("dexpop").addEventListener("click", (e) => { if (e.target.id === "dexpop" || e.target.closest("#dexpopclose")) $("dexpop").hidden = true; });
 $("dextabs").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || b.dataset.c === dexTab) return;
@@ -5698,7 +5747,7 @@ $("dextabs").addEventListener("click", (e) => {
   $("dexlist").scrollTop = 0;
 });
 $("dexbtn").addEventListener("click", showDex);
-$("dexclose").addEventListener("click", () => ($("dexmodal").hidden = true));
+$("dexclose").addEventListener("click", () => { $("dexmodal").hidden = true; $("dexpop").hidden = true; });
 $("start").addEventListener("click", () => showHeroSel("normal"));
 $("endlessbtn").addEventListener("click", () => showHeroSel("endless"));
 $("again").addEventListener("click", toTitle);
