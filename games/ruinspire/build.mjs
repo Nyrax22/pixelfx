@@ -21,7 +21,13 @@ if (existsSync(join(art, "rooms"))) for (const f of readdirSync(join(art, "rooms
   const m = f.match(/^(.+)-([sl])\.png$/);
   if (m) (rooms[m[1]] = rooms[m[1]] || {})[m[2]] = png("rooms/" + f);
 }
-const first0 = { ...(existsSync(join(art, "bg0.png")) ? { bg: { bg0: png("bg0.png") } } : {}), ...(Object.keys(rooms).length ? { rooms } : {}) };
+// (and the heroes' painted faces, for the battle HUD: a few KB)
+const heroes = {};
+if (existsSync(join(art, "heroes"))) for (const f of readdirSync(join(art, "heroes")).sort()) {
+  const m = f.match(/^(.+)-([sl])\.png$/);
+  if (m) (heroes[m[1]] = heroes[m[1]] || {})[m[2]] = png("heroes/" + f);
+}
+const first0 = { ...(existsSync(join(art, "bg0.png")) ? { bg: { bg0: png("bg0.png") } } : {}), ...(Object.keys(rooms).length ? { rooms } : {}), ...(Object.keys(heroes).length ? { heroes } : {}) };
 const first = Object.keys(first0).length ? `window.__ART0=${JSON.stringify(first0)};` : "";
 const pack = { cards: {}, bg: {} };
 if (existsSync(join(art, "cards"))) for (const f of readdirSync(join(art, "cards")).sort()) if (/\.(png|webp)$/.test(f)) pack.cards[f.replace(/\.\w+$/, "")] = png("cards/" + f);

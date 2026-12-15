@@ -63,6 +63,15 @@ CARDS = {
     "beam": "a straight concentrated violet arcane laser beam firing across the dark",
     "hands": "ghostly purple spectral hands made of glowing mist reaching up from a magic circle on the floor",
     "wound": "a cracked stone tablet with a glowing dark red rune on it, ominous mood",
+    # added with the codex: a few more, and the legendary ones
+    "bolt": "a blinding bolt of white and blue lightning striking down from dark storm clouds onto the stone floor, crackling sparks",
+    "tendril": "dark purple shadow tendrils bursting up from the ground and grasping, crimson life energy wisps rising from them",
+    "earthspike": "huge sharp stone spikes erupting from the cracked ground in a row, flying rocks and dust",
+    "pillar": "a towering pillar of holy golden light descending from the heavens onto the floor, radiant sparkles",
+    "firestorm": "a roaring tornado of fire spinning across the floor, embers and flames swirling around it",
+    "singularity": "a swirling vortex of dark violet cosmic energy floating above the floor, a black sphere ringed with purple lightning, stones spiraling inward",
+    "timestop": "a giant glowing golden clock face with roman numerals frozen in the air, time magic runes and floating motes of light",
+    "worldsplit": "a colossal flaming golden greatsword splitting the earth in two, a massive glowing fissure and an epic shockwave",
 }
 BG_STYLE = ("pixel art, 16-bit 2D side view game background, {s}, wide flat stone floor across the whole bottom "
             "for characters to stand on, empty scene, no characters, no text")
@@ -99,10 +108,12 @@ ROOMS = {
 HERO_STYLE = ("pixel art, detailed 16-bit fantasy RPG character portrait, {s}, head and shoulders, centered, "
               "dramatic rim lighting, rich colors, plain dark background, no text, no letters, no border, no frame")
 HEROS = {
-    "blade": "a young swordsman hero with short brown hair, tan leather armor with steel shoulder guards, a sword hilt "
-             "over the shoulder, determined look",
-    "mage": "a young mage in a deep purple hood, a glowing green poison spell swirling over one hand, mysterious eyes",
-    "monk": "a martial artist with a red headband and bandaged fists raised, fierce look, orange gi",
+    "blade": "a young knight hero facing forward, a polished silver steel helmet open at the face with a tall red feather "
+             "plume, silver plate armor with gold trim, bright blue eyes, brave determined look",
+    "mage": "a young mage facing forward, a deep purple hood with gold trim shading the face, glowing green eyes, a green "
+            "poison spell glowing over one raised hand, mysterious look",
+    "monk": "a young martial artist facing forward, spiky black hair and a red headband, orange gi, bandaged fists raised, "
+            "fierce confident grin",
 }
 # the events, as a picture over their text
 EVENT_STYLE = ("pixel art, 16-bit fantasy RPG event illustration, {s}, inside a dark ruined tower, atmospheric "
@@ -296,9 +307,10 @@ def px(names):
             print(n, "icons", flush=True)
             continue
         elif n.startswith("hero-"):
-            # a face for the HUD and the rankings (40 px), a bust for hero select (88 x 100)
+            # a face for the HUD (80 px, shown at 40), head and shoulders; a bust for hero select (88 x 100)
             k = n[5:]
-            for tag, size, box, cols in (("s", (40, 40), (0.27, 0.08, 0.46, 0.46), 48),
+            hud = {"mage": (0.2, 0.1, 0.6, 0.6)}.get(k, (0.16, 0.03, 0.68, 0.68))
+            for tag, size, box, cols in (("s", (80, 80), hud, 64),
                                          ("l", (88, 100), (0.14, 0.04, 0.72, 0.72 * 100 / 88), 64)):
                 q = pixelize(im, size, box, cols, sat=1.05)
                 dst = os.path.join(OUT, "heroes", f"{k}-{tag}.png")
