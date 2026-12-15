@@ -1483,15 +1483,26 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .dxmoves{width:100%;padding:8px 10px;background:rgba(13,10,20,.55);box-shadow:inset 0 0 0 2px #2a1a30}
 @media(max-width:600px){
   .dexsum{gap:10px;padding:4px 8px}.dexsum .bk{width:32px;height:32px;background-size:32px 32px}.dexsum .mt b{font-size:18px}
-  #dextabs button{flex-direction:column}#dextabs button .ti{width:16px;height:16px;background-size:16px 16px}
+  #dextabs{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px}
+  #dextabs button{flex-direction:row;justify-content:flex-start;gap:6px;padding:0 6px;font-size:12px;line-height:1.5;border-width:7px 7px 11px;border-image-width:7px 7px 11px}
+  #dextabs button .ti{width:18px;height:18px;background-size:18px 18px}#dextabs button small{margin-left:auto;font-size:12px}
   .dexband b{font-size:12px}
-  .dexcards{grid-template-columns:repeat(3,1fr);gap:8px 6px}.dexcards .card{--cw:86px}
-  .dexsk{grid-template-columns:repeat(3,1fr);gap:8px}.gem{width:50px;height:50px}.gem img{width:70px;height:70px}
+  /* cards at their own size, shrunk whole to fit three across the list (its width runs about 90px under the screen's) */
+  .dexcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 4px}.dexcards .card{--cw:104px;zoom:.92}
+  /* skills as a game's skill list: the gem, and its name beside it */
+  .dexsk{grid-template-columns:1fr 1fr;gap:6px}
+  .dsk{grid-template-columns:44px minmax(0,1fr);justify-items:start;align-items:center;gap:8px;padding:6px 6px 6px 8px}
+  .dsk b{text-align:left;font-size:12px}
+  .gem{width:44px;height:44px}.gem img{width:62px;height:62px}
   .dexfoes{grid-template-columns:repeat(2,1fr);gap:8px}
   .dboss{grid-template-columns:1fr;gap:8px;padding:6px}.dboss .bp{width:150px;justify-self:center}.dboss .phs{grid-template-columns:1fr}.dboss .bh b{font-size:18px}
   .dxcards{gap:6px}.dxcards .card{--cw:118px}
   .dxfoe{grid-template-columns:84px minmax(0,1fr)}.dxfoe .pt{width:84px}.dxfoe h3{font-size:18px}
 }
+@media(max-width:399px){.dexcards .card{zoom:.86}}
+@media(max-width:379px){.dexcards .card{zoom:.8}}
+@media(max-width:359px){.dexcards .card{zoom:.74}}
+@media(max-width:339px){.dexcards .card{zoom:.66}}
 
 /* ---------- soul upgrades: a badge, pips that light up, and a buy button ---------- */
 #metamodal .metalist{gap:8px;width:min(560px,100%)}

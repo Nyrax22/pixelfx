@@ -1247,19 +1247,29 @@ const ENEMIES = {
   boss: { name: tr("해골 군주", "Skull Lord"), mod: skullC, hp: [135, 135], dy: 0, top: 132, grow: 2, box: [240, 214, 120, 200], breath: [-30, 40], boss: true, opts: { palette: ["#1a0a2e", "#3b1269", "#6a22b0", "#9b45e6", "#c27bff", "#e2b8ff", "#ffffff"], grow: 2, hover: 54, crown: true },
     moves: [{ t: "atk", d: 13, fx: "breath", nm: tr("망령의 숨결", "Wraith Breath") }, { t: "summon", summon: "bat", n: 2, nm: tr("박쥐 떼", "Bat Swarm") }, { t: "atk", d: 6, n: 3, nm: tr("해골 연타", "Skull Barrage") }, { t: "def", b: 14, str: 3, nm: tr("뼈 갑옷", "Bone Armor") }, { t: "curse", vuln: 2, weak: 2, nm: tr("죽음의 저주", "Death Curse") }, { t: "atk", d: 26, fx: "breath", peril: tr("멸망의 불길", "Flames of Doom") }], seq: true,
     rage: [{ t: "atk", d: 7, n: 2, fx: "breath", drain: 1, nm: tr("영혼 불꽃", "Soulfire") }, { t: "thorn", thorns: 6, dur: 3.5, b: 10, nm: tr("지옥불 갑옷", "Hellfire Armor") }, { t: "curse", wound: 2, weak: 2, nm: tr("파멸의 저주", "Curse of Ruin") }, { t: "atk", d: 5, n: 4, nm: tr("해골 폭풍", "Skull Storm") }, { t: "atk", d: 30, fx: "breath", peril: tr("멸망의 불길", "Flames of Doom") }] },
+  // the fourth act's master: a giant knight sheathed in ice, a frozen greatsword, cold that locks the hands
+  frost: { name: tr("서리 군주", "Frost Tyrant"), rig: { style: "great", build: "plate", size: 2.3, skin: "frost" }, hp: [150, 150], dy: 0, boss: true,
+    moves: [{ t: "atk", d: 14, nm: tr("빙결 대검", "Frozen Greatsword") }, { t: "curse", seal: 2, weak: 1, nm: tr("얼음 족쇄", "Ice Shackles") }, { t: "atk", d: 6, n: 3, nm: tr("빙인 연참", "Ice Blade Flurry") }, { t: "def", b: 16, thorns: 5, dur: 3, nm: tr("빙벽 갑주", "Glacier Plate") }, { t: "summon", summon: "wraith", nm: tr("서리 망령", "Frost Wraith") }, { t: "atk", d: 15, fast: true, nm: tr("빙창 돌격", "Ice Lance Charge") }, { t: "atk", d: 28, peril: tr("절대 영도", "Absolute Zero") }], seq: true,
+    rage: [{ t: "atk", d: 5, n: 4, nm: tr("눈보라 연격", "Blizzard Barrage") }, { t: "curse", sap: 2, vuln: 2, nm: tr("혹한의 숨결", "Breath of Winter") }, { t: "thorn", thorns: 7, dur: 3.5, b: 14, nm: tr("서리 갑옷", "Rime Armor") }, { t: "atk", d: 16, fast: true, nm: tr("빙창 돌격", "Ice Lance Charge") }, { t: "summon", summon: "wraith", n: 2, nm: tr("서리 망령", "Frost Wraith") }, { t: "atk", d: 33, wound: 1, peril: tr("빙하 붕괴", "Glacier Collapse") }] },
+  // the tower's last master, on its ruined throne: a crowned king of the dead who floats in a shroud of night
+  lich: { name: tr("폐허의 왕", "The Ruined King"), rig: { style: "haunt", build: "shroud", size: 2.3, skin: "lich" }, hp: [150, 150], dy: 0, boss: true,
+    moves: [{ t: "atk", d: 8, n: 2, fx: "zap", nm: tr("공허의 손톱", "Void Talons") }, { t: "curse", vuln: 2, weak: 2, nm: tr("몰락의 선고", "Sentence of Ruin") }, { t: "summon", summon: "wraith", nm: tr("망령 군단", "Wraith Legion") }, { t: "atk", d: 4, n: 4, fx: "zap", drain: 1, nm: tr("영혼 수확", "Soul Harvest") }, { t: "def", b: 18, str: 3, nm: tr("폐허의 왕관", "Crown of Ruin") }, { t: "ghost", dur: 2.6, nm: tr("공허 속으로", "Into the Void") }, { t: "atk", d: 30, fx: "zap", peril: tr("폐허의 심판", "Judgment of Ruin") }], seq: true,
+    rage: [{ t: "atk", d: 5, n: 5, fx: "zap", nm: tr("공허 폭풍", "Void Storm") }, { t: "curse", seal: 2, sap: 2, wound: 1, nm: tr("왕의 저주", "The King's Curse") }, { t: "atk", d: 16, fast: true, nm: tr("순간 강림", "Sudden Descent") }, { t: "thorn", thorns: 7, dur: 3, b: 16, nm: tr("공허의 장막", "Veil of the Void") }, { t: "summon", summon: "wraith", nm: tr("망령 군단", "Wraith Legion") }, { t: "atk", d: 36, fx: "zap", peril: tr("탑의 붕괴", "Fall of the Tower") }] },
   // a treasure that won't fight: it flees when its gauge fills, and drops a fortune if caught
   goldbat: { name: tr("황금 박쥐", "Golden Bat"), mod: batC, hp: [15, 18], dy: -40, top: 58, treasure: true, opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8"], eyes: ["#5c3a08", "#fff6c8", "#ffffff", "#ffffff"] }, moves: [{ t: "flee", nm: tr("도망", "Flee") }] },
 };
 // a rig monster's height, its canvas and how big it stands, from its poses
 for (const D of Object.values(ENEMIES)) if (D.rig) { D.top = rigTop(D.rig); D.grow = D.rig.size; }
 for (const [id, D] of Object.entries(ENEMIES)) { D.moves.forEach((m, i) => (m.key = `${id}:${i}`)); (D.rage || []).forEach((m, i) => (m.key = `${id}:r${i}`, (m.rage = true))); }
-const BOSSES = ["boss", "warden", "eyelord"];
-// a run climbs three acts of ten floors with a boss at the top of each, every act harder than the last (the daily
-// challenge is a single act); the endless tower goes on past them, a boss every ten floors
+const BOSSES = ["boss", "warden", "eyelord", "frost", "lich"];
+// a run climbs five acts of ten floors, fifty in all, with a boss at the top of each, every act harder than the last
+// and the last two cruel (the daily challenge is a single act); the endless tower goes on past them, a boss every ten floors
 const ACTS = [
   { name: tr("지하 묘지", "The Catacombs"), boss: "warden" },
   { name: tr("저주받은 회랑", "The Cursed Halls"), boss: "eyelord" },
   { name: tr("탑의 심장", "The Tower's Heart"), boss: "boss" },
+  { name: tr("얼어붙은 첨탑", "The Frozen Spire"), boss: "frost" },
+  { name: tr("폐허의 왕좌", "The Ruined Throne"), boss: "lich" },
 ];
 const actOf = (f) => Math.floor(Math.max(0, f - 1) / 10);
 const runTop = () => (R.daily ? 10 : R.endless ? Infinity : ACTS.length * 10);
@@ -1292,6 +1302,20 @@ const ENCOUNTERS = [
     mid: [["knight"], ["wraith", "wraith"], ["cultist", "eye"], ["snake", "wraith", "bat"], ["ghoul", "cultist", "skel"], ["eye", "skel", "skel"], ["priest"], ["captain", "bat"]],
     hard: [["knight", "cultist"], ["eye", "wraith", "cultist"], ["priest", "wraith"], ["skull", "skel"], ["knight", "bat", "bat"], ["captain", "ghoul"]],
     elite: [["knight", "wraith"], ["skull", "cultist"], ["priest", "eye"], ["knight", "skel"], ["captain", "priest"]],
+  },
+  // act 4, the frozen spire: the tower's guard, its elites standing in its ranks
+  {
+    easy: [["wraith", "wraith"], ["knight"], ["eye", "cultist"], ["captain", "bat"]],
+    mid: [["knight", "wraith"], ["priest", "skel"], ["eye", "eye"], ["captain", "cultist"], ["wraith", "wraith", "bat"], ["skull", "bat"], ["knight", "ghoul"], ["snake", "snake", "wraith"]],
+    hard: [["knight", "priest"], ["captain", "wraith", "bat"], ["eye", "eye", "wraith"], ["skull", "knight"], ["priest", "cultist", "cultist"]],
+    elite: [["knight", "knight"], ["priest", "skull"], ["captain", "knight"], ["skull", "eye", "bat"], ["priest", "wraith", "wraith"]],
+  },
+  // act 5, the ruined throne: the king's court, nothing ordinary left in it
+  {
+    easy: [["knight", "wraith"], ["priest", "skel"], ["captain", "eye"], ["skull", "bat"]],
+    mid: [["knight", "priest"], ["skull", "wraith"], ["captain", "cultist", "bat"], ["eye", "eye", "bat"], ["knight", "snake"], ["priest", "wraith"], ["skull", "skel", "skel"]],
+    hard: [["knight", "knight"], ["skull", "priest"], ["captain", "knight"], ["eye", "wraith", "wraith"], ["priest", "priest"]],
+    elite: [["knight", "knight", "bat"], ["skull", "skull"], ["priest", "knight", "cultist"], ["captain", "skull"], ["knight", "priest", "eye"]],
   },
 ];
 
@@ -1404,7 +1428,7 @@ function newRun(heroId = "blade", asc = 0, daily = null, endless = false) {
   if (M("hoard")) for (const id of relicPool(3)) R.relics.push(id);
   if (META.potion) R.potions.push(pick(Object.keys(POTIONS)));
   R.boss = bossFor(0);
-  // how high the climb stays gentle: a run's three acts; the endless tower is steep from its first boss on
+  // how high the climb stays gentle: a run's five acts (the last two steeper); the endless tower is steep from its first boss on
   R.calmTo = endless ? 10 : ACTS.length * 10;
   R.path = makePath();
   META.st.runs++;
@@ -1443,22 +1467,26 @@ const RT = { eMax: 5, eEvery: 2.3, dEvery: 1.5, hand: 5, handCap: 7, queue: 2, c
 // the dodge: how long the hero slips through blows, how fresh a dodge must be to count as perfect, how soon he
 // can go again, the grace given a press on the very instant of a hit, and the counter window a perfect one opens
 const DG = { iframe: 0.36, perfect: 0.16, cd: 0.5, grace: 0.07, ctr: 1.4, guard: 0.45 };
-const SPD = { slime: 2.7, bat: 2.2, skel: 2.6, ghoul: 2.4, cultist: 3.0, wraith: 2.8, snake: 2.5, eye: 3.1, skull: 2.8, captain: 2.8, knight: 2.9, priest: 2.6, boss: 2.5, warden: 2.7, eyelord: 2.5, goldbat: 7.5 };
+const SPD = { slime: 2.7, bat: 2.2, skel: 2.6, ghoul: 2.4, cultist: 3.0, wraith: 2.8, snake: 2.5, eye: 3.1, skull: 2.8, captain: 2.8, knight: 2.9, priest: 2.6, boss: 2.5, warden: 2.7, eyelord: 2.5, frost: 2.6, lich: 2.4, goldbat: 7.5 };
 // how long each monster draws back before an ordinary blow: the quick ones give less warning
-const WIND = { slime: 0.8, bat: 0.55, skel: 0.75, ghoul: 0.6, cultist: 0.85, wraith: 0.7, snake: 0.65, eye: 0.85, skull: 0.85, captain: 0.85, knight: 0.9, priest: 0.8, boss: 0.75, warden: 0.85, eyelord: 0.75 };
+const WIND = { slime: 0.8, bat: 0.55, skel: 0.75, ghoul: 0.6, cultist: 0.85, wraith: 0.7, snake: 0.65, eye: 0.85, skull: 0.85, captain: 0.85, knight: 0.9, priest: 0.8, boss: 0.75, warden: 0.85, eyelord: 0.75, frost: 0.85, lich: 0.75 };
 const hostile = (m) => m.t === "atk" || m.t === "curse";
 const ranged = (m) => m.t === "curse" || m.fx === "zap" || m.fx === "breath" || m.fx === "acid";
 let TICK = null; // a test hook, called every battle tick
-// past the tenth floor the climb compounds: gently through a run's three acts, steeply in the endless tower beyond them
-// (calm and wild are the rates per floor; a run that climbs on past its top keeps the calm rate for the floors below it)
-function steep(f, calm, wild) {
+// past the tenth floor the climb compounds: gently through a run's first three acts, harder through its last two (hard,
+// from floor 30: the climb to fifty is for the best), steeply in the endless tower beyond them (calm, hard and wild are
+// the rates per floor; a run that climbs on past its top keeps the rates it had for the floors below it)
+const HARD_AT = 30;
+function steep(f, calm, wild, hard = calm) {
   if (f <= 10) return 1;
-  const top = Math.max(10, (R && R.calmTo) || 10);
-  return Math.pow(calm, Math.min(f, top) - 10) * Math.pow(wild, Math.max(0, f - top));
+  const top = Math.max(10, (R && R.calmTo) || 10), mid = Math.min(f, top);
+  return Math.pow(calm, Math.min(mid, HARD_AT) - 10) * Math.pow(hard, Math.max(0, mid - HARD_AT)) * Math.pow(wild, Math.max(0, f - top));
 }
 function periodOf(e) {
   const f = R.floor || 1, top = Math.max(10, R.calmTo || 10);
   let k = 1 + Math.min(0.3, f * 0.022) + (f > 10 ? Math.min(0.35, (Math.min(f, top) - 10) * 0.006 + Math.max(0, f - top) * 0.012) : 0);
+  // the last two acts of a run come quicker still
+  if (f > HARD_AT && top > HARD_AT) k += Math.min(0.14, (Math.min(f, top) - HARD_AT) * 0.007);
   if (has("clock")) k *= 0.88;
   if (e.rage) k *= 1.2;
   // a perilous blow takes longer to gather: the window to cut it off
@@ -1557,9 +1585,9 @@ function startBattle(kind, forced, lesson = false) {
 function makeEnemy(id, x, floor) {
   // real-time fights run hot (dodges, staggers, chains), so the tower's monsters are hardier than their turn-based selves
   // (from the second floor on, a little hardier again: the first fight stays a gentle start)
-  let hpK = D0(id).boss ? 3.3 * 1.06 * (A(7) ? 1.2 : 1) * (1 + (Math.ceil(floor / 10) - 1) * 0.65) : 2.2 * (1 + floor * 0.09) * (floor > 1 ? 1.08 : 1);
+  let hpK = D0(id).boss ? 3.3 * 1.06 * (A(7) ? 1.2 : 1) * (1 + Math.min(2, Math.ceil(floor / 10) - 1) * 0.65 + Math.max(0, Math.ceil(floor / 10) - 3) * 0.4) : 2.2 * (1 + floor * 0.09) * (floor > 1 ? 1.08 : 1);
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
-  if (R) hpK *= D0(id).boss ? steep(floor, 1.015, 1.045) : steep(floor, 1.02, 1.06);
+  if (R) hpK *= D0(id).boss ? steep(floor, 1.015, 1.045, 1.022) : steep(floor, 1.02, 1.06, 1.03);
   // past the first two floors, every monster is a touch hardier
   if (floor >= 3) hpK *= 1.05;
   const D = ENEMIES[id], hp = Math.round(ri(D.hp[0], D.hp[1]) * hpK);
@@ -1800,8 +1828,8 @@ function fluster() {
 const GRADE_COINS = [2, 3, 5, 7, 10];
 function gradeFight() {
   const b = B, hits = b.hitsTaken || 0;
-  const p = (b.moTop || 0) * 16 + Math.min(30, (b.perfects || 0) * 6) + (b.cutsN || 0) * 4 + (hits ? -hits * 9 : 22) - (b.flusters || 0) * 12 - (b.caughtN || 0) * 4;
-  return p >= 80 ? 4 : p >= 56 ? 3 : p >= 34 ? 2 : p >= 14 ? 1 : 0;
+  const p = (b.moTop || 0) * 16 + Math.min(30, (b.perfects || 0) * 6) + (b.cutsN || 0) * 4 + (hits ? -hits * 8 : 22) - (b.flusters || 0) * 10 - (b.caughtN || 0) * 4;
+  return p >= 70 ? 4 : p >= 48 ? 3 : p >= 28 ? 2 : p >= 10 ? 1 : 0;
 }
 function gainCoins(n) {
   n = Math.max(0, Math.round(n));
@@ -2803,7 +2831,7 @@ function multiKill(e) {
 function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
   d *= (1.3 + (R.floor || 0) * 0.045) * ((R.floor || 0) > 1 ? 1.08 : 1);
-  d *= steep(R.floor, 1, 1.04);
+  d *= steep(R.floor, 1, 1.04, 1.012);
   // and hits a touch harder
   if ((R.floor || 0) >= 3) d *= 1.05;
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
@@ -4653,7 +4681,8 @@ function paintTower(base) {
     for (const [k, u] of Object.entries({ torch: T.torch, cold: T.torchCold, brazier: T.brazier, gold: T.ledgeGold, pgold: T.plaqueGold, pboss: T.plaqueBoss })) root.setProperty("--tw-" + k, url(u));
   }
 }
-const skyText = () => tr(`끝없이 이어지는 탑${META.st.endless ? ` · 내 최고 ${META.st.endless}층` : ""}`, `The tower goes on and on${META.st.endless ? ` · My best: F${META.st.endless}` : ""}`);
+// over the map: the endless tower has no top; a run's tower ends at its fiftieth floor, the ruined throne
+const skyText = () => R && !R.endless && !R.daily ? tr(`탑의 정상 · ${runTop()}층 ${ACTS[ACTS.length - 1].name}`, `The summit · Floor ${runTop()}, ${ACTS[ACTS.length - 1].name}`) : tr(`끝없이 이어지는 탑${META.st.endless ? ` · 내 최고 ${META.st.endless}층` : ""}`, `The tower goes on and on${META.st.endless ? ` · My best: F${META.st.endless}` : ""}`);
 function showPath0() {
   scene = "path";
   $("heroui").hidden = true;
@@ -4683,7 +4712,8 @@ function showPath0() {
   const cap = $("towercap");
   cap.hidden = !!R.daily;
   if (!R.daily) {
-    for (let k = 1; k <= 2; k++) {
+    // (at a run's top act nothing lies above the last boss but the summit)
+    for (let k = 1; k <= (R.endless || base + 10 < runTop() ? 2 : 0); k++) {
       const note = k > 1 ? "" : base + 10 < runTop() ? tr(`${base + 10}층 보스를 넘으면 열려요`, `Opens after the floor ${base + 10} boss`) : tr(`${base + 10}층 보스를 쓰러뜨리면 계속 오를 수 있어요`, `Beat the floor ${base + 10} boss to keep climbing`);
       rows.push(`<div class="fl haze h${k}"><span class="fn">${base + 10 + k}</span><i class="me0"></i><div class="opts"><span class="gl">${note}</span></div><i class="tch"></i></div>`);
     }
@@ -4892,7 +4922,7 @@ function victory() {
   earnCoins(true);
   const bn = ENEMIES[R.boss].name, jj = (bn.charCodeAt(bn.length - 1) - 0xac00) % 28 ? "이" : "가";
   $("wintitle").textContent = tr(`${R.floor}층 정복!`, `Floor ${R.floor} conquered!`);
-  $("wintext").textContent = tr(`${bn}${jj} 무너졌어요.${ascUp ? ` 승천 ${R.asc + 1} 해금!` : ""}`, `The ${bn} ${R.boss === "eyelord" ? "have" : "has"} fallen.${ascUp ? ` Ascension ${R.asc + 1} unlocked!` : ""}`);
+  $("wintext").textContent = tr(`${bn}${jj} 무너졌어요.${ascUp ? ` 승천 ${R.asc + 1} 해금!` : ""}`, `${/^The /.test(bn) ? bn : "The " + bn} ${R.boss === "eyelord" ? "have" : "has"} fallen.${ascUp ? ` Ascension ${R.asc + 1} unlocked!` : ""}`);
   $("winhead").innerHTML = runHead(true, souls);
   $("wininfo").innerHTML = runStats();
   $("winextra").innerHTML = endExtra();
@@ -5327,7 +5357,7 @@ function showHeroSel(mode = "normal") {
   audioOn();
   selMode = mode;
   $("heroseltitle").textContent = mode === "endless" ? tr("무한의 탑 · 영웅 선택", "Endless Tower · Choose a hero") : tr("영웅 선택", "Choose a hero");
-  $("heroselsub").textContent = mode === "endless" ? tr(`끝이 없는 탑. 10층마다 더 강한 보스가 나와요. 최고 기록 ${META.st.endless || 0}층`, `A tower without end. A stronger boss every 10 floors. Best: floor ${META.st.endless || 0}`) : tr("3막 30층의 탑. 10층마다 보스가 기다리고, 오를수록 강해져요", "3 acts, 30 floors. A boss every 10 floors, and harder the higher you go");
+  $("heroselsub").textContent = mode === "endless" ? tr(`끝이 없는 탑. 10층마다 더 강한 보스가 나와요. 최고 기록 ${META.st.endless || 0}층`, `A tower without end. A stronger boss every 10 floors. Best: floor ${META.st.endless || 0}`) : tr("5막 50층의 탑. 10층마다 보스가 기다리고, 31층부터는 진짜 실력자만 오를 수 있어요", "5 acts, 50 floors. A boss every 10 floors, and from floor 31 only the best get through");
   if (!isOpen(HEROES[selHero])) selHero = "blade";
   const render = () => {
     $("heroes").innerHTML = Object.entries(HEROES).map(([id, h]) => {

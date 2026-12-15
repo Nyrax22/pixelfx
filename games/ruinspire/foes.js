@@ -117,6 +117,13 @@ const M = {
   flesh: T4(["#9c9496", "#6e676e", "#4a454e", "#2c2930"]),
   leather: T4(["#86603c", "#5e4026", "#3e2816", "#24160c"]),
   wrapD: T4(["#4a4040", "#332c2e", "#221d20", "#141114"]),
+  ice: T4(["#f4fbff", "#bfe6fa", "#7cbce0", "#3e78a6"]),
+  iceD: T4(["#7cb6e4", "#4878b0", "#2a4a80", "#14264a"]),
+  frostC: T4(["#3a4c9a", "#26346e", "#18214a", "#0c1128"]),
+  silver: T4(["#ffffff", "#ccd6e4", "#8e9ab0", "#4e586c"]),
+  voidR: T4(["#4e2c74", "#341a54", "#200e38", "#10061e"]),
+  voidD: T4(["#341a54", "#200e38", "#12061f", "#08020e"]),
+  crown: T4(["#fff0a0", "#f0c040", "#b07c1c", "#5c3c0c"]),
 };
 const VOID = C1("#100a10");
 const RUST = { hi: "#dcd4c8", a: "#aca296", b: "#7e7268", d: "#4e4440", gold: "#8c6c3c", goldD: "#5a4426", grip: "#3e2c26", gripD: "#261a16", wood: "#6e5236", woodD: "#46321f" };
@@ -272,6 +279,49 @@ export const COSTUMES = {
       if (isHand(p)) return M.flesh;
       if (isShin(p)) return M.wrapD;
       return M.leather;
+    },
+  }),
+  // the frost tyrant: a giant in plate grown over with ice, a crown of icicles on the great helm, a glacier-blue tabard,
+  // pale fire in the visor; its greatsword is a single shard of ice
+  frost: costume({
+    ink: "#060c18", eye: "#d6fbff", glow: "#5ae0ff",
+    steel: { hi: "#ffffff", a: "#e0f6ff", b: "#96d2f0", d: "#4a86b4", gold: "#ccd6e4", goldD: "#8e9ab0", grip: "#2a3a5a", gripD: "#16203a" },
+    wear(p, c, r, t) {
+      if (r < 0) return M.ice;
+      if (isHead(p)) {
+        if (r === 4 && c >= 13) return c === 14 || c === 15 ? EYE : VOID;
+        if (r === 5 && c >= 13) return M.iceD;
+        if (p === P_.head && r <= 1) return c % 2 === 0 ? M.ice : M.silver;
+        return M.iceD;
+      }
+      if (p === P_.neck) return M.frostC;
+      if (p === P_.chest) return r <= 6 ? M.ice : c >= 15 ? M.frostC : (c + r) % 5 === 0 ? M.ice : M.iceD;
+      if (p === P_.waist) return r === 16 || r === 17 ? M.silver : M.frostC;
+      if (p === P_.pelvis) return M.frostC;
+      if (isUpper(p)) return r <= 10 ? M.ice : M.iceD;
+      if (isFore(p)) return r >= 20 ? M.silver : M.iceD;
+      if (isHand(p)) return M.iceD;
+      if (isThigh(p)) return (c + r) % 2 ? M.iceD : M.frostC;
+      if (isFoot(p)) return M.ice;
+      return M.iceD;
+    },
+  }),
+  // the ruined king: a shroud of night purple over nothing at all, a gold crown on the hood, two violet fires for eyes,
+  // bone talons, gold at the hem, the hem itself in tatters
+  lich: costume({
+    ink: "#05020a", eye: "#ffd8ff", glow: "#c24aff",
+    steel: { hi: "#ffffff", a: "#f0dcff", b: "#b48ad8", d: "#6a4a90" },
+    cut: (p, c, r) => !isArm(p) && !isHead(p) && r >= 30 + ((c * 5) % 4) - (c % 4 === 0 ? 2 : 0),
+    wear(p, c, r, t) {
+      if (r < 0) return M.voidR;
+      if (p === P_.face) return r === 4 && (c === 14 || c === 16) ? EYE : VOID;
+      if (p === P_.head) return r <= 1 ? (c % 2 ? M.crown : M.gold) : c >= 16 && r >= 3 ? VOID : M.voidR;
+      if (p === P_.chest) return c >= 16 && r >= 6 && r <= 7 ? M.crown : M.voidR;
+      if (p === P_.waist) return r === 16 ? M.crown : M.voidD;
+      if (isHand(p)) return M.bone;
+      if (isFore(p)) return r >= 21 ? M.crown : M.voidR;
+      if (p === P_.pelvis || isThigh(p) || isShin(p) || isFoot(p)) return r >= 27 ? M.voidD : M.voidR;
+      return M.voidR;
     },
   }),
 };
