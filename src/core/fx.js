@@ -107,6 +107,8 @@ function words(out) {
   if (!v) { v = new Uint32Array(out.buffer, out.byteOffset, out.length >> 2); views.set(out, v); }
   return v;
 }
+// the rounding a Uint8ClampedArray does (half to even), so a 32-bit write matches a byte-by-byte one exactly
+const u8 = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 || (d === 0.5 && (f & 1)) ? f + 1 : f; };
 function composite32(f, o, bg, lightK) {
   const n = f.w * f.h, C = f.color, L = f.light, flat = typeof bg === "number";
   for (let i = 0; i < n; i++) {
@@ -136,7 +138,7 @@ function composite32(f, o, bg, lightK) {
         r = Math.min(255, r + lr); g = Math.min(255, g + lg); b = Math.min(255, b + lb);
       }
     }
-    o[i] = (((a + 0.5) | 0) << 24) | (((b + 0.5) | 0) << 16) | (((g + 0.5) | 0) << 8) | ((r + 0.5) | 0);
+    o[i] = (u8(a) << 24) | (u8(b) << 16) | (u8(g) << 8) | u8(r);
   }
 }
 export function composite(f, out, bg = null, lightK = 1) {

@@ -5405,9 +5405,31 @@ function loadArtPack() {
 }
 if (window.__ART0) applyArt(window.__ART0);
 
+
 // ---------- an app of its own: where the browser offers to install the game, a button by the corner ones does it;
 // a service worker keeps it playable offline. Neither runs inside a frame (a portal, the artifact viewer) ----------
 const TOP_LEVEL = (() => { try { return window.self === window.top; } catch { return false; } })();
+// in a portal's frame the arrow keys, the space bar and the wheel would scroll the page around the game, which has
+// nothing to scroll with them: they stop here, unless they're over a list that scrolls. Space on a button presses it
+if (!TOP_LEVEL) {
+  const KEYS = new Set([" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"]);
+  const el = (e) => (e.target instanceof Element ? e.target : null);
+  addEventListener("keydown", (e) => {
+    if (!KEYS.has(e.key) || e.defaultPrevented) return;
+    const t = el(e);
+    if (t && (t.closest("input,textarea,select,[contenteditable]") || (e.key === " " && t.closest("button,a,[role=button]")))) return;
+    e.preventDefault();
+  });
+  const scrolls = (n, dx, dy) => {
+    for (; n && n !== document.body; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (dy && /auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) return true;
+      if (dx && /auto|scroll/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1) return true;
+    }
+    return false;
+  };
+  addEventListener("wheel", (e) => { if (!e.ctrlKey && !scrolls(el(e), e.deltaX, e.deltaY)) e.preventDefault(); }, { passive: false });
+}
 const asApp = () => matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
 let installEv = null;
 addEventListener("beforeinstallprompt", (e) => {
