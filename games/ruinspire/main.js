@@ -1537,6 +1537,8 @@ async function battleLoop() {
     if (!on()) return;
     if (R.hp <= 0) return die();
     if (!alive().length) return winBattle();
+    // (between the wait and here a fluster may have sent the waiting cards back to the hand)
+    if (!b.queue.length || b.fluster > 0 || b.commit || hero.iT > 0) continue;
     try {
       await resolveCard(b.queue.shift());
     } catch (err) {
@@ -5142,7 +5144,7 @@ const QUESTS = {
   fever: { n: 2, coins: 30, name: tr("불타는 투지", "Burning Spirit"), desc: (n) => tr(`피버 타임 ${n}번`, `Enter Fever Time ${n} times`) },
   pdodge: { n: 5, coins: 35, name: tr("그림자 걸음", "Shadow Step"), desc: (n) => tr(`완벽 회피 ${n}번`, `${n} perfect dodges`) },
   parry: { n: 3, coins: 35, name: tr("철벽", "Iron Wall"), desc: (n) => tr(`완벽 방어 ${n}번`, `${n} perfect guards`) },
-  open: { n: 6, coins: 30, name: tr("빈틈 노리기", "Find the Gap"), desc: (n) => tr(`적의 「빈틈!」을 ${n}번 공격`, `Hit ${n} Openings`) },
+  open: { n: 4, coins: 30, name: tr("빈틈 노리기", "Find the Gap"), desc: (n) => tr(`적의 「빈틈!」을 ${n}번 공격`, `Hit ${n} Openings`) },
   calm: { n: 3, coins: 40, name: tr("침착하게", "Keep Calm"), desc: (n) => tr(`허둥대지 않고 전투 ${n}번 승리`, `Win ${n} battles without getting flustered`) },
   combo: { n: 8, coins: 35, max: true, name: tr("연격의 달인", "Chain Master"), desc: (n) => tr(`연격 ${n} 달성`, `Reach an ${n}-chain`) },
   ult: { n: 3, coins: 30, name: tr("필살의 일격", "Finishing Blow"), desc: (n) => tr(`필살기 ${n}번 쓰기`, `Use your ultimate ${n} times`) },
