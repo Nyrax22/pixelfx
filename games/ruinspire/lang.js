@@ -122,7 +122,7 @@ const PAGE_EN = {
   "저스트 회피": "Just Dodge",
   "「지금!」에 회피하면 피해 0! 다음 카드가 반격(1.5배)이 돼요.": "Dodge on NOW! to take no damage. Your next card becomes a counter (×1.5).",
   "패링": "Parry",
-  "「지금!」에 방어 카드를 쓰면 튕겨내고 반격!": "Play a guard card on NOW! to parry the blow and counter!",
+  "방어 카드는 에너지 0, 언제든 쓸 수 있어요. 「지금!」에 쓰면 튕겨내고 반격!": "Guard cards cost no energy: play one any time. On NOW! it parries and counters!",
   "빈틈!": "Opening!",
   "빈틈 · 그로기": "Opening · Stagger",
   "혼란!": "Dazed!",

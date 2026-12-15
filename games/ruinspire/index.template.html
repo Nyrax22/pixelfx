@@ -205,11 +205,15 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 #relics{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;max-width:34vw;scrollbar-width:none}
 .relic{flex:none;width:36px;height:36px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:2px}
 .relic img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#relics.many .relic{width:30px;height:30px;padding:1px}
+.relicrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:4px 0 18px}
+.relicrow .relic.lg{cursor:default}.relicrow .relic.lg:hover{transform:none;border-image-source:var(--fr-card1)}
 .relic.lg{width:auto;height:auto;min-width:180px;max-width:220px;display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:12px;background:linear-gradient(160deg,#2c2552,#16132c);transition:transform .12s,border-color .12s}
 .relic.lg:hover{transform:translateY(-4px);border-color:var(--gold)}
 .relic.lg img{grid-row:span 2;width:56px;height:56px}
 .relic.lg b{font-size:18px;color:var(--ink)}.relic.lg span{font-size:12px;color:var(--dim)}
 .relicopts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+@media (min-width:760px){.relicopts.four{display:grid;grid-template-columns:repeat(2,minmax(200px,240px));justify-content:center}.relicopts.four .relic.lg{max-width:none}}
 #tip{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:20;padding:10px 16px;background:rgba(14,14,30,.96);border:1px solid var(--line);display:grid;gap:2px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #tip span{color:var(--dim);font-size:12px}
 #combo{position:absolute;left:3%;top:6%;display:grid;justify-items:start;line-height:1;pointer-events:none;--heat:0}
@@ -364,7 +368,8 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 #banner.ult{color:#fff;font-size:clamp(34px,8vw,72px);font-size:max(12px,round(down,clamp(34px,8vw,72px),6px));text-shadow:0 0 40px rgba(255,90,30,1),0 0 12px rgba(255,200,80,1),0 4px 0 #000}
 #stage.ultflash::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 30% 70%,rgba(255,160,60,.55),rgba(255,60,20,.2) 50%,transparent 80%);animation:ouch .9s ease-out forwards}
 .herocard .hu{font-size:12px;color:#ffb08a;margin-top:2px}
-@media(max-width:600px){.side.l .pile{display:none}.ultbtn{min-width:72px;min-height:40px;padding:3px 8px}.herocard .hu{grid-column:2}}
+.herocard .ht{display:flex;align-items:center;gap:6px;font-size:12px;color:#c8c0dc;text-align:left;line-height:1.4}.herocard .ht img{width:28px;height:28px;flex:none;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #0d0a14)}.herocard .ht em{font-style:normal;font-weight:700;color:#8af0c8}
+@media(max-width:600px){.side.l .pile{display:none}.ultbtn{min-width:72px;min-height:40px;padding:3px 8px}.herocard .hu,.herocard .ht{grid-column:2}.herocard .ht img{width:22px;height:22px}}
 .ranklist{display:grid;gap:6px;width:min(520px,100%);max-height:46vh;overflow:auto;padding:2px}
 .rrow{display:grid;grid-template-columns:34px 34px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-align:left}
 .rrow em{font-style:normal;font-weight:900;font-size:18px;text-align:center;color:var(--dim)}
@@ -559,6 +564,8 @@ i.coin{box-shadow:0 0 0 2px #0d0a14;background:radial-gradient(circle at 35% 35%
 .tk[data-t=thorn]{box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #ffa03a}.tk[data-t=ghost]{box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #b8d8ff}
 .eu[data-t=heal] .atb i{background:#7be35a}.eu[data-t=summon] .atb i{background:#c89aff}.eu[data-t=thorn] .atb i{background:#ffa03a}.eu[data-t=ghost] .atb i{background:#b8d8ff}
 .card.sealed,.card.off.sealed{filter:none}
+.card .kcap{position:absolute;right:-3px;bottom:-3px;z-index:3;min-width:18px;height:18px;padding:0 4px 1px;display:grid;place-items:center;font:700 12px/1 var(--pf);font-style:normal;color:#1a1424;background:linear-gradient(#f6f2ea 0 60%,#bdb6cf 60%);box-shadow:0 0 0 2px #0d0a14,0 3px 0 2px #0d0a14;pointer-events:none}
+.card.off .kcap{filter:none}
 .card .sealmark{position:absolute;inset:0;z-index:4;display:grid;place-items:center;pointer-events:none;color:#d8b4ff;background:repeating-linear-gradient(45deg,transparent 0 9px,rgba(150,90,230,.5) 9px 13px),repeating-linear-gradient(-45deg,transparent 0 9px,rgba(150,90,230,.5) 9px 13px),rgba(14,8,26,.55)}
 .card .sealmark svg{width:34px;height:34px;filter:drop-shadow(0 2px 0 #0d0a14) drop-shadow(0 0 6px rgba(180,108,255,.9))}
 .atb{height:6px;border:0;background:#0d0a14;box-shadow:0 0 0 2px #0d0a14}
@@ -679,7 +686,7 @@ i.coin{box-shadow:0 0 0 2px #0d0a14;background:radial-gradient(circle at 35% 35%
 .herocard:hover,.skill:hover,.skill:focus-visible,.ware:hover .relic.lg,.ware:hover .potion.lg,.ware:hover .remove,.relic.lg:hover,.evopt:hover:not(:disabled){border-image-source:var(--fr-card3);box-shadow:none}
 .herocard.sel{border-image-source:var(--fr-card3);box-shadow:none;background:#2e2440 padding-box}
 .herocard b{font-weight:700;font-size:24px;text-shadow:var(--ol),0 3px 0 #0d0a14}
-.herocard .hd,.herocard .hs,.herocard .hu{font-size:12px}
+.herocard .hd,.herocard .hs,.herocard .hu,.herocard .ht{font-size:12px}
 .skill{background:#16243a padding-box}.skill.owned{border-image-source:var(--fr-card2)}
 .skill b{font-size:18px;text-shadow:var(--ol1)}.skill span,.skill small{font-size:12px}
 .pips i{width:9px;height:9px;border:0;background:#2a2440;box-shadow:0 0 0 2px #0d0a14}
@@ -1490,7 +1497,7 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .cgi{flex:none}
 .cgi.itm{width:24px;height:24px;background-position:calc(var(--ix)*-24px) 0;background-size:312px 24px}
 .cgi.bd{width:22px;height:22px}
-.cg-all{--c:#e8e0f4}.cg-atk,.dexband.g-atk{--c:#ff9a8a}.cg-mag,.dexband.g-mag{--c:#8ad8ff}.cg-def,.dexband.g-def{--c:#7fe6d8}.cg-sup,.dexband.g-sup{--c:#b6f07a}.cg-cur,.dexband.g-cur{--c:#a6a0bc}
+.cg-all{--c:#e8e0f4}.cg-atk,.dexband.g-atk{--c:#ff9a8a}.cg-mag,.dexband.g-mag{--c:#8ad8ff}.cg-def,.dexband.g-def{--c:#7fe6d8}.cg-sup,.dexband.g-sup{--c:#b6f07a}.cg-cur,.dexband.g-cur{--c:#a6a0bc}.cg-relic,.dexband.g-relic{--c:#ffd24a}
 .dexsub{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 6px;width:100%;margin:2px 0 0}
 .dexsub[hidden]{display:none}
 .dexsub button{display:flex;align-items:center;gap:6px;min-width:0;padding:3px 10px 1px 6px;font:700 14px/1.4 var(--pf);color:#d8d0ea;background:#1a1426;box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.07);text-shadow:0 2px 0 #0d0a14;cursor:pointer;transition:transform .08s}
@@ -2013,7 +2020,7 @@ i.cn{flex:none;display:inline-block;width:12px;height:12px;background:var(--ic-c
 .achpay i.sl{flex:none;display:inline-block;width:18px;height:18px;background:var(--ic-soul) 0 0/100% 100%;image-rendering:pixelated}
 #metamodal .metaup{position:relative;grid-template-columns:52px minmax(0,1fr) auto;column-gap:12px;padding:6px 10px 6px 8px;min-height:64px}
 #metamodal .metaup .mslot{grid-area:g;display:grid;place-items:center;width:52px;height:52px;border:4px solid transparent;border-image:var(--fr-slot) 2 / 4px stretch;background:radial-gradient(circle,rgba(126,200,255,.16),transparent 70%) #0d0a14 padding-box}
-#metamodal .metaup .mslot img{width:36px;height:36px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5))}
+#metamodal .metaup .mslot img{width:40px;height:40px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
 #metamodal .metaup.max .mslot{background:radial-gradient(circle,rgba(255,210,74,.28),transparent 70%) #0d0a14 padding-box}
 #metamodal .metaup>b{display:flex;align-items:baseline;gap:8px}
 #metamodal .metaup>b small{font:400 12px/1 var(--pf);color:#9fd8ff}
@@ -2028,8 +2035,8 @@ i.cn{flex:none;display:inline-block;width:12px;height:12px;background:var(--ic-c
 @media(max-width:600px){
   .metasum .soulbig{width:36px;height:36px;background-size:36px 36px;grid-row:span 2}
   .achpay i.sl{width:12px;height:12px}
-  #metamodal .metaup{grid-template-columns:44px minmax(0,1fr) auto;column-gap:8px;padding:5px 8px 5px 6px}
-  #metamodal .metaup .mslot{width:44px;height:44px}#metamodal .metaup .mslot img{width:30px;height:30px}
+  #metamodal .metaup{grid-template-columns:48px minmax(0,1fr) auto;column-gap:8px;padding:5px 8px 5px 6px}
+  #metamodal .metaup .mslot{width:48px;height:48px}#metamodal .metaup .mslot img{width:40px;height:40px}
   #metamodal .metaup .pips small em{display:none}
 }
 
@@ -2414,7 +2421,7 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
       <div class="hw"><i class="vis"><span class="mtrack"><i></i><i></i></span></i><div><b>적 행동 순서</b><span>위쪽 막대에서 적 얼굴이 왼쪽 빨간 칸에 닿으면 공격이 와요.</span></div></div>
       <div class="hw"><i class="vis"><span class="mcast">박치기<small>막기·회피</small></span></i><div><b>기술 이름표</b><span><b>막기·회피</b>는 방어로 막을 수 있고, <b>회피만!</b>은 꼭 피해야 해요.</span></div></div>
       <div class="hw"><i class="vis"><span class="mbtn">회피</span></i><div><b>저스트 회피</b><span>「지금!」에 회피하면 피해 0! 다음 카드가 반격(1.5배)이 돼요.</span></div></div>
-      <div class="hw"><i class="vis"><svg class="mguard" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/></svg></i><div><b>패링</b><span>「지금!」에 방어 카드를 쓰면 튕겨내고 반격!</span></div></div>
+      <div class="hw"><i class="vis"><svg class="mguard" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/></svg></i><div><b>패링</b><span>방어 카드는 에너지 0, 언제든 쓸 수 있어요. 「지금!」에 쓰면 튕겨내고 반격!</span></div></div>
       <div class="hw"><i class="vis"><span class="mopen">빈틈!</span></i><div><b>빈틈 · 그로기</b><span>공격 직후의 적은 더 아프게 맞아요. 쉬지 않고 때리면 <b>그로기</b>!</span></div></div>
       <div class="hw"><i class="vis"><span class="mdizzy">혼란!</span></i><div><b>연타 금지!</b><span>카드를 연타하면 혼란에 빠져요. 잠깐 카드를 못 쓰고 더 아프게 맞아요.</span></div></div>
       <div class="hw"><i class="vis"><span class="mfever"></span></i><div><b class="pink">피버</b><span>잘 싸우면 차요. 가득 차면 잠깐 에너지 3배, 피해 1.5배!</span></div></div>
