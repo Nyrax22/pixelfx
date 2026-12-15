@@ -60,14 +60,21 @@ export function paintBust(kind, P) {
       for (let x = cx + 1 - half; x <= cx + 1 + half; x++) put(x, y, tone(P.skin, x < cx - 1 ? 2 : 1));
       put(cx - half, y, tone(P.cloth, 3)); put(cx + 2 + half, y, tone(P.cloth, 2));
     }
+  } else if (kind === "blade") {
+    // the cape falling behind the near shoulder, then a blue tabard over a steel breastplate
+    fillE([cx - 12, H + 4, 10, 17], P.band, -0.25, (x, y) => y >= cy + 9);
+    fillE(sh, P.cloth, 0.05, isTop);
+    fillE([cx + 1, H + 2, 9, 9], P.metal, 0.2, (x, y) => y >= cy + 16);
+    for (let y = cy + 17; y < H; y++) { put(cx - 4, y, tone(P.trim, 1)); put(cx + 7, y, tone(P.trim, 2)); }
+    // pauldrons: the near one big and round, a gold rim at its edge; the far one peeking over the other shoulder
+    const pd = [cx - 11, cy + 20, 8.5, 6.5];
+    fillE(pd, P.metal, 0.2, (x, y) => y >= cy + 14);
+    for (let y = cy + 14; y < H; y++) for (let x = 0; x < W; x++) if (inE(x, y, pd) && !inE(x, y, [pd[0], pd[1], pd[2] - 1.3, pd[3] - 1.3])) put(x, y, tone(P.trim, y < cy + 19 ? 0 : 1));
+    fillE([cx + 13, cy + 22, 5.5, 5], P.metal, 0.05, (x, y) => y >= cy + 17);
+    // the gorget: plates round the base of the neck
+    for (let x = cx - 4; x <= cx + 6; x++) { put(x, cy + 13, tone(P.metal, x < cx - 1 ? 2 : 1)); put(x, cy + 14, tone(P.metal, x < cx ? 3 : 2)); }
   } else {
     fillE(sh, P.cloth, 0.05, isTop);
-    // a steel plate on the near shoulder, a leather strap across the chest
-    fillE([cx - 11, cy + 21, 7.5, 6], P.metal, 0.15, (x, y) => y >= cy + 15);
-    for (let y = cy + 15; y < H; y++) for (let k = 0; k < 3; k++) {
-      const x = cx - 6 + ((y - cy - 15) * 1.15 | 0) + k;
-      if (get(x, y)) put(x, y, tone(P.trim, k === 0 ? 1 : k === 1 ? 2 : 3));
-    }
     // the collar
     for (let x = cx - 3; x <= cx + 5; x++) put(x, cy + 13, tone(P.cloth, 2));
   }
@@ -102,9 +109,24 @@ export function paintBust(kind, P) {
     }
   }
   if (kind === "blade") {
-    // hair to the nape, behind the ear
-    const back = [cx - 2.5, cy - 1, 8.4, 9.2];
-    fillE(back, P.hair, 0.05, (x, y) => x < cx - 1 || y < cy - 2);
+    // the plume, springing from the crest and falling back behind the helm: red locks, lit on top, a darker strand in each
+    const pts = [];
+    for (let k = 0; k <= 24; k++) {
+      const t = k / 24, u = 1 - t;
+      // a curve from the crest, up and over to the back, down past the nape
+      const x = u * u * (cx - 1.5) + 2 * u * t * (cx - 9) + t * t * (cx - 16), y = u * u * (cy - 11.5) + 2 * u * t * (cy - 16.5) + t * t * (cy + 2);
+      pts.push([x, y, 3.9 * (1 - t) + 1.5]);
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let best = -1, bt = 0;
+      pts.forEach(([px, py, r], k) => { const d = Math.hypot(x + 0.5 - px, y + 0.5 - py); if (d <= r && (best < 0 || d / r < best)) { best = d / r; bt = k / 24; } });
+      if (best < 0) continue;
+      const [px, py] = pts[Math.round(bt * 24)], above = y + 0.5 < py - 0.4 && x + 0.5 > px - 1;
+      let t = above ? 0 : best < 0.45 ? 1 : 2;
+      if (bt > 0.6) t = Math.min(3, t + 1);
+      if (Math.abs(best - 0.55) < 0.12 && bt > 0.15) t = Math.min(3, t + 1);
+      put(x, y, tone(P.band, t));
+    }
   }
   if (kind === "monk") {
     // the headband's knot and two tails flying back
@@ -132,25 +154,36 @@ export function paintBust(kind, P) {
 
   // ---- in front: hair, hood rim, headband
   if (kind === "blade") {
-    for (const [bx, by, tx, ty, w] of [[cx + 1, cy - 8, cx - 1, cy - 15.5, 2.6], [cx - 4, cy - 8, cx - 9.5, cy - 14, 2.8], [cx - 7, cy - 4, cx - 14.5, cy - 7, 2.8], [cx - 8, cy + 1, cx - 14, cy + 1.5, 2.4]]) spike(bx, by, tx, ty, w, P.hair);
-    // a brown mop: the crown, swept bangs that fall in points over the brow, hair down the back of the head to the nape
-    const top = [cx - 0.8, cy - 3.0, 9.2, 7.8];
-    const bangs = (x) => {
-      let d = 0;
-      for (const [c, h, w] of [[cx + 0.5, 3.4, 2.6], [cx + 3.4, 4.2, 2.4], [cx + 6.2, 3.2, 2.2], [cx + 8.4, 1.6, 1.4]]) d = Math.max(d, h * (1 - Math.abs(x + 0.5 - c) / w));
-      return cy - 3.6 + d;
+    // the helm: a steel dome down to a gold brim over the brow, a guard down the side of the face and over the ear, a
+    // flared neck guard behind; a ridge along the top, rivets, and the light catching the dome
+    const helm = [cx - 0.6, cy - 2.6, 9.7, 9.4], brim = (x) => cy - 4 + (x > cx + 7 ? 1 : 0);
+    const inHelm = (x, y) => {
+      if (inE(x, y, helm) && y < brim(x)) return true;
+      if (x <= cx - 1 && y <= cy + 6 && (inE(x, y, helm) || inE(x, y, [cx - 3, cy + 1, 8.6, 6.4]))) return true;
+      return x <= cx - 5 && y <= cy + 8 && y >= cy && inE(x, y, [cx - 6, cy + 5, 7.2, 4.2]);
     };
-    const lower = (x) => (x <= cx - 5 ? cy + 7 : x <= cx - 2 ? cy + 1 : bangs(x));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (!(inE(x, y, top) || inHead(x, y)) || y >= lower(x)) continue;
-      let t = lit(x, y, top, 0.12);
-      // strands: a darker line down the middle of each lock
-      if (y > cy - 6 && [cx, cx + 3, cx + 6].includes(x) && y < bangs(x) - 0.5) t = Math.min(3, t + 1);
-      if (x <= cx - 5 && y > cy + 2) t = Math.max(t, 2);
-      put(x, y, tone(P.hair, t));
+      if (!inHelm(x, y)) continue;
+      let t = lit(x, y, helm, 0.08);
+      if (y >= brim(x) - 1 && y < brim(x) + 1 && x > cx - 1) { put(x, y, tone(P.trim, y < brim(x) ? 0 : 2)); continue; }
+      if (y > cy + 2 && x <= cx - 1) t = Math.max(t, x > cx - 4 ? 1 : 2);
+      // the face guard's edge, and the neck guard's lip
+      if (x === cx - 1 && y >= brim(x) && y <= cy + 6) t = 3;
+      if (y === cy + 8 || (y === cy + 7 && x > cx - 4)) t = 3;
+      put(x, y, tone(P.metal, t));
     }
-    // tufts standing up at the crown and the back
-    for (const [x, y, t] of [[cx - 4, cy - 11, 0], [cx - 3, cy - 12, 0], [cx - 8, cy - 9, 1], [cx - 9, cy - 8, 1], [cx + 2, cy - 12, 0], [cx - 11, cy - 3, 2], [cx - 11, cy + 1, 2], [cx - 10, cy + 5, 3]]) put(x, y, tone(P.hair, t));
+    // the ridge: a raised band from the brim over the crown, lit on its near side
+    for (let k = 0; k <= 30; k++) {
+      const a = Math.PI * (0.06 + 0.62 * (k / 30)), x = Math.round(helm[0] + Math.cos(a) * (helm[2] - 1.2)), y = Math.round(helm[1] - Math.sin(a) * (helm[3] - 1.0));
+      if (inHelm(x, y)) { put(x, y, tone(P.metal, 0)); if (inHelm(x, y + 1)) put(x, y + 1, tone(P.metal, 2)); }
+    }
+    // a white glint on the dome, rivets of gold on the face guard and the brim
+    for (const [x, y] of [[cx - 4, cy - 8], [cx - 3, cy - 9], [cx - 5, cy - 7]]) if (inHelm(x, y)) put(x, y, 0xffffffff);
+    for (const [x, y] of [[cx - 3, cy + 1], [cx - 3, cy + 4], [cx - 7, cy - 2], [cx + 3, brim(cx + 3) - 1]]) { put(x, y, tone(P.trim, 0)); if (get(x + 1, y + 1)) put(x + 1, y + 1, tone(P.trim, 3)); }
+    // the plume's socket on the crest
+    for (const [x, y, t] of [[cx - 2, cy - 12, 0], [cx - 1, cy - 12, 1], [cx - 2, cy - 11, 1], [cx - 1, cy - 11, 2]]) put(x, y, tone(P.trim, t));
+    // a lock of hair escaping under the brim at the temple
+    for (const [x, y, t] of [[cx, cy - 2, 1], [cx + 1, cy - 2, 2], [cx, cy - 1, 2]]) put(x, y, tone(P.hair, t));
   } else if (kind === "monk") {
     // short black hair, spiked, cut above the band
     const top = [cx - 0.6, cy - 3.6, 8.6, 6.6];
@@ -173,8 +206,8 @@ export function paintBust(kind, P) {
       else if (inE(x, y, grow(openE, 2.0))) put(x, y, tone(P.cloth2, y < cy + 2 ? 0 : 1));
     }
   }
-  // the ear, in front of the hair behind it
-  if (kind !== "mage") {
+  // the ear, in front of the hair behind it (the knight's is under his helm)
+  if (kind !== "mage" && kind !== "blade") {
     const ear = [cx - 3.4, cy + 3.0, 1.9, 2.5];
     fillE(ear, P.skin, 0.3);
     put(cx - 4, cy + 2, tone(P.skin, 2)); put(cx - 4, cy + 3, tone(P.skin, 3)); put(cx - 3, cy + 4, tone(P.skin, 2));

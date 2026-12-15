@@ -932,6 +932,94 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
 #metabtn .ic{--ic:var(--ic-soul)}#achbtn .ic{--ic:var(--ic-trophy)}#rankbtn .ic{--ic:var(--ic-crown)}#learnbtn .ic{--ic:var(--ic-book)}
 .dk b{position:absolute;right:-12px;top:-10px;z-index:1;min-width:20px;padding:1px 4px 0;font:700 12px/1.15 var(--pf);color:#fff;background:#2a62d8;box-shadow:0 0 0 2px #0d0a14;margin:0}
 #achbtn b{background:#a8701a}
+
+/* ---------- the day's rewards: a visit a day, a week round; three goals a day ---------- */
+:root{--ic-chest:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%230d0a14' d='M2 1h8v1h-8zM1 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h5v1h-5zM7 5h5v1h-5zM0 6h1v1h-1zM6 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h12v1h-12z'/%3E%3Cpath fill='%23b8692a' d='M3 3h6v1h-6zM2 4h8v1h-8zM2 6h3v1h-3zM8 6h2v1h-2zM2 7h3v1h-3zM8 7h2v1h-2zM2 8h8v1h-8z'/%3E%3Cpath fill='%23e09a4a' d='M3 2h6v1h-6zM2 3h1v1h-1zM9 3h1v1h-1z'/%3E%3Cpath fill='%237a3e1a' d='M2 9h8v1h-8z'/%3E%3Cpath fill='%23ffd24a' d='M2 2h1v1h-1zM9 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM10 4h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1z'/%3E%3Cpath fill='%23fff3b0' d='M5 5h2v1h-2zM5 6h1v1h-1zM7 6h1v1h-1zM5 7h3v1h-3z'/%3E%3C/svg%3E")}
+#giftbtn .ic{--ic:var(--ic-cal)}
+#giftbtn b{background:#e8384e}
+#giftbtn.due .ic{animation:giftbob 1.1s steps(2,end) infinite;box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #ffd24a,0 0 0 6px #0d0a14,0 0 14px 4px rgba(255,210,74,.55),inset 0 -5px 0 rgba(0,0,0,.3),inset 0 3px 0 rgba(255,255,255,.1)}
+@keyframes giftbob{0%,100%{translate:0 0}50%{translate:0 -3px}}
+#giftmodal .panel{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:min(640px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7a6a9a #120e1c}
+#giftmodal h2{text-align:center;margin-bottom:0;zoom:.86}
+.gsec{display:grid;gap:8px}
+.ghead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ghead b{font:700 16px/1.2 var(--pf);color:#ffd98a;text-shadow:var(--ol1)}
+.ghead span{font:400 12px/1.2 var(--pf);color:#a89cb8}
+#streak{color:#ffb84a;font-weight:700}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.week .day{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;padding:6px 2px 8px;min-height:78px;border:4px solid transparent;border-image:var(--fr-slot) 2 / 4px stretch;background:#151020 padding-box;text-align:center}
+.week .day small{font:400 12px/1 var(--pf);color:#a89cb8;white-space:nowrap}
+.week .day .gi{width:28px;height:28px;background:var(--ic-coin) center/24px 24px no-repeat;image-rendering:pixelated}
+.week .day .gi.soul{background-image:var(--ic-soul)}
+.week .day .gi.chest{width:32px;height:32px;margin-top:-2px;background:var(--ic-chest) center/30px 30px no-repeat;filter:drop-shadow(0 0 6px rgba(255,210,74,.7))}
+.week .day .amt{display:grid;gap:2px;justify-items:center}
+.week .day u{position:absolute;left:50%;bottom:-9px;translate:-50% 0;padding:1px 4px 0;font:700 12px/1.2 var(--pf);text-decoration:none;white-space:nowrap;color:#2a1600;background:#ffd24a;box-shadow:0 0 0 2px #0d0a14}
+.week .day.got{background:#14301c padding-box}
+.week .day.got .gi,.week .day.got .amt{opacity:.45;filter:grayscale(.6)}
+.week .day.got u{color:#0d2a12;background:#8ef07a}
+.week .day.got::after{content:"";position:absolute;left:50%;top:40%;width:26px;height:26px;translate:-50% -50%;background:var(--ic-check) center/26px 26px no-repeat;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #0d0a14)}
+.week .day.now{background:#3a2a10 padding-box;box-shadow:0 0 0 2px #ffd24a,0 0 16px 2px rgba(255,210,74,.45);animation:daypulse 1s steps(2,end) infinite}
+.week .day.next u{color:#e4dcf0;background:#433460}
+.week .day.d7{background:#2a1c38 padding-box}
+.week .day.d7.now{background:#4a3010 padding-box}
+@keyframes daypulse{50%{box-shadow:0 0 0 2px #fff3b0,0 0 22px 4px rgba(255,210,74,.7)}}
+.week .day.pop,.quest.pop{animation:giftpop .5s steps(4,end)}
+@keyframes giftpop{0%{scale:1}35%{scale:1.18}70%{scale:.96}100%{scale:1}}
+.gc,.gs{display:inline-flex;align-items:center;gap:3px;font:700 12px/1 var(--pf);white-space:nowrap}
+.gc{color:#ffe9a8}.gs{color:#9fd8ff}
+.gc i.cn{width:12px;height:12px}
+.gs i.sl{display:inline-block;width:12px;height:12px;background:var(--ic-soul) 0 0/12px 12px;image-rendering:pixelated}
+#loginbtn{justify-self:center;display:inline-flex;align-items:center;gap:10px;margin-top:8px;padding-top:4px;padding-bottom:0;background:linear-gradient(#ffd24a,#f0a020);color:#2a1600;text-shadow:none;animation:daypulse 1s steps(2,end) infinite}
+#loginbtn .gc,#loginbtn .gs{font-size:16px;color:#2a1600}
+#loginbtn .gc i.cn,#loginbtn .gs i.sl{width:16px;height:16px;background-size:16px 16px}
+#loginbtn[hidden]{display:none}
+.gnote{margin:4px 0 0;text-align:center;font:400 12px/1.4 var(--pf);color:#a89cb8}
+.gnote:empty{display:none}
+.gnote .gc,.gnote .gs{vertical-align:-2px}
+.quests{display:grid;gap:6px}
+.quest{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 10px 6px 12px;text-align:left;border:4px solid transparent;border-image:var(--fr-slot) 2 / 4px stretch;background:#151020 padding-box}
+.quest .qt{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 10px;min-width:0}
+.quest .qt>.pline{grid-column:1/-1}
+.quest .qt>b{font:700 13px/1.3 var(--pf);color:#e8e0f4;text-shadow:var(--ol1)}
+.quest .qt>span{font:400 12px/1.35 var(--pf);color:#a89cb8}
+.quest .pline .pbar{max-width:none}
+.quest.done{background:#1c2a14 padding-box}
+.quest.done .qt>b{color:#ffd98a}
+.quest.done .pline .pbar i{background:linear-gradient(#d6ffc8 0 30%,#5ec84a 30% 70%,#2e8a2a 70%)}
+.quest.got{background:#14301c padding-box}
+.quest.got .qt{opacity:.6}
+.quest .qpay{opacity:.85}
+.quest u.stamp{rotate:-8deg;padding:2px 6px 0;font:700 12px/1.3 var(--pf);text-decoration:none;color:#8ef07a;box-shadow:0 0 0 2px #8ef07a;background:rgba(13,10,20,.75)}
+.qget{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:76px;padding:7px 10px 5px;border:0;cursor:pointer;font:700 14px/1 var(--pf);color:#2a1600;background:linear-gradient(#ffd24a,#f0a020);box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 rgba(0,0,0,.25);animation:daypulse 1s steps(2,end) infinite}
+.qget .gc,.qget .gs{color:#2a1600}
+.qget:active{translate:0 2px}
+.quest.qall{background:#211836 padding-box}
+.quest.qall.ready{background:#3a2a10 padding-box}
+.quest.qall .qt>b{color:#ffb84a}
+#giftclose{align-self:center}
+#giftmodal .big{font-size:20px;border-width:8px 8px 13px;border-image-width:8px 8px 13px}
+.goal.quests span{display:grid;gap:3px}
+.goal.quests em{font-style:normal}
+.goal.quests em.ok{color:#8ef07a}
+.goal.quests em b{color:#ffd24a;font-weight:700}
+.goal.quests small em{color:#ffd24a}
+#achtoast .tro.qt{color:#8ef07a}
+@media(max-width:600px){
+  #title .dock{gap:14px}
+  .week{gap:4px}
+  .week .day{min-height:76px;padding:5px 0 8px}
+  .quest .qt{grid-template-columns:minmax(0,1fr)}
+  .week .day .gi{width:22px;height:22px;background-size:20px 20px}
+  .week .day .gi.chest{width:28px;height:28px;background-size:26px 26px}
+  .week .day small{font-size:11px}
+  .gc,.gs{font-size:11px}
+}
+@media(max-width:420px){
+  #title .dock{gap:9px}
+  .dk .ic{width:42px;height:42px;background-size:32px 32px,auto}
+  .week .day small{font-size:10px;letter-spacing:-.5px}
+}
+@media (prefers-reduced-motion:reduce){#giftbtn.due .ic,.week .day.now,#loginbtn,.qget{animation:none}}
 .hintline{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0;max-width:min(620px,94vw);min-height:20px;font:400 12px/1.5 var(--pf);color:#d8d0ea;text-shadow:var(--ol1);transition:opacity .35s}
 .hintline em{flex:none;font-style:normal;font-weight:700;padding:1px 5px 0;line-height:1.3;color:#2a1600;text-shadow:none;background:#ffd24a;box-shadow:0 0 0 2px #0d0a14}
 .hintline.out{opacity:0}
@@ -945,7 +1033,7 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
   /* the tip ticker sits bottom right, across from the dock, so neither ever covers the other; its row stays reserved so the
      mode buttons keep clear of the dock */
   #title .inner{padding-bottom:37px}
-  #title .hintline{position:absolute;right:18px;bottom:18px;max-width:calc(100vw - 400px);justify-content:flex-end;text-align:left}
+  #title .hintline{position:absolute;right:18px;bottom:18px;max-width:calc(100vw - 470px);justify-content:flex-end;text-align:left}
 }
 /* narrower, the mode buttons would reach over the dock: they rise above it */
 @media(min-width:700px) and (max-width:1239px){
@@ -1700,6 +1788,15 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 .eu .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* a shout like "Perfect dodge!" reads over the phase plate, not behind it */
 #floats{z-index:5}
+/* flustered by mashing: the hand greys and sways, and says so */
+#hand.dizzy{animation:dizzyH .32s ease-in-out infinite alternate}
+#hand.dizzy .card,#hand.dizzy .card:hover,#hand.dizzy .card:not(.off):hover{filter:grayscale(.85) brightness(.58)!important}
+#hand.dizzy::after{content:attr(data-dizzy);position:absolute;left:50%;top:42%;z-index:9;pointer-events:none;white-space:nowrap;font:700 clamp(20px,4vw,34px)/1 var(--pf);color:#ffd24a;text-shadow:var(--ol),0 4px 0 #0d0a14,0 0 18px rgba(255,170,40,.85);animation:dizzyT .5s ease-in-out infinite alternate}
+@keyframes dizzyH{from{translate:-4px 0}to{translate:4px 0}}
+@keyframes dizzyT{from{transform:translate(-50%,-50%) rotate(-5deg)}to{transform:translate(-50%,-50%) rotate(4deg) scale(1.06)}}
+.float.fluster{z-index:6;color:#ffd24a;font-size:clamp(20px,3.6vw,34px);font-size:max(12px,round(down,clamp(20px,3.6vw,34px),6px));text-shadow:var(--ol),0 4px 0 #6a3a06,0 0 18px rgba(255,170,40,.9)}
+.float.warn{color:#ffb84a;font:700 clamp(12px,1.9vw,16px) var(--pf);text-shadow:var(--ol1)}
+@media (prefers-reduced-motion:reduce){#hand.dizzy,#hand.dizzy::after{animation:none}}
 /* on a narrow screen a long banner ("Skull Lord is enraged!") folds onto two lines instead of running off both edges */
 @media(max-width:600px){#banner{white-space:normal;width:max-content;max-width:94vw;text-align:center;line-height:1.05;text-wrap:balance}}
 @media(max-width:600px){body:has(#installbtn:not([hidden])) #title{padding-top:62px}}
@@ -1777,6 +1874,7 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
       <button id="dailybtn" class="ghost mode"><i class="ic"></i><span><b>일일 도전</b><small id="dailyinfo">영혼 2배</small></span></button>
     </div>
     <div class="dock">
+      <button id="giftbtn" class="dk"><i class="ic"></i><b id="giftn" hidden>0</b><small>보상</small></button>
       <button id="metabtn" class="dk"><i class="ic"></i><b id="soulsn">0</b><small>영혼 강화</small></button>
       <button id="achbtn" class="dk"><i class="ic"></i><b id="achn">0</b><small>도전과제</small></button>
       <button id="shopbtn" class="dk"><i class="ic"></i><b id="coinn">0</b><small>상점</small></button>
@@ -1933,6 +2031,24 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
     <div class="achtabs" id="achtabs"></div>
     <div class="achlist" id="achlist"></div>
     <button id="achclose" class="big">닫기</button>
+  </div>
+</section>
+
+<section id="giftmodal" class="screen" hidden>
+  <div class="panel giftpanel">
+    <h2>오늘의 보상</h2>
+    <div class="gsec">
+      <div class="ghead"><b>출석 보상</b><span id="streak"></span></div>
+      <div class="week" id="week"></div>
+      <button id="loginbtn" class="big"></button>
+      <p class="gnote" id="loginnote"></p>
+    </div>
+    <div class="gsec">
+      <div class="ghead"><b>오늘의 미션</b><span>매일 새 미션 3개</span></div>
+      <div class="quests" id="quests"></div>
+      <div class="quest qall" id="qall"></div>
+    </div>
+    <button id="giftclose" class="big">닫기</button>
   </div>
 </section>
 

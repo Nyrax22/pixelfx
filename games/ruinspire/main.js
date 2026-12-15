@@ -140,6 +140,9 @@ const MAT = {
   tunic: TONES(["#8ac4ff", "#4f86d6", "#33589e", "#1f3466"]),
   leather: TONES(["#d49e62", "#9e683e", "#6c4228", "#44281a"]),
   steel: TONES(["#f6faff", "#bcc6dc", "#7e88a8", "#4a5272"]),
+  // armour plate: a cooler, darker steel than a blade's, so the sword stands out against it
+  plate: TONES(["#dce4f4", "#98a4c4", "#606c90", "#373e5c"]),
+  mail: TONES(["#8e96b0", "#5e6684", "#3e4460", "#262a3e"]),
   pants: TONES(["#7c728c", "#524a64", "#383146", "#221d2c"]),
   boots: TONES(["#96623c", "#6c432a", "#4a2a1c", "#2c1810"]),
   gold: TONES(["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"]),
@@ -159,21 +162,29 @@ const isFore = (p) => p === P_.foreN || p === P_.foreF, isHand = (p) => p === P_
 const isThigh = (p) => p === P_.thighN || p === P_.thighF || p === P_.kneeN || p === P_.kneeF;
 const isShin = (p) => p === P_.shinN || p === P_.shinF, isFoot = (p) => p === P_.footN || p === P_.footF;
 const COSTUME = {
-  // a young swordsman: brown hair, a blue tunic with a leather strap and a steel shoulder plate, bracers, boots
+  // a young knight: a steel helm with a gold brim and a red plume, steel pauldrons, breastplate, gauntlets and greaves over a
+  // blue tabard, a leather belt with a gold buckle, a red cape (TRIMS)
   blade: {
-    ink: "#1c1426", eye: "#1c1426", mark: "#ffd24a", white: "#f4f0ff", brow: "hair",
+    ink: "#1c1426", eye: "#1c1426", mark: "#ffd24a", white: "#f4f0ff",
     wear(p, c, r) {
-      if (p === P_.head) return r <= 2 || (c <= 11 && r <= 5) ? MAT.hair : MAT.skin;
-      if (p === P_.face || p === P_.neck) return MAT.skin;
-      if (p === P_.chest) return c - 11 === r - 7 || c - 12 === r - 7 ? MAT.leather : MAT.tunic;
+      // the plume rides the head drawn as the face's part (BUILDS.heroBlade): a face pixel off the face is plume
+      if (p === P_.face && (r <= 2 || c <= 11)) return MAT.red;
+      if (p === P_.head || p === P_.face) {
+        if (r === 3) return c >= 13 ? MAT.gold : MAT.plate;
+        if (r <= 2) return MAT.plate;
+        if (c <= 11) return r >= 6 ? MAT.hair : c === 11 && r === 4 ? MAT.gold : MAT.plate;
+        return MAT.skin;
+      }
+      if (p === P_.neck) return MAT.mail;
+      if (p === P_.chest) return r >= 12 ? MAT.tunic : MAT.plate;
       if (p === P_.waist) return r === 16 || r === 17 ? (c >= 15 ? MAT.gold : MAT.leather) : MAT.tunic;
       if (p === P_.pelvis) return MAT.tunic;
-      if (isUpper(p)) return r <= 10 ? MAT.steel : MAT.tunic;
-      if (isElbow(p)) return MAT.tunic;
-      if (isFore(p)) return r >= 18 ? MAT.leather : MAT.tunic;
-      if (isHand(p)) return MAT.boots;
-      if (isThigh(p)) return MAT.pants;
-      if (isShin(p)) return r <= 30 ? MAT.leather : MAT.boots;
+      if (isUpper(p)) return r <= 11 ? MAT.plate : MAT.tunic;
+      if (isElbow(p)) return MAT.plate;
+      if (isFore(p)) return r >= 18 ? MAT.plate : MAT.tunic;
+      if (isHand(p)) return MAT.leather;
+      if (isThigh(p)) return MAT.mail;
+      if (isShin(p)) return r <= 33 ? MAT.plate : MAT.boots;
       if (isFoot(p)) return MAT.boots;
       return null;
     },
@@ -217,14 +228,16 @@ const COSTUME = {
   },
 };
 // the heroes drawn as game heroes: a big head (fit: the costume and its eye sit on it where they would), big fists and
-// boots, and a shape to know each by at a glance: the swordsman's swept-back spikes, the mage's hood point, the fighter's
+// boots, and a shape to know each by at a glance: the knight's plumed helm, the mage's hood point, the fighter's
 // bristling crop. adds ride the head in its own frame (x forward, y up), placed for the bigger head
 // (spikes and points are given on the plain head, crown at y 3.3, and grow with the head)
 const onHead = (k, adds) => adds.map(([at, to, r, r1]) => ({ on: "head", at: at.map((v) => v * k), to: to.map((v) => v * k), r: [r * k], r1: r1 * k, part: "head" }));
 Object.assign(BUILDS, {
   heroBlade: {
-    fit: true, head: 1.4, face: 1.4, neck: 0.85, shoulder: 1.08, hand: 1.25, foot: 1.2,
-    adds: onHead(1.4, [[[0.4, 2.6, 0.3], [-0.5, 5.0, 0.3], 1.2, 0.22], [[-0.9, 2.4, 0.15], [-3.1, 4.5, 0.15], 1.25, 0.22], [[-1.8, 1.4, 0], [-4.5, 2.2, 0], 1.2, 0.22], [[1.4, 2.3, 0.5], [3.3, 2.0, 0.5], 0.85, 0.2]]),
+    fit: true, head: 1.4, face: 1.4, neck: 0.95, shoulder: 1.22, hand: 1.25, foot: 1.2, chest: 1.06,
+    // the helm's crest ridge, then the plume springing from it and sweeping back (drawn as the face's part: see COSTUME)
+    adds: [...onHead(1.4, [[[1.2, 2.9, 0], [-1.6, 3.1, 0], 0.75, 0.75]]),
+      ...onHead(1.4, [[[0.5, 3.5, 0], [-1.8, 5.1, 0], 1.05, 1.0], [[-1.8, 5.0, 0], [-5.0, 3.9, 0], 1.0, 0.75], [[-4.8, 4.0, 0], [-6.6, 1.2, 0], 0.75, 0.3], [[-3.0, 4.2, 0], [-5.4, 1.8, 0], 0.6, 0.3]]).map((a) => ({ ...a, part: "face" }))],
   },
   heroMage: {
     fit: true, head: 1.36, face: 1.36, neck: 0.85, hand: 1.15, foot: 1.12,
@@ -271,7 +284,7 @@ const OSKINS = {
   blade: [
     { id: "base", name: tr("청색 기사복", "Blue Knight"), price: 0, desc: tr("탑에 처음 오른 날의 옷", "Worn on the very first climb") },
     { id: "ranger", name: tr("숲의 순찰자", "Forest Ranger"), price: 0, desc: tr("초록 망토의 길잡이", "A green-cloaked pathfinder"), sub: { tunic: ["#a8e07a", "#5aa848", "#3a7a34", "#1e4a24"], red: ["#f0d890", "#c8a050", "#8a6a2a", "#4a3a18"], steel: ["#e8d8b8", "#b8a080", "#7a6850", "#4a3c2c"] }, mark: "#f0d890" },
-    { id: "black", name: tr("흑기사", "Black Knight"), price: 500, desc: tr("검은 갑옷에 붉은 망토", "Black armor, red cape"), sub: { tunic: ["#6a6480", "#3e3a50", "#28243a", "#16131f"], steel: ["#c8c8d8", "#7a7a90", "#4a4a60", "#2a2a3c"], leather: ["#e06a6a", "#a83a3a", "#701e28", "#421018"], red: ["#ff6a5a", "#d0242c", "#8a1420", "#4a0a14"], hair: ["#5e586e", "#363242", "#221e2c", "#14111a"] }, mark: "#ff3a3a" },
+    { id: "black", name: tr("흑기사", "Black Knight"), price: 500, desc: tr("검은 갑옷에 붉은 망토", "Black armor, red cape"), sub: { tunic: ["#6a6480", "#3e3a50", "#28243a", "#16131f"], steel: ["#c8c8d8", "#7a7a90", "#4a4a60", "#2a2a3c"], plate: ["#8c8aa2", "#55536c", "#35334a", "#1c1a2a"], mail: ["#5e586e", "#3a3648", "#26222f", "#15121c"], leather: ["#e06a6a", "#a83a3a", "#701e28", "#421018"], red: ["#ff6a5a", "#d0242c", "#8a1420", "#4a0a14"], hair: ["#5e586e", "#363242", "#221e2c", "#14111a"] }, mark: "#ff3a3a" },
     { id: "paladin", name: tr("백은 성기사", "Silver Paladin"), price: 900, desc: tr("금빛 견갑, 푸른 망토", "Gold pauldrons, blue cape"), sub: { tunic: ["#ffffff", "#e0e6f4", "#aab4cc", "#6a7490"], steel: ["#fff6b4", "#ffd24a", "#d09a24", "#8a5a14"], leather: ["#8ac4ff", "#4f86d6", "#33589e", "#1f3466"], red: ["#9ad8ff", "#3a8ae0", "#2456a8", "#142e66"], hair: ["#fff0a0", "#f0c850", "#b88a2a", "#6a4a14"], pants: ["#c8c4d8", "#8e88a4", "#5e5874", "#3a3448"] }, mark: "#ffd24a" },
   ],
   mage: [
@@ -298,6 +311,7 @@ function lookFor(id, w = WORN.w, o = WORN.o[id]) {
   const wmap = ws.c ? new Map(STEEL_KEYS.map((k, i) => [STEEL[k], hex(ws.c[i]) >>> 0])) : null;
   const sub = new Map();
   for (const [k, v] of Object.entries(os.sub || {})) sub.set(MAT[k], TONES(v));
+  if (os.sub && os.sub.steel && !os.sub.plate) sub.set(MAT.plate, TONES(os.sub.steel));
   // the fighter's fist wraps take the blade's metal
   if (id === "monk" && ws.c) sub.set(MAT.wrap, TONES([ws.c[0], ws.c[1], ws.c[2], ws.c[3]]));
   const set = new Set(ws.c ? ws.c.slice(0, 4).map((c) => hex(c) >>> 0) : [STEEL.hi, STEEL.a, STEEL.b, STEEL.d]);
@@ -856,7 +870,7 @@ applyOpt();
 // ---------- heroes ----------
 
 const HEROES = {
-  blade: { name: tr("검사", "Swordsman"), desc: tr("균형 잡힌 전사. 전투에서 이기면 체력을 회복해요.", "A balanced fighter who heals after every win."), max: 72, relic: "ember",
+  blade: { name: tr("기사", "Knight"), desc: tr("균형 잡힌 기사. 전투에서 이기면 체력을 회복해요.", "A balanced knight who heals after every win."), max: 72, relic: "ember",
     deck: ["strike", "strike", "strike", "strike", "strike", "defend", "defend", "defend", "defend", "double"],
     aff: ["thrust", "dash", "cleave", "hammer", "scythe", "spin", "sweep", "shield", "uppercut", "pound", "stomp", "bulwark"],
     ult: { name: tr("검성 난무", "Saint's Dance"), desc: tr("모든 적에게 9씩 네 번 베기", "Slash all enemies for 9, four times"), fx: comboFx, d: 9, aoe: true } },
@@ -998,7 +1012,18 @@ function showAchToast() {
   if (!id) { achShowing = false; return; }
   achShowing = true;
   achCur = id;
-  const a = ACH[id], u = unlockText(id), el = $("achtoast");
+  const el = $("achtoast");
+  if (id.quest) {
+    const D = QUESTS[id.quest];
+    el.innerHTML = `<i class="tro qt">✓</i><small>${tr("오늘의 미션 완료", "Daily mission done")} · <em class="cns"><i class="cn"></i>+${D.coins}</em></small><b>${esc(D.name)}</b><span class="un">${tr("타이틀 화면의 「보상」에서 받으세요", "Claim it under Rewards on the title screen")}</span>`;
+    el.hidden = false;
+    el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+    snd("ach", 784, 0.12, "triangle", 0.05, 1.5);
+    clearTimeout(achT);
+    achT = setTimeout(() => { el.hidden = true; achCur = null; showAchToast(); }, 3000);
+    return;
+  }
+  const a = ACH[id], u = unlockText(id);
   el.innerHTML = `<i class="tro">★</i><small>${tr("도전과제 달성", "Achievement")} · <em class="soul">+${a.souls} ${tr("영혼", "souls")}</em> · <em class="cns"><i class="cn"></i>+${a.coins}</em></small><b>${esc(a.name)}</b>${u ? `<span class="un">${tr("해금", "Unlocks")}: ${esc(u)}</span>` : ""}`;
   el.hidden = false;
   el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
@@ -1508,7 +1533,7 @@ async function battleLoop() {
   const b = B, my = ++b.gen;
   const on = () => B === b && b.live && b.gen === my;
   while (on()) {
-    await until(() => !on() || R.hp <= 0 || !alive().length || (b.queue.length > 0 && !b.commit && !(hero.iT > 0)));
+    await until(() => !on() || R.hp <= 0 || !alive().length || (b.queue.length > 0 && !b.commit && !(hero.iT > 0) && !(b.fluster > 0)));
     if (!on()) return;
     if (R.hp <= 0) return die();
     if (!alive().length) return winBattle();
@@ -1570,6 +1595,7 @@ function gainFever(n) {
   if (B.fever >= 100) startFever();
 }
 function startFever() {
+  questProg("fever");
   B.fever = 100;
   B.fevK = 0;
   B.feverT = B.feverMax = FEVER_T + sk("frenzy");
@@ -1640,11 +1666,62 @@ function whiff() {
   moGain(-5);
   if (b.fat >= 2) floatAt(hero.x, FLOOR - 84, b.fat >= 3 ? tr("숨이 차요!", "Out of breath!") : tr("헛회피", "Wasted dodge"), "info");
 }
+// ---------- mashing: cards thrown out in a flurry of taps, with no eye on the monsters, leave the hero flustered ----------
+// taps: card taps inside win seconds that trip it (more in fever, when cards come thick and fast); fails: taps on cards that
+// can't go (no energy, a full line) inside fwin; t: how long it lasts, longer by step each time it comes again within
+// again seconds (up to max); vuln: how much harder a blow lands on a flustered hero. caught: how much harder one lands on
+// a hero caught in the middle of his own attack, stepping in or swinging: the price of not watching the monster
+const MASH = { win: 1.2, taps: 5, tapsFv: 8, fwin: 1.6, fails: 3, failsFv: 4, t: 1.5, step: 0.6, max: 2.7, again: 6, vuln: 1.3, caught: 1.1 };
+// a card tapped (ok: it could go). true when the tap tripped the fluster, and so does nothing
+function noteTap(ok) {
+  const b = B;
+  if (!b || !b.live || b.kind === "demo" || b.tut || TUT) return false;
+  const now = b.rclock || 0, fv = b.feverT > 0;
+  b.taps = (b.taps || []).filter((t) => now - t <= MASH.win);
+  b.fails = (b.fails || []).filter((t) => now - t <= MASH.fwin);
+  b.taps.push(now);
+  if (!ok) b.fails.push(now);
+  const nT = fv ? MASH.tapsFv : MASH.taps, nF = fv ? MASH.failsFv : MASH.fails;
+  if (b.taps.length >= nT || b.fails.length >= nF) { fluster(); return true; }
+  // one tap short of it: a word of warning, now and then
+  if ((b.taps.length >= nT - 1 || b.fails.length >= nF - 1) && now - (b.warnAt ?? -9) > 3) { b.warnAt = now; floatAt(hero.x, FLOOR - 100, tr("천천히! 마구 누르면 허둥대요", "Easy! Mashing gets you flustered"), "warn"); }
+  return false;
+}
+function fluster() {
+  const b = B, now = b.rclock || 0;
+  b.flusterN = now - (b.flusterAt ?? -99) < MASH.again ? (b.flusterN || 0) + 1 : 1;
+  b.flusterAt = now;
+  b.fluster = b.flusterMax = Math.min(MASH.max, MASH.t + MASH.step * (b.flusterN - 1));
+  b.flusters = (b.flusters || 0) + 1;
+  b.taps = [];
+  b.fails = [];
+  // the cards still waiting in line go back to the hand, paid back: what he loses is the moment (a guard that went up at
+  // its tap stays in line: it has already done its work)
+  b.queue = b.queue.filter((q) => {
+    if (q.ult || q.pre !== undefined) return true;
+    (b.hand.length < RT.handCap ? b.hand : b.discard).push(q.inst);
+    b.energy = Math.min(b.maxE + 3, b.energy + stat(q.inst).cost);
+    return false;
+  });
+  if (b.commit === "step") b.cancel = true;
+  moGain(-12);
+  dropCombo();
+  floatAt(hero.x, FLOOR - 86, tr("허둥지둥!", "Flustered!"), "fluster");
+  snd("fluster", 620, 0.4, "square", 0.04, 0.3);
+  setTimeout(() => snd("fluster2", 460, 0.3, "square", 0.035, 0.3), 120);
+  shake(0.18, 2);
+  if (OPT.tips && (META.st.mashTips || 0) < 2) {
+    META.st.mashTips = (META.st.mashTips || 0) + 1;
+    saveMeta();
+    coachTip(tr("허둥지둥!", "Flustered!"), tr("카드를 마구 누르면 주인공이 허둥대요. 잠깐 카드를 못 쓰고, 맞으면 더 아파요! 적이 공격할 땐 피하고, 「공격!」이 뜨면 카드를 차분히 내세요", "Mash the cards and your hero gets flustered: no cards for a moment, and blows hurt more! Dodge when they attack, and play cards calmly when ATTACK! shows"));
+  }
+  renderAll();
+}
 // how the fight went, judged on skill: the momentum reached, perfect moves, cuts, and the blows taken
 const GRADE_COINS = [2, 3, 5, 7, 10];
 function gradeFight() {
   const b = B, hits = b.hitsTaken || 0;
-  const p = (b.moTop || 0) * 16 + Math.min(30, (b.perfects || 0) * 6) + (b.cutsN || 0) * 4 + (hits ? -hits * 9 : 22);
+  const p = (b.moTop || 0) * 16 + Math.min(30, (b.perfects || 0) * 6) + (b.cutsN || 0) * 4 + (hits ? -hits * 9 : 22) - (b.flusters || 0) * 12 - (b.caughtN || 0) * 4;
   return p >= 80 ? 4 : p >= 56 ? 3 : p >= 34 ? 2 : p >= 14 ? 1 : 0;
 }
 function gainCoins(n) {
@@ -1764,6 +1841,7 @@ function battleTick(dt) {
     if (b.dodgeOn) { b.dodgeOn = false; if (!b.dodgeHit) whiff(); }
   }
   if (b.fat > 0 && (b.fatT -= hdt) <= 0) { b.fat--; b.fatT = 1.2; }
+  if (b.fluster > 0 && (b.fluster -= hdt) <= 0) { b.fluster = 0; renderAll(); }
   // momentum holds a few seconds after the last good move, then ebbs
   if (b.mo > 0 && (b.moT = (b.moT || 0) + hdt) > MO.hold) moGain(-MO.fall * hdt);
   if (b.dodgeCd > 0) b.dodgeCd -= hdt;
@@ -1862,7 +1940,7 @@ function canPlay(inst) {
 // goes up the instant it is tapped, whatever is still in line, so a block is timed by the player and nothing else
 const pureGuard = (c) => !!(c.block && !c.d);
 function playCard(uid, target) {
-  if (!B || !B.live) return false;
+  if (!B || !B.live || B.fluster > 0) return false;
   const idx = B.hand.findIndex((c) => c.uid === uid);
   if (idx < 0) return false;
   const inst = B.hand[idx], c = stat(inst), guard = pureGuard(c) && B.kind !== "demo";
@@ -1918,7 +1996,7 @@ async function resolveCard(q) {
     if (B.combo > 1) floatAt(HOME + 40, FLOOR - 104, tr(`연격 ${B.combo} 폭발!`, `${B.combo}-chain burst!`), "perfect");
     B.combo = has("beads") ? 1 : 0;
   } else B.combo += 1 + (c.comboAdd || 0) + (B.lastJudge === "perfect" ? 1 : 0);
-  R.st.combo = Math.max(R.st.combo, B.combo);
+  R.st.combo = Math.max(R.st.combo, B.combo); questProg("combo", B.combo, true);
   B.comboT = chainTime();
   updateCombo(true);
   checkAch();
@@ -1999,6 +2077,7 @@ function poiseHit(e, p) {
     gainFever(25);
     gainXP(3);
     META.st.cuts = (META.st.cuts || 0) + 1;
+    questProg("peril");
     nextIntent(e, (e.mi + 1) % e.D.moves.length);
   }
   META.st.breaks = (META.st.breaks || 0) + 1;
@@ -2306,7 +2385,7 @@ async function doCombo(C, target) {
   else if (C.id === "fort") { addFx(blockFx, HOME, FLOOR, {}); gainBlock(8); }
   else if (C.id === "surge") { B.energy += 1; floatAt(HOME, FLOOR - 64, tr("에너지 +1", "Energy +1"), "buff"); }
   B.combo += 1;
-  R.st.combo = Math.max(R.st.combo, B.combo);
+  R.st.combo = Math.max(R.st.combo, B.combo); questProg("combo", B.combo, true);
   updateCombo(true);
   checkAch();
   await sleep(0.3);
@@ -2391,7 +2470,7 @@ async function performCard(c, target) {
     const anchor = (c.needsTarget ? target : c.chain ? al[0] : al[Math.floor((al.length - 1) / 2)]) ?? al[0];
     if (anchor) ox = Math.max(36, Math.min(Math.round(anchor.x - tgs[0].x), 250));
   }
-  if (live) { B.commit = "step"; B.cutReq = false; B.cancel = false; }
+  if (live) { B.commit = "step"; B.cutReq = false; B.cancel = false; B.atkMove = !!c.d; }
   // step in
   if (Math.abs(ox - hero.x) > 4) {
     hero.tx = ox;
@@ -2443,8 +2522,8 @@ async function performCard(c, target) {
   const free = () => { if (B.commit && act.t >= commitT) B.commit = false; return !B.commit; };
   const gone = () => live && (B !== b0 || !b0.live);
   await until(() => act.t >= detach || (!loop && act.done()) || gone() || (cuttable && free() && (B.cutReq || B.queue.length > 0)));
-  if (gone()) { if (hero.act === act) hero.act = null; if (B === b0) B.commit = false; return "gone"; }
-  if (live) { B.commit = false; B.cutReq = false; }
+  if (gone()) { if (hero.act === act) hero.act = null; if (B === b0) { B.commit = false; B.atkMove = false; } return "gone"; }
+  if (live) { B.commit = false; B.cutReq = false; B.atkMove = false; }
   hero.act = null;
   if (loop) act.stop();
   if (!act.done()) fxs.push({ update: (dt) => act.update(dt), draw: (f) => act.draw(f, { body: false, target: false }), done: () => act.done() || (loop && act.t > 2.2) });
@@ -2504,7 +2583,7 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   e.lx += (h.push ?? 1) * (ctx.crit ? 13 : dmg >= 15 ? 10 : 7) * (e.D.boss ? 0.35 : 1);
   if (h.skin && SKIN[h.skin]) { e.skin = SKIN[h.skin]; e.skinT = 0.6; }
   floatAt(e.x, e.y - e.D.top + 8, dmg ? String(dmg) : tr("막힘", "Blocked"), ctx.crit || dmg >= 20 ? "crit" : blocked && !dmg ? "blocked" : "dmg");
-  if (open && first && !ctx.opened) { ctx.opened = true; floatAt(e.x + 6, e.y - e.D.top - 26, tr("빈틈!", "Opening!"), "good"); if (!B.lastJudge) B.lastJudge = "good"; gainUlt(3); moGain(3); }
+  if (open && first && !ctx.opened) { ctx.opened = true; floatAt(e.x + 6, e.y - e.D.top - 26, tr("빈틈!", "Opening!"), "good"); if (!B.lastJudge) B.lastJudge = "good"; gainUlt(3); moGain(3); questProg("open"); }
   if (dmg >= 15 && B.kind !== "demo") { slowT = Math.max(slowT, 0.07); hitStop(0.045); kick(2); }
   snd("hit", 160 + Math.random() * 60, 0.09, "square", 0.05, 0.5);
   noise(0.08, 0.05);
@@ -2548,6 +2627,7 @@ function killEnemy(e) {
     if (e.D.boss && pf.c.id === "ult") R.st.ultBoss = true;
   }
   if (B.feverT > 0 && ++B.fevK >= 3) R.st.fever3 = true;
+  questProg("kill");
   moGain(4);
   if (B.tok === e) { B.tok = null; B.tokT = 0.3; }
   e.ltx = 0;
@@ -2614,6 +2694,8 @@ function enemyDmg(e, m) {
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
   // a boss swings often, so each blow is a little lighter
   if (e.D.boss) d *= 0.85;
+  // the first two floors are where a new climber learns to wait for the opening: their blows land softer
+  if ((R.floor || 0) <= 2 && !e.D.elite && !e.D.boss && !R.endless) d *= 0.85;
   if (M("rush")) d *= 1.25;
   if (M("glass")) d *= 1.4;
   if (e.weak) d *= 0.75;
@@ -2672,6 +2754,7 @@ function useUlt() {
   const u = HEROES[R.hero].ult;
   if (R.ult < 100) { showTip(tr(`필살기: ${u.name}`, `Ultimate: ${u.name}`), tr(`${u.desc}. 완벽 회피, 콤보, 빈틈 공격, 그로기로 게이지를 채우세요 (${Math.floor(R.ult)}%)`, `${u.desc}. Fill the gauge with perfect dodges, combos, openings and staggers (${Math.floor(R.ult)}%)`)); return; }
   if (B.queue.some((q) => q.ult)) return;
+  if (B.fluster > 0) { floatAt(hero.x, FLOOR - 90, tr("허둥지둥!", "Flustered!"), "info"); return; }
   R.ult = 0;
   B.queue.unshift({ ult: true });
   B.swapMode = false;
@@ -2697,6 +2780,7 @@ async function resolveUlt() {
     if (B === b) { b.cine = false; b.acting = false; renderAll(); }
     return;
   }
+  questProg("ult");
   await performCard(u, focusFoe());
   if (u.comboAdd) { B.combo += u.comboAdd; updateCombo(true); }
   checkAch();
@@ -2796,7 +2880,16 @@ function landHit(e, m) {
     renderAll();
     return;
   }
-  const d = enemyDmg(e, m);
+  let d = enemyDmg(e, m);
+  // caught stepping in or swinging, or flustered: it lands harder
+  const caught = !!B.atkMove && (B.commit === "swing" || B.commit === "step");
+  if (caught) {
+    d = Math.round(d * MASH.caught);
+    B.caughtN = (B.caughtN || 0) + 1;
+    floatAt(hero.x, FLOOR - 104, tr("공격 중에 맞았다!", "Caught mid-attack!"), "peril");
+    if (OPT.tips && (META.st.caughtTips || 0) < 1 && !B.tut) { META.st.caughtTips = 1; saveMeta(); sleep(0.5).then(() => coachTip(tr("공격 중에 맞았어요", "Caught mid-attack"), tr("적이 빨갛게 빛나며 공격을 모을 때 카드를 내면, 휘두르는 동안 맞아서 더 아파요. 그땐 피하고, 공격이 끝나 「공격!」이 뜨면 치세요", "Play a card while a monster glows red, gathering a blow, and it hits you mid-swing, harder. Dodge then, and strike once it has swung and ATTACK! shows"))); }
+  }
+  if (B.fluster > 0) d = Math.round(d * MASH.vuln);
   // a dodge or a guard that ran out just before the blow: too early, by how much; a guard against what no guard holds
   const now = B.rclock || 0, gap = now - (B.dodgeAt ?? -9), gg = now - (B.guardAt ?? -9);
   if (!OPT.tips) {}
@@ -2829,6 +2922,7 @@ function parried(e, m) {
   moGain(16);
   R.st.parries = (R.st.parries || 0) + 1;
   META.st.parries = (META.st.parries || 0) + 1;
+  questProg("parry");
   floatAt(hero.x + 8, FLOOR - 70, tr("완벽 방어!", "Perfect guard!"), "perfect parry");
   addFx(sparkFx, hero.x + 18, FLOOR - 24, {});
   SPK.parry(hero.x + 18, FLOOR - 26);
@@ -2844,7 +2938,7 @@ function parried(e, m) {
   gainFever(10);
   gainXP(1);
   b.combo++;
-  R.st.combo = Math.max(R.st.combo, b.combo);
+  R.st.combo = Math.max(R.st.combo, b.combo); questProg("combo", b.combo, true);
   b.comboT = chainTime();
   updateCombo(true);
   b.ctrT = DG.ctr;
@@ -2876,7 +2970,8 @@ function slipped(e, m, perfect) {
   if (b.pdodges >= 5) R.st.pd5 = true;
   b.pStreak = (b.pStreak || 0) + 1;
   R.st.pStreak = Math.max(R.st.pStreak || 0, b.pStreak);
-  if (m.peril) { META.st.perilSlips = (META.st.perilSlips || 0) + 1; }
+  if (m.peril) { META.st.perilSlips = (META.st.perilSlips || 0) + 1; questProg("peril"); }
+  questProg("pdodge");
   moGain(m.peril ? 22 : 14);
   floatAt(hero.x, FLOOR - 70, m.peril ? tr("간파!", "Saw it coming!") : tr("완벽 회피!", "Perfect dodge!"), "perfect");
   SPK.dodge(hero.x, FLOOR, true);
@@ -2890,7 +2985,7 @@ function slipped(e, m, perfect) {
   gainFever(m.peril ? 22 : 12);
   gainXP(m.peril ? 3 : 1);
   b.combo++;
-  R.st.combo = Math.max(R.st.combo, b.combo);
+  R.st.combo = Math.max(R.st.combo, b.combo); questProg("combo", b.combo, true);
   b.comboT = chainTime();
   updateCombo(true);
   // ready to go again at once, and the next card is a counter
@@ -3006,6 +3101,9 @@ async function winBattle() {
   if (has("ember")) healHero(6);
   R.gold += B.gold;
   B.banked = true;
+  questProg("gold", B.gold);
+  if (!B.flusters) questProg("calm");
+  if (B.kind === "boss" || B.kind === "elite") questProg("elite");
   keepCombo();
   if (B.kind === "boss") {
     META.st.bosses++;
@@ -3214,10 +3312,10 @@ function update(dt) {
   if (shakeT > 0) shakeT -= dt;
 }
 
-// ---------- what flutters: a scarf on the swordsman, headband tails on the fighter, a hood's tail on the mage; each a
+// ---------- what flutters: a cape on the knight, headband tails on the fighter, a hood's tail on the mage; each a
 // little chain pinned to the body that trails behind as he moves ----------
 const TRIMS = {
-  blade: [{ part: P_.chest, row: 7, n: 7, len: 3, w: 2, mat: "red", g: 80, wind: 170 }],
+  blade: [{ part: P_.chest, row: 8, n: 7, len: 2.6, w: 1, wx: 4, cape: true, mat: "red", g: 95, wind: 120 }],
   monk: [{ part: P_.head, row: 3, n: 5, len: 2.6, w: 1, mat: "red", g: 70, wind: 150 }, { part: P_.head, row: 3, n: 4, len: 2.6, w: 1, mat: "red", g: 110, wind: 120, dy: 1 }],
   mage: [{ part: P_.head, n: 5, len: 2.4, w: 2, mat: "hood", g: 170, wind: 70, dy: 2 }],
 };
@@ -3242,7 +3340,7 @@ function anchorOf(r, t, ti) {
   if (best) best = [best[0], best[1] + (t.dy || 0)];
   return (m[key] = best);
 }
-// the swordsman waits with his blade up; the others with open hands
+// the knight waits with his blade up; the others with open hands
 const holdOf = (id) => (id === "blade" ? { weapon: "sword", fx: 12, sa: -0.85 } : null);
 function idlePose() {
   const breathe = Math.floor(heroT * 2.5) & 1;
@@ -3251,6 +3349,7 @@ function idlePose() {
   if (moving) q = { ...q, lean: 4, crouch: 5, ffx: 10, fbx: -9, ghost: true };
   if (hero.iT > 0) q = { ...q, lean: -7, crouch: 7, ghost: true };
   if (hero.hurtT > 0) q = { ...q, lean: -5, crouch: 4, fx: 4, fy: -27, bx: 2, by: -25, hx: -2, ffx: 4, fbx: -9 };
+  else if (B && B.fluster > 0 && scene === "battle") { const w = Math.sin(heroT * 7); q = { ...q, lean: Math.round(w * 5), crouch: q.crouch + 3, hx: Math.round(w * 2), fy: q.fy + 4, by: q.by + 4 }; }
   if (scene === "rest") q = { ...q, crouch: 9, fx: 8, fy: -10, bx: 10, by: -12, ffx: 6, fbx: -6 };
   return q;
 }
@@ -3308,6 +3407,24 @@ function drawTrims(f) {
     const ch = trims[ti];
     if (!ch) return;
     const M = subMat(MAT[t.mat] || MAT.red);
+    if (t.cape) {
+      // each link a row of cloth reaching back from the chain, wider to the hem: an ink line round, the inside lit, the
+      // back edge and the hem in shade
+      const span = (i) => Math.round(t.wx * (0.45 + (0.55 * i) / (ch.length - 1)));
+      const row = (a, b, i, fill) => {
+        const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2)), w = span(i);
+        for (let j = 0; j <= n; j++) {
+          const x = a.x + ((b.x - a.x) * j) / n, y = a.y + ((b.y - a.y) * j) / n;
+          for (let v = fill ? 0 : -1; v <= w + (fill ? 0 : 1); v++) for (let u = fill ? 0 : -1; u <= (fill ? 0 : 1); u++) {
+            const tn = v >= w ? 3 : v >= w - 1 || i === ch.length - 1 ? 2 : i <= 1 && v <= 1 ? 0 : 1;
+            dot(x - v, y + u, fill ? M[tn] : ink);
+          }
+        }
+      };
+      for (let i = 1; i < ch.length; i++) row(ch[i - 1], ch[i], i, false);
+      for (let i = 1; i < ch.length; i++) row(ch[i - 1], ch[i], i, true);
+      return;
+    }
     // an ink line round it, then the cloth: lit along its top, dark to its tip
     if (t.w > 1) for (let i = 1; i < ch.length; i++) seg(ch[i - 1], ch[i], t.w, ink, 1);
     for (let i = 1; i < ch.length; i++) seg(ch[i - 1], ch[i], t.w, M[Math.min(3, (t.w > 1 ? 1 : 0) + Math.floor((i * 3) / ch.length))], 0);
@@ -3338,6 +3455,24 @@ function drawHero(f) {
   }
 }
 
+// flustered: three little stars wheel round his head
+const STAR = [hex("#fff8d0") >>> 0, hex("#ffd24a") >>> 0, hex("#c8781a") >>> 0];
+function drawDizzy(f) {
+  const r = posed(idlePose());
+  let top = 0;
+  for (let i = 0; i < r.n; i++) if (r.ys[i] < top) top = r.ys[i];
+  const cx = Math.round(hero.x) + 1, cy = FLOOR + top - 4, C = f.color, L = f.light;
+  for (let k = 0; k < 3; k++) {
+    const a = heroT * 6 + (k * Math.PI * 2) / 3, x = Math.round(cx + Math.cos(a) * 9), y = Math.round(cy + Math.sin(a) * 3);
+    const dim = Math.sin(a) < 0 ? 1 : 0;
+    for (const [dx, dy, t] of [[0, 0, 0], [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [2, 0, 2], [-2, 0, 2], [0, 2, 2], [0, -2, 2]]) {
+      const px = x + dx, py = y + dy;
+      if (px < 0 || py < 0 || px >= W || py >= H) continue;
+      C[py * W + px] = STAR[Math.min(2, t + dim)];
+      if (!t) L[py * W + px] = hex("#806020") >>> 0;
+    }
+  }
+}
 function draw() {
   clearFrame(frame);
   if (ambient) ambient.draw(frame);
@@ -3380,6 +3515,7 @@ function draw() {
   const swing = hero.act && hero.act.card && SWINGS.has(hero.act.card.tag) && OPT.fx ? bladeTip(heroLayer) : null;
   if (swing) SPK.trail(swing[0], swing[1], swingLook(hero.act.card)); else SPK.endTrail();
   merge(heroLayer, frame);
+  if (B && B.fluster > 0 && scene === "battle" && !hero.dead) drawDizzy(frame);
   drawGuard();
   for (const f of fxs) f.draw(frame);
   SPK.draw(frame, "front");
@@ -4070,6 +4206,8 @@ function syncLive() {
   db.classList.toggle("ctr", ctr);
   const hd = LV.hd || (LV.hd = $("hand"));
   hd.classList.toggle("ctr", ctr);
+  const dz = B.fluster > 0;
+  if (hd.classList.contains("dizzy") !== dz) { hd.dataset.dizzy = tr("허둥지둥!", "Flustered!"); hd.classList.toggle("dizzy", dz); }
   hb.classList.toggle("fading", B.hero.block > 0 && B.hero.blockT < 1.2);
   // the fever gauge: filling, then burning down
   const fe = LV.fe || (LV.fe = $("fever")), on = B.feverT > 0, show = !!B.live;
@@ -4142,8 +4280,11 @@ $("hand").addEventListener("click", (ev) => {
   const uid = +el.dataset.uid, inst = B.hand.find((c) => c.uid === uid);
   if (!inst) return;
   if (B.swapMode) return swapCard(uid);
+  // flustered: the cards won't come, and tapping on keeps him so a little longer
+  if (B.fluster > 0) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); B.fluster = Math.min(B.flusterMax || MASH.max, B.fluster + 0.2); return; }
   const c = stat(inst);
   const why = c.unplay ? tr("쓸 수 없는 카드예요 · 교체로 버리세요", "This card can't be played · Swap it away") : c.cost > B.energy ? tr("에너지가 부족해요", "Not enough energy") : B.queue.length >= RT.queue && !pureGuard(c) ? tr("앞의 기술이 끝나길 기다리는 중", "Waiting for the last move to finish") : "";
+  if (noteTap(!why)) return;
   if (why) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); floatAt(HOME, FLOOR - 90, why, "info"); return; }
   // the card is thrown up off the hand as it goes
   const r = el.getBoundingClientRect(), ghost = el.cloneNode(true);
@@ -4284,6 +4425,7 @@ $("rooms").addEventListener("click", (e) => {
     if (scene !== "path") return;
     R.floor++;
     checkAch();
+    questProg("floor", R.floor, true);
     if (k === "rest") showRest();
     else if (k === "shop") showShop();
     else if (k === "treasure") showTreasure();
@@ -4480,6 +4622,10 @@ function endExtra() {
   if (R.newAch.length) {
     const sum = R.newAch.reduce((n, id) => n + ACH[id].coins, 0), un = R.newAch.map((id) => unlockText(id) && `<span>${esc(ACH[id].name)} → ${esc(unlockText(id))}</span>`).filter(Boolean).join("");
     h += `<div class="newach"><small>${tr("이번 판에 달성", "Earned this run")} · <i class="cn"></i>+${sum}</small><div class="nachs">${R.newAch.map((id) => `<span class="nach"><i class="medal" style="${medalOf(ACH[id])}"></i><b>${esc(ACH[id].name)}</b></span>`).join("")}</div>${un}</div>`;
+  }
+  if (!R.practice) {
+    const Q = questDay(), due = Q.list.filter((q) => q.done && !q.got).length;
+    h += `<div class="goal quests"><small>${tr("오늘의 미션", "Today's missions")}${due ? ` · <em>${tr(`보상 ${due}개 받을 수 있어요!`, `${due} to claim!`)}</em>` : ""}</small><span>${Q.list.map((q) => { const D = QUESTS[q.id]; return `<em class="${q.done ? "ok" : ""}">${q.done ? "✓ " : ""}${esc(D.desc(D.n))} <b>${Math.min(q.p, D.n)}/${D.n}</b></em>`; }).join("")}</span></div>`;
   }
   const g = nextGoal();
   if (g) h += `<div class="goal"><small>${tr("다음 목표", "Next goal")}</small><span>${g}</span></div>`;
@@ -4845,7 +4991,7 @@ function bakeBust(id) {
   const ink = hex(K.ink) >>> 0, eye = hex(L.os.eye || K.eye) >>> 0, white = hex("#ffffff") >>> 0, blush = hex("#f29a86") >>> 0;
   const P = id === "mage" ? { skin: m("pale"), cloth: m("robe"), cloth2: m("hood"), trim: m("gold"), ink, eye, glow: eye, white: eye }
     : id === "monk" ? { skin: m("skin"), hair: m("black"), cloth: m("gi"), band: m("red"), ink, eye: hex("#4a2a1a") >>> 0, white, blush }
-      : { skin: m("skin"), hair: m("hair"), cloth: m("tunic"), trim: m("leather"), metal: m("steel"), ink, eye: hex("#3a6ab0") >>> 0, white, blush };
+      : { skin: m("skin"), hair: m("hair"), cloth: m("tunic"), trim: m("gold"), metal: m("plate"), band: m("red"), ink, eye: hex("#3a6ab0") >>> 0, white, blush };
   const b = paintBust(id, P), f = createFrame(BUST_W, BUST_H);
   f.color.set(b.color); f.light.set(b.light);
   const out = new Uint8ClampedArray(BUST_W * BUST_H * 4);
@@ -4857,7 +5003,7 @@ function bakeBust(id) {
   BUST[id] = c.toDataURL();
 }
 const heroBust = (id) => (BUST[id] ? `<img src="${BUST[id]}" alt="">` : heroPic(id));
-// the hero whole, standing on the pause card in what they wear now: the swordsman with his blade raised
+// the hero whole, standing on the pause card in what they wear now: the knight with his blade raised
 const CARD_POSE = { blade: { weapon: "sword", fx: 10, fy: -20, sa: -1.2 } };
 function heroCard(id) {
   try {
@@ -4971,6 +5117,8 @@ function syncTitle() {
   $("achn").textContent = `${n}/${Object.keys(ACH).length}`;
   if (best.floor) $("best").textContent = tr(`최고 기록 ${best.floor}층${best.wins ? ` · 정복 ${best.wins}회` : ""}`, `Best: floor ${best.floor}${best.wins ? ` · Conquered ×${best.wins}` : ""}`);
   $("endlessinfo").textContent = META.st.endless ? tr(`최고 ${META.st.endless}층`, `Best: F${META.st.endless}`) : tr("끝없는 도전", "No end in sight");
+  syncGifts();
+  offerGifts();
 }
 function showDaily() {
   audioOn();
@@ -4980,6 +5128,153 @@ function showDaily() {
   $("dailyrec").textContent = rec ? tr(`오늘 기록: ${rec.floor}층${rec.won ? " · 정복" : ""} (영혼 2배는 하루 한 번)`, `Today: floor ${rec.floor}${rec.won ? " · Conquered" : ""} (2× souls once a day)`) : tr("오늘 첫 도전은 영혼 2배!", "Your first try today earns 2× souls!");
   $("dailygo").onclick = () => startRun(plan.hero, 0, plan);
   showScreen("dailymodal");
+}
+
+// ---------- a reason to come back: a gift for each day's visit, a week round, and three small goals a day ----------
+// LOGIN: the week's gifts, one a visit, in turn (a day missed takes nothing back: the next visit gets the next gift).
+// QUESTS: the goals a day may deal: n, the count; coins, the pay; max, the best in one go rather than a running total.
+// Three a day, the same for everyone that day: one plain, one of skill, one of either
+const LOGIN = [{ coins: 30 }, { souls: 15 }, { coins: 50 }, { souls: 25 }, { coins: 80 }, { souls: 40 }, { coins: 300, souls: 60 }];
+const QUESTS = {
+  kill: { n: 15, coins: 30, name: tr("몬스터 사냥", "Monster Hunt"), desc: (n) => tr(`몬스터 ${n}마리 처치`, `Defeat ${n} monsters`) },
+  gold: { n: 150, coins: 30, name: tr("황금 주머니", "Gold Pouch"), desc: (n) => tr(`전투에서 골드 ${n} 모으기`, `Collect ${n} gold in battles`) },
+  floor: { n: 5, coins: 40, max: true, name: tr("높이 더 높이", "Higher and Higher"), desc: (n) => tr(`한 판에 ${n}층 도달`, `Reach floor ${n} in one run`) },
+  fever: { n: 2, coins: 30, name: tr("불타는 투지", "Burning Spirit"), desc: (n) => tr(`피버 타임 ${n}번`, `Enter Fever Time ${n} times`) },
+  pdodge: { n: 5, coins: 35, name: tr("그림자 걸음", "Shadow Step"), desc: (n) => tr(`완벽 회피 ${n}번`, `${n} perfect dodges`) },
+  parry: { n: 3, coins: 35, name: tr("철벽", "Iron Wall"), desc: (n) => tr(`완벽 방어 ${n}번`, `${n} perfect guards`) },
+  open: { n: 6, coins: 30, name: tr("빈틈 노리기", "Find the Gap"), desc: (n) => tr(`적의 「빈틈!」을 ${n}번 공격`, `Hit ${n} Openings`) },
+  calm: { n: 3, coins: 40, name: tr("침착하게", "Keep Calm"), desc: (n) => tr(`허둥대지 않고 전투 ${n}번 승리`, `Win ${n} battles without getting flustered`) },
+  combo: { n: 8, coins: 35, max: true, name: tr("연격의 달인", "Chain Master"), desc: (n) => tr(`연격 ${n} 달성`, `Reach an ${n}-chain`) },
+  ult: { n: 3, coins: 30, name: tr("필살의 일격", "Finishing Blow"), desc: (n) => tr(`필살기 ${n}번 쓰기`, `Use your ultimate ${n} times`) },
+  elite: { n: 1, coins: 40, name: tr("강적 사냥", "Elite Hunt"), desc: () => tr("강적이나 보스 처치", "Defeat an elite or a boss") },
+  peril: { n: 2, coins: 40, name: tr("간파", "Read It"), desc: (n) => tr(`위험 공격을 끊거나 완벽 회피 ${n}번`, `Interrupt or perfect-dodge ${n} perilous attacks`) },
+};
+const QUEST_POOLS = [["kill", "gold", "floor", "fever"], ["pdodge", "parry", "open", "calm", "combo"], ["ult", "elite", "peril", "open", "fever", "kill"]];
+const QUEST_ALL = { coins: 60, souls: 20 };
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function questDay() {
+  const d = today();
+  if (!META.quests || META.quests.date !== d) {
+    let h = 2166136261;
+    for (const ch of d + "/q") h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
+    const ids = [];
+    for (const pool of QUEST_POOLS) { const left = pool.filter((x) => !ids.includes(x)); ids.push(left[Math.floor(r() * left.length)]); }
+    META.quests = { date: d, list: ids.map((id) => ({ id, p: 0 })), all: 0 };
+    saveMeta();
+  }
+  return META.quests;
+}
+// a step towards today's goals; one reached says so (after the fight, with the achievements)
+function questProg(id, n = 1, max = false) {
+  if (!R || !R.hero || R.practice || demo || (B && B.kind === "demo" && scene === "battle")) return;
+  const Q = questDay();
+  let hit = false;
+  for (const q of Q.list) {
+    if (q.id !== id || q.done) continue;
+    const D = QUESTS[id], was = q.p;
+    q.p = Math.min(D.n, max ? Math.max(q.p, n) : q.p + n);
+    if (q.p === was) continue;
+    hit = true;
+    if (q.p >= D.n) { q.done = 1; achQ.push({ quest: id }); }
+  }
+  if (!hit) return;
+  saveMeta();
+  if (achQ.length && !achShowing && !inFight()) showAchToast();
+}
+function loginNow() {
+  const L = META.login || (META.login = { n: 0, last: "", streak: 0 });
+  const can = L.last !== today();
+  // n: the gifts already taken this week, as it shows (a finished week starts over on the next visit)
+  return { L, can, n: can && L.n >= LOGIN.length ? 0 : L.n || 0 };
+}
+function giftsDue() {
+  const Q = questDay();
+  return (loginNow().can ? 1 : 0) + Q.list.filter((q) => q.done && !q.got).length + (!Q.all && Q.list.every((q) => q.got) ? 1 : 0);
+}
+function syncGifts() {
+  const n = giftsDue(), b = $("giftn");
+  b.textContent = String(n);
+  b.hidden = !n;
+  $("giftbtn").classList.toggle("due", n > 0);
+}
+const giftLine = (g) => (g.coins ? `<span class="gc"><i class="cn"></i>${g.coins}</span>` : "") + (g.souls ? `<span class="gs"><i class="sl"></i>${g.souls}</span>` : "");
+function renderGifts() {
+  const { L, can, n } = loginNow();
+  $("streak").textContent = L.streak > 1 ? tr(`연속 출석 ${L.streak}일`, `${L.streak}-day streak`) : "";
+  $("week").innerHTML = LOGIN.map((g, i) => {
+    const got = i < n, now = can && i === n, next = !can && i === n;
+    const tag = got ? tr("받음", "Got") : now ? tr("오늘", "Today") : next ? tr("내일", "Tomorrow") : "";
+    return `<div class="day${got ? " got" : ""}${now ? " now" : ""}${next ? " next" : ""}${i === LOGIN.length - 1 ? " d7" : ""}"><small>${tr(`${i + 1}일째`, `Day ${i + 1}`)}</small><i class="gi ${i === LOGIN.length - 1 ? "chest" : g.coins ? "coin" : "soul"}"></i><span class="amt">${giftLine(g)}</span>${tag ? `<u>${tag}</u>` : ""}</div>`;
+  }).join("");
+  $("loginbtn").hidden = !can;
+  $("loginbtn").innerHTML = can ? `${tr("오늘의 선물 받기", "Claim today's gift")} ${giftLine(LOGIN[n])}` : "";
+  $("loginnote").innerHTML = can ? "" : n >= LOGIN.length ? tr("일주일 출석 완료! 내일부터 새 한 주가 시작돼요", "A full week! A new one starts tomorrow") : `${tr("내일 또 오면", "Come back tomorrow for")} ${giftLine(LOGIN[n])}`;
+  const Q = questDay();
+  $("quests").innerHTML = Q.list.map((q, i) => {
+    const D = QUESTS[q.id], p = Math.min(q.p, D.n);
+    const right = q.got ? `<u class="stamp">${tr("받음", "Claimed")}</u>` : q.done ? `<button class="qget" data-q="${i}">${tr("받기", "Claim")}<span>${giftLine({ coins: D.coins })}</span></button>` : `<span class="qpay">${giftLine({ coins: D.coins })}</span>`;
+    return `<div class="quest${q.done ? " done" : ""}${q.got ? " got" : ""}"><div class="qt"><b>${esc(D.name)}</b><span>${esc(D.desc(D.n))}</span><span class="pline"><span class="pbar sm"><i style="--p:${(p / D.n).toFixed(3)}"></i></span><em>${p}/${D.n}</em></span></div>${right}</div>`;
+  }).join("");
+  const got = Q.list.filter((q) => q.got).length;
+  $("qall").innerHTML = `<div class="qt"><b>${tr("모두 완료 보너스", "All-clear bonus")}</b><span>${tr("미션 3개 보상을 다 받으면", "Claim all three missions")} · ${got}/3</span></div>${Q.all ? `<u class="stamp">${tr("받음", "Claimed")}</u>` : got >= 3 ? `<button class="qget" data-q="all">${tr("받기", "Claim")}<span>${giftLine(QUEST_ALL)}</span></button>` : `<span class="qpay">${giftLine(QUEST_ALL)}</span>`}`;
+  $("qall").classList.toggle("ready", !Q.all && got >= 3);
+  syncGifts();
+}
+function showGifts() {
+  audioOn();
+  renderGifts();
+  $("giftmodal").hidden = false;
+}
+// paid: the coins and souls go in, the counts on the title catch up, and what was claimed pops
+function payGift(g, pop) {
+  if (g.coins) gainCoins(g.coins);
+  if (g.souls) META.souls += g.souls;
+  saveMeta();
+  snd("ach", 660, 0.15, "triangle", 0.06, 1.5);
+  setTimeout(() => snd("ach2", 990, 0.25, "triangle", 0.06, 1.3), 120);
+  setTimeout(() => snd("coin", 1320, 0.12, "square", 0.04, 1.2), 240);
+  renderGifts();
+  syncSouls();
+  const el = pop && pop();
+  if (el) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+}
+function claimLogin() {
+  const { L, can, n } = loginNow();
+  if (!can) return;
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  L.streak = L.last === ymd(y) ? (L.streak || 0) + 1 : 1;
+  L.last = today();
+  L.n = n + 1;
+  L.total = (L.total || 0) + 1;
+  payGift(LOGIN[n], () => $("week").children[n]);
+}
+function claimQuest(k) {
+  const Q = questDay();
+  if (k === "all") {
+    if (Q.all || !Q.list.every((q) => q.got)) return;
+    Q.all = 1;
+    return payGift(QUEST_ALL, () => $("qall"));
+  }
+  const q = Q.list[+k];
+  if (!q || !q.done || q.got) return;
+  q.got = 1;
+  payGift({ coins: QUESTS[q.id].coins }, () => $("quests").children[+k]);
+}
+$("giftbtn").addEventListener("click", showGifts);
+$("giftclose").addEventListener("click", () => { $("giftmodal").hidden = true; syncGifts(); });
+$("loginbtn").addEventListener("click", claimLogin);
+$("giftmodal").addEventListener("click", (e) => { const b = e.target.closest(".qget"); if (b) claimQuest(b.dataset.q); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("giftmodal").hidden) { $("giftmodal").hidden = true; syncGifts(); } });
+// a returning player, on a new day, is met with the day's gift (once a day; a first-timer goes straight to the climb)
+function offerGifts() {
+  if (!demo || scene === "battle" && B && B.kind !== "demo") return;
+  const { can } = loginNow();
+  if (!can || !META.st.runs || META.giftSeen === today()) return;
+  META.giftSeen = today();
+  saveMeta();
+  setTimeout(() => { if (demo && !$("title").hidden && $("giftmodal").hidden) showGifts(); }, 700);
 }
 // a medal for each goal: its ribbon says the shelf, its metal what it pays
 const MEDAL_RIB = { power: 0, skill: 1, climb: 2, lore: 3 };
@@ -5043,7 +5338,7 @@ $("achclose").addEventListener("click", () => ($("achmodal").hidden = true));
 
 // ---------- the shop: coins buy looks, nothing that wins fights. the free ones are made to be worn proudly too ----------
 const SHOP = {
-  w: { name: tr("무기", "Weapons"), list: () => WSKINS, worn: () => WORN.w, note: tr("모든 영웅의 「베기」 검과 검사의 검이 바뀌어요. 권사는 주먹 붕대도!", "Changes every hero's Slash sword and the Swordsman's blade. The Monk's fist wraps too!") },
+  w: { name: tr("무기", "Weapons"), list: () => WSKINS, worn: () => WORN.w, note: tr("모든 영웅의 「베기」 검과 기사의 검이 바뀌어요. 권사는 주먹 붕대도!", "Changes every hero's Slash sword and the Knight's blade. The Monk's fist wraps too!") },
   t: { name: tr("검기", "Trails"), list: () => TSKINS, worn: () => WORN.t, note: tr("베기·찌르기·타격 기술의 궤적 색이 바뀌어요.", "Changes the trail color of Slash, Pierce and Blunt moves.") },
   o: { name: tr("의상", "Outfits"), list: () => OSKINS[shopHero], worn: () => WORN.o[shopHero], note: tr("영웅마다 따로 입어요.", "Each hero wears their own.") },
 };
