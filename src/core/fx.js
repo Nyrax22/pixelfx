@@ -97,7 +97,51 @@ export function createFx(mod, o = {}) {
  * bg: null for transparent, a color number, or a Uint32Array of the frame's size. Over transparency, light
  * becomes color with alpha (its brightest channel), which reads as additive over dark backgrounds.
  */
+// a 32-bit view of an ImageData's bytes (little-endian, as every browser that runs this is): one write per pixel
+// instead of four clamped ones, and an opaque unlit pixel copies straight across
+const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+const views = new WeakMap();
+function words(out) {
+  if (!LE || !(out instanceof Uint8ClampedArray) || out.byteOffset % 4 || out.length % 4) return null;
+  let v = views.get(out);
+  if (!v) { v = new Uint32Array(out.buffer, out.byteOffset, out.length >> 2); views.set(out, v); }
+  return v;
+}
+function composite32(f, o, bg, lightK) {
+  const n = f.w * f.h, C = f.color, L = f.light, flat = typeof bg === "number";
+  for (let i = 0; i < n; i++) {
+    const c = C[i], l = L[i] & 0xffffff, ca = c >>> 24;
+    if (!l) {
+      // the common cases: an opaque pixel, or nothing over the background
+      if (ca === 255) { o[i] = c; continue; }
+      if (ca === 0 && bg !== null) { o[i] = (flat ? bg : bg[i]) | 0xff000000; continue; }
+    }
+    let r, g, b, a;
+    if (ca === 255) {
+      r = c & 255; g = (c >>> 8) & 255; b = (c >>> 16) & 255; a = 255;
+    } else if (bg === null) {
+      r = c & 255; g = (c >>> 8) & 255; b = (c >>> 16) & 255; a = ca;
+    } else {
+      const k = flat ? bg : bg[i], t = ca / 255;
+      r = (c & 255) * t + (k & 255) * (1 - t); g = ((c >>> 8) & 255) * t + ((k >>> 8) & 255) * (1 - t);
+      b = ((c >>> 16) & 255) * t + ((k >>> 16) & 255) * (1 - t); a = 255;
+    }
+    if (l) {
+      const lr = (l & 255) * lightK, lg = ((l >>> 8) & 255) * lightK, lb = ((l >>> 16) & 255) * lightK;
+      if (a < 255) {
+        const pa = a / 255, pr = r * pa + lr, pg = g * pa + lg, pb = b * pa + lb;
+        const na = Math.min(1, Math.max(pa, Math.max(lr, lg, lb) / 255));
+        if (na > 0) { r = Math.min(255, pr / na); g = Math.min(255, pg / na); b = Math.min(255, pb / na); a = na * 255; }
+      } else {
+        r = Math.min(255, r + lr); g = Math.min(255, g + lg); b = Math.min(255, b + lb);
+      }
+    }
+    o[i] = (((a + 0.5) | 0) << 24) | (((b + 0.5) | 0) << 16) | (((g + 0.5) | 0) << 8) | ((r + 0.5) | 0);
+  }
+}
 export function composite(f, out, bg = null, lightK = 1) {
+  const w = words(out);
+  if (w) { composite32(f, w, bg, lightK); return out; }
   const n = f.w * f.h, C = f.color, L = f.light, flat = typeof bg === "number";
   for (let i = 0; i < n; i++) {
     const c = C[i], l = L[i] & 0xffffff;

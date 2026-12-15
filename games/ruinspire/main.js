@@ -3814,9 +3814,11 @@ function positionEnemyUI() {
       el.classList.toggle("open", st === "open");
     }
   });
-  // a move's name plate stays on the screen: a phone held upright crops the stage's sides
+  // a move's name plate stays on the screen: a phone held upright crops the stage's sides (an uncropped stage
+  // needs no measuring, which would force a layout every frame)
+  const cropped = (LV.stw || 0) > innerWidth + 1;
   for (const el of els) {
-    const c = el.classList.contains("wind") ? el.querySelector(".cast") : null;
+    const c = cropped && el.classList.contains("wind") ? el.querySelector(".cast") : null;
     if (!c) { if (el._cx) { el._cx = 0; el.style.setProperty("--cx", "0px"); } continue; }
     // measured from its middle and its own width, so the pop it comes in with doesn't shake it
     const r = c.getBoundingClientRect(), cur = el._cx || 0, mid = (r.left + r.right) / 2 - cur, half = c.offsetWidth / 2;
