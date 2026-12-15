@@ -618,6 +618,17 @@ const TAGOF = {
   focus: ["haste", "flow", "rage", "charge", "shout", "heal", "timestop"],
 };
 const ATK = ["slash", "pierce", "blunt", "magic"];
+// cards fall in four kinds by what they do: weapon attacks, magic, guard and support (curses on their own)
+const CGROUPS = [
+  { k: "atk", name: tr("공격", "Attack"), sub: tr("베기 · 찌르기 · 타격", "Slash · Pierce · Blunt"), has: (c) => c.tag === "slash" || c.tag === "pierce" || c.tag === "blunt" },
+  { k: "mag", name: tr("마법", "Magic"), sub: tr("주문으로 공격", "Spell attacks"), has: (c) => c.tag === "magic" },
+  { k: "def", name: tr("방어", "Defense"), sub: tr("방어도 · 패링", "Block · Parry"), has: (c) => c.tag === "guard" },
+  { k: "sup", name: tr("보조", "Support"), sub: tr("강화 · 회복 · 특수", "Boosts · Healing · Tricks"), has: (c) => c.tag === "focus" },
+  { k: "cur", name: tr("저주", "Curse"), sub: "", has: () => true },
+];
+const cgOf = (c) => CGROUPS.find((g) => g.has(c)).k;
+const CG_ORDER = Object.fromEntries(CGROUPS.map((g, i) => [g.k, i]));
+const cgIcon = (k) => (k === "def" || k === "cur" || k === "all" ? `<i class="cgi bd" style="--bd:url(${UI.badges[k === "def" ? "shield" : k === "cur" ? "skull" : "card"]})"></i>` : `<i class="cgi itm" style="--ix:${{ atk: 0, mag: 3, sup: 4 }[k]}"></i>`);
 const COMBOS = [
   { id: "tri", name: tr("삼연참", "Triple Cut"), seq: ["slash", "slash", "slash"], desc: tr("적 하나에게 피해 12, 반드시 치명타", "Deal 12 to one enemy, always a crit") },
   { id: "storm", name: tr("폭풍 연타", "Storm Barrage"), seq: ["slash", "pierce", "blunt"], desc: tr("무작위 적에게 피해 6, 세 번", "Deal 6 to a random enemy, 3 times") },
@@ -834,10 +845,10 @@ const SKILLS = {
 };
 const sk = (id) => (R && R.sk && R.sk[id]) || 0;
 const xpNeed = (lv) => 8 + (lv - 1) * 6;
-function gainRelic(id) {
+function gainRelic(id, extra = {}) {
   if (!R.relics.includes(id)) R.relics.push(id);
-  floatAt(W / 2, 60, RELICS[id].name, "buff");
-  snd("relic", 880, 0.3, "triangle", 0.06, 1.5);
+  if (extra) noteGot({ k: "relic", id, ...extra });
+  else snd("relic", 880, 0.3, "triangle", 0.06, 1.5);
   renderTop();
 }
 function relicPool(n, rare = false) {
@@ -846,7 +857,7 @@ function relicPool(n, rare = false) {
 }
 function relicHTML(id, big = false) {
   const r = RELICS[id];
-  return `<button class="relic${big ? " big" : ""}" data-rid="${id}" title="${esc(r.name)}: ${esc(r.desc)}">${ICONS[id] ? `<img src="${ICONS[id]}" alt="">` : ""}${big ? `<b>${esc(r.name)}</b><span>${esc(r.desc)}</span>` : ""}</button>`;
+  return `<button class="relic${big ? " lg" : ""}" data-rid="${id}"${big ? "" : ` data-tip="${esc(r.name)}: ${esc(r.desc)}"`}>${ICONS[id] ? `<img src="${ICONS[id]}" alt="">` : ""}${big ? `<b>${esc(r.name)}</b><span>${esc(r.desc)}</span>` : ""}</button>`;
 }
 
 // ---------- souls: what carries over between runs ----------
@@ -977,9 +988,9 @@ const ACH = {
   elite3: { cat: "climb", name: tr("강적 사냥꾼", "Elite Hunter"), desc: tr("강적을 모두 합쳐 3번 처치", "Defeat 3 elites in total"), souls: 20, coins: 40, prog: () => [META.st.elites, 3] },
   boss: { cat: "climb", name: tr("정상 정복", "Summit"), desc: tr("보스를 처치", "Defeat a boss"), souls: 50, coins: 100, prog: () => [META.st.bosses, 1] },
   daily: { cat: "climb", name: tr("오늘의 도전자", "Daily Challenger"), desc: tr("일일 도전에서 5층 도달", "Reach floor 5 in a Daily Challenge"), souls: 20, coins: 40, test: () => R.daily && R.floor >= 5 },
-  endless15: { cat: "climb", name: tr("끝없는 계단", "Endless Stairs"), desc: tr("무한의 탑 15층 도달", "Reach floor 15 of the Endless Tower"), souls: 30, coins: 60, test: () => R.endless && R.floor >= 15 },
-  endless30: { cat: "climb", name: tr("하늘을 찌르다", "Sky High"), desc: tr("무한의 탑 30층 도달", "Reach floor 30 of the Endless Tower"), souls: 80, coins: 150, test: () => R.endless && R.floor >= 30 },
-  endless50: { cat: "climb", name: tr("구름 위의 검", "Above the Clouds"), desc: tr("무한의 탑 50층 도달", "Reach floor 50 of the Endless Tower"), souls: 120, coins: 250, test: () => R.endless && R.floor >= 50 },
+  endless15: { cat: "climb", name: tr("회랑을 넘어", "Past the Halls"), desc: tr("20층에 도달", "Reach floor 20"), souls: 30, coins: 60, test: () => !R.daily && R.floor >= 20 },
+  endless30: { cat: "climb", name: tr("서리의 문턱", "The Frost Threshold"), desc: tr("35층에 도달", "Reach floor 35"), souls: 80, coins: 150, test: () => !R.daily && R.floor >= 35 },
+  endless50: { cat: "climb", name: tr("폐허의 정복자", "Conqueror of Ruin"), desc: tr("50층의 폐허의 왕을 쓰러뜨리고 탑 정복", "Defeat the Ruined King and conquer the tower"), souls: 120, coins: 250, test: () => !R.daily && R.st.won },
   asc3: { cat: "climb", name: tr("승천자", "Ascendant"), desc: tr("승천 3 이상에서 탑 정복", "Conquer the tower on Ascension 3+"), souls: 100, coins: 200, test: () => R.st.won && R.asc >= 3 },
   asc5: { cat: "climb", name: tr("천상의 탑", "Heavenly Tower"), desc: tr("승천 5 이상에서 탑 정복", "Conquer the tower on Ascension 5+"), souls: 150, coins: 250, test: () => R.st.won && R.asc >= 5 },
   all3: { cat: "climb", name: tr("만능", "All-Rounder"), desc: tr("세 영웅으로 모두 탑 정복", "Conquer the tower with all three heroes"), souls: 150, coins: 300, prog: () => [Object.keys(HEROES).filter((h) => META.st.wins[h]).length, 3] },
@@ -1107,13 +1118,19 @@ function nextGoal() {
 // ---------- records: the player's own bests ----------
 // kept on this device: the highest floors, the conquests, and the counts that tell a climber's story
 
-function localRecord(floor, heroId, rid) {
+function localRecord(floor, heroId, rid, won = false) {
   // a revived run keeps one entry: replace it instead of adding another
-  const L = (META.st.runsE || []).filter((r) => !rid || r.rid !== rid);
-  L.push({ floor, hero: heroId, date: today(), rid });
-  L.sort((a, b) => b.floor - a.floor);
-  META.st.runsE = L.slice(0, 10);
+  const L = (META.st.climbs || []).filter((r) => !rid || r.rid !== rid);
+  L.push({ floor, hero: heroId, date: today(), rid, won });
+  L.sort((a, b) => b.floor - a.floor || (b.won ? 1 : 0) - (a.won ? 1 : 0));
+  META.st.climbs = L.slice(0, 10);
   saveMeta();
+}
+// a climb of the tower itself (not the daily, not practice) goes in the book
+function recordClimb(won) {
+  if (!R || R.daily || R.practice || !R.floor) return;
+  R.rid ||= Date.now();
+  localRecord(R.floor, R.hero, R.rid, won);
 }
 // the longest chain of the run, kept as it grows
 function keepCombo() {
@@ -1130,7 +1147,7 @@ function showRecords() {
   const tiles = [
     ["tower", tr("최고 층", "Best floor"), best.floor, tr("층", "")],
     ["crown", tr("탑 정복", "Conquests"), best.wins || 0, tr("회", "")],
-    ["spiral", tr("무한의 탑", "Endless"), S.endless || 0, tr("층", "")],
+    ["spiral", tr("S급 전투", "S grades"), S.gradeS || 0, ""],
     ["sun", tr("일일 도전", "Daily best"), daily, tr("층", "")],
     ["skull", tr("보스 처치", "Bosses slain"), S.bosses || 0, ""],
     ["blades", tr("강적 처치", "Elites slain"), S.elites || 0, ""],
@@ -1140,10 +1157,10 @@ function showRecords() {
   ];
   $("recsub").textContent = S.runs ? tr(`지금까지 ${S.runs}번 탑에 도전했어요`, `You have taken on the tower ${S.runs} time${S.runs > 1 ? "s" : ""}`) : tr("아직 기록이 없어요. 탑에 올라 보세요!", "No records yet. Go climb the tower!");
   $("rectiles").innerHTML = tiles.map(([k, name, v, u]) => `<div class="rec${v ? "" : " zero"}"><img src="${art[k]}" alt=""><b>${v ? v + u : "-"}</b><small>${name}</small></div>`).join("");
-  const L = (S.runsE || []).slice(0, 3);
+  const L = (S.climbs || []).slice(0, 3);
   $("ranklist").innerHTML = L.length
-    ? L.map((r, i) => `<div class="rrow${i < 3 ? " top" + (i + 1) : ""}"><em>${i + 1}</em>${heroPic(r.hero)}<b>${esc(HEROES[r.hero]?.name || "")}</b><span>${esc(r.date)}</span><i>${FL(r.floor)}</i></div>`).join("")
-    : `<p class="recnone">${tr("무한의 탑에 오르면 여기에 남아요", "Climb the Endless Tower to make your mark here")}</p>`;
+    ? L.map((r, i) => `<div class="rrow${i < 3 ? " top" + (i + 1) : ""}${r.won ? " won" : ""}"><em>${i + 1}</em>${heroPic(r.hero)}<b><span class="nm">${esc(HEROES[r.hero]?.name || "")}</span>${r.won ? `<small>${tr("정복", "Conquered")}</small>` : ""}</b><span>${esc(r.date)}</span><i>${FL(r.floor)}</i></div>`).join("")
+    : `<p class="recnone">${tr("탑에 오르면 가장 높이 오른 기록이 여기에 남아요", "Climb the tower and your highest climbs show up here")}</p>`;
   $("rankmodal").hidden = false;
 }
 $("rankbtn").addEventListener("click", showRecords);
@@ -1170,7 +1187,7 @@ function gainPotion(id = pick(Object.keys(POTIONS))) {
 }
 function potionHTML(id, i, big = false) {
   const p = POTIONS[id];
-  return `<button class="potion${big ? " big" : ""}" data-pi="${i}" title="${esc(p.name)}: ${esc(p.desc)}">${ICONS["p:" + id] ? `<img src="${ICONS["p:" + id]}" alt="">` : ""}${big ? `<b>${esc(p.name)}</b><span>${esc(p.desc)}</span>` : ""}</button>`;
+  return `<button class="potion${big ? " lg" : ""}" data-pi="${i}"${big ? "" : ` data-tip="${esc(p.name)}: ${esc(p.desc)}"`}>${ICONS["p:" + id] ? `<img src="${ICONS["p:" + id]}" alt="">` : ""}${big ? `<b>${esc(p.name)}</b><span>${esc(p.desc)}</span>` : ""}</button>`;
 }
 let potSel = -1;
 function renderPotions() {
@@ -1263,7 +1280,7 @@ for (const D of Object.values(ENEMIES)) if (D.rig) { D.top = rigTop(D.rig); D.gr
 for (const [id, D] of Object.entries(ENEMIES)) { D.moves.forEach((m, i) => (m.key = `${id}:${i}`)); (D.rage || []).forEach((m, i) => (m.key = `${id}:r${i}`, (m.rage = true))); }
 const BOSSES = ["boss", "warden", "eyelord", "frost", "lich"];
 // a run climbs five acts of ten floors, fifty in all, with a boss at the top of each, every act harder than the last
-// and the last two cruel (the daily challenge is a single act); the endless tower goes on past them, a boss every ten floors
+// and the last two cruel (the daily challenge is a single act); the Ruined King waits on the fiftieth floor
 const ACTS = [
   { name: tr("지하 묘지", "The Catacombs"), boss: "warden" },
   { name: tr("저주받은 회랑", "The Cursed Halls"), boss: "eyelord" },
@@ -1272,9 +1289,9 @@ const ACTS = [
   { name: tr("폐허의 왕좌", "The Ruined Throne"), boss: "lich" },
 ];
 const actOf = (f) => Math.floor(Math.max(0, f - 1) / 10);
-const runTop = () => (R.daily ? 10 : R.endless ? Infinity : ACTS.length * 10);
+const runTop = () => (R.daily ? 10 : ACTS.length * 10);
 const bossFor = (seg) => (R.daily || seg >= ACTS.length ? pick(BOSSES) : ACTS[seg].boss);
-const actName = (f) => (actOf(f) < ACTS.length ? tr(`${actOf(f) + 1}막 · ${ACTS[actOf(f)].name}`, `Act ${actOf(f) + 1} · ${ACTS[actOf(f)].name}`) : tr(`${actOf(f) + 1}구역 · 끝없는 탑`, `Zone ${actOf(f) + 1} · The Endless Tower`));
+const actName = (f) => { const a = Math.min(actOf(f), ACTS.length - 1); return tr(`${a + 1}막 · ${ACTS[a].name}`, `Act ${a + 1} · ${ACTS[a].name}`); };
 // a monster's own canvas [w, h, origin x, origin y]: its module's, or the bigger one a grown boss brings
 const boxOf = (D) => D.box || (D.box = D.rig ? rigBox(D.rig) : [...D.mod.meta.size, ...D.mod.meta.origin]);
 // how big it stands, for sizing what bursts and flies off it
@@ -1415,9 +1432,9 @@ function bladeTip(f) {
 const SWINGS = new Set(["slash", "pierce", "blunt"]);
 let shakeT = 0, shakeA = 0, ambient = null, fire = null;
 
-function newRun(heroId = "blade", asc = 0, daily = null, endless = false) {
+function newRun(heroId = "blade", asc = 0, daily = null) {
   const H0 = HEROES[heroId];
-  R = { hero: heroId, endless, ult: 0, asc: daily || endless ? 0 : asc, daily: !!daily, date: daily?.date, mods: daily ? daily.mods : [], floor: 0, deck: [], uid: 1, path: [], wins: 0, elites: 0,
+  R = { hero: heroId, ult: 0, asc: daily ? 0 : asc, daily: !!daily, date: daily?.date, mods: daily ? daily.mods : [], floor: 0, deck: [], uid: 1, path: [], wins: 0, elites: 0,
     gold: 40 + META.gold * 40, relics: [H0.relic], potions: [], revived: false, phoenix: false, boss: pick(BOSSES), st: { combo: 0, hit: 0, clutch: false, won: false }, newAch: [],
     lv: 1, xp: 0, lvUp: 0, sk: {}, lvOffer: null, fever: 0 };
   R.max = H0.max + META.hp * 5 - (A(3) ? 6 : 0) - (M("fragile") ? 20 : 0);
@@ -1428,14 +1445,14 @@ function newRun(heroId = "blade", asc = 0, daily = null, endless = false) {
   if (M("hoard")) for (const id of relicPool(3)) R.relics.push(id);
   if (META.potion) R.potions.push(pick(Object.keys(POTIONS)));
   R.boss = bossFor(0);
-  // how high the climb stays gentle: a run's five acts (the last two steeper); the endless tower is steep from its first boss on
-  R.calmTo = endless ? 10 : ACTS.length * 10;
+  // how high the climb stays gentle: a run's five acts (the last two steeper)
+  R.calmTo = ACTS.length * 10;
   R.path = makePath();
   META.st.runs++;
   saveMeta();
 }
 function makePath(seg = 0) {
-  // ten floors; each offers a choice of rooms (the endless tower stacks another ten after every boss)
+  // ten floors; each offers a choice of rooms (another ten stack on after every boss, up to the fiftieth)
   const P = [];
   for (let f = 1; f <= 10; f++) {
     if (f === 10) { P.push(["boss"]); continue; }
@@ -1474,8 +1491,8 @@ const hostile = (m) => m.t === "atk" || m.t === "curse";
 const ranged = (m) => m.t === "curse" || m.fx === "zap" || m.fx === "breath" || m.fx === "acid";
 let TICK = null; // a test hook, called every battle tick
 // past the tenth floor the climb compounds: gently through a run's first three acts, harder through its last two (hard,
-// from floor 30: the climb to fifty is for the best), steeply in the endless tower beyond them (calm, hard and wild are
-// the rates per floor; a run that climbs on past its top keeps the rates it had for the floors below it)
+// from floor 30: the climb to fifty is for the best); calm, hard and wild are the rates per floor, wild for any floor
+// past a run's top (none today: the tower ends at fifty)
 const HARD_AT = 30;
 function steep(f, calm, wild, hard = calm) {
   if (f <= 10) return 1;
@@ -1520,7 +1537,7 @@ function startBattle(kind, forced, lesson = false) {
   if (TUT) tutEnd();
   const f = R.floor;
   // the very first fight is a lesson: one skeleton, taken slowly
-  if (!forced && kind === "fight" && !META.st.rt && !META.st.tut && !R.daily && !R.endless) { forced = ["skel"]; lesson = true; }
+  if (!forced && kind === "fight" && !META.st.rt && !META.st.tut && !R.daily) { forced = ["skel"]; lesson = true; }
   const E = ENCOUNTERS[Math.min(actOf(f), ENCOUNTERS.length - 1)], fa = ((Math.max(1, f) - 1) % 10) + 1;
   const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? E.elite : fa <= 3 ? E.easy : fa > 6 && Math.random() < (f > 10 ? 0.4 : 0.25) ? E.hard : E.mid;
   let ids = forced || pick(pool);
@@ -2838,7 +2855,7 @@ function enemyDmg(e, m) {
   // a boss swings often, so each blow is a little lighter
   if (e.D.boss) d *= 0.85;
   // the first two floors are where a new climber learns to wait for the opening: their blows land softer
-  if ((R.floor || 0) <= 2 && !e.D.elite && !e.D.boss && !R.endless) d *= 0.85;
+  if ((R.floor || 0) <= 2 && !e.D.elite && !e.D.boss) d *= 0.85;
   if (M("rush")) d *= 1.25;
   if (M("glass")) d *= 1.4;
   if (e.weak) d *= 0.75;
@@ -3368,7 +3385,7 @@ async function winBattle() {
   if (B.kind === "boss") {
     META.st.bosses++;
     saveMeta();
-    if (!R.endless && R.floor >= runTop()) return victory();
+    if (R.floor >= runTop()) return victory();
     // the tower goes on: heal up, take a relic, and the next ten floors rise
     R.max += 5;
     healHero(Math.round(R.max * 0.35));
@@ -3428,7 +3445,7 @@ async function die() {
 // the run is over, by a fall or by giving up: souls, records, and the way back
 function runOver(quit) {
   // the best this mode had before this run, to tell a new record from an old one
-  const was = R.endless ? META.st.endless || 0 : best.floor || 0;
+  const was = best.floor || 0;
   saveBest();
   keepCombo();
   const souls = earnSouls(false);
@@ -3437,12 +3454,8 @@ function runOver(quit) {
   $("overinfo").innerHTML = runStats();
   $("overextra").innerHTML = endExtra();
   $("overrank").hidden = !!R.daily;
-  if (R.endless && R.floor > (R.ranked || 0)) {
-    R.ranked = R.floor;
-    R.rid ||= Date.now();
-    localRecord(R.floor, R.hero, R.rid);
-  }
-  const top = R.endless ? META.st.endless || R.floor : best.floor;
+  recordClimb(false);
+  const top = best.floor;
   $("rankline").innerHTML = R.floor > was && was ? tr(`<em class="newrec">새 최고 기록!</em> ${R.floor}층`, `<em class="newrec">New best!</em> Floor ${R.floor}`) : top ? tr(`최고 기록 ${top}층`, `Best: floor ${top}`) : "";
   $("overtitle").textContent = quit ? tr("포기했다", "You gave up") : tr("쓰러졌다", "You fell");
   $("revive").hidden = quit || !!R.revived;
@@ -4659,7 +4672,10 @@ function roomPic(k, big) {
   if (!ICONS[key]) bakeIcon(key, { rest: campfireFx, shop: coinI, treasure: chestFx }[k], null);
   return `<img src="${ICONS[key]}" alt="">`;
 }
-function showPath() { wipe(showPath0); }
+function showPath() {
+  if (gotQ.length || gotRun) { flushGot().then(() => wipe(showPath0)); return; }
+  wipe(showPath0);
+}
 // hands the tower's pixel art to the map's styles: the stone of the act in view, the next act's for the floors above
 // it, and the torches, braziers and gates every act shares
 function paintTower(base) {
@@ -4681,8 +4697,8 @@ function paintTower(base) {
     for (const [k, u] of Object.entries({ torch: T.torch, cold: T.torchCold, brazier: T.brazier, gold: T.ledgeGold, pgold: T.plaqueGold, pboss: T.plaqueBoss })) root.setProperty("--tw-" + k, url(u));
   }
 }
-// over the map: the endless tower has no top; a run's tower ends at its fiftieth floor, the ruined throne
-const skyText = () => R && !R.endless && !R.daily ? tr(`탑의 정상 · ${runTop()}층 ${ACTS[ACTS.length - 1].name}`, `The summit · Floor ${runTop()}, ${ACTS[ACTS.length - 1].name}`) : tr(`끝없이 이어지는 탑${META.st.endless ? ` · 내 최고 ${META.st.endless}층` : ""}`, `The tower goes on and on${META.st.endless ? ` · My best: F${META.st.endless}` : ""}`);
+// over the map: a run's tower ends at its fiftieth floor, the ruined throne; the daily challenge at its tenth
+const skyText = () => R && R.daily ? tr(`오늘의 도전 · ${runTop()}층이 정상`, `Daily challenge · The top is floor ${runTop()}`) : tr(`탑의 정상 · ${runTop()}층 ${ACTS[ACTS.length - 1].name}`, `The summit · Floor ${runTop()}, ${ACTS[ACTS.length - 1].name}`);
 function showPath0() {
   scene = "path";
   $("heroui").hidden = true;
@@ -4692,7 +4708,7 @@ function showPath0() {
   buildBG(bgThemeFor(R.floor + 1, false));
   const next = R.floor + 1, opts = R.path[next - 1];
   $("pathtitle").textContent = next % 10 === 0 ? tr(`${next}층, 보스가 기다린다`, `Floor ${next}: the boss awaits`) : tr(`${next}층, 어디로 갈까?`, `Floor ${next}: which way?`);
-  $("pathsub").innerHTML = `<b class="act">${actName(next)}</b> · ${R.endless ? `<b class="asc">${tr("무한의 탑", "Endless Tower")}</b> · ` : ""}${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">${tr("승천", "Ascension")} ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">${tr("일일 도전", "Daily Challenge")}</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · ${tr("꼭대기의 주인", "Waiting at the top")}: <b>${esc(ENEMIES[R.boss].name)}</b>`;
+  $("pathsub").innerHTML = `<b class="act">${actName(next)}</b> · ${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">${tr("승천", "Ascension")} ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">${tr("일일 도전", "Daily Challenge")}</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · ${tr("꼭대기의 주인", "Waiting at the top")}: <b>${esc(ENEMIES[R.boss].name)}</b>`;
   // the tower, floor by floor: what was taken below, the choice at hand, and everything still to come; every floor
   // is a chamber of its act's stone with a torch on the wall, lit where the hero has been and is going
   const base = Math.floor((next - 1) / 10) * 10, me = `<i class="me">${heroPic(R.hero)}</i>`, bossName = esc(ENEMIES[R.boss].name);
@@ -4703,17 +4719,17 @@ function showPath0() {
     const name = (k) => (k === "boss" ? bossName : ROOM[k].name);
     const inner = st === "next"
       ? o.map((k, i) => `<button class="room ${ROOM[k].cls}" data-k="${k}" data-i="${i}" style="--d:${i * 0.06}s"><i class="ric" data-room="${roomKey(k)}" data-sz="l">${roomPic(k, true)}</i><b>${name(k)}</b><span>${ROOM[k].desc}</span></button>`).join("")
-      : o.map((k, i) => `<i class="node ${ROOM[k].cls} ${st === "done" && R.taken && R.taken[f - 1] === i ? "took" : ""}" data-room="${roomKey(k)}" data-sz="s" title="${name(k)}">${roomPic(k)}</i>`).join("") + (f % 10 === 0 && st !== "next" ? `<b class="bn">${bossName}</b>` : "");
+      : o.map((k, i) => `<i class="node ${ROOM[k].cls} ${st === "done" && R.taken && R.taken[f - 1] === i ? "took" : ""}" data-room="${roomKey(k)}" data-sz="s" data-tip="${name(k)}">${roomPic(k)}</i>`).join("") + (f % 10 === 0 && st !== "next" ? `<b class="bn">${bossName}</b>` : "");
     // the floors above fade into the dark the higher they are
     const fog = st === "later" ? `style="--fog:${Math.min(0.62, 0.16 + (f - next) * 0.06).toFixed(2)}"` : "";
     rows.push(`<div class="fl ${st} ${f % 10 === 0 ? "top" : ""} ${f === R.floor ? "cur" : ""}" ${fog}><span class="fn">${f}</span>${f === R.floor ? me : "<i class=\"me0\"></i>"}<div class="opts">${inner}</div>${f % 10 ? `<i class="tch"></i>` : ""}</div>`);
   }
-  // above the ten in view the tower goes on: floors fading into the clouds, and over the box, no top to it
+  // above the ten in view the tower goes on: floors fading into the clouds, and over the box, its summit
   const cap = $("towercap");
   cap.hidden = !!R.daily;
   if (!R.daily) {
     // (at a run's top act nothing lies above the last boss but the summit)
-    for (let k = 1; k <= (R.endless || base + 10 < runTop() ? 2 : 0); k++) {
+    for (let k = 1; k <= (base + 10 < runTop() ? 2 : 0); k++) {
       const note = k > 1 ? "" : base + 10 < runTop() ? tr(`${base + 10}층 보스를 넘으면 열려요`, `Opens after the floor ${base + 10} boss`) : tr(`${base + 10}층 보스를 쓰러뜨리면 계속 오를 수 있어요`, `Beat the floor ${base + 10} boss to keep climbing`);
       rows.push(`<div class="fl haze h${k}"><span class="fn">${base + 10 + k}</span><i class="me0"></i><div class="opts"><span class="gl">${note}</span></div><i class="tch"></i></div>`);
     }
@@ -4778,6 +4794,118 @@ function rewardChoices(elite) {
   return out;
 }
 let rewardAt = 0, rewardT = [];
+// ---------- spoils: whatever was just picked up is shown big in the middle, then the climb goes on ----------
+// anything gained between fights is noted; the notes are shown one by one (tap, or wait) before the map comes back
+const gotQ = [];
+let gotRun = null, gotNow = null;
+const GOT_KICK = {
+  relic: tr("유물 획득!", "New relic!"), potion: tr("물약 획득!", "New potion!"), card: tr("카드 획득!", "New card!"),
+  up: tr("카드 강화!", "Card upgraded!"), gold: tr("골드 획득!", "Gold!"), heal: tr("체력 회복!", "Healed!"),
+  maxhp: tr("최대 체력 증가!", "Max HP up!"), remove: tr("카드 제거!", "Card removed!"), bust: tr("꽝!", "Bust!"),
+};
+const GOT_SPARK = { relic: ["#fff3b0", "#ffc83a"], potion: ["#ffd8f2", "#ff6ad0"], card: ["#dff2ff", "#5ab0ff"], up: ["#dcffe6", "#4ee07a"], gold: ["#fff3b0", "#ffb020"], heal: ["#ffe0e0", "#ff5a6a"], maxhp: ["#ffe0e0", "#ff5a6a"] };
+function noteGot(g) { gotQ.push(g); }
+function flushGot() {
+  if (!gotRun && gotQ.length) {
+    gotRun = (async () => {
+      await null;
+      while (gotQ.length) {
+        const g = gotQ.shift();
+        try { await showGot(g); } catch (err) { $("got").hidden = true; gotNow = null; document.body.classList.remove("gotting"); setTimeout(() => { throw err; }); }
+      }
+      gotRun = null;
+    })();
+  }
+  return gotRun || Promise.resolve();
+}
+function showGot(g) {
+  const el = $("got"), slot = (inner) => `<i class="gotslot">${inner}</i>`, bd = (k) => `<i class="bd" style="--bd:url(${UI.badges[k]})"></i>`;
+  let pic = "", name = "", sub = "", desc = "";
+  if (g.k === "relic") {
+    const r = RELICS[g.id];
+    pic = slot(ICONS[g.id] ? `<img src="${ICONS[g.id]}" alt="">` : bd("gem"));
+    name = r.name; desc = r.desc; sub = r.rare ? tr("희귀 유물", "Rare relic") : tr("유물", "Relic");
+  } else if (g.k === "potion") {
+    const q = POTIONS[g.id];
+    pic = slot(ICONS["p:" + g.id] ? `<img src="${ICONS["p:" + g.id]}" alt="">` : bd("flask"));
+    name = q.name; desc = q.desc; sub = tr(`물약 ${R.potions.length}/${potionSlots()}`, `Potions ${R.potions.length}/${potionSlots()}`);
+  } else if (g.k === "card" || g.k === "up" || g.k === "remove") {
+    const L = g.list || [g.inst];
+    pic = L.map((c, i) => cardHTML(c, i, false)).join("");
+    name = L.map((c) => stat(c).name).join(" · ");
+    sub = g.k === "remove" ? tr(`덱 ${R.deck.length}장`, `Deck: ${R.deck.length} cards`) : g.k === "up" ? tr("더 강해졌어요", "Now stronger") : tr(`덱에 추가 · ${R.deck.length}장`, `Added to your deck · ${R.deck.length} cards`);
+  } else if (g.k === "gold") {
+    pic = slot(`<i class="gcoin"></i>`);
+    name = tr(`+${g.n} 골드`, `+${g.n} gold`); sub = tr(`보유 ${R.gold}골드`, `You have ${R.gold} gold`);
+  } else if (g.k === "heal" || g.k === "maxhp") {
+    pic = slot(bd("heart"));
+    name = g.k === "maxhp" ? tr(`최대 체력 +${g.n}`, `+${g.n} max HP`) : g.n > 0 ? tr(`체력 +${g.n}`, `+${g.n} HP`) : tr("체력이 이미 가득해요", "Already at full HP");
+    sub = `${tr("체력", "HP")} ${R.hp} / ${R.max}`;
+  } else {
+    pic = slot(bd("skull"));
+    name = g.name || tr("아무것도 얻지 못했다", "You won nothing");
+  }
+  el.dataset.k = g.k;
+  $("gotkick").textContent = GOT_KICK[g.k] || GOT_KICK.bust;
+  $("gotpic").className = "gotpic" + ((g.list || []).length > 1 ? " two" : "");
+  $("gotpic").innerHTML = pic;
+  $("gotname").innerHTML = esc(name) + (sub ? `<small>${esc(sub)}</small>` : "");
+  $("gotdesc").textContent = desc;
+  $("gotcost").textContent = g.cost || "";
+  $("gotcost").hidden = !g.cost;
+  $("gottap").textContent = touchy.matches ? tr("탭하여 계속", "Tap to continue") : tr("클릭하여 계속", "Click to continue");
+  const dur = (g.short ? 1700 : g.k === "card" || g.k === "up" || g.k === "remove" ? 2600 : 2300) + ((g.list || []).length > 1 ? 400 : 0);
+  $("gotfill").style.animationDuration = dur + "ms";
+  // shown afresh, so every entrance plays again
+  el.classList.remove("out");
+  el.hidden = true;
+  void el.offsetWidth;
+  el.hidden = false;
+  document.body.classList.add("gotting");
+  clearTimeout(tipT);
+  $("tip").hidden = true;
+  document.activeElement?.blur?.();
+  if (g.k === "bust") snd("bust", 220, 0.3, "square", 0.04, 0.6);
+  else [659, 880, 1175].forEach((f, i) => setTimeout(() => snd("got" + i, f, i === 2 ? 0.35 : 0.12, "triangle", 0.05, i === 2 ? 1.5 : 1.2), 60 + i * 90));
+  // a ring of sparks bursts from behind the prize
+  const sp = GOT_SPARK[g.k];
+  if (sp && !calm.matches) setTimeout(() => {
+    if (el.hidden) return;
+    const box = $("gotpic").getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2, n = 22;
+    for (let k = 0; k < n; k++) {
+      const d = document.createElement("i"), a = (k / n) * Math.PI * 2 + Math.random() * 0.4, r = 90 + Math.random() * 90;
+      d.className = "gotspark";
+      d.style.cssText = `left:${x}px;top:${y}px;--c:${k % 3 ? sp[0] : sp[1]}`;
+      el.appendChild(d);
+      const dx = Math.cos(a) * r, dy = Math.sin(a) * r * 0.8;
+      d.animate([
+        { transform: "translate(0,0) scale(1.6)", opacity: 1 },
+        { transform: `translate(${(dx * 0.7).toFixed(1)}px,${(dy * 0.7 - 10).toFixed(1)}px) scale(1)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${dx.toFixed(1)}px,${(dy + 16).toFixed(1)}px) scale(.3)`, opacity: 0 },
+      ], { duration: 700 + Math.random() * 400, easing: "cubic-bezier(.15,.8,.35,1)" }).onfinish = () => d.remove();
+    }
+  }, 160);
+  return new Promise((done) => {
+    let over = false, tm = 0;
+    const close = () => {
+      if (over) return;
+      over = true;
+      clearTimeout(tm);
+      el.classList.add("out");
+      setTimeout(() => { el.hidden = true; el.classList.remove("out"); gotNow = null; if (gotQ.length <= 0) document.body.classList.remove("gotting"); done(); }, calm.matches ? 0 : 150);
+    };
+    tm = setTimeout(close, dur);
+    gotNow = { close, t0: performance.now() };
+  });
+}
+// a tap (or Space, Enter, Esc) moves on early; the first moment is ignored, so the tap that took the prize can't skip it
+$("got").addEventListener("click", () => { if (gotNow && performance.now() - gotNow.t0 > 320) gotNow.close(); });
+addEventListener("keydown", (e) => {
+  if (!gotNow) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (!e.repeat && (e.key === " " || e.key === "Enter" || e.key === "Escape") && performance.now() - gotNow.t0 > 320) gotNow.close();
+}, { capture: true });
 function showReward(elite, gold = 0, relic = null, pot = null) {
   flushWipe();
   scene = "reward";
@@ -4858,8 +4986,9 @@ $("rewardcards").addEventListener("click", (e) => {
     $("rewardcards").querySelectorAll(".card").forEach((_, i) => revealFx(i));
     return;
   }
-  R.deck.push({ id: el.dataset.id, up: el.dataset.up === "1", uid: R.uid++ });
-  snd("take", 660, 0.15, "triangle", 0.05, 1.5);
+  const inst = { id: el.dataset.id, up: el.dataset.up === "1", uid: R.uid++ };
+  R.deck.push(inst);
+  noteGot({ k: "card", inst });
   showPath();
 });
 $("skip").addEventListener("click", showPath);
@@ -4875,24 +5004,33 @@ function showRest() {
   const heal = Math.round(R.max * (0.3 + META.heal * 0.1 - (A(4) ? 0.1 : 0)));
   $("resttext").textContent = tr(`체력 ${heal} 회복하거나, 카드 한 장을 강화할 수 있어요.`, `Heal ${heal} HP, or upgrade one card.`);
   $("restheal").textContent = `${tr("쉬기", "Rest")} (+${heal})`;
-  $("restheal").onclick = () => { healHero(heal); R.hp = Math.min(R.max, R.hp); leaveRest(); };
+  $("restheal").onclick = () => {
+    if (gotRun) return;
+    const was = R.hp;
+    healHero(heal);
+    R.hp = Math.min(R.max, R.hp);
+    renderTop();
+    noteGot({ k: "heal", n: R.hp - was });
+    flushGot().then(leaveRest);
+  };
   $("upgrades").hidden = true;
   renderTop();
   $("top").hidden = false;
   showScreen("rest");
 }
 $("restup").addEventListener("click", () => {
-  const list = R.deck.filter((c) => !c.up);
+  const list = R.deck.filter((c) => !c.up).sort(byKind);
   $("upgrades").innerHTML = list.map((c, i) => cardHTML({ ...c, up: true }, i, false).replace("<button", `<button data-ruid="${c.uid}"`)).join("") || tr("<p>강화할 카드가 없어요.</p>", "<p>No cards to upgrade.</p>");
   $("upgrades").hidden = false;
 });
 $("upgrades").addEventListener("click", (e) => {
   const el = e.target.closest(".card");
   if (!el) return;
+  if (gotRun) return;
   const c = R.deck.find((d) => d.uid === +el.dataset.ruid);
-  if (c) c.up = true;
-  snd("up", 880, 0.2, "triangle", 0.05, 1.5);
-  leaveRest();
+  if (c) { c.up = true; noteGot({ k: "up", inst: c }); }
+  $("upgrades").hidden = true;
+  flushGot().then(leaveRest);
 });
 function leaveRest() {
   fire = null;
@@ -4900,8 +5038,15 @@ function leaveRest() {
   showPath();
 }
 
+const byKind = (a, b) => CG_ORDER[cgOf(stat(a))] - CG_ORDER[cgOf(stat(b))] || stat(a).cost - stat(b).cost;
 function showDeck() {
-  $("decklist").innerHTML = R.deck.slice().sort((a, b) => stat(a).cost - stat(b).cost).map((c, i) => cardHTML(c, i, false)).join("");
+  const by = {};
+  for (const c of R.deck) (by[cgOf(stat(c))] ||= []).push(c);
+  const G = CGROUPS.filter((g) => by[g.k]);
+  $("decksum").innerHTML = `<span class="dsall">${tr(`총 <b>${R.deck.length}</b>장`, `<b>${R.deck.length}</b> cards`)}</span>` + G.map((g) => `<span class="cg-${g.k}">${cgIcon(g.k)}${g.name}<b>${by[g.k].length}</b></span>`).join("");
+  let i = 0;
+  $("decklist").innerHTML = G.map((g) => dexBand("g-" + g.k, g.name, by[g.k].length, 0, cgIcon(g.k), g.sub) + `<div class="cardrow">${by[g.k].sort((a, b) => stat(a).cost - stat(b).cost || (CARDS[a.id].rar || 0) - (CARDS[b.id].rar || 0)).map((c) => cardHTML(c, i++, false)).join("")}</div>`).join("");
+  $("decklist").scrollTop = 0;
   $("deckmodal").hidden = false;
 }
 $("deckbtn").addEventListener("click", showDeck);
@@ -4915,6 +5060,7 @@ function victory() {
   saveMeta();
   checkAch();
   saveBest(true);
+  recordClimb(true);
   keepCombo();
   scene = "win";
   $("hud").hidden = true;
@@ -4926,15 +5072,13 @@ function victory() {
   $("winhead").innerHTML = runHead(true, souls);
   $("wininfo").innerHTML = runStats();
   $("winextra").innerHTML = endExtra();
-  // the tower doesn't end here: the run can climb on as the endless tower
-  $("climbon").hidden = $("climbnote").hidden = !!R.daily;
   showScreen("win");
 }
 // the end of a run: who climbed, how high, how the fights went, and what was earned
 function runHead(won, souls) {
   const g = R.st.grades || [0, 0, 0, 0, 0];
   const chips = [4, 3, 2, 1, 0].filter((i) => g[i]).map((i) => `<span class="gch" data-g="${i}"><b>${MO.names[i]}</b>×${g[i]}</span>`).join("");
-  const mode = R.endless ? ` · ${tr("무한의 탑", "Endless")}` : R.daily ? ` · ${tr("일일 도전", "Daily")}` : R.asc ? ` · ${tr("승천", "Ascension")} ${R.asc}` : "";
+  const mode = R.daily ? ` · ${tr("일일 도전", "Daily")}` : R.asc ? ` · ${tr("승천", "Ascension")} ${R.asc}` : "";
   return `<div class="rh-pic${won ? " won" : ""}"><i class="rh-img">${heroPic(R.hero)}</i><span class="rh-fl">${tr(`<b>${R.floor}</b>층`, `F<b>${R.floor}</b>`)}</span></div>
     <div class="rh-mid"><b class="rh-name">${esc(HEROES[R.hero].name)}<small>${esc(mode)}</small></b><div class="rh-grades"><small>${tr("전투 평가", "Battle grades")}</small>${chips || `<em>${tr("아직 없음", "None yet")}</em>`}</div></div>
     <div class="rh-loot"><span class="sl"><i></i><small>${tr("영혼", "Souls")}</small><b>+${souls}</b></span><span class="cc"><i class="cn"></i><small>${tr("코인", "Coins")}</small><b>+${R.coins || 0}</b></span></div>`;
@@ -4942,7 +5086,7 @@ function runHead(won, souls) {
 function runStats() {
   const t = (pic, label, val) => `<div class="stt">${pic}<span>${label}</span><b>${val}</b></div>`;
   const bd = (k) => `<i class="bd" style="--bd:url(${UI.badges[k]})"></i>`, it = (n) => `<i class="itm" style="--ix:${n}"></i>`, mo = R.st.moTop || 0;
-  return t(bd("tower"), tr("도달한 층", "Floor reached"), `${R.floor}${R.endless ? "" : `<small>/${runTop()}</small>`}`) + t(it(7), tr("레벨", "Level"), `Lv ${R.lv || 1}`) + t(bd("blades"), tr("최대 연격", "Best chain"), R.st.combo)
+  return t(bd("tower"), tr("도달한 층", "Floor reached"), `${R.floor}<small>/${runTop()}</small>`) + t(it(7), tr("레벨", "Level"), `Lv ${R.lv || 1}`) + t(bd("blades"), tr("최대 연격", "Best chain"), R.st.combo)
     + t(it(0), tr("최대 피해", "Top hit"), R.st.hit) + t(bd("walk"), tr("저스트 회피", "Just dodges"), R.st.perfect || 0) + t(bd("fire"), tr("최고 기세", "Top momentum"), `<em class="mol" data-r="${mo}">${MO.names[mo]}</em>`);
 }
 function endExtra() {
@@ -4955,11 +5099,10 @@ function endExtra() {
   }
   if (!R.practice) {
     const Q = questDay(), due = Q.list.filter((q) => q.done && !q.got).length;
-    h += `<div class="goal quests"><small>${tr("오늘의 미션", "Today's missions")}${due ? ` · <em>${tr(`보상 ${due}개 받을 수 있어요!`, `${due} to claim!`)}</em>` : ""}</small><span>${Q.list.map((q) => { const D = QUESTS[q.id]; return `<em class="${q.done ? "ok" : ""}">${q.done ? "✓ " : ""}${esc(D.desc(D.n))} <b>${Math.min(q.p, D.n)}/${D.n}</b></em>`; }).join("")}</span></div>`;
+    h += `<div class="goal quests"><small>${tr("오늘의 미션", "Today's missions")}${due ? ` · <em>${tr(`보상 ${due}개 받을 수 있어요!`, `${due} to claim!`)}</em>` : ""}</small><span>${Q.list.map((q) => { const D = QUESTS[q.id], n = Math.min(q.p, D.n); return `<em class="${q.done ? "ok" : ""}"><i class="qk"></i><span class="qt">${esc(D.desc(D.n))}</span><i class="qb"><i style="--p:${(n / D.n).toFixed(3)}"></i></i><b>${n}/${D.n}</b></em>`; }).join("")}</span></div>`;
   }
   const g = nextGoal();
   if (g) h += `<div class="goal"><small>${tr("다음 목표", "Next goal")}</small><span>${g}</span></div>`;
-  if (R.endless) h += `<div class="goal"><small>${tr("무한의 탑 최고 기록", "Endless Tower best")}</small><span>${FL(META.st.endless || R.floor)}</span></div>`;
   if (R.daily) {
     const rec = META.daily[R.date] || {};
     h += `<div class="goal"><small>${tr("오늘의 도전 기록", "Today's challenge")}</small><span>${FL(rec.floor || R.floor)}${rec.won ? ` · ${tr("정복", "Conquered")}` : ""}</span></div>`;
@@ -4989,7 +5132,6 @@ function earnSouls(won) {
   return n;
 }
 function saveBest(won) {
-  if (R.endless) { META.st.endless = Math.max(META.st.endless || 0, R.floor); saveMeta(); return; }
   best.floor = Math.max(best.floor, R.floor);
   if (won) best.wins = (best.wins || 0) + 1;
   try { localStorage.setItem("rs-best", JSON.stringify(best)); } catch {}
@@ -5032,12 +5174,14 @@ function showRelicChoice(title, ids, then) {
   $("relicopts").onclick = (e) => {
     const b = e.target.closest(".relic");
     if (!b) return;
+    if (gotRun) return;
     gainRelic(b.dataset.rid);
-    then();
+    flushGot().then(then);
   };
   showScreen("relicpick");
 }
 function showPickCard(title, list, onPick, onCancel) {
+  list = list.slice().sort(byKind);
   $("picktitle").textContent = title;
   $("picklist").innerHTML = list.map((c, i) => cardHTML(c, i, false).replace("<button", `<button data-puid="${c.uid}"`)).join("") || tr("<p>고를 카드가 없어요.</p>", "<p>No cards to choose.</p>");
   $("picklist").onclick = (e) => {
@@ -5083,10 +5227,10 @@ function showShop() {
     const it = stock[+w.dataset.i];
     if (it.sold || R.gold < it.cost) { snd("no", 150, 0.12, "square", 0.04); return; }
     const pay = () => { R.gold -= it.cost; it.sold = true; snd("buy", 1100, 0.12, "square", 0.04, 1.3); render(); };
-    if (it.kind === "card") { R.deck.push({ id: it.id, up: false, uid: R.uid++ }); pay(); }
-    else if (it.kind === "relic") { gainRelic(it.id); pay(); }
-    else if (it.kind === "potion") { if (gainPotion(it.id)) pay(); else { showTip(tr("물약 칸이 가득 찼어요", "Potion slots full"), tr("물약을 쓰고 다시 오세요", "Use a potion and come back")); snd("no", 150, 0.12, "square", 0.04); } }
-    else showPickCard(tr("제거할 카드", "Remove which card?"), R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); pay(); });
+    if (it.kind === "card") { const inst = { id: it.id, up: false, uid: R.uid++ }; R.deck.push(inst); pay(); noteGot({ k: "card", inst, short: true }); flushGot(); }
+    else if (it.kind === "relic") { gainRelic(it.id, { short: true }); pay(); flushGot(); }
+    else if (it.kind === "potion") { if (gainPotion(it.id)) { pay(); noteGot({ k: "potion", id: it.id, short: true }); flushGot(); } else { showTip(tr("물약 칸이 가득 찼어요", "Potion slots full"), tr("물약을 쓰고 다시 오세요", "Use a potion and come back")); snd("no", 150, 0.12, "square", 0.04); } }
+    else showPickCard(tr("제거할 카드", "Remove which card?"), R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); pay(); noteGot({ k: "remove", inst: c, short: true }); flushGot(); });
   };
   $("shopleave").onclick = showPath;
   render();
@@ -5113,41 +5257,47 @@ const EVENTS = [
   {
     id: "spring", title: tr("속삭이는 샘", "The Whispering Spring"), text: tr("맑은 물이 고인 샘이 반짝인다. 바닥에 금화가 잔뜩 깔려 있다.", "A spring of clear water glitters. Its bed is thick with gold coins."),
     opts: [
-      { label: tr("물을 마신다", "Drink the water"), note: tr("체력 25 회복", "Heal 25 HP"), go: () => healHero(25) },
-      { label: tr("금화를 던지며 소원을 빈다", "Toss a coin and make a wish"), note: tr("30골드 잃고 유물 1개", "Lose 30 gold, gain a relic"), ok: () => R.gold >= 30, go: () => { R.gold -= 30; const r = relicPool(1)[0]; if (r) gainRelic(r); } },
+      { label: tr("물을 마신다", "Drink the water"), note: tr("체력 25 회복", "Heal 25 HP"), go: () => evHeal(25) },
+      { label: tr("금화를 던지며 소원을 빈다", "Toss a coin and make a wish"), note: tr("30골드 잃고 유물 1개", "Lose 30 gold, gain a relic"), ok: () => R.gold >= 30, go: () => { R.gold -= 30; const r = relicPool(1)[0], cost = tr("골드 -30", "-30 gold"); if (r) gainRelic(r, { cost }); else noteGot({ k: "bust", name: tr("소원은 메아리만 남겼다", "Your wish only echoes back"), cost }); } },
       { label: tr("지나간다", "Walk on"), go: () => {} },
     ],
   },
   {
     id: "forge", title: tr("버려진 대장간", "The Abandoned Forge"), text: tr("아직 숯불이 남아 있는 모루. 누군가 급히 떠난 것 같다.", "An anvil beside coals that still glow. Someone left in a hurry."),
     opts: [
-      { label: tr("무기를 벼린다", "Hone your weapons"), note: tr("무작위 카드 2장 강화", "Upgrade 2 random cards"), go: () => { for (const c of shuffle(R.deck.filter((d) => !d.up)).slice(0, 2)) { c.up = true; floatAt(W / 2, 80, stat(c).name, "buff"); } } },
-      { label: tr("짐을 정리한다", "Lighten your pack"), note: tr("카드 1장 제거", "Remove a card"), pick: true, go: (done) => showPickCard(tr("제거할 카드", "Remove which card?"), R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); done(); }, done) },
+      { label: tr("무기를 벼린다", "Hone your weapons"), note: tr("무작위 카드 2장 강화", "Upgrade 2 random cards"), go: () => { const L = shuffle(R.deck.filter((d) => !d.up)).slice(0, 2); for (const c of L) c.up = true; if (L.length) noteGot({ k: "up", list: L }); } },
+      { label: tr("짐을 정리한다", "Lighten your pack"), note: tr("카드 1장 제거", "Remove a card"), pick: true, go: (done) => showPickCard(tr("제거할 카드", "Remove which card?"), R.deck, (c) => { R.deck.splice(R.deck.indexOf(c), 1); noteGot({ k: "remove", inst: c }); done(); }, done) },
     ],
   },
   {
     id: "gambler", title: tr("해골 도박사", "The Skeleton Gambler"), text: tr("\"동전 하나에 운명을 걸어 보겠나?\" 해골이 주사위를 굴린다.", "\"Care to bet your fate on a coin?\" The skeleton rolls its dice."),
     opts: [
-      { label: tr("50골드를 건다", "Bet 50 gold"), note: tr("절반 확률로 130골드", "50% chance of 130 gold"), ok: () => R.gold >= 50, go: () => { R.gold -= 50; if (Math.random() < 0.5) { R.gold += 130; floatAt(W / 2, 80, "+130G", "gold"); snd("win", 880, 0.3, "triangle", 0.05, 1.5); } else floatAt(W / 2, 80, tr("꽝!", "Bust!"), "hurt"); } },
-      { label: tr("체력을 건다", "Bet your health"), note: tr("체력 10 잃고 희귀 카드 1장", "Lose 10 HP, gain a rare card"), go: () => { R.hp = Math.max(1, R.hp - 10); const c = pick(cardPool().filter((c) => c.rar === 3)); R.deck.push({ id: c.id, up: false, uid: R.uid++ }); floatAt(W / 2, 80, c.name, "buff"); } },
+      { label: tr("50골드를 건다", "Bet 50 gold"), note: tr("절반 확률로 130골드", "50% chance of 130 gold"), ok: () => R.gold >= 50, go: () => { R.gold -= 50; if (Math.random() < 0.5) { R.gold += 130; noteGot({ k: "gold", n: 130, cost: tr("판돈 50골드", "Stake: 50 gold") }); } else noteGot({ k: "bust", name: tr("해골이 판돈을 쓸어 갔다", "The skeleton sweeps up your stake"), cost: tr("골드 -50", "-50 gold") }); } },
+      { label: tr("체력을 건다", "Bet your health"), note: tr("체력 10 잃고 희귀 카드 1장", "Lose 10 HP, gain a rare card"), go: () => { R.hp = Math.max(1, R.hp - 10); const c = pick(cardPool().filter((c) => c.rar === 3)), inst = { id: c.id, up: false, uid: R.uid++ }; R.deck.push(inst); noteGot({ k: "card", inst, cost: tr("체력 -10", "-10 HP") }); } },
       { label: tr("거절한다", "Decline"), go: () => {} },
     ],
   },
   {
     id: "altar", title: tr("저주받은 제단", "The Cursed Altar"), text: tr("검붉은 빛이 감도는 제단. 피를 바치면 힘을 준다고 적혀 있다.", "An altar aglow in dark red. Its carving promises power for blood."),
     opts: [
-      { label: tr("피를 바친다", "Offer blood"), note: tr("최대 체력 -7, 유물 1개", "-7 max HP, gain a relic"), go: () => { R.max -= 7; R.hp = Math.min(R.hp, R.max); const r = relicPool(1, true)[0]; if (r) gainRelic(r); } },
-      { label: tr("기도만 한다", "Only pray"), note: tr("체력 10 회복", "Heal 10 HP"), go: () => healHero(10) },
+      { label: tr("피를 바친다", "Offer blood"), note: tr("최대 체력 -7, 유물 1개", "-7 max HP, gain a relic"), go: () => { R.max -= 7; R.hp = Math.min(R.hp, R.max); const r = relicPool(1, true)[0], cost = tr("최대 체력 -7", "-7 max HP"); if (r) gainRelic(r, { cost }); else noteGot({ k: "bust", name: tr("제단은 침묵했다", "The altar stays silent"), cost }); } },
+      { label: tr("기도만 한다", "Only pray"), note: tr("체력 10 회복", "Heal 10 HP"), go: () => evHeal(10) },
     ],
   },
   {
     id: "pupil", title: tr("길 잃은 수련생", "The Lost Apprentice"), text: tr("검술을 배우고 싶다는 소년이 길을 막아선다.", "A boy blocks the path, begging to learn the sword."),
     opts: [
-      { label: tr("가르쳐 준다", "Teach him"), note: tr("고급 카드 1장 얻고 체력 -6", "Gain an uncommon card, -6 HP"), go: () => { R.hp = Math.max(1, R.hp - 6); const c = pick(cardPool().filter((c) => c.rar === 2)); R.deck.push({ id: c.id, up: false, uid: R.uid++ }); floatAt(W / 2, 80, c.name, "buff"); } },
-      { label: tr("용돈을 준다", "Give him some coin"), note: tr("20골드 잃고 최대 체력 +5", "Lose 20 gold, +5 max HP"), ok: () => R.gold >= 20, go: () => { R.gold -= 20; R.max += 5; R.hp += 5; } },
+      { label: tr("가르쳐 준다", "Teach him"), note: tr("고급 카드 1장 얻고 체력 -6", "Gain an uncommon card, -6 HP"), go: () => { R.hp = Math.max(1, R.hp - 6); const c = pick(cardPool().filter((c) => c.rar === 2)), inst = { id: c.id, up: false, uid: R.uid++ }; R.deck.push(inst); noteGot({ k: "card", inst, cost: tr("체력 -6", "-6 HP") }); } },
+      { label: tr("용돈을 준다", "Give him some coin"), note: tr("20골드 잃고 최대 체력 +5", "Lose 20 gold, +5 max HP"), ok: () => R.gold >= 20, go: () => { R.gold -= 20; R.max += 5; R.hp += 5; noteGot({ k: "maxhp", n: 5, cost: tr("골드 -20", "-20 gold") }); } },
     ],
   },
 ];
+// a heal at an event is shown like any other prize
+function evHeal(n) {
+  const was = R.hp;
+  healHero(n);
+  noteGot({ k: "heal", n: R.hp - was });
+}
 // each place has its emblem; each choice shows what it gives (green) and what it costs (red)
 const EV_ART = { spring: "flask", forge: "fire", gambler: "skull", altar: "spiral", pupil: "blades" };
 function evNote(n) {
@@ -5177,15 +5327,16 @@ function showEvent() {
   $("evtext").textContent = ev.text;
   $("evopts").innerHTML = ev.opts.map((o, i) => {
     const ok = !o.ok || o.ok(), segs = evNote(o.note);
-    return `<button class="evopt" data-i="${i}" ${ok ? "" : "disabled"}><img src="${art[evIcon(segs)]}" alt=""><b>${esc(o.label)}</b>${segs.length ? `<span>${segs.map(([t, c]) => `<em class="${c}">${esc(t)}</em>`).join("")}</span>` : ""}</button>`;
+    return `<button class="evopt${segs.length ? "" : " nn"}" data-i="${i}" ${ok ? "" : "disabled"}><i class="eic"><img src="${art[evIcon(segs)]}" alt=""></i><b>${esc(o.label)}</b>${segs.length ? `<span>${segs.map(([t, c]) => `<em class="${c}">${esc(t)}</em>`).join("")}</span>` : ""}<i class="ego">▶</i></button>`;
   }).join("");
   $("evopts").onclick = (e) => {
     const b = e.target.closest(".evopt");
     if (!b || b.disabled) return;
     const o = ev.opts[+b.dataset.i];
+    if (gotRun) return;
     snd("go", 520, 0.12, "triangle", 0.05, 1.4);
     if (o.pick) o.go(() => { renderTop(); showPath(); });
-    else { o.go(); renderTop(); setTimeout(showPath, 500); }
+    else { o.go(); renderTop(); showPath(); }
   };
   renderTop();
   showScreen("event");
@@ -5257,8 +5408,27 @@ function showTip(title, desc, ms = 2400) {
   clearTimeout(tipT);
   tipT = setTimeout(() => (tip.hidden = true), ms);
 }
+const hovTip = document.createElement("div");
+hovTip.id = "hovtip";
+hovTip.hidden = true;
+document.body.appendChild(hovTip);
+addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const el = e.target.closest?.("[data-tip]");
+  if (!el) { hovTip.hidden = true; return; }
+  const t = el.dataset.tip, k = t.indexOf(": ");
+  hovTip.innerHTML = k > 0 ? `<b>${esc(t.slice(0, k))}</b><span>${esc(t.slice(k + 2))}</span>` : `<b>${esc(t)}</b>`;
+  hovTip.hidden = false;
+  const r = el.getBoundingClientRect(), w = hovTip.offsetWidth, h = hovTip.offsetHeight;
+  let y = r.top - h - 8;
+  if (y < 4) y = r.bottom + 8;
+  hovTip.style.left = Math.round(Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2))) + "px";
+  hovTip.style.top = Math.round(y) + "px";
+});
+addEventListener("pointerdown", () => { hovTip.hidden = true; }, { capture: true });
+addEventListener("blur", () => { hovTip.hidden = true; });
 document.addEventListener("click", (e) => {
-  const r = e.target.closest(".relic:not(.big)");
+  const r = e.target.closest(".relic:not(.lg)");
   if (!r) return;
   const R0 = RELICS[r.dataset.rid];
   showTip(R0.name, R0.desc);
@@ -5281,7 +5451,7 @@ function audioOn() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
   AC?.resume?.();
 }
-function startRun(heroId = "blade", asc = 0, daily = null, endless = false) {
+function startRun(heroId = "blade", asc = 0, daily = null) {
   audioOn();
   goldShown = null; goldHold = 0;
   demo = false;
@@ -5289,7 +5459,7 @@ function startRun(heroId = "blade", asc = 0, daily = null, endless = false) {
   waits = [];
   hero.act = null;
   hero.x = hero.tx = HOME;
-  newRun(heroId, asc, daily, endless);
+  newRun(heroId, asc, daily);
   setDress(heroId);
   if (artHero !== heroId) bakeAllArt();
   renderTop();
@@ -5350,14 +5520,13 @@ function heroCard(id) {
     return heroPic(id);
   }
 }
-let selHero = "blade", selAsc = 0, selMode = "normal";
+let selHero = "blade", selAsc = 0;
 try { const sv = JSON.parse(localStorage.getItem("rs-pick")) || {}; if (HEROES[sv.h]) selHero = sv.h; selAsc = sv.a || 0; } catch {}
-function showHeroSel(mode = "normal") {
+function showHeroSel() {
   flushWipe();
   audioOn();
-  selMode = mode;
-  $("heroseltitle").textContent = mode === "endless" ? tr("무한의 탑 · 영웅 선택", "Endless Tower · Choose a hero") : tr("영웅 선택", "Choose a hero");
-  $("heroselsub").textContent = mode === "endless" ? tr(`끝이 없는 탑. 10층마다 더 강한 보스가 나와요. 최고 기록 ${META.st.endless || 0}층`, `A tower without end. A stronger boss every 10 floors. Best: floor ${META.st.endless || 0}`) : tr("5막 50층의 탑. 10층마다 보스가 기다리고, 31층부터는 진짜 실력자만 오를 수 있어요", "5 acts, 50 floors. A boss every 10 floors, and from floor 31 only the best get through");
+  $("heroseltitle").textContent = tr("영웅 선택", "Choose a hero");
+  $("heroselsub").textContent = tr("5막 50층의 탑. 10층마다 보스가 기다리고, 31층부터는 진짜 실력자만 오를 수 있어요", "5 acts, 50 floors. A boss every 10 floors, and from floor 31 only the best get through");
   if (!isOpen(HEROES[selHero])) selHero = "blade";
   const render = () => {
     $("heroes").innerHTML = Object.entries(HEROES).map(([id, h]) => {
@@ -5371,7 +5540,7 @@ function showHeroSel(mode = "normal") {
     }).join("");
     const maxA = META.asc[selHero] || 0;
     selAsc = Math.max(0, Math.min(selAsc, maxA));
-    $("ascbox").hidden = !maxA || selMode === "endless";
+    $("ascbox").hidden = !maxA;
     $("ascn").textContent = selAsc ? `${tr("승천", "Ascension")} ${selAsc}` : tr("보통", "Normal");
     $("ascdesc").textContent = selAsc ? ASC.slice(1, selAsc + 1).reverse().slice(0, 1)[0] + (selAsc > 1 ? tr(` 외 ${selAsc - 1}개`, ` +${selAsc - 1} more`) : "") + ` · ${tr("영혼", "Souls")} +${selAsc * 20}%` : tr(`탑을 정복하면 다음 단계가 열려요 (최대 ${maxA})`, `Conquer the tower to open the next level (max ${maxA})`);
     $("ascdn").disabled = selAsc <= 0;
@@ -5391,8 +5560,7 @@ function showHeroSel(mode = "normal") {
   $("ascup").onclick = () => { selAsc++; render(); };
   $("herogo").onclick = () => {
     try { localStorage.setItem("rs-pick", JSON.stringify({ h: selHero, a: selAsc })); } catch {}
-    if (selMode === "endless") startRun(selHero, 0, null, true);
-    else startRun(selHero, selAsc);
+    startRun(selHero, selAsc);
   };
   render();
   showScreen("herosel");
@@ -5451,7 +5619,6 @@ function syncTitle() {
   $("achn").textContent = `${n}/${Object.keys(ACH).length}`;
   dexBadge();
   if (best.floor) $("best").textContent = tr(`최고 기록 ${best.floor}층${best.wins ? ` · 정복 ${best.wins}회` : ""}`, `Best: floor ${best.floor}${best.wins ? ` · Conquered ×${best.wins}` : ""}`);
-  $("endlessinfo").textContent = META.st.endless ? tr(`최고 ${META.st.endless}층`, `Best: F${META.st.endless}`) : tr("끝없는 도전", "No end in sight");
   syncGifts();
   offerGifts();
 }
@@ -5681,7 +5848,7 @@ function moveDesc(m) {
   return o.join(" · ");
 }
 const moveIcon = (m) => m.t === "atk" ? [m.peril ? "atk peril" : "atk", ICON.atk] : m.thorns || m.t === "thorn" ? ["thorn", ICON.thorn] : m.t === "def" ? ["def", ICON.def] : m.t === "buff" ? ["buff", ICON.buff] : m.t === "heal" ? ["heal", ICON.heal] : m.t === "summon" ? ["summon", ICON.summon] : m.t === "ghost" ? ["ghost", ICON.ghost] : m.t === "flee" ? ["flee", ICON.buff] : m.seal ? ["curse", ICON.seal] : ["curse", ICON.curse];
-let dexTab = "card";
+let dexTab = "card", dexGrp = "all";
 const DEX_TABS = [["card", tr("카드", "Cards")], ["skill", tr("스킬", "Skills")], ["foe", tr("몬스터", "Monsters")], ["boss", tr("보스", "Bosses")]];
 const BOSS_ACT = (id) => ACTS.findIndex((a) => a.boss === id);
 function dexTally() {
@@ -5694,7 +5861,7 @@ function dexTally() {
 }
 const pct = (a, b) => (b ? Math.floor((a / b) * 100) : 0);
 // a ribbon over each shelf: its name, how much of it is found, and a bar
-const dexBand = (cls, name, a, b) => `<div class="dexband ${cls}"><b>${name}</b><span class="pbar"><i style="--p:${(a / Math.max(1, b)).toFixed(3)}"></i></span><small>${a}/${b}</small></div>`;
+const dexBand = (cls, name, a, b, icon = "", sub = "") => `<div class="dexband ${cls}${icon ? " wi" : ""}${b ? "" : " nb"}">${icon}<b>${name}${sub ? `<em>${sub}</em>` : ""}</b>${b ? `<span class="pbar"><i style="--p:${(a / Math.max(1, b)).toFixed(3)}"></i></span><small>${a}/${b}</small>` : `<small>${tr(`${a}장`, `×${a}`)}</small>`}</div>`;
 function moveRow(m, seen) {
   if (!seen) return `<li class="q"><i class="mi">?</i><b>???</b><span>${tr("아직 못 본 기술", "Not seen yet")}</span></li>`;
   const [c, svg] = moveIcon(m);
@@ -5705,15 +5872,21 @@ function showDex() {
   $("dexpct").textContent = pct(T.got, T.of) + "%";
   $("dexbar").style.setProperty("--p", (T.got / Math.max(1, T.of)).toFixed(3));
   $("dexcount").textContent = tr(`${T.got} / ${T.of} 기록`, `${T.got} / ${T.of} recorded`);
+  $("dexsub").hidden = dexTab !== "card";
   $("dextabs").innerHTML = DEX_TABS.map(([k, n]) => `<button data-c="${k}" class="dt-${k}${k === dexTab ? " on" : ""}"><i class="ti"></i>${n}<small>${pct(...T.t[k])}%</small></button>`).join("");
   let h = "";
   if (dexTab === "card") {
     $("dexnote").textContent = tr("카드를 얻거나 보상·상점에서 보면 기록돼요. 기록된 카드를 누르면 강화 모습도 볼 수 있어요.", "Recorded when you own a card or see it offered. Tap a recorded card to see it upgraded.");
-    for (let r = 0; r <= 4; r++) {
-      const ids = T.cards.filter((id) => (CARDS[id].rar || 0) === r);
-      if (!ids.length) continue;
-      h += dexBand("r" + r, RAR[r], ids.filter((id) => d.c[id]).length, ids.length) + `<div class="dexcards">`;
-      h += ids.map((id, i) => (d.c[id] ? cardHTML({ id, up: false, uid: -200 - i }, i, false).replace('<button class="card', `<button data-dex="c:${id}" class="card`) : `<button class="card dexq r${r}" data-dex="" aria-label="???"><b>?</b></button>`)).join("") + "</div>";
+    // attack, magic, defense and support each have a shelf (rarest last); the chips above show one kind alone
+    const G = CGROUPS.map((g) => ({ ...g, ids: T.cards.filter((id) => cgOf(CARDS[id]) === g.k) })).filter((g) => g.ids.length);
+    if (dexGrp !== "all" && !G.some((g) => g.k === dexGrp)) dexGrp = "all";
+    const got = (ids) => ids.filter((id) => d.c[id]).length;
+    $("dexsub").innerHTML = [{ k: "all", name: tr("전체", "All"), ids: T.cards }, ...G].map((g) => `<button data-g="${g.k}" class="cg-${g.k}${g.k === dexGrp ? " on" : ""}">${cgIcon(g.k)}<b>${g.name}</b><small>${got(g.ids)}/${g.ids.length}</small></button>`).join("");
+    let i = 0;
+    for (const g of G) {
+      if (dexGrp !== "all" && g.k !== dexGrp) continue;
+      h += dexBand("g-" + g.k, g.name, got(g.ids), g.ids.length, cgIcon(g.k), g.sub) + `<div class="dexcards">`;
+      h += g.ids.map((id) => { const r = CARDS[id].rar || 0, n = i++; return d.c[id] ? cardHTML({ id, up: false, uid: -200 - n }, n, false).replace('<button class="card', `<button data-dex="c:${id}" class="card`) : `<button class="card dexq r${r}" data-dex="" aria-label="???"><b>?</b></button>`; }).join("") + "</div>";
     }
   } else if (dexTab === "skill") {
     $("dexnote").textContent = tr("레벨업에서 고를 수 있게 나오면 기록돼요. 누르면 단계별 효과를 볼 수 있어요.", "Recorded when a level-up offers it. Tap one to see every level.");
@@ -5768,6 +5941,14 @@ $("dexlist").addEventListener("click", (e) => {
   showDexEntry(el.dataset.dex);
 });
 $("dexpop").addEventListener("click", (e) => { if (e.target.id === "dexpop" || e.target.closest("#dexpopclose")) $("dexpop").hidden = true; });
+$("dexsub").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.dataset.g === dexGrp) return;
+  dexGrp = b.dataset.g;
+  snd("tick", 760, 0.05, "square", 0.03, 1);
+  showDex();
+  $("dexlist").scrollTop = 0;
+});
 $("dextabs").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || b.dataset.c === dexTab) return;
@@ -5779,26 +5960,9 @@ $("dextabs").addEventListener("click", (e) => {
 $("dexbtn").addEventListener("click", showDex);
 $("dexclose").addEventListener("click", () => { $("dexmodal").hidden = true; $("dexpop").hidden = true; });
 $("start").addEventListener("click", () => showHeroSel("normal"));
-$("endlessbtn").addEventListener("click", () => showHeroSel("endless"));
 $("again").addEventListener("click", toTitle);
 $("overshop").addEventListener("click", () => { toTitle(); showStore(); });
 $("again2").addEventListener("click", toTitle);
-$("climbon").addEventListener("click", () => {
-  if (!R || R.daily || R.endless || scene !== "win") return;
-  scene = "climb";
-  R.endless = true;
-  // souls from here on are for the new floors
-  R.soulsAt = { floor: R.floor, elites: R.elites, wins: R.wins };
-  R.soulsGiven = 0;
-  R.coinsAt = R.floor;
-  R.coinsEnd = undefined;
-  R.max += 5;
-  R.hp = Math.min(R.max, R.hp + Math.round(R.max * 0.35));
-  R.boss = bossFor(R.floor / 10);
-  R.path.push(...makePath(R.floor / 10));
-  snd("climb", 523, 0.3, "triangle", 0.05, 1.5);
-  showRelicChoice(tr(`${R.floor}층 돌파! 유물을 고르세요`, `Floor ${R.floor} cleared! Choose a relic`), relicPool(3, true), showPath);
-});
 $("dailybtn").addEventListener("click", showDaily);
 $("dailyback").addEventListener("click", () => showScreen("title"));
 $("achbtn").addEventListener("click", showAchList);
@@ -6083,7 +6247,7 @@ const HINTS = EN ? [
   "Space, Dodge button, or tap empty space: all dodge.",
   "Souls buy upgrades that make every climb easier.",
   "Unsure of the controls? Practice in Tutorial.",
-  "Try to beat your best in the Endless Tower!",
+  "Floor 31 and up is for masters. Have your deck ready!",
 ] : [
   "화면 위 표시판이 「공격!」이면 카드를 눌러 공격하세요.",
   "표시판이 빨간 「수비!」로 바뀌면 공격이 와요. 회피 버튼이나 방어 카드!",
@@ -6097,7 +6261,7 @@ const HINTS = EN ? [
   "Space, 회피 버튼, 화면 빈 곳 터치 모두 회피예요.",
   "영혼을 모아 영구 강화를 사면 다음 도전이 쉬워져요.",
   "조작이 헷갈리면 「배우기」에서 다시 연습해 보세요.",
-  "무한의 탑에서 내 최고 기록을 넘어 보세요!",
+  "31층부터는 진짜 실력자의 영역! 그 전에 덱을 완성해 두세요.",
 ];
 let hintI = 0;
 setInterval(() => {
@@ -6242,8 +6406,8 @@ $("resume").addEventListener("click", () => setPause(false));
 // the run at a glance, over the guide: the hero's face, life, where they are, and what the run has picked up
 function pauseRun() {
   const bd = (k) => `<i class="bd" style="--bd:url(${UI.badges[k]})"></i>`;
-  const rel = (R.relics || []).map((id) => `<i class="pr" title="${esc(RELICS[id].name)}">${ICONS[id] ? `<img src="${ICONS[id]}" alt="">` : ""}</i>`).join("");
-  const sks = Object.entries(R.sk || {}).map(([id, l]) => `<i class="ps" title="${esc(SKILLS[id].name)}">${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : ""}<b>${l}</b></i>`).join("");
+  const rel = (R.relics || []).map((id) => `<i class="pr" data-tip="${esc(RELICS[id].name)}: ${esc(RELICS[id].desc)}">${ICONS[id] ? `<img src="${ICONS[id]}" alt="">` : ""}</i>`).join("");
+  const sks = Object.entries(R.sk || {}).map(([id, l]) => `<i class="ps" data-tip="${esc(SKILLS[id].name)} Lv ${l}: ${esc(SKILLS[id].desc(l))}">${ICONS["s:" + id] ? `<img src="${ICONS["s:" + id]}" alt="">` : ""}<b>${l}</b></i>`).join("");
   $("pzrun").innerHTML = `<i class="pp">${heroCard(R.hero)}</i><div class="pzr"><b>${esc(HEROES[R.hero].name)} <small>Lv ${R.lv || 1}</small></b><span class="hpb"><i style="--p:${Math.max(0, Math.min(1, R.hp / R.max)).toFixed(3)}"></i><em>${R.hp} / ${R.max}</em></span>
     <div class="pzc"><span>${bd("tower")}<b>${FL(R.floor)}</b></span><span><i class="itm" style="--ix:5"></i><b>${R.gold + (B && !B.banked ? B.gold : 0)}</b><small>${tr("골드", "gold")}</small></span><span><i class="cn"></i><b>${R.coins || 0}</b><small>${tr("코인", "coins")}</small></span><span>${bd("card")}<b>${R.deck.length}</b><small>${tr("장", "cards")}</small></span></div></div>
     <div class="pzb"><small>${tr("유물", "Relics")}</small>${rel || `<em>${tr("없음", "None")}</em>`}<small>${tr("스킬", "Skills")}</small>${sks || `<em>${tr("레벨업하면 생겨요", "Level up to get some")}</em>`}</div>`;
@@ -6374,5 +6538,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { BUST, PORTRAIT, render: () => renderAll(), music: () => BAND.song, renderMusic, foe: (id, t = 0.5, floor = 10) => { const e = makeEnemy(id, 0, floor); e.fx.update(t); clearFrame(e.f); e.fx.draw(e.f); return { ...frameURL(e.f, 1), scale: e.D.scale || 1 }; }, sprite: (id = "blade", pose = {}, k = 1) => { const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), startE: (h) => startRun(h, 0, null, true), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.moves.findIndex((m) => m.peril)); }, seal: (n) => sealCards(n), wound: (n) => addWounds(n), move: (i, k) => { const e = B.enemies[i]; nextIntent(e, k); e.atb = Math.max(0, e.period - 0.1); }, dex: () => META.dex, enrage: (i) => enrage(B.enemies[i]), poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { BUST, PORTRAIT, render: () => renderAll(), music: () => BAND.song, renderMusic, foe: (id, t = 0.5, floor = 10) => { const e = makeEnemy(id, 0, floor); e.fx.update(t); clearFrame(e.f); e.fx.draw(e.f); return { ...frameURL(e.f, 1), scale: e.D.scale || 1 }; }, sprite: (id = "blade", pose = {}, k = 1) => { const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.moves.findIndex((m) => m.peril)); }, seal: (n) => sealCards(n), wound: (n) => addWounds(n), move: (i, k) => { const e = B.enemies[i]; nextIntent(e, k); e.atb = Math.max(0, e.period - 0.1); }, dex: () => META.dex, enrage: (i) => enrage(B.enemies[i]), poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();

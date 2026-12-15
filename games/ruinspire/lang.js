@@ -40,10 +40,8 @@ const PAGE_EN = {
   "콤보 목록": "Combos",
   "콤보": "Combo",
   "폐허의 탑": "Ruinspire",
-  "카드 한 장, 기술 하나. 끝없는 탑을 올라가라.": "One card, one move. Climb the endless tower.",
+  "카드 한 장, 기술 하나. 50층의 탑을 정복하라.": "One card, one move. Conquer the tower of fifty floors.",
   "탑에 오르기": "Climb the Tower",
-  "무한의 탑": "Endless Tower",
-  "끝없는 도전": "No end in sight",
   "일일 도전": "Daily Challenge",
   "영혼 2배": "2× souls",
   "영혼 강화": "Upgrades",
@@ -67,7 +65,6 @@ const PAGE_EN = {
   "한 판에 한 번": "Once per run",
   "처음부터": "New run",
   "탑 정복!": "Tower conquered!",
-  "탑은 끝나지 않았어요. 계속 오르면 무한의 탑 랭킹에 기록돼요.": "The tower goes on. Keep climbing to set an Endless Tower record.",
   "계속 오르기 ▲": "Keep climbing ▲",
   "처음부터 다시": "New run",
   "떠돌이 상인": "Wandering Merchant",
@@ -107,7 +104,9 @@ const PAGE_EN = {
   "연격이 끊기기 전에 이 순서로 카드를 내면 콤보가 터져요. 완성되는 카드에는": "Play cards in one of these orders before your chain breaks to set off a combo. The card that completes one shows",
   "콤보!": "Combo!",
   "표시가 떠요.": "on it.",
-  "무한의 탑 최고 기록": "Endless Tower best",
+  "나의 베스트 등반": "My best climbs",
+  "유물 획득!": "New relic!",
+  "탭하여 계속": "Tap to continue",
   "레벨 업!": "Level up!",
   "스킬을 하나 고르세요. 같은 스킬은 3단계까지 강해져요.": "Pick a skill. Each skill grows up to 3 levels.",
   "화면 위 표시판을 보세요": "Watch the sign at the top",
@@ -175,7 +174,7 @@ export function localizePage(root = document.body) {
       const s = n.nodeValue, k = s.trim();
       if (k && PAGE_EN[k] !== undefined) n.nodeValue = s.replace(k, () => PAGE_EN[k]);
     }
-    for (const a of ["aria-label", "title"]) {
+    for (const a of ["aria-label", "title", "data-tip"]) {
       for (const el of root.querySelectorAll(`[${a}]`)) {
         const v = ATTR_EN[el.getAttribute(a)];
         if (v !== undefined) el.setAttribute(a, v);

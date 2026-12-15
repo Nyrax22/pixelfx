@@ -22,6 +22,12 @@ html.i18n body{visibility:hidden}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:radial-gradient(120% 80% at 50% 30%,#1b1838 0,#0a0b18 70%);color:var(--ink);font:500 12px/1.4 "Galmuri11","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+:root{scrollbar-color:#7a6a9a #120e1c}
+*{scrollbar-width:thin}
+/* the hover tip, in the game's own look */
+#hovtip{position:fixed;z-index:45;max-width:260px;padding:6px 10px 5px;pointer-events:none;display:grid;gap:2px;text-align:left;font:400 12px/1.4 var(--pf);color:#d8d0ea;background:#1a1426;box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #8a6428,0 0 0 6px #0d0a14,0 8px 18px rgba(0,0,0,.5)}
+#hovtip[hidden]{display:none}
+#hovtip b{font:700 13px/1.3 var(--pf);color:#ffd98a;text-shadow:0 1px 0 #0d0a14}
 [hidden]{display:none!important}
 b{font-weight:900}
 
@@ -199,10 +205,10 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 #relics{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;max-width:34vw;scrollbar-width:none}
 .relic{flex:none;width:36px;height:36px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:2px}
 .relic img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-.relic.big{width:auto;height:auto;min-width:180px;max-width:220px;display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:12px;background:linear-gradient(160deg,#2c2552,#16132c);transition:transform .12s,border-color .12s}
-.relic.big:hover{transform:translateY(-4px);border-color:var(--gold)}
-.relic.big img{grid-row:span 2;width:56px;height:56px}
-.relic.big b{font-size:18px;color:var(--ink)}.relic.big span{font-size:12px;color:var(--dim)}
+.relic.lg{width:auto;height:auto;min-width:180px;max-width:220px;display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:12px;background:linear-gradient(160deg,#2c2552,#16132c);transition:transform .12s,border-color .12s}
+.relic.lg:hover{transform:translateY(-4px);border-color:var(--gold)}
+.relic.lg img{grid-row:span 2;width:56px;height:56px}
+.relic.lg b{font-size:18px;color:var(--ink)}.relic.lg span{font-size:12px;color:var(--dim)}
 .relicopts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 #tip{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:20;padding:10px 16px;background:rgba(14,14,30,.96);border:1px solid var(--line);display:grid;gap:2px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #tip span{color:var(--dim);font-size:12px}
@@ -222,7 +228,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .wares{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:end}
 .ware{display:grid;gap:6px;justify-items:center;cursor:pointer}
 .ware .card{--cw:clamp(104px,15vw,140px);margin:0;pointer-events:none}
-.ware .relic.big{pointer-events:none}
+.ware .relic.lg{pointer-events:none}
 .ware .price{font-weight:900;color:var(--gold);padding:3px 12px;background:rgba(0,0,0,.4)}
 .ware.poor .price{color:var(--red)}
 .ware.sold{opacity:.3;pointer-events:none}
@@ -249,10 +255,10 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .potion.empty{border-style:dashed;opacity:.45}
 .potion.sel{border-color:var(--gold);box-shadow:0 0 12px rgba(255,207,90,.6);animation:pulse 1s infinite}
 .potion img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-.potion.big{width:auto;height:auto;min-width:170px;max-width:210px;display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:10px 12px;background:linear-gradient(160deg,#3a1f3c,#16132c)}
-.potion.big img{grid-row:span 2;width:44px;height:44px}
-.potion.big b{font-size:12px}.potion.big span{font-size:12px;color:var(--dim)}
-.ware .potion.big{pointer-events:none}
+.potion.lg{width:auto;height:auto;min-width:170px;max-width:210px;display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:10px 12px;background:linear-gradient(160deg,#3a1f3c,#16132c)}
+.potion.lg img{grid-row:span 2;width:44px;height:44px}
+.potion.lg b{font-size:12px}.potion.lg span{font-size:12px;color:var(--dim)}
+.ware .potion.lg{pointer-events:none}
 .pathsub{font-size:12px}.pathsub b{color:var(--ink)}.pathsub b.asc{color:#ff8a6a}
 .extra{display:grid;gap:8px;width:100%}
 .extra small{display:block;font-size:12px;color:var(--dim);font-weight:700;margin-bottom:2px}
@@ -365,6 +371,8 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .rrow img{width:30px;height:34px;image-rendering:pixelated}
 .rrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rrow span{font-size:12px;color:var(--dim)}
 .rrow i{font-style:normal;font-weight:900;color:var(--gold);font-size:18px}
+.rrow b{display:flex;align-items:center;min-width:0}.rrow b .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow b small{flex:none;margin-left:8px;padding:1px 6px 0;font:400 11px/1.4 var(--pf);color:#1a1206;background:#ffd24a;box-shadow:0 2px 0 #8a5a10;vertical-align:2px}
 .rrow.top1 em{color:#ffd24a}.rrow.top2 em{color:#d8e0ea}.rrow.top3 em{color:#e0a060}
 .rrow.top1{border-color:rgba(255,210,74,.5);background:rgba(255,210,74,.08)}
 .rrow.me{border-color:var(--teal);background:rgba(70,214,200,.1)}
@@ -667,8 +675,8 @@ i.coin{box-shadow:0 0 0 2px #0d0a14;background:radial-gradient(circle at 35% 35%
 .room.event{background:#122a3a padding-box}
 @media(max-width:600px){.room{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-areas:"i n" "i d";justify-items:start;text-align:left;column-gap:10px;align-items:center}.room .ric{grid-area:i;width:56px;height:56px;margin:0}.room b{grid-area:n;font-size:18px}.room span{grid-area:d}.room .ric em{font-size:36px}}
 /* tiles you choose: iron rim, gold under the finger */
-.herocard,.skill,.relic.big,.potion.big,.remove,.evopt{border:8px solid transparent;border-image:var(--fr-card1) 4 / 8px stretch;background:#211a30 padding-box;box-shadow:none}
-.herocard:hover,.skill:hover,.skill:focus-visible,.ware:hover .relic.big,.ware:hover .potion.big,.ware:hover .remove,.relic.big:hover,.evopt:hover:not(:disabled){border-image-source:var(--fr-card3);box-shadow:none}
+.herocard,.skill,.relic.lg,.potion.lg,.remove,.evopt{border:8px solid transparent;border-image:var(--fr-card1) 4 / 8px stretch;background:#211a30 padding-box;box-shadow:none}
+.herocard:hover,.skill:hover,.skill:focus-visible,.ware:hover .relic.lg,.ware:hover .potion.lg,.ware:hover .remove,.relic.lg:hover,.evopt:hover:not(:disabled){border-image-source:var(--fr-card3);box-shadow:none}
 .herocard.sel{border-image-source:var(--fr-card3);box-shadow:none;background:#2e2440 padding-box}
 .herocard b{font-weight:700;font-size:24px;text-shadow:var(--ol),0 3px 0 #0d0a14}
 .herocard .hd,.herocard .hs,.herocard .hu{font-size:12px}
@@ -676,8 +684,9 @@ i.coin{box-shadow:0 0 0 2px #0d0a14;background:radial-gradient(circle at 35% 35%
 .skill b{font-size:18px;text-shadow:var(--ol1)}.skill span,.skill small{font-size:12px}
 .pips i{width:9px;height:9px;border:0;background:#2a2440;box-shadow:0 0 0 2px #0d0a14}
 .pips i.on{background:var(--gold)}.pips i.new{background:#9affea;box-shadow:0 0 0 2px #0d0a14,0 0 8px #9affea}
-.relic.big{background:#211a30 padding-box}.potion.big{background:#2e1a32 padding-box}.remove{background:#3a1a24 padding-box}
-.relic.big b,.potion.big b{font-size:12px}.relic.big span,.potion.big span,.remove span{font-size:12px}
+.relic.lg{background:#211a30 padding-box}.potion.lg{background:#2e1a32 padding-box}.remove{background:#3a1a24 padding-box}
+.relic.lg b,.potion.lg b{font:700 13px/1.35 var(--pf);color:#f2eee8;text-shadow:var(--ol1)}.relic.lg span,.potion.lg span{font:400 12px/1.45 var(--pf);color:#c8c0dc;text-shadow:0 1px 0 #0d0a14}.remove span{font-size:12px}
+.relic.lg,.potion.lg{align-items:center;align-content:center;gap:2px 10px}.relic.lg img,.potion.lg img{align-self:center}
 .evopt{background:#211a30 padding-box;min-height:0;padding:6px 10px}
 .evopt:hover:not(:disabled){transform:translateX(4px)}
 .evopt span{font-size:12px}
@@ -777,6 +786,7 @@ i.coin{box-shadow:0 0 0 2px #0d0a14;background:radial-gradient(circle at 35% 35%
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ---------- the tower map: the climb so far, the choice at hand, and what is still to come ---------- */
+#path{pointer-events:none}#path .tower{pointer-events:auto}
 #path{padding:calc(var(--top) + 6px) 10px 10px;place-items:start center;background:linear-gradient(180deg,rgba(9,6,16,.5),rgba(9,6,16,.8))}
 #path .tower{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;gap:6px;min-height:0;animation:rise .3s ease-out}
 #path .thead{display:grid;justify-items:center;gap:2px;text-align:center}
@@ -944,7 +954,7 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
 #title .modes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .ghost.mode{display:flex;align-items:center;gap:10px;min-width:190px;padding:2px 16px 0 8px;text-align:left}
 .mode .ic{width:36px;height:36px}
-#endlessbtn .ic{--ic:var(--ic-tower)}#dailybtn .ic{--ic:var(--ic-cal)}
+#dailybtn .ic{--ic:var(--ic-cal)}
 .mode span{display:grid;gap:3px}
 .mode b{font:700 24px/1.1 var(--pf);color:#f2eee8;text-shadow:0 2px 0 #1a1628}
 .mode small{font:400 12px/1.2 var(--pf);color:#ffd24a;text-shadow:0 2px 0 #1a1628}
@@ -1022,10 +1032,15 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
 .quest.qall .qt>b{color:#ffb84a}
 #giftclose{align-self:center}
 #giftmodal .big{font-size:20px;border-width:8px 8px 13px;border-image-width:8px 8px 13px}
-.goal.quests span{display:grid;gap:3px}
-.goal.quests em{font-style:normal}
-.goal.quests em.ok{color:#8ef07a}
-.goal.quests em b{color:#ffd24a;font-weight:700}
+.goal.quests>span{display:grid;gap:6px}
+.goal.quests>span>em{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(54px,90px) auto;align-items:center;gap:10px;font:400 12px/1.35 var(--pf);font-style:normal;color:#e8e0f4}
+.goal.quests .qk{width:12px;height:12px;background:#2a2238;box-shadow:0 0 0 2px #0d0a14}
+.goal.quests em.ok .qk{background:#5ad85a;box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 #2a8a2a}
+.goal.quests em.ok .qt{color:#b6f0a6}
+.goal.quests .qb{display:block;height:8px;background:#0d0a14;box-shadow:0 0 0 2px #3a3050}
+.goal.quests .qb i{display:block;height:100%;width:calc(var(--p) * 100%);background:linear-gradient(#ffe48a 0 2px,#ffb020 2px)}
+.goal.quests em.ok .qb i{background:linear-gradient(#c6ffb6 0 2px,#4ee07a 2px)}
+.goal.quests em b{min-width:28px;text-align:right;color:#ffd24a;font-weight:700}
 .goal.quests small em{color:#ffd24a}
 #achtoast .tro.qt{color:#8ef07a}
 @media(max-width:600px){
@@ -1167,6 +1182,65 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
 .rvtag{position:absolute;z-index:6;transform:translate(-50%,-70%);pointer-events:none;padding:3px 10px 2px;font:700 18px/1 var(--pf);font-style:normal;white-space:nowrap;color:#2a1600;background:#ffd24a;box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #fff3b0,0 0 18px rgba(255,200,60,.9);animation:rvtag .5s cubic-bezier(.2,.9,.3,1.6) backwards}
 @keyframes rvtag{from{opacity:0;transform:translate(-50%,-70%) scale(2.2)}}
 @media(max-width:600px){.rvtag{font-size:12px}}
+/* the spoils: what was just picked up, big in the middle, before the climb goes on */
+#got{position:fixed;inset:0;z-index:19;display:grid;place-items:center;padding:16px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;background:repeating-conic-gradient(rgba(9,6,16,.96) 0 25%,rgba(9,6,16,.88) 0 50%) 0 0/4px 4px;--gc:#ffc83a;--gk:#ffd24a;--gt:#2a1600;--gl:#fff3b0;animation:gotfade .18s ease-out}
+#got[hidden]{display:none}
+body.gotting .screen:not([hidden]){opacity:.08;transition:opacity .18s}
+#got.out{animation:gotgone .16s ease-in forwards}
+#got[data-k=potion]{--gc:#ff6ad0;--gk:#ff8ad8;--gt:#3a0628;--gl:#ffd8f2}
+#got[data-k=card]{--gc:#5ab0ff;--gk:#8ad0ff;--gt:#071a36;--gl:#dff2ff}
+#got[data-k=up]{--gc:#4ee07a;--gk:#7ef09a;--gt:#06280f;--gl:#dcffe6}
+#got[data-k=heal],#got[data-k=maxhp]{--gc:#ff5a6a;--gk:#ff8a8a;--gt:#3a0610;--gl:#ffe0e0}
+#got[data-k=remove]{--gc:#b89aff;--gk:#c8b0ff;--gt:#1c0c3a;--gl:#efe6ff}
+#got[data-k=bust]{--gc:#7a7290;--gk:#a89cbc;--gt:#16121e;--gl:#e6e0ee}
+#got .gotbox{position:relative;display:grid;justify-items:center;gap:8px;width:min(440px,100%);text-align:center}
+#got .gotrib{position:relative;z-index:2;animation:gotkick .5s cubic-bezier(.2,.9,.3,1.6) .04s backwards}
+#got .gotrib::before,#got .gotrib::after{content:"";position:absolute;top:12px;bottom:-12px;width:34px;background:color-mix(in srgb,var(--gk) 55%,#1a0e10);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,10px 50%)}
+#got .gotrib::before{left:-24px}
+#got .gotrib::after{right:-24px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 50%,100% 100%,0 100%)}
+#gotkick{position:relative;z-index:1;display:block;padding:5px 22px 2px;font:700 30px/1.15 var(--pf);white-space:nowrap;color:var(--gt);background:linear-gradient(var(--gl) 0 3px,var(--gk) 3px calc(100% - 5px),color-mix(in srgb,var(--gk) 70%,#000) calc(100% - 5px));box-shadow:0 0 0 3px #0d0a14,0 6px 0 3px #0d0a14,0 0 34px color-mix(in srgb,var(--gc) 80%,transparent);text-shadow:0 2px 0 rgba(255,255,255,.4)}
+#got .gotstage{position:relative;display:grid;place-items:center;min-height:150px;margin:10px 0 4px}
+#got .gotrays{position:absolute;z-index:0;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(color-mix(in srgb,var(--gc) 46%,transparent) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 8%,transparent 72%);mask:radial-gradient(closest-side,#000 8%,transparent 72%);animation:rvrays 18s linear infinite,gotrays .55s ease-out backwards}
+#got .gotrays::after{content:"";position:absolute;inset:26%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gc) 60%,transparent),transparent)}
+#got .gotpic{position:relative;z-index:1;display:flex;gap:12px;align-items:center;justify-content:center;animation:gotpop .55s cubic-bezier(.2,.9,.3,1.45) .1s backwards}
+#got .gotslot{display:grid;place-items:center;overflow:hidden;width:136px;height:136px;border:8px solid transparent;border-image:var(--fr-card3) 4 / 8px stretch;background:radial-gradient(closest-side,color-mix(in srgb,var(--gc) 30%,#2a2040),#1a1426) padding-box;animation:gotbob 2.4s ease-in-out .7s infinite}
+#got .gotslot img{flex:none;width:140px;height:140px;image-rendering:pixelated}
+#got .gotslot .bd{width:96px;height:96px;background:var(--bd) center/contain no-repeat;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(13,10,20,.7))}
+#got .gotslot .gcoin{width:84px;height:84px;background:var(--lt-coin) 0 0/504px 84px;image-rendering:pixelated;animation:coinspin84 .7s steps(6) infinite}
+@keyframes coinspin84{to{background-position:-504px 0}}
+#got .gotpic .card{--cw:150px;pointer-events:none;margin:0;animation:none}
+#got .gotpic.two .card{--cw:132px}
+#got[data-k=remove] .gotpic .card{filter:grayscale(.8) brightness(.62)}
+#got[data-k=remove] .gotpic::after{content:"";position:absolute;left:50%;top:50%;width:150px;height:14px;margin:-7px 0 0 -75px;rotate:-28deg;background:#ff5a6a;box-shadow:0 0 0 3px #0d0a14}
+#got .gotname{position:relative;z-index:1;font:700 26px/1.25 var(--pf);color:#fff;text-shadow:var(--ol3),0 4px 0 #0d0a14;animation:gotup .4s ease-out .22s backwards}
+#got .gotname small{display:block;margin-top:2px;font-size:12px;color:var(--gk);text-shadow:var(--ol1)}
+#got .gotdesc{position:relative;z-index:1;max-width:360px;margin:0;padding:6px 12px;font:400 14px/1.55 var(--pf);color:#e8deff;text-shadow:var(--ol1);background:rgba(13,10,20,.66);box-shadow:0 0 0 2px rgba(13,10,20,.66);animation:gotup .4s ease-out .3s backwards}
+#got .gotdesc:empty{display:none}
+#got .gotcost{position:relative;z-index:1;margin:0;font:400 13px/1.4 var(--pf);color:#ff8a8a;text-shadow:var(--ol1);animation:gotup .4s ease-out .36s backwards}
+#got .gotbar{position:relative;z-index:1;display:block;width:150px;height:6px;margin-top:6px;background:#0d0a14;box-shadow:0 0 0 2px #0d0a14}
+#gotfill{display:block;height:100%;width:100%;background:linear-gradient(var(--gl) 0 2px,var(--gk) 2px);transform-origin:0 50%;animation:gotfill 2s linear forwards}
+#got .gottap{position:relative;z-index:1;font:400 12px/1.4 var(--pf);color:#cfc6e8;text-shadow:var(--ol1);animation:blink 1.1s steps(2) infinite}
+@keyframes gotfade{from{opacity:0}}
+@keyframes gotgone{to{opacity:0}}
+@keyframes gotkick{from{opacity:0;transform:translateY(-14px) scale(1.9)}}
+@keyframes gotrays{from{opacity:0;transform:scale(.3)}}
+@keyframes gotpop{0%{opacity:0;transform:scale(.2) rotate(-12deg)}100%{opacity:1}}
+@keyframes gotbob{50%{transform:translateY(-5px)}}
+@keyframes gotup{from{opacity:0;transform:translateY(8px)}}
+@keyframes gotfill{from{transform:scaleX(0)}}
+#got .gotspark{position:absolute;z-index:3;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;pointer-events:none;background:var(--c);box-shadow:0 0 0 1px rgba(13,10,20,.5),0 0 8px var(--c)}
+@media(max-width:600px){
+  #gotkick{font-size:22px;padding:4px 16px 1px}
+  #got .gotrib::before,#got .gotrib::after{top:9px;bottom:-9px;width:26px}
+  #got .gotrib::before{left:-18px}#got .gotrib::after{right:-18px}
+  #got .gotslot{width:112px;height:112px}#got .gotslot img{width:114px;height:114px}#got .gotslot .bd{width:78px;height:78px}
+  #got .gotpic .card{--cw:128px}#got .gotpic.two .card{--cw:112px}
+  #got .gotname{font-size:21px}
+  #got .gotdesc{font-size:12px}
+  #got .gotrays{width:400px;height:400px;margin:-200px 0 0 -200px}
+}
+@media(max-height:480px){#got .gotstage{min-height:0;margin:2px 0}#got .gotslot{width:96px;height:96px}#got .gotslot img{width:96px;height:96px}#got .gotpic .card{--cw:104px}#got .gotbox{gap:5px}}
+@media(prefers-reduced-motion:reduce){#got .gotrays{animation:none}#got .gotslot{animation:none}}
 /* ---- the tower in stone: every floor a chamber of its act's wall, standing on a ledge, a torch on the wall ---- */
 .tfloors{background:#0b0812 padding-box}
 .fl{min-height:54px;padding-bottom:12px;background:var(--tw-wall) 0 0/192px 44px,#1d1829;box-shadow:inset 0 12px 10px -8px rgba(3,2,8,.8)}
@@ -1230,8 +1304,7 @@ i.coin.flyc{position:fixed;z-index:26;width:14px;height:14px;margin:-7px 0 0 -7p
 /* the act's name hangs on a banner over the tower */
 .pathsub b.act{display:inline-block;margin:2px 4px 2px 0;padding:2px 10px 1px;background:#4e0c18;color:#ffe2a8;box-shadow:0 0 0 2px #0b0812,0 0 0 4px #a8283a}
 .towercap{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto -2px;padding:4px 14px 3px;background:linear-gradient(#1a2a5a,#141030);color:#c9d8ff;font:400 12px/1.2 var(--pf);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #3a4a8a,0 0 18px rgba(120,150,255,.35);text-align:center}
-.towercap b{font:700 24px/1 var(--pf);color:#a9c8ff;text-shadow:0 0 8px rgba(150,190,255,.8)}
-.climbnote{color:#ffd98a;margin:6px 0 2px}
+.towercap .tcap{flex:none;width:20px;height:20px;background:var(--ic-crown) center/20px 20px no-repeat;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(255,210,90,.75))}
 .winbtns{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px}
 /* the map's rooms: round tokens with a rim in the room's colour, a painted picture inside */
 .fl .node,.room .ric{--rim:#8a7aa8;position:relative;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 38%,#3e3358,#120d1c 72%);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px var(--rim),0 0 0 6px #0d0a14,0 6px 0 5px rgba(0,0,0,.35)}
@@ -1343,7 +1416,7 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 /* ---------- list windows: the heading and the close button stay in view, the list scrolls between them ---------- */
 #cbmodal .panel,#achmodal .panel,#metamodal .panel,#deckmodal .panel{display:flex;flex-direction:column;align-items:center;overflow:hidden;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
 #cbmodal .panel>*,#achmodal .panel>*,#metamodal .panel>*,#deckmodal .panel>*{flex:none}
-#cbmodal .panel>#cblist,#achmodal .panel>#achlist,#metamodal .panel>#metalist,#deckmodal .panel>#decklist{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 2px 2px;scrollbar-width:thin;scrollbar-color:#7a6a9a #120e1c}
+#cbmodal .panel>#cblist,#achmodal .panel>#achlist,#metamodal .panel>#metalist,#deckmodal .panel>#decklist{flex:0 1 auto;width:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 2px 2px;scrollbar-width:thin;scrollbar-color:#7a6a9a #120e1c}
 #cblist::-webkit-scrollbar,#achlist::-webkit-scrollbar,#metalist::-webkit-scrollbar,#decklist::-webkit-scrollbar{width:8px}
 #cblist::-webkit-scrollbar-track,#achlist::-webkit-scrollbar-track,#metalist::-webkit-scrollbar-track,#decklist::-webkit-scrollbar-track{background:#120e1c}
 #cblist::-webkit-scrollbar-thumb,#achlist::-webkit-scrollbar-thumb,#metalist::-webkit-scrollbar-thumb,#decklist::-webkit-scrollbar-thumb{background:#7a6a9a;box-shadow:inset 0 0 0 2px #120e1c}
@@ -1373,13 +1446,22 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .evart{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:radial-gradient(circle,#3a2e58 0 52%,#211a30 53%);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #c8913a,0 0 0 6px #0d0a14,0 0 26px rgba(255,190,90,.35)}
 .evart img{width:52px;height:52px;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(0,0,0,.5));animation:evbob 1.4s steps(2,jump-none) infinite}
 @keyframes evbob{50%{translate:0 -3px}}
-.evopt{grid-template-columns:30px minmax(0,1fr);grid-template-areas:"i l" "i n";column-gap:10px;align-items:center}
-.evopt>img{grid-area:i;width:26px;height:26px;image-rendering:pixelated}
-.evopt>b{grid-area:l;font:700 12px/1.4 var(--pf);color:#fff}
-.evopt>span{grid-area:n;display:flex;flex-wrap:wrap;gap:0 6px}
-.evopt em{font-style:normal}
-.evopt em.up{color:#8ef07a}.evopt em.dn{color:#ff7a6e}
-.evopt:disabled>img{filter:grayscale(1)}
+.evopts{width:min(520px,100%);gap:12px}
+.evopt{grid-template-columns:52px minmax(0,1fr) 18px;grid-template-areas:"i l a" "i n a";column-gap:12px;row-gap:5px;align-items:center;padding:7px 12px 7px 8px;cursor:pointer}
+.evopt.nn{grid-template-areas:"i l a"}
+.evopt>.eic{grid-area:i;display:grid;place-items:center;width:52px;height:52px;border:4px solid transparent;border-image:var(--fr-slot) 2 / 4px stretch;background:radial-gradient(closest-side,#3a2c54,#140f20) padding-box}
+.evopt>.eic img{width:36px;height:36px;image-rendering:pixelated}
+.evopt>b{grid-area:l;align-self:end;font:700 16px/1.3 var(--pf);color:#fff;text-shadow:var(--ol1)}
+.evopt.nn>b{align-self:center}
+.evopt>span{grid-area:n;align-self:start;display:flex;flex-wrap:wrap;gap:5px 6px}
+.evopt em{font:400 12px/1 var(--pf);font-style:normal;padding:4px 7px 3px;box-shadow:0 0 0 2px #0d0a14}
+.evopt em.up{color:#c6ffb6;background:#1c4a20}.evopt em.dn{color:#ffc0b8;background:#4a1a1a}
+.evopt>.ego{grid-area:a;font:700 14px/1 var(--pf);font-style:normal;color:#ffd24a;text-shadow:var(--ol1);opacity:.45;transition:transform .12s,opacity .12s}
+.evopt:hover:not(:disabled)>.ego,.evopt:focus-visible>.ego{opacity:1;transform:translateX(3px)}
+.evopt:disabled>.eic img{filter:grayscale(1)}.evopt:disabled>.ego{visibility:hidden}
+@media(max-width:600px){.evopt{grid-template-columns:44px minmax(0,1fr) 14px;column-gap:10px;padding:6px 10px 6px 6px}.evopt>.eic{width:44px;height:44px}.evopt>.eic img{width:30px;height:30px}.evopt>b{font-size:14px}.evopt em{font-size:11px;padding:3px 5px 2px}}
+/* relics and potions in their boxes: the art drawn bigger (its own picture has room around it) */
+.relic.lg img{transform:scale(1.5)}.potion.lg img{transform:scale(1.55)}
 @media(prefers-reduced-motion:reduce){.evart img{animation:none}}
 
 /* ---------- the codex: a collection book of four shelves, each entry opening up close ---------- */
@@ -1404,6 +1486,43 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .dexband .pbar i{background:var(--c)}
 .dexband small{font:700 12px/1 var(--pf);color:#e8e0f4}
 .dexband.r1{--c:#d89a62}.dexband.r2{--c:#78acd8}.dexband.r3{--c:#f0b440}.dexband.r4{--c:#ff7a3c}.dexband.sk{--c:#5af0d8}.dexband.common{--c:#a6a0bc}.dexband.treasure{--c:#ffd24a}.dexband.elite{--c:#ffb85a}
+/* cards by kind: the codex's chips, the shelves' ribbons, the deck's sections */
+.cgi{flex:none}
+.cgi.itm{width:24px;height:24px;background-position:calc(var(--ix)*-24px) 0;background-size:312px 24px}
+.cgi.bd{width:22px;height:22px}
+.cg-all{--c:#e8e0f4}.cg-atk,.dexband.g-atk{--c:#ff9a8a}.cg-mag,.dexband.g-mag{--c:#8ad8ff}.cg-def,.dexband.g-def{--c:#7fe6d8}.cg-sup,.dexband.g-sup{--c:#b6f07a}.cg-cur,.dexband.g-cur{--c:#a6a0bc}
+.dexsub{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 6px;width:100%;margin:2px 0 0}
+.dexsub[hidden]{display:none}
+.dexsub button{display:flex;align-items:center;gap:6px;min-width:0;padding:3px 10px 1px 6px;font:700 14px/1.4 var(--pf);color:#d8d0ea;background:#1a1426;box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.07);text-shadow:0 2px 0 #0d0a14;cursor:pointer;transition:transform .08s}
+.dexsub button small{font:400 11px/1 var(--pf);color:#9a90b4}
+.dexsub button:hover{transform:translateY(-2px)}
+.dexsub button.on{background:color-mix(in srgb,var(--c) 24%,#1a1426);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px var(--c),inset 0 -3px 0 rgba(0,0,0,.4)}
+.dexsub button.on b{color:var(--c)}.dexsub button.on small{color:#e8e0f4}
+.dexband.wi{grid-template-columns:auto auto minmax(0,1fr) auto}
+.dexband.nb{grid-template-columns:auto minmax(0,1fr) auto}
+.dexband b em{margin-left:10px;font:400 12px/1 var(--pf);font-style:normal;color:#b8aed0}
+.decksum{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font:700 14px/1.4 var(--pf);color:#d8d0ea;text-shadow:0 2px 0 #0d0a14}
+.decksum span{display:flex;align-items:center;gap:5px}
+.decksum span b{color:var(--c,#ffd24a)}
+.decksum .dsall b{color:#ffd24a}
+#deckmodal .panel{width:min(980px,100%)}
+#deckmodal .decklist{width:100%}
+#deckmodal .decklist .cardrow{gap:12px;margin-bottom:6px}
+#deckmodal .decklist .dexband:first-child{margin-top:0}
+@media(max-width:600px){
+  .dexsub{gap:6px 4px}
+  .dexsub button{gap:4px;padding:2px 7px 0 4px;font-size:12px}
+  .dexsub button small{font-size:10px}
+  .dexsub .cgi.itm{width:18px;height:18px;background-position:calc(var(--ix)*-18px) 0;background-size:234px 18px}.dexsub .cgi.bd{width:16px;height:16px}
+  .dexband b em{display:none}
+  .decksum{gap:4px 10px;font-size:12px}
+  #deckmodal .decklist .cardrow{gap:8px 6px}
+  #decklist .cardrow .card{--cw:104px;zoom:.86}
+}
+@media(max-width:399px){#decklist .cardrow .card{zoom:.8}}
+@media(max-width:379px){#decklist .cardrow .card{zoom:.74}}
+@media(max-width:359px){#decklist .cardrow .card{zoom:.67}}
+@media(max-width:339px){#decklist .cardrow .card{zoom:.6}}
 /* cards */
 .dexcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 10px;justify-items:center;padding:0 2px 4px}
 .dexcards .card{--cw:104px;animation:none}
@@ -2000,13 +2119,13 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
   <div class="side l">
     <div id="energy" aria-label="에너지"><b>3</b><small>/5</small></div>
     <div class="rb ub"><button id="ultbtn" class="rbtn" aria-label="필살기"><i class="ic"></i><b>0%</b></button><small class="cap"><span id="ultcap">필살기</span><kbd>U</kbd></small></div>
-    <div class="pile draw" title="뽑을 카드"><i class="ic"></i><b id="drawn">0</b><small class="cap">덱</small></div>
+    <div class="pile draw" data-tip="뽑을 카드"><i class="ic"></i><b id="drawn">0</b><small class="cap">덱</small></div>
     <div class="rb sb"><button id="swapbtn" class="rbtn" aria-label="교체"><i class="ic"></i></button><small class="cap">교체<kbd>Q</kbd></small></div>
   </div>
   <div id="hand"></div>
   <div class="side r">
     <div class="rb db"><button id="dodgebtn" class="rbtn">회피<small>Space</small></button></div>
-    <div class="pile disc" title="버린 카드"><i class="ic"></i><b id="discn">0</b><small class="cap">버림</small></div>
+    <div class="pile disc" data-tip="버린 카드"><i class="ic"></i><b id="discn">0</b><small class="cap">버림</small></div>
     <div class="rb cb"><button id="cbbtn" class="rbtn" aria-label="콤보 목록"><i class="ic"></i></button><small class="cap">콤보</small></div>
   </div>
   <div id="queue" hidden></div>
@@ -2014,12 +2133,11 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 </section>
 
 <section id="title" class="screen">
-  <div class="logo"><h1>폐허의 탑</h1><p>카드 한 장, 기술 하나. 끝없는 탑을 올라가라.</p></div>
+  <div class="logo"><h1>폐허의 탑</h1><p>카드 한 장, 기술 하나. 50층의 탑을 정복하라.</p></div>
   <div class="inner">
     <button id="start" class="big" disabled><i class="ic"></i><span>탑에 오르기</span></button>
     <div id="best"></div>
     <div class="modes">
-      <button id="endlessbtn" class="ghost mode"><i class="ic"></i><span><b>무한의 탑</b><small id="endlessinfo">끝없는 도전</small></span></button>
       <button id="dailybtn" class="ghost mode"><i class="ic"></i><span><b>일일 도전</b><small id="dailyinfo">영혼 2배</small></span></button>
     </div>
     <div class="dock">
@@ -2038,7 +2156,7 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 <section id="path" class="screen" hidden>
   <div class="tower">
     <div class="thead"><h2 id="pathtitle">1층, 어디로 갈까?</h2><p id="pathsub" class="pathsub"></p></div>
-    <div class="towercap" id="towercap" hidden><b>∞</b><span id="skyline"></span></div>
+    <div class="towercap" id="towercap" hidden><i class="tcap"></i><span id="skyline"></span></div>
     <div class="tfloors" id="rooms"></div>
   </div>
 </section>
@@ -2085,10 +2203,9 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
     <h2 id="wintitle">탑 정복!</h2>
     <p id="wintext"></p>
     <div class="runhead" id="winhead"></div>
-    <p id="climbnote" class="climbnote">탑은 끝나지 않았어요. 계속 오르면 무한의 탑 랭킹에 기록돼요.</p>
     <div class="stats" id="wininfo"></div>
     <div id="winextra" class="extra"></div>
-    <div class="winbtns"><button id="climbon" class="big">계속 오르기 ▲</button><button id="again2" class="ghost">처음부터 다시</button></div>
+    <div class="winbtns"><button id="again2" class="big">처음부터 다시</button></div>
   </div>
 </section>
 
@@ -2189,6 +2306,7 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
     <h2>도감</h2>
     <div class="dexsum"><i class="bk"></i><div class="mt"><div><b id="dexpct">0%</b><small id="dexcount"></small></div><span class="pbar"><i id="dexbar"></i></span></div></div>
     <div class="achtabs" id="dextabs"></div>
+    <div class="dexsub" id="dexsub" hidden></div>
     <p class="dexnote" id="dexnote"></p>
     <div id="dexlist"></div>
     <button id="dexclose" class="big">닫기</button>
@@ -2257,9 +2375,21 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
     <h2>내 기록</h2>
     <p id="recsub" class="recsub"></p>
     <div id="rectiles" class="rectiles"></div>
-    <h3 class="rechead">무한의 탑 최고 기록</h3>
+    <h3 class="rechead">나의 베스트 등반</h3>
     <div class="ranklist" id="ranklist"></div>
     <button id="rankclose" class="big">닫기</button>
+  </div>
+</section>
+
+<section id="got" hidden>
+  <div class="gotbox">
+    <div class="gotrib"><b id="gotkick">유물 획득!</b></div>
+    <div class="gotstage"><i class="gotrays"></i><div id="gotpic" class="gotpic"></div></div>
+    <b id="gotname" class="gotname"></b>
+    <p id="gotdesc" class="gotdesc"></p>
+    <p id="gotcost" class="gotcost" hidden></p>
+    <i class="gotbar"><i id="gotfill"></i></i>
+    <small id="gottap" class="gottap">탭하여 계속</small>
   </div>
 </section>
 
@@ -2317,7 +2447,8 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 <section id="deckmodal" class="screen" hidden>
   <div class="panel">
     <h2>내 덱</h2>
-    <div class="cardrow" id="decklist"></div>
+    <div class="decksum" id="decksum"></div>
+    <div class="decklist" id="decklist"></div>
     <button id="deckclose" class="ghost">닫기</button>
   </div>
 </section>
