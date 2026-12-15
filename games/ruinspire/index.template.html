@@ -2066,6 +2066,7 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 /* flustered by mashing: the hand greys and sways, and says so */
 #hand.dizzy{animation:dizzyH .32s ease-in-out infinite alternate}
 #hand.dizzy .card,#hand.dizzy .card:hover,#hand.dizzy .card:not(.off):hover{filter:grayscale(.85) brightness(.58)!important}
+#hand.dizzy .card.gd:not(.off),#hand.dizzy .card.gd:not(.off):hover{filter:none!important}
 #hand.dizzy::after{content:attr(data-dizzy);position:absolute;left:50%;top:42%;z-index:9;pointer-events:none;white-space:nowrap;font:700 clamp(20px,4vw,34px)/1 var(--pf);color:#ffd24a;text-shadow:var(--ol),0 4px 0 #0d0a14,0 0 18px rgba(255,170,40,.85);animation:dizzyT .5s ease-in-out infinite alternate}
 @keyframes dizzyH{from{translate:-4px 0}to{translate:4px 0}}
 @keyframes dizzyT{from{transform:translate(-50%,-50%) rotate(-5deg)}to{transform:translate(-50%,-50%) rotate(4deg) scale(1.06)}}
@@ -2423,7 +2424,7 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
       <div class="hw"><i class="vis"><span class="mbtn">회피</span></i><div><b>저스트 회피</b><span>「지금!」에 회피하면 피해 0! 다음 카드가 반격(1.5배)이 돼요.</span></div></div>
       <div class="hw"><i class="vis"><svg class="mguard" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/></svg></i><div><b>패링</b><span>방어 카드는 에너지 0, 언제든 쓸 수 있어요. 「지금!」에 쓰면 튕겨내고 반격!</span></div></div>
       <div class="hw"><i class="vis"><span class="mopen">빈틈!</span></i><div><b>빈틈 · 그로기</b><span>공격 직후의 적은 더 아프게 맞아요. 쉬지 않고 때리면 <b>그로기</b>!</span></div></div>
-      <div class="hw"><i class="vis"><span class="mdizzy">혼란!</span></i><div><b>연타 금지!</b><span>카드를 연타하면 혼란에 빠져요. 잠깐 카드를 못 쓰고 더 아프게 맞아요.</span></div></div>
+      <div class="hw"><i class="vis"><span class="mdizzy">혼란!</span></i><div><b>연타 금지!</b><span>공격 카드를 연타하면 혼란에 빠져요. 잠깐 공격을 못 하고 더 아프게 맞아요. 방어 카드는 그래도 돼요.</span></div></div>
       <div class="hw"><i class="vis"><span class="mfever"></span></i><div><b class="pink">피버</b><span>잘 싸우면 차요. 가득 차면 잠깐 에너지 3배, 피해 1.5배!</span></div></div>
       </div>
       <button class="pzarr pznext" aria-label="다음 요령"><svg viewBox="0 0 8 12" shape-rendering="crispEdges"><path d="M1 1h2v2h1v2h1v2H4v2H3v2H1V9h1V7h1V5H2V3H1z" fill="currentColor"/></svg></button>

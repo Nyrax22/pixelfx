@@ -1625,8 +1625,9 @@ function makeEnemy(id, x, floor) {
   let hpK = D0(id).boss ? 3.3 * 1.06 * (A(7) ? 1.2 : 1) * (1 + Math.min(2, Math.ceil(floor / 10) - 1) * 0.65 + Math.max(0, Math.ceil(floor / 10) - 3) * 0.4) : 2.2 * (1 + floor * 0.09) * (floor > 1 ? 1.08 : 1);
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
   if (R) hpK *= D0(id).boss ? steep(floor, 1.015, 1.045, 1.022) : steep(floor, 1.02, 1.06, 1.03);
-  // past the first two floors, every monster is a touch hardier
+  // past the first two floors, every monster is a touch hardier; in the last act, hardier floor by floor
   if (floor >= 3) hpK *= 1.05;
+  if (floor > 40) hpK *= 1 + Math.min(10, floor - 40) * 0.01;
   const D = ENEMIES[id], hp = Math.round(ri(D.hp[0], D.hp[1]) * hpK);
   const e = { id, D, x, y: FLOOR + D.dy, hp, max: hp, block: 0, str: 0, weak: 0, vuln: 0, poison: 0, lx: 0, ltx: 0, flash: 0, skin: 0, skinT: 0, dead: false, fade: 1, mi: 0, uid: Math.random() };
   const [bw, bh, bx, by] = boxOf(D);
@@ -1857,7 +1858,7 @@ function fluster() {
   if (OPT.tips && (META.st.mashTips || 0) < 2) {
     META.st.mashTips = (META.st.mashTips || 0) + 1;
     saveMeta();
-    coachTip(tr("혼란!", "Dazed!"), tr("카드를 연타하면 혼란에 빠져요. 잠깐 카드를 못 쓰고, 맞으면 더 아파요! 적이 공격할 땐 피하고, 「공격!」이 뜨면 카드를 차분히 내세요", "Mash the cards and your hero gets dazed: no cards for a moment, and blows hurt more! Dodge when they attack, and play cards calmly when ATTACK! shows"));
+    coachTip(tr("혼란!", "Dazed!"), tr("공격 카드를 연타하면 혼란에 빠져요. 잠깐 공격을 못 하고, 맞으면 더 아파요! 방어 카드는 혼란 중에도 쓸 수 있어요. 「공격!」이 뜨면 차분히 공격하세요", "Mash the attack cards and your hero gets dazed: no attacks for a moment, and blows hurt more! Guard cards still work while dazed. Attack calmly when ATTACK! shows"));
   }
   renderAll();
 }
@@ -2090,11 +2091,12 @@ function canPlay(inst) {
 // goes up the instant it is tapped, whatever is still in line, so a block is timed by the player and nothing else
 const pureGuard = (c) => !!(c.block && !c.d);
 function playCard(uid, target) {
-  if (!B || !B.live || B.fluster > 0) return false;
+  if (!B || !B.live) return false;
   const idx = B.hand.findIndex((c) => c.uid === uid);
   if (idx < 0) return false;
   const inst = B.hand[idx], c = stat(inst), guard = pureGuard(c) && B.kind !== "demo";
-  if (!canPlay(inst) || (B.queue.length >= RT.queue && !guard)) return false;
+  // only the attacks wait: a guard card goes up at once, dazed or not, whatever is still in line
+  if ((B.fluster > 0 && !guard) || !canPlay(inst) || (B.queue.length >= RT.queue && !guard)) return false;
   B.energy -= c.cost;
   B.hand.splice(idx, 1);
   const q = { inst, target: target || null };
@@ -2899,6 +2901,8 @@ function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
   d *= (1.3 + (R.floor || 0) * 0.045) * ((R.floor || 0) > 1 ? 1.08 : 1);
   d *= steep(R.floor, 1, 1.04, 1.012);
+  // the last act (41-50) is the climb's wall: every floor there hits a little harder again
+  if ((R.floor || 0) > 40) d *= 1 + Math.min(10, R.floor - 40) * 0.012;
   // and hits a touch harder
   if ((R.floor || 0) >= 3) d *= 1.05;
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
@@ -4671,13 +4675,14 @@ $("hand").addEventListener("click", (ev) => {
   const uid = +el.dataset.uid, inst = B.hand.find((c) => c.uid === uid);
   if (!inst) return;
   if (B.swapMode) return swapCard(uid);
-  // flustered: the cards won't come, and tapping on keeps him so a little longer
-  if (B.fluster > 0) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); B.fluster = Math.min(B.flusterMax || MASH.max, B.fluster + 0.2); return; }
+  // flustered: the attacks won't come, and tapping on keeps him so a little longer (a guard card still goes up)
+  const gd = pureGuard(stat(inst)) && B.kind !== "demo";
+  if (B.fluster > 0 && !gd) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); B.fluster = Math.min(B.flusterMax || MASH.max, B.fluster + 0.2); return; }
   // sealed: it says so, and the tap doesn't count against him
   if (inst.seal > 0) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); floatAt(HOME, FLOOR - 90, tr(`봉인됨 · ${Math.ceil(inst.seal)}초`, `Sealed · ${Math.ceil(inst.seal)}s`), "info"); return; }
   const c = stat(inst);
   const why = c.unplay ? tr("쓸 수 없는 카드예요 · 교체로 버리세요", "This card can't be played · Swap it away") : c.cost > B.energy ? tr("에너지가 부족해요", "Not enough energy") : B.queue.length >= RT.queue && !pureGuard(c) ? tr("앞의 기술이 끝나길 기다리는 중", "Waiting for the last move to finish") : "";
-  if (noteTap(!why)) return;
+  if (!gd && noteTap(!why)) return;
   if (why) { el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); floatAt(HOME, FLOOR - 90, why, "info"); return; }
   // the card is thrown up off the hand as it goes
   const r = el.getBoundingClientRect(), ghost = el.cloneNode(true);
