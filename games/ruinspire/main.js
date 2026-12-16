@@ -812,7 +812,31 @@ const RELICS = {
   hand: { name: tr("망자의 손", "Dead Man's Hand"), desc: tr("적을 쓰러뜨릴 때마다 에너지 +1", "Gain 1 energy for every enemy you slay") },
 };
 const ICONS = {};
-function bakeIcon(id, mod = RELICS[id].icon[0], ramp = RELICS[id].icon[1]) {
+// the biggest solid blob of a picture (8-connected, alpha over th): the item itself, without its sparks, trails and shadow
+function blobBox(px, w, h, th = 150) {
+  const seen = new Uint8Array(w * h), st = [];
+  let best = null, bn = 0;
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || px[s * 4 + 3] <= th) continue;
+    let n = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
+    seen[s] = 1; st.push(s);
+    while (st.length) {
+      const i = st.pop(), x = i % w, y = (i / w) | 0;
+      n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const j = ny * w + nx;
+        if (!seen[j] && px[j * 4 + 3] > th) { seen[j] = 1; st.push(j); }
+      }
+    }
+    if (n > bn) { bn = n; best = [x0, y0, x1, y1]; }
+  }
+  return best;
+}
+// an item picture, square, with the item's body in the very middle and about half its width (sparks and trails
+// on one side used to push the body into a corner). A map room keeps its whole scene: smoke, rays and all.
+function bakeIcon(id, mod = RELICS[id].icon[0], ramp = RELICS[id].icon[1], whole = false) {
   const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin;
   const fx = createFx(mod, { x: ox, y: oy, seed: 3, ...(ramp ? { palette: RAMP[ramp] } : {}) });
   fx.update(0.35);
@@ -822,7 +846,10 @@ function bakeIcon(id, mod = RELICS[id].icon[0], ramp = RELICS[id].icon[1]) {
   composite(f, out, null);
   let x0 = w, y0 = h, x1 = 0, y1 = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (out[(y * w + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const pad = 2, cw = x1 - x0 + 1 + pad * 2, ch = y1 - y0 + 1 + pad * 2, S = Math.max(cw, ch);
+  const pad = 2, full = Math.max(x1 - x0 + 1, y1 - y0 + 1) + pad * 2;
+  const bb = (!whole && blobBox(out, w, h)) || [x0, y0, x1, y1];
+  const big = Math.max(bb[2] - bb[0] + 1, bb[3] - bb[1] + 1);
+  const S = whole ? full : Math.max(big + pad * 2, Math.min(full, big * 2));
   const c = document.createElement("canvas");
   c.width = S; c.height = S;
   const id2 = new ImageData(w, h);
@@ -830,7 +857,7 @@ function bakeIcon(id, mod = RELICS[id].icon[0], ramp = RELICS[id].icon[1]) {
   const tmp = document.createElement("canvas");
   tmp.width = w; tmp.height = h;
   tmp.getContext("2d").putImageData(id2, 0, 0);
-  c.getContext("2d").drawImage(tmp, x0 - pad - Math.floor((S - cw) / 2), y0 - pad - Math.floor((S - ch) / 2), S, S, 0, 0, S, S);
+  c.getContext("2d").drawImage(tmp, Math.round((bb[0] + bb[2] + 1 - S) / 2), Math.round((bb[1] + bb[3] + 1 - S) / 2), S, S, 0, 0, S, S);
   ICONS[id] = c.toDataURL();
 }
 // a relic the hero holds, or the hero's own gift (each hero is born with one; it is no relic and is never found)
@@ -4737,7 +4764,7 @@ function roomPic(k, big) {
   const id = { fight: "skel", elite: "skull", boss: R.boss }[k];
   if (id) return `<img src="${foePic(id)}" alt="">`;
   const key = "room-" + k;
-  if (!ICONS[key]) bakeIcon(key, { rest: campfireFx, shop: coinI, treasure: chestFx }[k], null);
+  if (!ICONS[key]) bakeIcon(key, { rest: campfireFx, shop: coinI, treasure: chestFx }[k], null, true);
   return `<img src="${ICONS[key]}" alt="">`;
 }
 function showPath() {
@@ -6621,5 +6648,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { BUST, PORTRAIT, render: () => renderAll(), music: () => BAND.song, renderMusic, foe: (id, t = 0.5, floor = 10) => { const e = makeEnemy(id, 0, floor); e.fx.update(t); clearFrame(e.f); e.fx.draw(e.f); return { ...frameURL(e.f, 1), scale: e.D.scale || 1 }; }, sprite: (id = "blade", pose = {}, k = 1) => { const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), gain: (id, x) => gainRelic(id, x), slay: () => { for (const e of alive()) strike(e, 99999); }, playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.moves.findIndex((m) => m.peril)); }, seal: (n) => sealCards(n), wound: (n) => addWounds(n), move: (i, k) => { const e = B.enemies[i]; nextIntent(e, k); e.atb = Math.max(0, e.period - 0.1); }, dex: () => META.dex, enrage: (i) => enrage(B.enemies[i]), poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { BUST, PORTRAIT, render: () => renderAll(), music: () => BAND.song, renderMusic, foe: (id, t = 0.5, floor = 10) => { const e = makeEnemy(id, 0, floor); e.fx.update(t); clearFrame(e.f); e.fx.draw(e.f); return { ...frameURL(e.f, 1), scale: e.D.scale || 1 }; }, sprite: (id = "blade", pose = {}, k = 1) => { const L = lookFor(id), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), gain: (id, x) => gainRelic(id, x), slay: () => { for (const e of alive()) strike(e, 99999); }, playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.moves.findIndex((m) => m.peril)); }, seal: (n) => sealCards(n), wound: (n) => addWounds(n), move: (i, k) => { const e = B.enemies[i]; nextIntent(e, k); e.atb = Math.max(0, e.period - 0.1); }, dex: () => META.dex, icons: () => ICONS, enrage: (i) => enrage(B.enemies[i]), poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();
