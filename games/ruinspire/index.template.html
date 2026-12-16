@@ -1605,6 +1605,7 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .dboss .bp{position:relative;display:grid;place-items:center;aspect-ratio:1;background:radial-gradient(closest-side,#5a1a2a,rgba(90,26,42,.3) 62%,transparent),#0e0810;box-shadow:inset 0 0 0 2px #0d0a14}
 .dboss .bp img{width:92%;height:92%;object-fit:contain;image-rendering:pixelated}
 .dboss .bp em{position:absolute;left:6px;right:6px;bottom:6px;padding:3px 4px 2px;font:700 12px/1.2 var(--pf);font-style:normal;text-align:center;color:#ffe9b0;background:rgba(13,10,20,.85);box-shadow:0 0 0 2px #e8384e}
+.dboss .bp em i{font-style:normal}.dboss .bp em span{white-space:nowrap}
 .dboss .bi{display:grid;align-content:start;gap:8px;min-width:0}
 .dboss .bh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .dboss .bh b{font:700 24px/1.2 var(--pf);color:#ff8a7a;text-shadow:var(--ol1)}
@@ -1674,7 +1675,7 @@ body.tut #fever,body.tut #tline{visibility:hidden}
   .dsk b{text-align:center;font-size:12px;word-break:keep-all}
   .gem{width:52px;height:52px}.gem img{width:74px;height:74px}.gem img.px{width:48px;height:48px}.gem.lg img.px{width:80px;height:80px}
   .dexfoes{grid-template-columns:repeat(2,1fr);gap:8px}
-  .dboss{grid-template-columns:1fr;gap:8px;padding:6px}.dboss .bp{width:150px;justify-self:center}.dboss .phs{grid-template-columns:1fr}.dboss .bh b{font-size:18px}
+  .dboss{grid-template-columns:1fr;gap:8px;padding:6px}.dboss .bp{width:150px;justify-self:center}.dboss .bp em i{display:none}.dboss .bp em .bfl{display:block;font-size:11px;color:#ffb8a0}.dboss .phs{grid-template-columns:1fr}.dboss .bh b{font-size:18px}
   .dxcards{gap:6px}.dxcards .card{--cw:118px}
   .dxfoe{grid-template-columns:84px minmax(0,1fr)}.dxfoe .pt{width:84px}.dxfoe h3{font-size:18px}
 }
@@ -1865,6 +1866,8 @@ i.cn{flex:none;display:inline-block;width:12px;height:12px;background:var(--ic-c
 .shopheroes button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:2px 6px;font:700 12px/1.2 var(--pf);color:#c9c2dc;border:4px solid transparent;border-image:var(--fr-slot) 2 / 4px stretch;background:#151020 padding-box;text-shadow:var(--ol1)}
 .shopheroes button.on{background:#4a3414 padding-box;color:#ffd98a}
 .shopheroes img{width:22px;height:25px;image-rendering:pixelated}
+/* five heroes on a phone: the figure stands over its name, which keeps to one line */
+@media(max-width:600px){.shopheroes{gap:4px}.shopheroes button{flex-direction:column;gap:1px;padding:2px 1px;min-width:0;white-space:nowrap;font-size:11px}html:lang(en) .shopheroes button{font-size:10px}}
 .shopnote{margin:0!important;font:400 12px/1.5 var(--pf);color:#9fd8ff!important}
 .shopgrid{flex:1 1 auto!important;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;align-content:start;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:2px 6px 2px 2px;scrollbar-width:thin;scrollbar-color:#7a6a9a #120e1c}
 .sitem{position:relative;overflow:hidden;display:grid;grid-template-rows:76px auto auto;justify-items:center;align-content:start;gap:3px;padding:4px 2px 6px;border:8px solid transparent;border-image:var(--fr-card1) 4 / 8px stretch;background:#211a30 padding-box;color:#e8e0f4;text-align:center;transition:transform .06s}
@@ -2114,7 +2117,6 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 #shopgift{width:max-content;max-width:calc(100vw - 48px)}
 @media(max-width:600px){
   html:lang(en) .shoptabs button{gap:3px;padding:0 2px}
-  html:lang(en) .shopheroes button{flex-direction:column;gap:1px;padding:2px}
   html:lang(en) .rec small{white-space:normal;line-height:1.15}
 }
 /* a narrow phone: the name sits below the two corner buttons, and the buttons step aside while a window is open */

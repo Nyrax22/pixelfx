@@ -1817,7 +1817,8 @@ function periodOf(e) {
   const f = R.floor || 1, top = Math.max(10, R.calmTo || 10);
   let k = 1 + Math.min(0.3, f * 0.022) + (f > 10 ? Math.min(0.35, (Math.min(f, top) - 10) * 0.006 + Math.max(0, f - top) * 0.012) : 0);
   // the last two acts of a run come quicker still
-  if (f > HARD_AT && top > HARD_AT) k += Math.min(0.14, (Math.min(f, top) - HARD_AT) * 0.007);
+  // (the demon tower keeps the old, steeper pace: the tower itself is now the road to it, and a little kinder)
+  if (f > HARD_AT && top > HARD_AT) k += R.demon ? Math.min(0.14, (Math.min(f, top) - HARD_AT) * 0.007) : Math.min(0.1, (Math.min(f, top) - HARD_AT) * 0.005);
   if (has("clock")) k *= 0.88;
   if (R.demon) k *= DEMON_K.spd;
   if (e.rage) k *= 1.2;
@@ -1922,12 +1923,12 @@ function startBattle(kind, forced, lesson = false) {
 function makeEnemy(id, x, floor) {
   // real-time fights run hot (dodges, staggers, chains), so the tower's monsters are hardier than their turn-based selves
   // (from the second floor on, a little hardier again: the first fight stays a gentle start)
-  let hpK = D0(id).boss ? 3.3 * 1.06 * (A(7) ? 1.2 : 1) * (1 + Math.min(2, Math.ceil(floor / 10) - 1) * 0.65 + Math.max(0, Math.ceil(floor / 10) - 3) * 0.4) : 2.2 * (1 + floor * 0.09) * (floor > 1 ? 1.08 : 1);
+  let hpK = D0(id).boss ? 3.3 * 1.06 * (A(7) ? 1.2 : 1) * (1 + Math.min(2, Math.ceil(floor / 10) - 1) * 0.65 + Math.max(0, Math.ceil(floor / 10) - 3) * (R && R.demon ? 0.4 : 0.33)) : 2.2 * (1 + floor * 0.09) * (floor > 1 ? 1.08 : 1);
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
   if (R) hpK *= D0(id).boss ? steep(floor, 1.015, 1.045, 1.022) : steep(floor, 1.02, 1.06, 1.03);
   // past the first two floors, every monster is a touch hardier; in the last act, hardier floor by floor
   if (floor >= 3) hpK *= 1.05;
-  if (floor > 40) hpK *= 1 + Math.min(10, floor - 40) * 0.01;
+  if (floor > 40) hpK *= 1 + Math.min(10, floor - 40) * (R && R.demon ? 0.01 : 0.005);
   if (R && R.demon) hpK *= D0(id).boss ? DEMON_K.boss : DEMON_K.hp;
   const D = ENEMIES[id], hp = Math.round(ri(D.hp[0], D.hp[1]) * hpK);
   const e = { id, D, x, y: FLOOR + D.dy, hp, max: hp, block: 0, str: 0, weak: 0, vuln: 0, poison: 0, lx: 0, ltx: 0, flash: 0, skin: 0, skinT: 0, dead: false, fade: 1, mi: 0, uid: Math.random() };
@@ -3219,9 +3220,9 @@ function multiKill(e) {
 function enemyDmg(e, m) {
   let d = m.d + e.str + (A(5) && !e.D.elite && !e.D.boss ? 1 : 0);
   d *= (1.3 + (R.floor || 0) * 0.045) * ((R.floor || 0) > 1 ? 1.08 : 1);
-  d *= steep(R.floor, 1, 1.04, 1.012);
-  // the last act (41-50) is the climb's wall: every floor there hits a little harder again
-  if ((R.floor || 0) > 40) d *= 1 + Math.min(10, R.floor - 40) * 0.012;
+  d *= steep(R.floor, 1, 1.04, R.demon ? 1.012 : 1.009);
+  // the last act (41-50) is the climb's wall: every floor there hits a little harder again (the demon tower's, harder)
+  if ((R.floor || 0) > 40) d *= 1 + Math.min(10, R.floor - 40) * (R.demon ? 0.012 : 0.006);
   // and hits a touch harder
   if ((R.floor || 0) >= 3) d *= 1.05;
   if (A(2) && (e.D.elite || e.D.boss)) d *= 1.15;
@@ -6512,7 +6513,9 @@ function showDex() {
     $("dexnote").textContent = tr("10층마다 기다리는 탑의 주인들. 체력이 절반 아래로 떨어지면 격노해 기술이 바뀌어요.", "The tower's masters, one every 10 floors. Below half health they rage and change their moves.");
     h += T.bosses.map((id) => {
       const D = ENEMIES[id], seen = !!d.f[id], ai = BOSS_ACT(id), ms = foeMoves(D), n = ms.filter((m) => d.m[m.key]).length;
-      const where = ai >= 10 ? tr(`악마탑 ${(ai - 9) * 10}층 · ${DEMON_ACTS[ai - 10].name}`, `Demon F${(ai - 9) * 10} · ${DEMON_ACTS[ai - 10].name}`) : ai >= 0 ? tr(`${(ai + 1) * 10}층 · ${ACTS[ai].name}`, `Floor ${(ai + 1) * 10} · ${ACTS[ai].name}`) : "";
+      // the floor, then the place: on a phone the two sit on their own lines, never broken mid-name
+      const at = (fl, place) => `<span class="bfl">${fl}</span><i> · </i><span>${esc(place)}</span>`;
+      const where = ai >= 10 ? at(tr(`악마탑 ${(ai - 9) * 10}층`, `Demon F${(ai - 9) * 10}`), DEMON_ACTS[ai - 10].name) : ai >= 0 ? at(tr(`${(ai + 1) * 10}층`, `Floor ${(ai + 1) * 10}`), ACTS[ai].name) : "";
       return `<div class="dboss${seen ? "" : " q"}"><div class="bp"><img src="${foePic(id)}" alt=""><em>${where}</em></div><div class="bi"><div class="bh"><b>${seen ? esc(D.name) : "???"}</b><small>${tr("기술", "Moves")} ${n}/${ms.length}</small></div>${seen ? "" : `<p class="lock">${tr("아직 만나지 못한 보스예요", "Not met yet")}</p>`}<div class="phs"><div class="ph1"><h4>${tr("1페이즈", "Phase 1")}</h4><ul>${D.moves.map((m) => moveRow(m, d.m[m.key])).join("")}</ul></div>${D.rage ? `<div class="ph2"><h4>${tr("2페이즈 · 격노", "Phase 2 · Enraged")}</h4><ul>${D.rage.map((m) => moveRow(m, d.m[m.key])).join("")}</ul></div>` : ""}</div></div></div>`;
     }).join("");
   }
@@ -6598,7 +6601,7 @@ const owns = (tab, s) => s.price === 0 || !!META.owned[ownKey(tab, s.id)];
 function shopLook() {
   const sel = shopSel || SHOP[shopTab].worn(), hero = shopTab === "o" ? shopHero : selHero || "blade";
   const w = shopTab === "w" ? sel : WORN.w, t = shopTab === "t" ? sel : WORN.t, o = shopTab === "o" ? sel : WORN.o[hero];
-  return { hero, w, t, o, key: `${hero}|${w}|${t}|${o}` };
+  return { hero, w, t, o, tab: shopTab, key: `${hero}|${w}|${t}|${o}|${shopTab === "o"}` };
 }
 // draw a body's pixels (only those that pass) in a look, onto a fresh frame cropped to them
 function bakeBody(r, hero, L, keep = () => true, pad = 3) {
@@ -6650,13 +6653,17 @@ function thumbOf(tab, s) {
   return (THUMB[key] = frameURL(f, sc));
 }
 // the stage: the hero swings over and over in the look on show
+// what the preview hero does: a blade swing shows a blade and its trail, but clothes are shown off in the hero's own
+// way (the archer looses an arrow, as in a fight)
+const stageMove = (lk) => (lk.tab === "o" && HERO_MOVE[lk.hero]?.strike) || swordSlash;
+const stageAct = (mod, T, seed) => createAct(mod, { x: 0, y: 0, seed, ...(T.p && mod === swordSlash ? trailOf(T, mod) : {}) });
 function makeStage(lk) {
-  const mod = swordSlash, bx = actBounds(mod), w = Math.ceil(bx.x1 - bx.x0), h = Math.ceil(bx.y1 - bx.y0);
+  const mod = stageMove(lk), bx = actBounds(mod), w = Math.ceil(bx.x1 - bx.x0), h = Math.ceil(bx.y1 - bx.y0);
   const T = skinOf(TSKINS, lk.t);
-  const act = createAct(mod, { x: 0, y: 0, seed: 3, ...(T.p ? trailOf(T, mod) : {}) });
+  const act = stageAct(mod, T, 3);
   const cv = $("shopcv");
   cv.width = w; cv.height = h;
-  return { ...lk, act, f: createFrame(w, h, Math.floor(bx.x0), Math.floor(bx.y0)), L: lookFor(lk.hero, lk.w, lk.o), span: actSpan(mod), img: new ImageData(w, h), out: new Uint8ClampedArray(w * h * 4), wait: 0 };
+  return { ...lk, mod, act, f: createFrame(w, h, Math.floor(bx.x0), Math.floor(bx.y0)), L: lookFor(lk.hero, lk.w, lk.o), span: actSpan(mod), img: new ImageData(w, h), out: new Uint8ClampedArray(w * h * 4), wait: 0 };
 }
 function stageTick(now) {
   if ($("shopmodal").hidden) { shopRaf = 0; return; }
@@ -6668,7 +6675,7 @@ function stageTick(now) {
   const S = stage, f = S.f;
   if (S.act.t >= S.span.to + 0.05) {
     S.wait += dt;
-    if (S.wait > 0.9) { const T = skinOf(TSKINS, S.t); S.act = createAct(swordSlash, { x: 0, y: 0, seed: ri(1, 99), ...(T.p ? trailOf(T, swordSlash) : {}) }); S.wait = 0; }
+    if (S.wait > 0.9) { S.act = stageAct(S.mod, skinOf(TSKINS, S.t), ri(1, 99)); S.wait = 0; }
   } else S.act.update(dt);
   clearFrame(f);
   // worn for this drawing only, then the hero's own look goes back on
