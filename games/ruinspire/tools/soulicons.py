@@ -235,11 +235,108 @@ def chest():
         c.put(i, j, hexc(col))
     return c
 
+STEEL = ['#2a2c40', '#4e5470', '#8088a8', '#b8c0d8', '#f0f4ff']
+BONE = ['#4a3e34', '#8a7a64', '#c8b898', '#ece0c4', '#fffaf0']
+EMBER = ['#5a0e06', '#a8182e', '#ff4a1a', '#ff8a2a', '#ffd860']
+
+def bar(x0, y0, x1, y1, r):
+    """a round-ended stroke from (x0, y0) to (x1, y1)"""
+    def f(x, y):
+        vx, vy = x1 - x0, y1 - y0; L2 = vx * vx + vy * vy
+        t = max(0, min(1, ((x - x0) * vx + (y - y0) * vy) / L2))
+        px, py = x0 + vx * t, y0 + vy * t
+        return (x - px) ** 2 + (y - py) ** 2 < r * r
+    return f
+
+# ---- a sword standing point down in a red glow: inner might
+def sword():
+    c = Canvas()
+    blade = mask(lambda x, y: abs(x - 10) < (1.9 if y < 15.6 else 1.9 * (18.4 - y) / 2.8) and 6.6 < y < 18.4)
+    guard = mask(bar(4.6, 6.4, 15.4, 6.4, 1.3))
+    grip = mask(lambda x, y: abs(x - 10) < 1.1 and 1.6 < y < 6.0)
+    pommel = mask(lambda x, y: (x - 10) ** 2 + (y - 1.6) ** 2 < 2.0 ** 2)
+    c.layer(blade, STEEL, lin(blade, 0.9, 0.1), cuts=(0.2, 0.42, 0.6, 0.8))
+    for j in range(8, 17):
+        if blade[j, 10]: c.put(10, j, hexc('#f0f4ff') if j < 14 else hexc('#b8c0d8'))
+    c.layer(grip, ['#3a0410', '#6a0c1e', '#a8182e', '#d82a46', '#ff5a6e'], lin(grip, 0.8, 0.2), line='#0d0a14')
+    c.layer(guard, GOLD, lin(guard, 0.3, 0.7), cuts=(0.15, 0.36, 0.6, 0.85), line='#0d0a14')
+    c.layer(pommel, GOLD, shade(pommel, R=2.0), line='#0d0a14')
+    c.outline()
+    # might rising off it: embers on both sides
+    for (i, j, col) in ((3, 3, '#ff8a2a'), (4, 2, '#ffd860'), (16, 2, '#ffd860'), (17, 4, '#ff8a2a'), (14, 11, '#ff4a1a'), (15, 13, '#ff8a2a'), (5, 11, '#ff8a2a'), (4, 14, '#ff4a1a'), (6, 16, '#ffd860'), (14, 16, '#ffd860')):
+        c.put(i, j, hexc(col))
+    return c
+
+# ---- a winged boot: windstep
+def boot():
+    c = Canvas()
+    leg = mask(lambda x, y: 6.0 < x < 11.4 and 5.0 < y < 15.0)
+    foot = mask(lambda x, y: ((x - 10.4) / 6.6) ** 2 + ((y - 15.4) / 2.8) ** 2 < 1 and y < 17.6 and x > 4.6)
+    sole = mask(lambda x, y: 4.6 < x < 17.0 and 16.6 < y < 18.2)
+    cuff = mask(lambda x, y: 5.4 < x < 12.0 and 3.8 < y < 6.6)
+    c.layer(leg | foot, LEATHER, lin(leg | foot, 0.6, 0.4), cuts=(0.15, 0.36, 0.6, 0.85))
+    c.layer(sole, WOOD, lin(sole, 0.6, 0.4) * 0.6, cuts=(0.15, 0.36, 0.6, 0.85), line='#0d0a14')
+    c.layer(cuff, GOLD, lin(cuff, 0.5, 0.5), cuts=(0.15, 0.36, 0.6, 0.85), line='#0d0a14')
+    # the wing on its heel: three feathers sweeping back
+    for k, (y, L) in enumerate(((5.4, 7.0), (7.8, 6.2), (10.2, 5.0))):
+        f = mask(bar(5.4, y + 1.6, 5.4 - L, y - 1.4 + k * 0.4, 1.25))
+        c.layer(f, ['#3a9aa8', '#7ad8dc', '#dafcff', '#f2fcff', '#ffffff'], lin(f, 0.2, 0.8), cuts=(0.25, 0.5, 0.75, 0.95), line='#0d0a14')
+    c.outline()
+    for (i, j, col) in ((17, 6, '#dafcff'), (16, 9, '#7ad8dc'), (18, 11, '#dafcff'), (15, 3, '#7ad8dc')):
+        c.put(i, j, hexc(col))
+    return c
+
+# ---- a burst of fighting spirit: a star of light in a ring of flame
+def burst():
+    c = Canvas()
+    import math as M
+    def star(x, y, R0, R1, n=8, rot=0.0):
+        a = M.atan2(y - 10, x - 10) + rot
+        r = M.hypot(x - 10, y - 10)
+        k = abs(((a / (2 * M.pi / n)) % 1) - 0.5) * 2
+        return r < R0 + (R1 - R0) * k ** 1.6
+    outer = mask(lambda x, y: star(x, y, 4.4, 9.6, 8, 0.2))
+    inner = mask(lambda x, y: star(x, y, 3.0, 6.4, 8, 0.2 + M.pi / 8))
+    core = mask(lambda x, y: (x - 10) ** 2 + (y - 10) ** 2 < 2.6 ** 2)
+    c.layer(outer, EMBER, lin(outer, 0.5, 0.5), cuts=(0.2, 0.4, 0.62, 0.84))
+    c.layer(inner, ['#ff8a2a', '#ffb02a', '#ffd860', '#fff07a', '#fff6c0'], lin(inner, 0.5, 0.5), cuts=(0.2, 0.4, 0.62, 0.84), line='#a8182e')
+    c.layer(core, ['#fff6c0', '#fffbe0', '#ffffff', '#ffffff', '#ffffff'], shade(core, R=2.0))
+    c.outline()
+    return c
+
+# ---- a horned demon skull run through by a silver blade: the demon hunter
+def dskull():
+    c = Canvas()
+    skull = mask(lambda x, y: ((x - 10) / 5.6) ** 2 + ((y - 9.2) / 5.4) ** 2 < 1 or (6.6 < x < 13.4 and 12.0 < y < 16.4))
+    hornL = mask(bar(5.6, 6.4, 1.6, 1.4, 1.5))
+    hornR = mask(bar(14.4, 6.4, 18.4, 1.4, 1.5))
+    c.layer(hornL | hornR, BONE, lin(hornL | hornR, 0.6, 0.4), cuts=(0.15, 0.36, 0.6, 0.85))
+    c.layer(skull, ['#3a0410', '#6a0c1e', '#a8182e', '#d82a46', '#ff5a6e'], shade(skull, R=3.4), cuts=(0.12, 0.34, 0.62, 0.86), line='#0d0a14')
+    # eyes burning yellow, a dark nose, teeth
+    for (i, j) in ((7, 9), (8, 9), (12, 9), (11, 9), (7, 10), (12, 10)):
+        c.put(i, j, hexc('#0d0a14'))
+    c.put(8, 10, hexc('#ffd860')); c.put(11, 10, hexc('#ffd860'))
+    c.put(9, 12, hexc('#2a0a06')); c.put(10, 12, hexc('#2a0a06'))
+    for i in range(7, 13):
+        c.put(i, 14, hexc('#fffaf0' if i % 2 else '#c8b898'))
+    c.outline()
+    # a silver blade slanting across behind and over it
+    blade = mask(bar(2.4, 18.2, 17.8, 13.4, 0.95))
+    for j, i in np.argwhere(blade):
+        if not (skull[j, i] and 8 < i < 12):
+            c.put(i, j, hexc('#f0f4ff') if (i + j) % 3 else hexc('#b8c0d8'))
+    c.put(2, 18, hexc('#ffd860')); c.put(3, 18, hexc('#f0b030')); c.put(2, 17, hexc('#f0b030'))
+    return c
+
 ICONS['hp'] = heart
 ICONS['gold'] = bag
 ICONS['potion'] = flask
 ICONS['heal'] = fire
 ICONS['choose'] = chest
+ICONS['str'] = sword
+ICONS['dodge'] = boot
+ICONS['ult'] = burst
+ICONS['dhunt'] = dskull
 
 
 def export_js():
@@ -258,7 +355,7 @@ def export_js():
                 r += cols[h]
             rows.append(r)
         grids[k] = rows
-    pal = ', '.join(f'{v}: "{h}"' for h, v in cols.items())
+    pal = ', '.join(f'{v if v.isalnum() else repr(v)}: "{h}"' for h, v in cols.items())
     out = [f'const SOUL = {{ {pal} }};', 'const SOULS = {']
     for k, rows in grids.items():
         out.append(f'  {k}: [')

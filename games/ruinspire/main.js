@@ -1040,13 +1040,18 @@ function relicHTML(id, big = false) {
 // ---------- souls: what carries over between runs ----------
 
 const META_UP = {
-  hp: { name: tr("강인함", "Toughness"), desc: tr("시작 최대 체력 +5", "+5 starting max HP"), max: 5, cost: (l) => 20 + l * 14 },
-  gold: { name: tr("유산", "Inheritance"), desc: tr("시작 골드 +40", "+40 starting gold"), max: 3, cost: (l) => 25 + l * 20 },
-  potion: { name: tr("약초꾼", "Herbalist"), desc: tr("무작위 물약 1개를 들고 시작", "Start with a random potion"), max: 1, cost: () => 40 },
-  heal: { name: tr("모닥불 지기", "Firekeeper"), desc: tr("모닥불 회복량 +10%", "+10% campfire healing"), max: 3, cost: (l) => 25 + l * 20 },
+  hp: { name: tr("강인함", "Toughness"), desc: tr("시작 최대 체력 +5", "+5 starting max HP"), max: 8, cost: (l) => 20 + l * 14 },
+  gold: { name: tr("유산", "Inheritance"), desc: tr("시작 골드 +40", "+40 starting gold"), max: 4, cost: (l) => 25 + l * 20 },
+  potion: { name: tr("약초꾼", "Herbalist"), desc: tr("무작위 물약을 하나 더 들고 시작", "Start with one more random potion"), max: 2, cost: (l) => 40 + l * 60 },
+  heal: { name: tr("모닥불 지기", "Firekeeper"), desc: tr("모닥불 회복량 +10%", "+10% campfire healing"), max: 4, cost: (l) => 25 + l * 20 },
   choose: { name: tr("선택받은 자", "Chosen One"), desc: tr("보물상자에서 유물 4개 중 1개를 고름", "Treasure chests offer 4 relics to choose from"), max: 1, cost: () => 70 },
+  // the newer four: grown with the Demon Tower
+  str: { name: tr("힘의 근원", "Inner Might"), desc: tr("전투 시작 시 힘 +1", "+1 Strength as each battle starts"), max: 2, cost: (l) => 80 + l * 70 },
+  dodge: { name: tr("바람걸음", "Windstep"), desc: tr("회피 재사용 대기시간 -10%", "Dodge cooldown 10% shorter"), max: 3, cost: (l) => 35 + l * 25 },
+  ult: { name: tr("투지", "Fighting Spirit"), desc: tr("필살기 게이지가 20% 이상 찬 채로 전투 시작", "Start each battle with the Ultimate at 20% or more"), max: 2, cost: (l) => 45 + l * 35 },
+  dhunt: { name: tr("악마 사냥꾼", "Demon Hunter"), desc: tr("악마탑에서 주는 피해 +5%, 받는 피해 -5%", "In the Demon Tower: deal 5% more, take 5% less"), max: 3, cost: (l) => 60 + l * 40, demon: true },
 };
-const META0 = { souls: 0, hp: 0, gold: 0, choose: 0, heal: 0, potion: 0, ach: {}, asc: {}, st: { runs: 0, elites: 0, poisonKills: 0, potions: 0, bosses: 0, wins: {}, dwins: {} }, daily: {} };
+const META0 = { souls: 0, hp: 0, gold: 0, choose: 0, heal: 0, potion: 0, str: 0, dodge: 0, ult: 0, dhunt: 0, ach: {}, asc: {}, st: { runs: 0, elites: 0, poisonKills: 0, potions: 0, bosses: 0, wins: {}, dwins: {} }, daily: {} };
 let META = structuredClone(META0);
 try {
   const sv = JSON.parse(localStorage.getItem("rs-meta")) || {};
@@ -1179,7 +1184,12 @@ const ACH = {
   daily: { cat: "climb", name: tr("오늘의 도전자", "Daily Challenger"), desc: tr("일일 도전에서 5층 도달", "Reach floor 5 in a Daily Challenge"), souls: 20, coins: 40, test: () => R.daily && R.floor >= 5 },
   endless15: { cat: "climb", name: tr("회랑을 넘어", "Past the Halls"), desc: tr("20층에 도달", "Reach floor 20"), souls: 30, coins: 60, test: () => !R.daily && R.floor >= 20 },
   endless30: { cat: "climb", name: tr("서리의 문턱", "The Frost Threshold"), desc: tr("35층에 도달", "Reach floor 35"), souls: 80, coins: 150, test: () => !R.daily && R.floor >= 35 },
-  endless50: { cat: "climb", name: tr("폐허의 정복자", "Conqueror of Ruin"), desc: tr("50층의 폐허의 왕을 쓰러뜨리고 탑 정복", "Defeat the Ruined King and conquer the tower"), souls: 120, coins: 250, test: () => !R.daily && R.st.won },
+  endless50: { cat: "climb", name: tr("폐허의 정복자", "Conqueror of Ruin"), desc: tr("50층의 폐허의 왕을 쓰러뜨리고 탑 정복", "Defeat the Ruined King and conquer the tower"), souls: 120, coins: 250, test: () => !R.daily && !R.demon && R.st.won },
+  // the Demon Tower's own
+  dfloor10: { cat: "climb", name: tr("지옥의 문턱", "Hell's Threshold"), desc: tr("악마탑 10층에 도달", "Reach floor 10 of the Demon Tower"), souls: 40, coins: 80, test: () => R.demon && R.floor >= 10 },
+  dfloor30: { cat: "climb", name: tr("유황의 심장부", "Heart of Brimstone"), desc: tr("악마탑 30층에 도달", "Reach floor 30 of the Demon Tower"), souls: 80, coins: 160, test: () => R.demon && R.floor >= 30 },
+  dking: { cat: "climb", name: tr("마왕 토벌", "Hellbane"), desc: tr("악마탑 50층의 마왕을 쓰러뜨리기", "Defeat the Demon King atop the Demon Tower"), souls: 200, coins: 400, test: () => R.demon && R.st.won },
+  dcards: { cat: "lore", name: tr("지옥의 무기고", "Hell's Armoury"), desc: tr("악마탑 카드 4종을 도감에 기록", "Record 4 of the Demon Tower's cards in the codex"), souls: 30, coins: 80, prog: () => [Object.keys(CARDS).filter((id) => CARDS[id].demon && META.dex.c[id]).length, 4] },
   asc3: { cat: "climb", name: tr("승천자", "Ascendant"), desc: tr("승천 3 이상에서 탑 정복", "Conquer the tower on Ascension 3+"), souls: 100, coins: 200, test: () => R.st.won && R.asc >= 3 },
   asc5: { cat: "climb", name: tr("천상의 탑", "Heavenly Tower"), desc: tr("승천 5 이상에서 탑 정복", "Conquer the tower on Ascension 5+"), souls: 150, coins: 250, test: () => R.st.won && R.asc >= 5 },
   all3: { cat: "climb", name: tr("만능", "All-Rounder"), desc: tr("서로 다른 영웅 셋으로 탑 정복", "Conquer the tower with three different heroes"), souls: 150, coins: 300, prog: () => [Object.keys(HEROES).filter((h) => META.st.wins[h]).length, 3] },
@@ -1738,7 +1748,7 @@ function newRun(heroId = "blade", asc = 0, daily = null, demon = false) {
   for (const id of H0.deck) R.deck.push({ id, up: M("fragile"), uid: R.uid++ });
   if (A(8)) R.deck.push({ id: "wound", up: false, uid: R.uid++ });
   if (M("rich")) R.gold += 150;
-  if (META.potion) R.potions.push(pick(Object.keys(POTIONS)));
+  for (let k = 0; k < (META.potion || 0); k++) R.potions.push(pick(Object.keys(POTIONS)));
   R.boss = bossFor(0);
   // how high the climb stays gentle: a run's five acts (the last two steeper)
   R.calmTo = ACTS.length * 10;
@@ -1875,6 +1885,8 @@ function startBattle(kind, forced, lesson = false) {
   if (has("grimoire")) for (const e of B.enemies) e.poison += 3 + (has("venom") ? 2 : 0);
   if (M("toxic")) { for (const e of B.enemies) e.poison += 4; B.hero.poison += 2; }
   if (has("ultgem")) R.ult = Math.max(R.ult, 50);
+  B.hero.str += META.str || 0;
+  if (META.ult) R.ult = Math.min(100, Math.max(R.ult, 20 * META.ult));
   if (has("orb")) B.energy = B.maxE;
   // they come in half-gathered, so the first blow isn't long in coming (gentler on the first floor)
   for (const e of B.enemies) { e.period = periodOf(e); e.atb = e.D.treasure ? 0 : f <= 1 ? rnd(0, 0.25) : rnd(0.2, 0.5); }
@@ -2936,8 +2948,10 @@ function healHero(n) {
 // play the move: the hero steps in, acts it out, and every landed hit deals its share. a dodge while he steps in
 // calls the move off (the card comes back); once he swings he is committed until his first blow lands (a dodge
 // waits for it); after that a dodge or the next card cuts the follow-through short, and the rest plays out on its own
+// a hero's own way with the starter blow: the archer looses an arrow where the others swing a blade
+const HERO_MOVE = { archer: { strike: arrowFx } };
 async function performCard(c, target) {
-  const mod = c.fx, a = mod.act ?? {}, tgs = a.targets ?? (a.target ? [a.target] : []), loop = !!mod.meta.loop;
+  const mod = (R && HERO_MOVE[R.hero]?.[c.id]) || c.fx, a = mod.act ?? {}, tgs = a.targets ?? (a.target ? [a.target] : []), loop = !!mod.meta.loop;
   const b0 = B, live = !!(B && B.kind !== "demo" && B.queue), cuttable = live && c.id !== "ult";
   const al = alive();
   let ox = !tgs.length && c.block && !c.d ? hero.x : HOME;
@@ -3043,6 +3057,7 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   if (B.feverT > 0) d *= 1.5;
   if (M("glass")) d *= 1.4;
   if (has("crown") && (e.D.boss || e.D.elite)) d *= 1.2;
+  if (R.demon && META.dhunt) d *= 1 + 0.05 * META.dhunt;
   d *= moMult();
   // a faded monster: the blow passes mostly through it
   const faded = e.ghostT > 0 && B.kind !== "demo";
@@ -3216,7 +3231,7 @@ function enemyDmg(e, m) {
   if ((R.floor || 0) <= 2 && !e.D.elite && !e.D.boss) d *= 0.85;
   if (M("rush")) d *= 1.25;
   if (M("glass")) d *= 1.4;
-  if (R.demon) d *= DEMON_K.dmg;
+  if (R.demon) d *= DEMON_K.dmg * (1 - 0.05 * (META.dhunt || 0));
   if (e.weak) d *= 0.75;
   if (B.hero.vuln) d *= 1.5;
   return Math.floor(d);
@@ -3239,7 +3254,7 @@ function dodge() {
   hero.iT = DG.iframe;
   hero.dAge = 0;
   hero.ghost = DG.iframe;
-  b.dodgeCd = b.dodgeCdMax = DG.cd * (1 + 0.7 * (b.fat || 0)) * (has("feather") ? 0.7 : 1);
+  b.dodgeCd = b.dodgeCdMax = DG.cd * (1 + 0.7 * (b.fat || 0)) * (has("feather") ? 0.7 : 1) * (1 - 0.1 * (META.dodge || 0));
   b.cutReq = true;
   hero.tx = Math.max(HOME - 28, visL() + 22, hero.x - 34);
   SPK.dodge(hero.x, FLOOR, false);
@@ -5769,8 +5784,8 @@ function syncSouls() {
   $("coinn").textContent = META.coins;
 }
 const META_ART = { hp: "heart", gold: "bag", potion: "flask", heal: "fire", choose: "crown" };
-const META_NOW = tr({ hp: (l) => `최대 체력 +${l * 5}`, gold: (l) => `시작 골드 +${l * 40}`, potion: () => "물약 들고 시작", heal: (l) => `회복량 +${l * 10}%`, choose: () => "보물상자 4개 중 선택" },
-  { hp: (l) => `Max HP +${l * 5}`, gold: (l) => `Starting gold +${l * 40}`, potion: () => "Start with a potion", heal: (l) => `Healing +${l * 10}%`, choose: () => "Chests offer 4 relics" });
+const META_NOW = tr({ hp: (l) => `최대 체력 +${l * 5}`, gold: (l) => `시작 골드 +${l * 40}`, potion: (l) => `물약 ${l}개 들고 시작`, heal: (l) => `회복량 +${l * 10}%`, choose: () => "보물상자 4개 중 선택", str: (l) => `힘 +${l}`, dodge: (l) => `회피 대기 -${l * 10}%`, ult: (l) => `필살기 ${l * 20}%로 시작`, dhunt: (l) => `악마탑 피해 +${l * 5}% · 받는 피해 -${l * 5}%` },
+  { hp: (l) => `Max HP +${l * 5}`, gold: (l) => `Starting gold +${l * 40}`, potion: (l) => `Start with ${l} potion${l > 1 ? "s" : ""}`, heal: (l) => `Healing +${l * 10}%`, choose: () => "Chests offer 4 relics", str: (l) => `Strength +${l}`, dodge: (l) => `Dodge cooldown -${l * 10}%`, ult: (l) => `Ultimate starts at ${l * 20}%`, dhunt: (l) => `Demon Tower: +${l * 5}% dealt, -${l * 5}% taken` });
 function showMeta() {
   const render = (got) => {
     const ups = Object.entries(META_UP);
@@ -5786,6 +5801,8 @@ function showMeta() {
     $("metaleft").textContent = left;
     $("metalist").innerHTML = ups.map(([k, u]) => {
       const l = META[k] || 0, done = l >= u.max, cost = done ? 0 : u.cost(l);
+      // the demon hunter waits for the Demon Tower to open
+      if (u.demon && !demonOpen()) return `<button class="metaup sealed" data-k="${k}" disabled><span class="mslot"><img src="${UI.souls[k]}" alt=""></span><b>${u.name}<small>${tr("봉인됨", "Sealed")}</small></b><span>${tr("탑을 정복해 악마탑이 열리면 강화할 수 있어요", "Opens once you conquer the tower and the Demon Tower unseals")}</span><i class="pips"></i><em class="buy">${ICON.seal || "🔒"}</em></button>`;
       const pips = Array.from({ length: u.max }, (_, i) => `<u class="${i < l ? "on" : ""}${got === k && i === l - 1 ? " up" : ""}"></u>`).join("");
       return `<button class="metaup ${done ? "max" : META.souls < cost ? "poor" : ""}${got === k ? " got" : ""}" data-k="${k}" ${done ? "disabled" : ""}>
         <span class="mslot"><img src="${UI.souls[k] || UI.badges[META_ART[k]]}" alt=""></span><b>${u.name}<small>${done ? tr("완성", "Maxed") : `Lv ${l} / ${u.max}`}</small></b><span>${u.desc}</span><i class="pips">${pips}${l ? `<small><em>${tr("지금 ", "Now: ")}</em>${META_NOW[k](l)}</small>` : ""}</i><em class="buy">${done ? "MAX" : `<i class="sl"></i>${cost}`}</em></button>`;

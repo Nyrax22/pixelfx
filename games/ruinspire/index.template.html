@@ -1698,6 +1698,13 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 #metamodal .metaup.poor .buy{color:#a89cc8;background:#2a2140;box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 #1a1428}
 #metamodal .metaup.poor .buy .sl{filter:grayscale(1) brightness(.8)}
 #metamodal .metaup.max{opacity:1}
+/* the demon hunter, sealed until the Demon Tower opens */
+#metamodal .metaup.sealed{cursor:default}
+#metamodal .metaup.sealed .mslot img{filter:brightness(.3) saturate(.3)}
+#metamodal .metaup.sealed>b,#metamodal .metaup.sealed>span{opacity:.75}
+#metamodal .metaup.sealed>b small{color:#ff8a6a}
+#metamodal .metaup.sealed .buy{color:#ffb39a;background:#3a1014;box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 #22080a}
+#metamodal .metaup.sealed .buy svg{width:14px;height:14px}
 #metamodal .metaup.max .buy{color:#8ef07a;background:#14301c;box-shadow:0 0 0 2px #0d0a14,inset 0 -3px 0 #0a1c10}
 
 /* ---------- achievements: a trophy that lights up, and the souls it pays ---------- */
@@ -2194,6 +2201,8 @@ body.demon .fl.done{background:linear-gradient(#1c0c10,#14080c)}
 body.demon .fl.ground{background:linear-gradient(#3a1a1a,#1a0a0c)}
 body.demon .fl.next{background:linear-gradient(#4a1c10,#2a0e16 75%);box-shadow:inset 0 3px 0 #0d0a14,inset 0 5px 0 #d0502a,0 0 28px rgba(255,90,40,.25)}
 body.demon #path h2{color:#ffb08a}
+/* the Demon Tower's sky: the same moonlit tower, burning red */
+body.demon #path{background:linear-gradient(180deg,rgba(9,6,16,.4),rgba(9,6,16,.86)),linear-gradient(#c8361a,#4a0a0c),var(--tower,none) center 16%/cover no-repeat;background-blend-mode:normal,color,normal}
 .pathsub b.asc.dm{color:#ff5a3a}
 .dexband.dcommon{--c:#ff7a5a}.dexband.delite{--c:#ff4a3a}
 .dft.dcommon{background:#1e0c10 padding-box}.dft.delite{background:#2a0c0c padding-box}
