@@ -36,6 +36,22 @@ const handUp = [
 // badges for the records book: the tower, the endless spiral, the daily seal, a skull, a crown, crossed blades
 const BADGE = { k: "#0d0a14", g: "#ffd24a", G: "#c8913a", h: "#fff2b0", s: "#c8c0e0", S: "#7a7098", b: "#e8e0d0", B: "#a89878", r: "#ff5a4a", R: "#a8202e", p: "#b46cff", P: "#6a2ab0", t: "#7af0ff", T: "#2a8ab0", w: "#ffffff" };
 const BADGES = {
+  // the Demon Tower's seal: a horned red face with burning eyes
+  demon: [
+    ".kk.......kk.",
+    "kgGk.....kGgk",
+    "kgGk.....kGgk",
+    ".kgGk...kGgk.",
+    "..kgkkkkkgk..",
+    ".kRrrrrrrrRk.",
+    "kRrrrrrrrrrRk",
+    "kRrkkrrrkkrRk",
+    "kRrkgrrrgkrRk",
+    "kRRrrrrrrrRRk",
+    ".kRrkwkwkrRk.",
+    "..kRRrrrRRk..",
+    "...kkkkkkk...",
+  ],
   tower: [
     "....kkkkk....",
     "...kgkgkgk...",
@@ -368,6 +384,43 @@ const SOULS = {
 // a guardian ring, a war drum, a crown, a hunting horn, a shadow dagger, a chalice, a helm, a mirror, a dead man's hand
 const RELIC_PAL = { a: "#0d0a14", b: "#ffa4b0", c: "#ff5a6e", d: "#d82a46", e: "#ffe4e8", f: "#ffffff", g: "#9a1430", h: "#4a0818", i: "#f0f4ff", j: "#b8c0d8", k: "#8088a8", l: "#4e5470", m: "#2a2c40", n: "#fff6c0", o: "#b47aff", p: "#8aa8ff", q: "#8a3ae0", r: "#ecd8ff", s: "#5a1e9a", t: "#dce6ff", u: "#4a6ae0", v: "#2a0e4a", w: "#2a3a9a", x: "#dafcff", y: "#7ad8dc", z: "#3a9aa8", A: "#f2fcff", B: "#1a5a6a", C: "#0c2e3a", D: "#c8aa78", E: "#141a4a", F: "#f0b030", G: "#ffd860", H: "#b8741c", I: "#6a3a0c", J: "#d8964a", K: "#86481e", L: "#5a2e14", M: "#b06a2c", N: "#fff8e4", O: "#ecd8a8", P: "#2a1408", Q: "#8a7048", R: "#4a3a24", S: "#6a4088", T: "#4a2a64", U: "#2e1a40", V: "#a8182e", W: "#6a0c1e", X: "#3a0410", Y: "#3a1e08", Z: "#1a2a40", 0: "#fffaf0", 1: "#ece0c4", 2: "#c8b898", 3: "#8a7a64", 4: "#4a3e34" };
 const RELIC_ART = {
+  // the archer's and the berserker's own: a quiver of fletched arrows, a drop of mad blood between two flames
+  quiver: [
+    "....a...a...a...",
+    "...aya.aca.aya..",
+    "...aya.aca.aya..",
+    "...aza.ada.aza..",
+    "...aza.ada.aza..",
+    "...aka.aka.aka..",
+    "..aaaaaaaaaaaaa.",
+    "..aGGGGFFFFHHHa.",
+    "..aOJJJJMMMKKLa.",
+    "..aOJJJJMMMKKLa.",
+    "..aOJJJJMMMKKLa.",
+    "..aGGFFFHHHHHHa.",
+    "..aOJJJJMMMKKLa.",
+    "..aOJJJJMMMKKLa.",
+    "...aOJJJMMMKLa..",
+    "....aaaaaaaaa...",
+  ],
+  bloodlust: [
+    ".......a........",
+    "......ada.......",
+    "......ada.......",
+    ".....acdga......",
+    ".....acdga...aa.",
+    ".aa.accdgga...Ga",
+    "aG..accdgga..FFa",
+    "aFFaccbddgga.Ha.",
+    ".aHacedddgga....",
+    "..accfdddggga...",
+    "..accedddggga...",
+    "..acccbddggga...",
+    "...adddgggga....",
+    "...adddghhha....",
+    "....aadghaa.....",
+    "......aaa.......",
+  ],
   giant: [
     "................",
     "....aaa..aaa....",

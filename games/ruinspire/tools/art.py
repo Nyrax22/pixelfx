@@ -104,7 +104,7 @@ ROOMS = {
     "boss-slimeking": "a giant glossy golden yellow slime king wearing a small crown, menacing grin",
     "boss-eyelord": "a monstrous floating red eyeball surrounded by many smaller eyes, dark crimson aura",
 }
-# the three heroes, as portraits (hero select, the HUD, the rankings)
+# the five heroes, as portraits (hero select, the HUD, the rankings)
 HERO_STYLE = ("pixel art, detailed 16-bit fantasy RPG character portrait, {s}, head and shoulders, centered, "
               "dramatic rim lighting, rich colors, plain dark background, no text, no letters, no border, no frame")
 HEROS = {
@@ -114,6 +114,12 @@ HEROS = {
             "poison spell glowing over one raised hand, mysterious look",
     "monk": "a young martial artist facing forward, spiky black hair and a red headband, orange gi, bandaged fists raised, "
             "fierce confident grin",
+    "archer": "a young archer hero facing forward, a forest green hood pulled back onto the shoulders, long auburn hair tied "
+              "in a high ponytail, brown leather armor with a quiver strap across the chest, sharp amber eyes, the tip of "
+              "a wooden longbow over one shoulder, calm confident smile",
+    "berserker": "a fierce young berserker warrior facing forward, wild spiky red hair, a dark iron helmet with two curved "
+                 "horns, a grey wolf fur mantle over broad shoulders, red war paint across the eyes, glowing orange eyes, "
+                 "the hilt of a huge greatsword behind one shoulder, savage grin",
 }
 # the events, as a picture over their text
 EVENT_STYLE = ("pixel art, 16-bit fantasy RPG event illustration, {s}, inside a dark ruined tower, atmospheric "

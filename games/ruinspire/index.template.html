@@ -210,7 +210,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .relicrow .relic.lg{cursor:default}.relicrow .relic.lg:hover{transform:none;border-image-source:var(--fr-card1)}
 .relic.lg{width:auto;height:auto;min-width:180px;max-width:220px;display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:12px;background:linear-gradient(160deg,#2c2552,#16132c);transition:transform .12s,border-color .12s}
 .relic.lg:hover{transform:translateY(-4px);border-color:var(--gold)}
-.relic.lg img{grid-row:span 2;width:56px;height:56px}
+.relic.lg img{grid-row:span 2;width:56px;height:56px}.relic.lg img.px{width:32px;height:32px;justify-self:center}
 .relic.lg b{font-size:18px;color:var(--ink)}.relic.lg span{font-size:12px;color:var(--dim)}
 .relicopts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 @media (min-width:760px){.relicopts.four{display:grid;grid-template-columns:repeat(2,minmax(200px,240px));justify-content:center}.relicopts.four .relic.lg{max-width:none}}
@@ -271,7 +271,7 @@ i.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:
 .goal i,.newach span{font-style:normal;color:var(--gold)}
 .newach span b{color:var(--ink)}
 .dailybtn small{display:block;font-size:12px;color:var(--gold);font-weight:700}
-.heroes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
+.heroes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:100%}
 .herocard{padding:14px 12px;display:grid;justify-items:center;gap:4px;text-align:center;border:2px solid var(--line);background:linear-gradient(160deg,#2a2550,#15122a);transition:transform .12s,border-color .12s}
 .herocard:hover{transform:translateY(-4px)}
 .herocard.sel{border-color:var(--gold);box-shadow:0 0 24px rgba(255,207,90,.3)}
@@ -693,7 +693,7 @@ i.coin{box-shadow:0 0 0 2px #0d0a14;background:radial-gradient(circle at 35% 35%
 .pips i.on{background:var(--gold)}.pips i.new{background:#9affea;box-shadow:0 0 0 2px #0d0a14,0 0 8px #9affea}
 .relic.lg{background:#211a30 padding-box}.potion.lg{background:#2e1a32 padding-box}.remove{background:#3a1a24 padding-box}
 .relic.lg b,.potion.lg b{font:700 13px/1.35 var(--pf);color:#f2eee8;text-shadow:var(--ol1)}.relic.lg span,.potion.lg span{font:400 12px/1.45 var(--pf);color:#c8c0dc;text-shadow:0 1px 0 #0d0a14}.remove span{font-size:12px}
-.relic.lg,.potion.lg{align-items:center;align-content:center;gap:2px 10px}.relic.lg img,.potion.lg img{align-self:center}
+.relic.lg,.potion.lg{align-items:center;align-content:center;justify-items:start;gap:2px 10px}.relic.lg img,.potion.lg img{align-self:center}
 .evopt{background:#211a30 padding-box;min-height:0;padding:6px 10px}
 .evopt:hover:not(:disabled){transform:translateX(4px)}
 .evopt span{font-size:12px}
@@ -973,6 +973,7 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
 .dk b{position:absolute;right:-12px;top:-10px;z-index:1;min-width:20px;padding:1px 4px 0;font:700 12px/1.15 var(--pf);color:#fff;background:#2a62d8;box-shadow:0 0 0 2px #0d0a14;margin:0}
 #achbtn b{background:#a8701a}
 #dexbtn .ic{--ic:var(--ic-dex)}#dexbtn b{background:#c8461a}
+#dexbtn.due .ic{animation:giftbob 1.1s steps(2,end) infinite;box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #ffd24a,0 0 0 6px #0d0a14,0 0 14px 4px rgba(255,210,74,.55),inset 0 -5px 0 rgba(0,0,0,.3),inset 0 3px 0 rgba(255,255,255,.1)}
 
 /* ---------- the day's rewards: a visit a day, a week round; three goals a day ---------- */
 :root{--ic-chest:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%230d0a14' d='M2 1h8v1h-8zM1 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h5v1h-5zM7 5h5v1h-5zM0 6h1v1h-1zM6 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h12v1h-12z'/%3E%3Cpath fill='%23b8692a' d='M3 3h6v1h-6zM2 4h8v1h-8zM2 6h3v1h-3zM8 6h2v1h-2zM2 7h3v1h-3zM8 7h2v1h-2zM2 8h8v1h-8z'/%3E%3Cpath fill='%23e09a4a' d='M3 2h6v1h-6zM2 3h1v1h-1zM9 3h1v1h-1z'/%3E%3Cpath fill='%237a3e1a' d='M2 9h8v1h-8z'/%3E%3Cpath fill='%23ffd24a' d='M2 2h1v1h-1zM9 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM10 4h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1z'/%3E%3Cpath fill='%23fff3b0' d='M5 5h2v1h-2zM5 6h1v1h-1zM7 6h1v1h-1zM5 7h3v1h-3z'/%3E%3C/svg%3E")}
@@ -1004,7 +1005,7 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
 .week .day.d7{background:#2a1c38 padding-box}
 .week .day.d7.now{background:#4a3010 padding-box}
 @keyframes daypulse{50%{box-shadow:0 0 0 2px #fff3b0,0 0 22px 4px rgba(255,210,74,.7)}}
-.week .day.pop,.quest.pop{animation:giftpop .5s steps(4,end)}
+.week .day.pop,.quest.pop,.dexgoal>.pop{animation:giftpop .5s steps(4,end)}
 @keyframes giftpop{0%{scale:1}35%{scale:1.18}70%{scale:.96}100%{scale:1}}
 .gc,.gs{display:inline-flex;align-items:center;gap:3px;font:700 12px/1 var(--pf);white-space:nowrap}
 .gc{color:#ffe9a8}.gs{color:#9fd8ff}
@@ -1038,6 +1039,14 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
 .quest.qall.ready{background:#3a2a10 padding-box}
 .quest.qall .qt>b{color:#ffb84a}
 #giftclose{align-self:center}
+#gifttabs button{position:relative}
+#gifttabs button .ti{width:20px;height:20px;flex:none;background:var(--ic) center/20px 20px no-repeat;image-rendering:pixelated}
+#gifttabs .gt-day .ti{--ic:var(--ic-cal)}#gifttabs .gt-week .ti{--ic:var(--ic-trophy)}
+#gifttabs .tb{position:absolute;right:-8px;top:-12px;min-width:22px;height:22px;padding:0 5px;font:700 12px/22px var(--pf);text-align:center;color:#fff;text-shadow:none;background:#e8384e;box-shadow:0 0 0 2px #0d0a14}
+.gsec[hidden]{display:none}
+.quest.wall{grid-template-columns:auto minmax(0,1fr) auto}
+.quest.wall .wchest{width:36px;height:36px;background:var(--ic-chest) center/36px 36px no-repeat;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(255,210,74,.6))}
+.quest.wall.ready .wchest{animation:giftbob 1.1s steps(2,end) infinite}
 #giftmodal .big{font-size:20px;border-width:8px 8px 13px;border-image-width:8px 8px 13px}
 .goal.quests>span{display:grid;gap:6px}
 .goal.quests>span>em{display:grid;grid-template-columns:12px minmax(0,1fr) minmax(54px,90px) auto;align-items:center;gap:10px;font:400 12px/1.35 var(--pf);font-style:normal;color:#e8e0f4}
@@ -1065,7 +1074,7 @@ kbd{font:400 12px/1 var(--pf);padding:1px 3px 0;color:#9a8cbc;background:#0d0a14
   .dk .ic{width:42px;height:42px;background-size:32px 32px,auto}
   .week .day small{font-size:10px;letter-spacing:-.5px}
 }
-@media (prefers-reduced-motion:reduce){#giftbtn.due .ic,.week .day.now,#loginbtn,.qget{animation:none}}
+@media (prefers-reduced-motion:reduce){#giftbtn.due .ic,#dexbtn.due .ic,.week .day.now,#loginbtn,.qget,.quest.wall.ready .wchest{animation:none}}
 .hintline{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0;max-width:min(620px,94vw);min-height:20px;font:400 12px/1.5 var(--pf);color:#d8d0ea;text-shadow:var(--ol1);transition:opacity .35s}
 .hintline em{flex:none;font-style:normal;font-weight:700;padding:1px 5px 0;line-height:1.3;color:#2a1600;text-shadow:none;background:#ffd24a;box-shadow:0 0 0 2px #0d0a14}
 .hintline.out{opacity:0}
@@ -1210,8 +1219,9 @@ body.gotting .screen:not([hidden]){opacity:.08;transition:opacity .18s}
 #got .gotrays{position:absolute;z-index:0;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(color-mix(in srgb,var(--gc) 46%,transparent) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 8%,transparent 72%);mask:radial-gradient(closest-side,#000 8%,transparent 72%);animation:rvrays 18s linear infinite,gotrays .55s ease-out backwards}
 #got .gotrays::after{content:"";position:absolute;inset:26%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--gc) 60%,transparent),transparent)}
 #got .gotpic{position:relative;z-index:1;display:flex;gap:12px;align-items:center;justify-content:center;animation:gotpop .55s cubic-bezier(.2,.9,.3,1.45) .1s backwards}
-#got .gotslot{display:grid;place-items:center;overflow:hidden;width:136px;height:136px;border:8px solid transparent;border-image:var(--fr-card3) 4 / 8px stretch;background:radial-gradient(closest-side,color-mix(in srgb,var(--gc) 30%,#2a2040),#1a1426) padding-box;animation:gotbob 2.4s ease-in-out .7s infinite}
-#got .gotslot img{flex:none;width:140px;height:140px;image-rendering:pixelated}
+#got .gotslot{position:relative;display:grid;place-items:center;overflow:hidden;width:136px;height:136px;border:8px solid transparent;border-image:var(--fr-card3) 4 / 8px stretch;background:radial-gradient(closest-side,color-mix(in srgb,var(--gc) 30%,#2a2040),#1a1426) padding-box;animation:gotbob 2.4s ease-in-out .7s infinite}
+#got .gotslot img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;max-width:none;image-rendering:pixelated}
+#got .gotslot img.px{width:80px;height:80px;filter:drop-shadow(0 4px 0 rgba(13,10,20,.7))}
 #got .gotslot .bd{width:96px;height:96px;background:var(--bd) center/contain no-repeat;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(13,10,20,.7))}
 #got .gotslot .gcoin{width:84px;height:84px;background:var(--lt-coin) 0 0/504px 84px;image-rendering:pixelated;animation:coinspin84 .7s steps(6) infinite}
 @keyframes coinspin84{to{background-position:-504px 0}}
@@ -1240,13 +1250,13 @@ body.gotting .screen:not([hidden]){opacity:.08;transition:opacity .18s}
   #gotkick{font-size:22px;padding:4px 16px 1px}
   #got .gotrib::before,#got .gotrib::after{top:9px;bottom:-9px;width:26px}
   #got .gotrib::before{left:-18px}#got .gotrib::after{right:-18px}
-  #got .gotslot{width:112px;height:112px}#got .gotslot img{width:114px;height:114px}#got .gotslot .bd{width:78px;height:78px}
+  #got .gotslot{width:112px;height:112px}#got .gotslot img{width:114px;height:114px}#got .gotslot img.px{width:64px;height:64px}#got .gotslot .bd{width:78px;height:78px}
   #got .gotpic .card{--cw:128px}#got .gotpic.two .card{--cw:112px}
   #got .gotname{font-size:21px}
   #got .gotdesc{font-size:12px}
   #got .gotrays{width:400px;height:400px;margin:-200px 0 0 -200px}
 }
-@media(max-height:480px){#got .gotstage{min-height:0;margin:2px 0}#got .gotslot{width:96px;height:96px}#got .gotslot img{width:96px;height:96px}#got .gotpic .card{--cw:104px}#got .gotbox{gap:5px}}
+@media(max-height:480px){#got .gotstage{min-height:0;margin:2px 0}#got .gotslot{width:96px;height:96px}#got .gotslot img{width:96px;height:96px}#got .gotslot img.px{width:48px;height:48px}#got .gotpic .card{--cw:104px}#got .gotbox{gap:5px}}
 @media(prefers-reduced-motion:reduce){#got .gotrays{animation:none}#got .gotslot{animation:none}}
 /* ---- the tower in stone: every floor a chamber of its act's wall, standing on a ledge, a torch on the wall ---- */
 .tfloors{background:#0b0812 padding-box}
@@ -1482,8 +1492,17 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .dexsum .mt>div{display:flex;align-items:baseline;gap:12px}
 .dexsum .mt b{font:700 24px/1.1 var(--pf);color:#ffd98a;text-shadow:var(--ol1)}
 .dexsum .mt small{font:400 12px/1.2 var(--pf);color:#a89cb8}
+.dexsum{grid-template-columns:auto minmax(0,1fr) auto}
+.dexsum .pbar::after{content:"";position:absolute;inset:2px;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#3a3050 calc(10% - 2px) 10%);pointer-events:none}
+.dexsum .pbar::before{content:"";position:absolute;z-index:1;top:-5px;bottom:-5px;left:calc(2px + (100% - 4px) * var(--g,.1) - 2px);width:4px;background:#ffd24a;box-shadow:0 0 0 2px #0d0a14,0 0 8px 2px rgba(255,210,74,.5)}
+.dexgoal{display:grid;justify-items:end;align-content:center;gap:5px;min-width:0}
+.dexgoal small{font:400 12px/1.2 var(--pf);color:#a89cb8;white-space:nowrap}
+.dexgoal.due small{color:#ffd98a;font-weight:700}
+.dexgoal .qpay{opacity:.9}
+.dexgoal .qget{white-space:nowrap}
+.dexgoal.all{justify-items:center}
 #dextabs button .ti{width:20px;height:20px;flex:none;background:var(--ic) center/20px 20px no-repeat;image-rendering:pixelated}
-#dextabs .dt-card .ti{--ic:var(--ic-cards)}#dextabs .dt-skill .ti{--ic:var(--ic-spark)}#dextabs .dt-foe .ti{--ic:var(--ic-sword)}#dextabs .dt-boss .ti{--ic:var(--ic-crown)}
+#dextabs .dt-card .ti{--ic:var(--ic-cards)}#dextabs .dt-skill .ti{--ic:var(--ic-spark)}#dextabs .dt-relic .ti{--ic:var(--ic-chest)}#dextabs .dt-foe .ti{--ic:var(--ic-sword)}#dextabs .dt-boss .ti{--ic:var(--ic-crown)}
 .dexnote{margin:0;font:400 12px/1.4 var(--pf);color:#a89cb8}
 /* a shelf ribbon */
 .dexband{--c:#a6a0bc;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:10px 0 10px;padding:5px 12px 4px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 30%,#1d1628),#1d1628 70%);box-shadow:0 0 0 2px #0d0a14,inset 3px 0 0 var(--c);text-align:left}
@@ -1492,6 +1511,7 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .dexband .pbar{height:10px;max-width:260px;box-shadow:0 0 0 2px #3a3050}
 .dexband .pbar i{background:var(--c)}
 .dexband small{font:700 12px/1 var(--pf);color:#e8e0f4}
+.dexband.rl-plain{--c:#ffd24a}.dexband.rl-rare{--c:#d6a2ff}.dexband.rl-hero{--c:#8ef07a}
 .dexband.r1{--c:#d89a62}.dexband.r2{--c:#78acd8}.dexband.r3{--c:#f0b440}.dexband.r4{--c:#ff7a3c}.dexband.sk{--c:#5af0d8}.dexband.common{--c:#a6a0bc}.dexband.treasure{--c:#ffd24a}.dexband.elite{--c:#ffb85a}
 /* cards by kind: the codex's chips, the shelves' ribbons, the deck's sections */
 .cgi{flex:none}
@@ -1544,6 +1564,17 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .gem img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;max-width:none;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(255,255,255,.35))}
 .gem.lg{width:96px;height:96px;flex:none}.gem.lg img{width:136px;height:136px}
 .dsk b{font:700 12px/1.3 var(--pf);color:#ffe9b0;text-align:center}
+:root{--ic-lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%230d0a14' d='M3 0h6v1h-6zM2 1h1v1h-1zM9 1h1v1h-1zM2 2h1v2h-1zM4 2h1v2h-1zM7 2h1v2h-1zM9 2h1v2h-1zM1 4h10v1h-10zM1 5h1v5h-1zM10 5h1v5h-1zM1 10h10v1h-10zM5 6h2v3h-2z'/%3E%3Cpath fill='%23b8b0cc' d='M3 1h6v1h-6zM3 2h1v2h-1zM8 2h1v2h-1z'/%3E%3Cpath fill='%23ffd24a' d='M2 5h8v1h-8zM2 6h3v3h-3zM7 6h3v3h-3z'/%3E%3Cpath fill='%23c88a20' d='M2 9h8v1h-8z'/%3E%3Cpath fill='%23fff1a8' d='M2 5h2v1h-2z'/%3E%3C/svg%3E")}
+/* relics: a gold ring for the common, violet for the rare, green for a hero's own; a pixel relic drawn at a whole
+   multiple of its sixteen pixels */
+.gem.rl-plain{background:radial-gradient(circle,#5c4a26 0,#221a12 70%);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #ffd24a,0 0 0 6px #0d0a14,inset 0 -6px 0 rgba(0,0,0,.35)}
+.gem.rl-rare{background:radial-gradient(circle,#4c3a70 0,#1c1430 70%);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #d6a2ff,0 0 0 6px #0d0a14,inset 0 -6px 0 rgba(0,0,0,.35)}
+.gem.rl-hero{background:radial-gradient(circle,#2e5a3a 0,#14221a 70%);box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #8ef07a,0 0 0 6px #0d0a14,inset 0 -6px 0 rgba(0,0,0,.35)}
+.gem img.px{width:48px;height:48px;filter:drop-shadow(0 3px 0 rgba(13,10,20,.65))}
+.gem.lg img.px{width:80px;height:80px}
+.dsk.lk{position:relative;cursor:pointer}
+.dsk.lk::after{content:"";position:absolute;right:6px;top:6px;width:18px;height:18px;background:var(--ic-lock) center/18px 18px no-repeat;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #0d0a14)}
+.dsk.lk b{color:#b8a0d8}
 .dsk.q{cursor:default}.dsk.q .gem{box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #3e2f58,0 0 0 6px #0d0a14;background:#120e1c}.dsk.q img{filter:brightness(0) drop-shadow(0 0 1px #5e5478)}.dsk.q b{color:#6a6080}
 /* monsters: portrait tiles */
 .dexfoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;padding:0 2px 4px}
@@ -1596,6 +1627,13 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .dxcards .card{--cw:150px;animation:none;cursor:default}
 .dxcards small{font:700 12px/1 var(--pf);color:#a89cb8}
 .dxcards .arr{font-style:normal;color:#ffd24a;font-size:18px}
+.dxrl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;width:100%;padding:0 6px;text-align:left}
+.dxrl h3{margin:8px 0 0;font:700 24px/1.2 var(--pf);color:#ffd98a;text-shadow:var(--ol1)}
+.dxrl.q .gem{box-shadow:0 0 0 2px #0d0a14,0 0 0 4px #3e2f58,0 0 0 6px #0d0a14;background:#120e1c}.dxrl.q img{filter:brightness(0) drop-shadow(0 0 1px #5e5478)}.dxrl.q h3{color:#6a6080}
+.tier.rl-plain{background:#ffd24a}.tier.rl-rare{background:#d6a2ff}.tier.rl-hero{background:#8ef07a}
+.dxdesc{margin:0;width:100%;padding:10px 14px;font:400 14px/1.5 var(--pf);color:#e8e0f4;text-align:center;border:4px solid transparent;border-image:var(--fr-slot) 2 / 4px stretch;background:#151020 padding-box}
+.dxdesc.lock{color:#ffd98a}
+.dxfrom{margin:0;font:400 12px/1.4 var(--pf);color:#a89cb8;text-align:center}
 .dxlv{list-style:none;margin:0;padding:0;display:grid;gap:8px;width:100%}
 .dxlv li{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:10px;padding:8px 10px;text-align:left;border:4px solid transparent;border-image:var(--fr-slot) 2 / 4px stretch;background:#151020 padding-box}
 .dxlv em{font:700 12px/1 var(--pf);font-style:normal;color:#3a1600;background:#ffd24a;padding:4px 6px 3px;text-align:center;box-shadow:0 0 0 2px #0d0a14}
@@ -1609,9 +1647,14 @@ body.tut #fever,body.tut #tline{visibility:hidden}
 .dxmoves{width:100%;padding:8px 10px;background:rgba(13,10,20,.55);box-shadow:inset 0 0 0 2px #2a1a30}
 @media(max-width:600px){
   .dexsum{gap:10px;padding:4px 8px}.dexsum .bk{width:32px;height:32px;background-size:32px 32px}.dexsum .mt b{font-size:18px}
-  #dextabs{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px}
-  #dextabs button{flex-direction:row;justify-content:flex-start;gap:6px;padding:0 6px;font-size:12px;line-height:1.5;border-width:7px 7px 11px;border-image-width:7px 7px 11px}
-  #dextabs button .ti{width:18px;height:18px;background-size:18px 18px}#dextabs button small{margin-left:auto;font-size:12px}
+  .dexsum{grid-template-columns:auto minmax(0,1fr)}
+  .dexgoal{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:stretch;gap:8px}
+  .dexgoal .qget{padding:5px 8px 3px;font-size:12px}
+  .dxrl{gap:12px}.dxrl h3{font-size:18px}
+  /* five shelves in one row: each tab its icon over its name, the share found under it */
+  #dextabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  #dextabs button{flex-direction:column;justify-content:center;gap:1px;padding:2px 0 0;font-size:12px;line-height:1.25;white-space:nowrap;border-width:7px 7px 11px;border-image-width:7px 7px 11px}
+  #dextabs button .ti{width:18px;height:18px;background-size:18px 18px}#dextabs button small{margin-left:0;font-size:11px}
   .dexband b{font-size:12px}
   /* cards at their own size, shrunk whole to fit three across the list (its width runs about 90px under the screen's) */
   .dexcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 4px}.dexcards .card{--cw:104px;zoom:.86}
@@ -1619,7 +1662,7 @@ body.tut #fever,body.tut #tline{visibility:hidden}
   .dexsk{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px}
   .dsk{align-content:start;justify-items:center;gap:6px;padding:8px 2px 6px}
   .dsk b{text-align:center;font-size:12px;word-break:keep-all}
-  .gem{width:52px;height:52px}.gem img{width:74px;height:74px}
+  .gem{width:52px;height:52px}.gem img{width:74px;height:74px}.gem img.px{width:48px;height:48px}.gem.lg img.px{width:80px;height:80px}
   .dexfoes{grid-template-columns:repeat(2,1fr);gap:8px}
   .dboss{grid-template-columns:1fr;gap:8px;padding:6px}.dboss .bp{width:150px;justify-self:center}.dboss .phs{grid-template-columns:1fr}.dboss .bh b{font-size:18px}
   .dxcards{gap:6px}.dxcards .card{--cw:118px}
@@ -2079,6 +2122,59 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 @media(max-width:600px),(max-height:500px){
   body:has(.screen:not(#title):not([hidden])) #optbtn,body:has(.screen:not(#title):not([hidden])) #mute,body:has(.screen:not(#title):not([hidden])) #installbtn{display:none}
 }
+
+/* hero select: the two towers, a roster of five, and the one picked shown whole beside what they can do */
+.towertabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(560px,100%)}
+.towertabs button{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;padding:2px 8px 0;font:700 20px/1.2 var(--pf);color:#d8d0ea;border-style:solid;border-color:transparent;border-width:9px 9px 13px;border-image:var(--fr-stone) 3 3 5 3 fill / 9px 9px 13px stretch;text-shadow:0 2px 0 #1a1628}
+.towertabs button:hover{filter:brightness(1.12)}
+.towertabs img{width:39px;height:39px;flex:none;image-rendering:pixelated}
+.towertabs span{display:grid;text-align:left;min-width:0}
+.towertabs small{font:400 12px/1.3 var(--pf);opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.towertabs button.on{border-image-source:var(--fr-gold);color:#3a1600;text-shadow:0 2px 0 rgba(255,244,192,.55)}
+.towertabs .tt-demon.on{border-image-source:var(--fr-ember);color:#fff0d8;text-shadow:0 2px 0 #4a0a10}
+.towertabs .lk{color:#8e86a4}.towertabs .lk img{filter:grayscale(1) brightness(.55)}
+.towertabs .lk small::before{content:"";display:inline-block;width:12px;height:12px;margin:0 4px -1px 0;background:var(--ic-lock) center/12px 12px no-repeat;image-rendering:pixelated}
+#herosel .heroes .herocard{position:relative;padding:4px 2px 2px;gap:0;transition:transform .12s}
+#herosel .heroes .herocard:hover{transform:translateY(-3px)}
+#herosel .heroes .herocard.sel{transform:translateY(-4px)}
+#herosel .heroes .herocard .pic{width:88px;height:100px;background:radial-gradient(circle at 50% 80%,rgba(255,180,90,.28),transparent 66%)}
+#herosel .heroes .herocard .pic img{width:88px;height:100px}
+#herosel .heroes .herocard b{font-size:16px;line-height:1.2;white-space:nowrap}
+#herosel .heroes .herocard.sel b{color:#ffe08a}
+#herosel .heroes .hwin{position:absolute;top:2px;right:4px;left:auto;width:auto;margin:0;min-width:22px;height:22px;padding:0 4px;font:700 12px/22px var(--pf);font-style:normal;color:#3a1600;background:#ffd24a;box-shadow:0 0 0 2px #0d0a14}
+.herodetail{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center;width:100%;padding:10px 16px;text-align:left;background:rgba(13,10,20,.55);box-shadow:inset 0 0 0 2px #3a3050}
+.herodetail .hdpic{display:grid;place-items:end center;min-width:150px;height:150px;background:radial-gradient(ellipse at 50% 88%,rgba(255,180,90,.3),transparent 62%)}
+.herodetail .hdpic img{width:auto;height:150px;image-rendering:pixelated}
+.herodetail .hdtxt{display:grid;gap:6px;min-width:0}
+.herodetail .hdn{font:700 26px/1.1 var(--pf);color:#fff3d0}
+.herodetail .hdn small{margin-left:10px;font:700 14px/1 var(--pf);color:var(--gold)}
+.herodetail .hd{font-size:14px;color:#d8d0ea}
+.herodetail .ht,.herodetail .hu{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;font-size:13px;color:var(--dim)}
+.herodetail .ht img,.herodetail .hu img{width:36px;height:36px;image-rendering:pixelated;object-fit:contain}
+.herodetail em{display:block;font-style:normal;font-weight:700;color:#ffd98a}
+#herosel.demon .panel{border-image-source:var(--fr-ember)}
+#herosel.demon h2{color:#ff8a6a;text-shadow:0 3px 0 #4a0a10,0 0 18px rgba(255,80,40,.5)}
+#herosel.demon .herodetail{background:rgba(40,6,10,.6);box-shadow:inset 0 0 0 2px #6a1a1a}
+#herosel.demon .herodetail .hdpic{background:radial-gradient(ellipse at 50% 88%,rgba(255,70,40,.4),transparent 62%)}
+@media(max-width:600px){
+  .towertabs button{font-size:16px;gap:6px;padding:0 4px}
+  .towertabs img{width:26px;height:26px}
+  #herosel .heroes{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  #herosel .heroes .herocard{padding:2px 0 1px;border-width:6px;border-image-width:6px;grid-template-columns:none;grid-template-areas:none;justify-items:center;text-align:center}
+  #herosel .heroes .herocard .pic,#herosel .heroes .herocard b{grid-area:auto}
+  #herosel .heroes .herocard .pic{width:44px;height:50px}
+  #herosel .heroes .herocard .pic img{width:44px;height:50px}
+  #herosel .heroes .herocard b{font-size:12px}
+  #herosel .heroes .hwin{min-width:18px;height:18px;line-height:18px;right:0;top:0}
+  .herodetail{grid-template-columns:88px 1fr;gap:4px 10px;padding:6px 8px}
+  .herodetail .hdpic{min-width:0;height:96px;align-self:start}
+  .herodetail .hdpic img{height:96px;max-width:100%;object-fit:contain;object-position:50% 100%}
+  .herodetail .hdn{font-size:20px}
+  .herodetail .hdn small{display:block;margin:2px 0 0;font-size:12px}
+  .herodetail .hd{display:none}
+  .herodetail .ht,.herodetail .hu{text-align:left;grid-template-columns:30px 1fr}
+  .herodetail .ht img,.herodetail .hu img{width:30px;height:30px}
+}
 </style>
 </head>
 <body class="title">
@@ -2267,8 +2363,10 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 <section id="herosel" class="screen" hidden>
   <div class="panel wide">
     <h2 id="heroseltitle">영웅 선택</h2>
+    <div class="towertabs" id="towertabs"></div>
     <p id="heroselsub"></p>
     <div class="heroes" id="heroes"></div>
+    <div class="herodetail" id="herodetail"></div>
     <div class="ascbox" id="ascbox" hidden>
       <button id="ascdn" class="ghost" aria-label="승천 낮추기">◀</button>
       <div><b id="ascn">보통</b><span id="ascdesc"></span></div>
@@ -2312,7 +2410,7 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 <section id="dexmodal" class="screen" hidden>
   <div class="panel dexpanel">
     <h2>도감</h2>
-    <div class="dexsum"><i class="bk"></i><div class="mt"><div><b id="dexpct">0%</b><small id="dexcount"></small></div><span class="pbar"><i id="dexbar"></i></span></div></div>
+    <div class="dexsum"><i class="bk"></i><div class="mt"><div><b id="dexpct">0%</b><small id="dexcount"></small></div><span class="pbar"><i id="dexbar"></i></span></div><div class="dexgoal" id="dexgoal"></div></div>
     <div class="achtabs" id="dextabs"></div>
     <div class="dexsub" id="dexsub" hidden></div>
     <p class="dexnote" id="dexnote"></p>
@@ -2330,17 +2428,23 @@ html:lang(en) .achtabs button,html:lang(en) .shoptabs button,html:lang(en) .shop
 
 <section id="giftmodal" class="screen" hidden>
   <div class="panel giftpanel">
-    <h2>오늘의 보상</h2>
-    <div class="gsec">
+    <h2>보상</h2>
+    <div class="achtabs" id="gifttabs"></div>
+    <div class="gsec gday">
       <div class="ghead"><b>출석 보상</b><span id="streak"></span></div>
       <div class="week" id="week"></div>
       <button id="loginbtn" class="big"></button>
       <p class="gnote" id="loginnote"></p>
     </div>
-    <div class="gsec">
+    <div class="gsec gday">
       <div class="ghead"><b>오늘의 미션</b><span>매일 새 미션 3개</span></div>
       <div class="quests" id="quests"></div>
       <div class="quest qall" id="qall"></div>
+    </div>
+    <div class="gsec" id="gweek" hidden>
+      <div class="ghead"><b id="wtitle"></b><span id="wleft"></span></div>
+      <div class="quests" id="wquests"></div>
+      <div class="quest qall wall" id="wall"></div>
     </div>
     <button id="giftclose" class="big">닫기</button>
   </div>
