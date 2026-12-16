@@ -90,6 +90,7 @@ function costume(K) {
   };
   fn.eye = eye;
   fn.glow = K.glow ? hex(K.glow) >>> 0 : eye;
+  fn.K = K;
   return fn;
 }
 const C1 = (c) => hex(c) >>> 0;
@@ -325,6 +326,66 @@ export const COSTUMES = {
     },
   }),
 };
+
+// ---------- the demon tower's: the same monsters reborn in hellfire ----------
+// every stuff of theirs swapped for a hellish one tone for tone, so the shading and the parts stay apart: bone burnt
+// to embers, iron blackened, cloth on fire, ice turned to lava; their blades red-hot
+const HELL_STEEL = { hi: "#fff4c8", a: "#ffc060", b: "#e8701e", d: "#962a0c", gold: "#ffd060", goldD: "#a8601a", grip: "#3a1410", gripD: "#200a08", wood: "#5a2a1a", woodD: "#341810", dark: "#3a1a18", darkD: "#22100e" };
+const FIRE_M = new Map([
+  [M.bone, T4(["#f6d2a0", "#cc8a52", "#84442a", "#3e1812"])],
+  [M.helm, T4(["#9e5c4c", "#623232", "#381c20", "#1c0c10"])],
+  [M.rag, T4(["#ff8a30", "#c8460e", "#801e0a", "#3c0a06"])],
+  [M.ghoul, T4(["#d0907a", "#965046", "#5e2a2a", "#301214"])],
+  [M.ghoulD, T4(["#965046", "#5e2a2a", "#3a1618", "#1e0a0c"])],
+  [M.torn, T4(["#5a2a2c", "#3e1a1e", "#261014", "#12080a"])],
+  [M.shroud, T4(["#b4624a", "#7c3a30", "#4c2220", "#261012"])],
+  [M.shroudD, T4(["#7c3a30", "#4c2220", "#2c1214", "#16080a"])],
+  [M.claw, T4(["#ffe0a0", "#f09848", "#b04a1c", "#5e1c0e"])],
+  [M.plate, T4(["#b4685a", "#723434", "#42201e", "#201010"])],
+  [M.plateD, T4(["#723434", "#42201e", "#2a1214", "#140809"])],
+  [M.cloth, T4(["#ff7a2a", "#c83c0e", "#801c0a", "#400a06"])],
+  [M.burlap, T4(["#8a4e38", "#5e3022", "#3c1c14", "#1e0c0a"])],
+  [M.sack, T4(["#d89a62", "#a0603a", "#6c3822", "#3c1c12"])],
+  [M.flesh, T4(["#c0705e", "#86403a", "#542426", "#2c1014"])],
+  [M.leather, T4(["#8e4c2c", "#62301a", "#40180e", "#200a06"])],
+  [M.wrapD, T4(["#4e2422", "#361618", "#220e10", "#140608"])],
+  [M.ice, T4(["#fff2a8", "#ffb444", "#e4641c", "#8e260c"])],
+  [M.iceD, T4(["#e4641c", "#aa3210", "#6c180a", "#380806"])],
+  [M.frostC, T4(["#40181c", "#2c1014", "#1c080c", "#0e0406"])],
+  [M.silver, T4(["#fff0d0", "#e8a870", "#a85e3a", "#5c2a1a"])],
+  [M.gold, T4(["#ffd060", "#d08a2a", "#8a4a12", "#4a2208"])],
+]);
+// the abyss's worshippers: robes of violet night, grey-violet hands
+const ABYSS_M = new Map([
+  [M.robe, T4(["#8a46c4", "#5a2490", "#34125a", "#1a0832"])],
+  [M.pale, T4(["#cab4dc", "#8c72a4", "#5c4672", "#32263e"])],
+  [M.leather, T4(["#4a3058", "#30203c", "#1e1426", "#100a16"])],
+]);
+function hellish(base, mats, o) {
+  const K = base.K, tone = new Map(), memo = new Map();
+  for (const [a, b] of mats) a.forEach((c, i) => tone.set(c, b[i]));
+  // a stuff made on the fly (a shade of another): each of its tones swapped one by one
+  const of = (m) => { const k = m.join(); let v = memo.get(k); if (!v) memo.set(k, (v = m.map((c) => tone.get(c) ?? c))); return v; };
+  return costume({
+    ...K, ink: o.ink, eye: o.eye, glow: o.glow, steel: o.steel || HELL_STEEL,
+    wear(p, c, r, t) {
+      const m = K.wear(p, c, r, t);
+      if (m === EYE || !m) return m;
+      if (typeof m === "number") return tone.get(m) ?? m;
+      return mats.get(m) || of(m);
+    },
+  });
+}
+const FIRE_O = { ink: "#0c0404", eye: "#fff07a", glow: "#ff6a1a" };
+Object.assign(COSTUMES, {
+  hskel: hellish(COSTUMES.skel, FIRE_M, FIRE_O),
+  hghoul: hellish(COSTUMES.ghoul, FIRE_M, FIRE_O),
+  hwraith: hellish(COSTUMES.wraith, FIRE_M, { ...FIRE_O, eye: "#ffe0a0", glow: "#ff4a1a" }),
+  hknight: hellish(COSTUMES.knight, FIRE_M, FIRE_O),
+  hwarden: hellish(COSTUMES.warden, FIRE_M, FIRE_O),
+  hfrost: hellish(COSTUMES.frost, FIRE_M, { ...FIRE_O, eye: "#fffbe0", glow: "#ff8a2a" }),
+  hcult: hellish(COSTUMES.cultist, ABYSS_M, { ink: "#0a0612", eye: "#ff6aff", glow: "#d03aff", steel: { hi: "#ffe8ff", a: "#e0b4f0", b: "#a070c0", d: "#5a3a80", gold: "#ffd84a", goldD: "#a87a24", grip: "#2a1a3a", gripD: "#1a1024" } }),
+});
 
 // ---------- poses: what each kind of fighter does with itself ----------
 // Hero terms: facing right (they're mirrored to face him), y negative up, the near hand fx/fy, the far bx/by.

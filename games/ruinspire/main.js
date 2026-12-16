@@ -2,7 +2,7 @@
 
 import { tr, EN, LANG, localizePage } from "./lang.js";
 import { startMusic, renderMusic } from "./music.js";
-import { createFrame, clearFrame, createFx, createAct, composite, actSpan, actBounds, posed, READY, DUMMY_PAL, hex, setSkin, skinned, setBuild, BUILDS, STEEL } from "../../src/core/index.js";
+import { createFrame, clearFrame, createFx, createAct, composite, painterFor, actSpan, actBounds, posed, READY, DUMMY_PAL, hex, setSkin, skinned, setBuild, BUILDS, STEEL } from "../../src/core/index.js";
 import { paintBust, BUST_W, BUST_H } from "./faces.js";
 import { createSparks } from "./sparks.js";
 // moves and melee
@@ -46,6 +46,7 @@ import * as eyeC from "../../src/fx/critters/eyeball.js";
 import * as skullC from "../../src/fx/critters/flying-skull.js";
 import * as snakeC from "../../src/fx/critters/snake.js";
 import { rigFoe, rigBox, rigTop } from "./foes.js";
+import { sprFoe, sprBox, sprTop } from "./demonfx.js";
 import { towerArt } from "./towerart.js";
 import { lootArt } from "./lootart.js";
 import { uiArt } from "./uiart.js";
@@ -516,15 +517,38 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // the backdrops: one painted picture for each stretch of the tower, the old ruins drawn here until they come
 const BGART = {};
 function bgThemeFor(f, boss) {
+  // the demon tower burns the same halls red: themes 10 and up are the tower's own, recoloured
+  if (R && R.demon) return 10 + bgThemeFor0(f, boss);
+  return bgThemeFor0(f, boss);
+}
+function bgThemeFor0(f, boss) {
   if (boss) return 2;
   const tier = Math.floor(Math.max(0, f - 1) / 10);
   // the first ten floors: night, then dawn; past them, ice, the forge, the stars, and round again
   if (!tier) return (f - 1) % 10 >= 4 ? 1 : 0;
   return 3 + ((tier - 1) % 3);
 }
+// a painted backdrop burnt red for the demon tower: its light laid along a ramp of embers, a little of its own colour
+// kept so stone and sky still read apart
+const HELLBG = [[0, [5, 2, 3]], [0.16, [24, 6, 8]], [0.34, [58, 14, 14]], [0.52, [104, 30, 18]], [0.7, [168, 62, 24]], [0.86, [232, 126, 48]], [1, [255, 226, 150]]];
+function hellBG(base) {
+  const src = BGART[base];
+  if (!src) return null;
+  if (BGART[10 + base]) return BGART[10 + base];
+  const out = new Uint32Array(src.length);
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i], r = c & 255, g = (c >>> 8) & 255, b = (c >>> 16) & 255, L = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+    let k = 1;
+    while (k < HELLBG.length - 1 && HELLBG[k][0] < L) k++;
+    const [l0, c0] = HELLBG[k - 1], [l1, c1] = HELLBG[k], t = Math.max(0, Math.min(1, (L - l0) / Math.max(1e-6, l1 - l0)));
+    const m = [0, 1, 2].map((j) => c0[j] + (c1[j] - c0[j]) * t), o = [r, g, b];
+    out[i] = rgba(...m.map((v, j) => Math.round(v * 0.82 + o[j] * 0.18)));
+  }
+  return (BGART[10 + base] = out);
+}
 function buildBG(theme = 0) {
   bgTheme = theme;
-  const art = BGART[theme];
+  const art = theme >= 10 ? hellBG(theme - 10) : BGART[theme];
   if (art) {
     const ox = (640 - W) >> 1;
     for (let y = 0; y < H; y++) BG.set(art.subarray(y * 640 + ox, y * 640 + ox + W), y * W);
@@ -537,7 +561,7 @@ function buildBG(theme = 0) {
     [[8, 14, 30], [30, 52, 86], [96, 128, 160]],
     [[20, 6, 4], [70, 24, 10], [150, 60, 20]],
     [[12, 4, 30], [44, 14, 80], [110, 50, 150]],
-  ][theme] || [[10, 12, 30], [34, 30, 70], [70, 44, 86]];
+  ][theme] || (theme >= 10 ? [[20, 4, 6], [74, 14, 10], [156, 52, 18]] : [[10, 12, 30], [34, 30, 70], [70, 44, 86]]);
   let s = 11 + theme * 7;
   const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let y = 0; y < H; y++)
@@ -1000,11 +1024,11 @@ const META_UP = {
   heal: { name: tr("모닥불 지기", "Firekeeper"), desc: tr("모닥불 회복량 +10%", "+10% campfire healing"), max: 3, cost: (l) => 25 + l * 20 },
   choose: { name: tr("선택받은 자", "Chosen One"), desc: tr("보물상자에서 유물 4개 중 1개를 고름", "Treasure chests offer 4 relics to choose from"), max: 1, cost: () => 70 },
 };
-const META0 = { souls: 0, hp: 0, gold: 0, choose: 0, heal: 0, potion: 0, ach: {}, asc: {}, st: { runs: 0, elites: 0, poisonKills: 0, potions: 0, bosses: 0, wins: {} }, daily: {} };
+const META0 = { souls: 0, hp: 0, gold: 0, choose: 0, heal: 0, potion: 0, ach: {}, asc: {}, st: { runs: 0, elites: 0, poisonKills: 0, potions: 0, bosses: 0, wins: {}, dwins: {} }, daily: {} };
 let META = structuredClone(META0);
 try {
   const sv = JSON.parse(localStorage.getItem("rs-meta")) || {};
-  META = { ...META, ...sv, ach: { ...(sv.ach || {}) }, asc: { ...(sv.asc || {}) }, st: { ...META0.st, ...(sv.st || {}), wins: { ...(sv.st?.wins || {}) } }, daily: { ...(sv.daily || {}) } };
+  META = { ...META, ...sv, ach: { ...(sv.ach || {}) }, asc: { ...(sv.asc || {}) }, st: { ...META0.st, ...(sv.st || {}), wins: { ...(sv.st?.wins || {}) }, dwins: { ...(sv.st?.dwins || {}) } }, daily: { ...(sv.daily || {}) } };
 } catch {}
 // the shop: coins, what is owned, what is worn
 META.coins = META.coins || 0;
@@ -1261,19 +1285,19 @@ function nextGoal() {
 // ---------- records: the player's own bests ----------
 // kept on this device: the highest floors, the conquests, and the counts that tell a climber's story
 
-function localRecord(floor, heroId, rid, won = false) {
+function localRecord(floor, heroId, rid, won = false, key = "climbs") {
   // a revived run keeps one entry: replace it instead of adding another
-  const L = (META.st.climbs || []).filter((r) => !rid || r.rid !== rid);
+  const L = (META.st[key] || []).filter((r) => !rid || r.rid !== rid);
   L.push({ floor, hero: heroId, date: today(), rid, won });
   L.sort((a, b) => b.floor - a.floor || (b.won ? 1 : 0) - (a.won ? 1 : 0));
-  META.st.climbs = L.slice(0, 10);
+  META.st[key] = L.slice(0, 10);
   saveMeta();
 }
 // a climb of the tower itself (not the daily, not practice) goes in the book
 function recordClimb(won) {
   if (!R || R.daily || R.practice || !R.floor) return;
   R.rid ||= Date.now();
-  localRecord(R.floor, R.hero, R.rid, won);
+  localRecord(R.floor, R.hero, R.rid, won, R.demon ? "dclimbs" : "climbs");
 }
 // the longest chain of the run, kept as it grows
 function keepCombo() {
@@ -1297,13 +1321,17 @@ function showRecords() {
     ["fire", tr("최고 연격", "Best chain"), S.combo || 0, ""],
     ["gem", tr("저스트 회피", "Just dodges"), S.dodges || 0, ""],
     ["shield", tr("패링", "Parries"), S.parries || 0, ""],
+    ["dtower", tr("악마탑 최고 층", "Demon Tower best"), best.dfloor || 0, tr("층", "")],
+    ["dcrown", tr("악마탑 정복", "Demon conquests"), best.dwins || 0, tr("회", "")],
+    ["demon", tr("악마 처치", "Demons slain"), S.demons || 0, ""],
   ];
   $("recsub").textContent = S.runs ? tr(`지금까지 ${S.runs}번 탑에 도전했어요`, `You have taken on the tower ${S.runs} time${S.runs > 1 ? "s" : ""}`) : tr("아직 기록이 없어요. 탑에 올라 보세요!", "No records yet. Go climb the tower!");
   $("rectiles").innerHTML = tiles.map(([k, name, v, u]) => `<div class="rec${v ? "" : " zero"}"><img src="${art[k]}" alt=""><b>${v ? v + u : "-"}</b><small>${name}</small></div>`).join("");
-  const L = (S.climbs || []).slice(0, 3);
-  $("ranklist").innerHTML = L.length
-    ? L.map((r, i) => `<div class="rrow${i < 3 ? " top" + (i + 1) : ""}${r.won ? " won" : ""}"><em>${i + 1}</em>${heroPic(r.hero)}<b><span class="nm">${esc(HEROES[r.hero]?.name || "")}</span>${r.won ? `<small>${tr("정복", "Conquered")}</small>` : ""}</b><span>${esc(r.date)}</span><i>${FL(r.floor)}</i></div>`).join("")
-    : `<p class="recnone">${tr("탑에 오르면 가장 높이 오른 기록이 여기에 남아요", "Climb the tower and your highest climbs show up here")}</p>`;
+  const L = (S.climbs || []).slice(0, 3), DL = (S.dclimbs || []).slice(0, 3);
+  const rows = (L) => L.map((r, i) => `<div class="rrow${i < 3 ? " top" + (i + 1) : ""}${r.won ? " won" : ""}"><em>${i + 1}</em>${heroPic(r.hero)}<b><span class="nm">${esc(HEROES[r.hero]?.name || "")}</span>${r.won ? `<small>${tr("정복", "Conquered")}</small>` : ""}</b><span>${esc(r.date)}</span><i>${FL(r.floor)}</i></div>`).join("");
+  // the demon tower's climbs get a shelf of their own once it is open
+  $("ranklist").innerHTML = (L.length ? rows(L) : `<p class="recnone">${tr("탑에 오르면 가장 높이 오른 기록이 여기에 남아요", "Climb the tower and your highest climbs show up here")}</p>`)
+    + (demonOpen() || DL.length ? `<h4 class="rk-dm"><img src="${art.demon}" alt="">${tr("악마탑 기록", "Demon Tower climbs")}</h4>` + (DL.length ? `<div class="dmrows">${rows(DL)}</div>` : `<p class="recnone">${tr("악마탑에 오르면 기록이 여기에 남아요", "Your Demon Tower climbs show up here")}</p>`) : "");
   $("rankmodal").hidden = false;
 }
 $("rankbtn").addEventListener("click", showRecords);
@@ -1418,8 +1446,60 @@ const ENEMIES = {
   // a treasure that won't fight: it flees when its gauge fills, and drops a fortune if caught
   goldbat: { name: tr("황금 박쥐", "Golden Bat"), mod: batC, hp: [15, 18], dy: -40, top: 58, treasure: true, opts: { palette: ["#2a1a04", "#5c3a08", "#9a6a10", "#d8a020", "#ffd24a", "#ffeaa0", "#fffbe8"], eyes: ["#5c3a08", "#fff6c8", "#ffffff", "#ffffff"] }, moves: [{ t: "flee", nm: tr("도망", "Flee") }] },
 };
-// a rig monster's height, its canvas and how big it stands, from its poses
-for (const D of Object.values(ENEMIES)) if (D.rig) { D.top = rigTop(D.rig); D.grow = D.rig.size; }
+// ---------- the demon tower's monsters ----------
+// demons of their own (sprites from free CC0 packs, recoloured: see demonfx.js) and the tower's own monsters reborn
+// in hellfire; everyone here hits harder and stands longer than their kin below (see DEMON_K)
+{
+  const E = ENEMIES, imp = (look, k = 1) => ({ art: "imp", k, look });
+  Object.assign(ENEMIES, {
+    imp: { name: tr("하급 악마", "Lesser Demon"), spr: imp("red"), hp: [16, 19], dy: 0, demon: true,
+      moves: [{ t: "atk", d: 7, nm: tr("지옥 발톱", "Hell Claws") }, { t: "atk", d: 3, n: 3, nm: tr("광란의 할퀴기", "Frenzied Rake") }, { t: "atk", d: 5, poison: 3, fx: "zap", nm: tr("유황 불씨", "Brimstone Ember") }, { t: "buff", str: 2, nm: tr("악마의 웃음", "Demonic Cackle") }] },
+    fiend: { name: tr("심연 악마", "Abyssal Fiend"), spr: imp("abyss"), hp: [18, 21], dy: 0, demon: true, aura: hex("#8a3aff") >>> 0,
+      moves: [{ t: "atk", d: 8, drain: 1, nm: tr("심연의 손아귀", "Abyssal Grasp") }, { t: "curse", weak: 2, sap: 1, nm: tr("공허의 속삭임", "Void Whisper") }, { t: "atk", d: 4, n: 2, fast: true, nm: tr("그림자 습격", "Shadow Pounce") }, { t: "ghost", dur: 2.2, nm: tr("심연 잠행", "Abyss Walk") }] },
+    ashimp: { name: tr("잿빛 악마", "Ash Demon"), spr: imp("ash"), hp: [20, 24], dy: 0, demon: true, breath: [-2, 38],
+      moves: [{ t: "atk", d: 9, fx: "breath", nm: tr("잿불 숨결", "Cinder Breath") }, { t: "def", b: 10, thorns: 3, dur: 2.5, nm: tr("재의 갑옷", "Ash Armour") }, { t: "atk", d: 5, n: 2, wound: 1, nm: tr("그을린 발톱", "Scorched Talons") }, { t: "curse", vuln: 2, nm: tr("재 뿌리기", "Ash Cloud") }] },
+    hskel: { ...E.skel, name: tr("지옥 해골병", "Hell Skeleton"), rig: { ...E.skel.rig, skin: "hskel" }, hp: [16, 19], demon: true,
+      moves: [{ t: "atk", d: 7, nm: tr("불타는 검", "Burning Blade") }, { t: "def", b: 8, nm: tr("흑철 방패", "Blackiron Shield") }, { t: "atk", d: 4, n: 2, nm: tr("불꽃 연참", "Flame Cuts") }, { t: "atk", d: 5, poison: 2, nm: tr("지옥불 베기", "Hellfire Slash") }] },
+    hghoul: { ...E.ghoul, name: tr("불타는 구울", "Burning Ghoul"), rig: { ...E.ghoul.rig, skin: "hghoul" }, hp: [17, 20], demon: true,
+      moves: [{ t: "atk", d: 4, n: 2, nm: tr("불타는 손톱", "Burning Claws") }, { t: "atk", d: 5, poison: 4, nm: tr("유황 이빨", "Sulphur Fangs") }, { t: "buff", str: 3, nm: tr("불타는 허기", "Burning Hunger") }, { t: "atk", d: 6, drain: 1, nm: tr("살점 태우기", "Searing Bite") }] },
+    hcult: { ...E.cultist, name: tr("악마 숭배자", "Demon Worshipper"), rig: { ...E.cultist.rig, skin: "hcult" }, hp: [18, 21], demon: true, aura: hex("#a83aff") >>> 0,
+      moves: [{ t: "atk", d: 9, fx: "zap", nm: tr("지옥불 화살", "Hellfire Bolt") }, { t: "curse", weak: 2, vuln: 1, nm: tr("악마의 낙인", "Demon Brand") }, { t: "heal", healP: 0.2, all: true, nm: tr("피의 제물", "Blood Offering") }, { t: "summon", summon: "imp", nm: tr("악마 소환", "Summon Demon") }] },
+    hwraith: { ...E.wraith, name: tr("지옥 망령", "Hell Wraith"), rig: { ...E.wraith.rig, skin: "hwraith" }, hp: [19, 22], demon: true,
+      moves: [{ t: "atk", d: 8, nm: tr("불타는 손길", "Burning Touch") }, { t: "curse", weak: 2, vuln: 1, nm: tr("지옥의 비명", "Hellish Shriek") }, { t: "atk", d: 3, n: 3, fx: "zap", drain: 1, nm: tr("영혼 태우기", "Soulburn") }, { t: "ghost", dur: 2.6, nm: tr("연기 속으로", "Into the Smoke") }] },
+    hbat: { ...E.bat, name: tr("지옥 박쥐", "Hellbat"), hp: [9, 11], demon: true, opts: { palette: ["#0a0204", "#2a0806", "#5a1008", "#8a1c0a", "#c4380e", "#f06a1a", "#ffb040"], eyes: ["#5a1008", "#ffe060", "#ffffff", "#ffffff"] },
+      moves: [{ t: "atk", d: 4, n: 2, nm: tr("불꽃 할퀴기", "Flame Claws") }, { t: "atk", d: 6, drain: 1, nm: tr("흡혈 불꽃", "Draining Bite") }, { t: "atk", d: 6, fast: true, nm: tr("화염 급강하", "Fire Dive") }] },
+    heye: { ...E.eye, name: tr("지옥의 감시자", "Hell Watcher"), hp: [22, 26], demon: true, opts: { palette: ["#000000", "#100608", "#261014", "#401c20", "#5e2c2a", "#8a4a40"], flesh: ["#0e0406", "#2a0c0c", "#4a1410", "#7a2414", "#b0401a"], iris: ["#1a0400", "#6a1000", "#c02a08", "#ff6a1a", "#fff0a0"] },
+      moves: [{ t: "atk", d: 10, fx: "zap", nm: tr("업화 광선", "Hellfire Beam") }, { t: "curse", vuln: 2, weak: 1, nm: tr("불타는 시선", "Burning Gaze") }, { t: "curse", seal: 1, sap: 1, nm: tr("정신 소각", "Mind Burn") }] },
+    // the elites: a greater demon, two basilisks and a knight of hell
+    greater: { name: tr("대악마", "Greater Demon"), spr: imp("blood", 2), hp: [52, 58], dy: 0, elite: true, demon: true, breath: [-2, 76],
+      moves: [{ t: "atk", d: 13, nm: tr("대악마의 일격", "Greater Blow") }, { t: "atk", d: 6, n: 2, nm: tr("지옥 연격", "Hell Combo") }, { t: "buff", str: 3, nm: tr("피의 포효", "Blood Roar") }, { t: "summon", summon: "imp", nm: tr("졸개 소환", "Call Minion") }, { t: "atk", d: 24, fx: "breath", peril: tr("지옥문 개방", "Gate of Hell") }] },
+    basilisk: { name: tr("지옥 바실리스크", "Hell Basilisk"), spr: { art: "basilisk", k: 1.5, look: "brim" }, hp: [50, 56], dy: 0, elite: true, demon: true,
+      moves: [{ t: "atk", d: 6, poison: 3, nm: tr("독 물기", "Venom Bite") }, { t: "curse", seal: 2, nm: tr("석화의 눈빛", "Petrifying Glare") }, { t: "def", b: 14, thorns: 4, dur: 3, nm: tr("가시 비늘", "Spined Scales") }, { t: "atk", d: 4, n: 3, fast: true, nm: tr("꼬리 채찍", "Tail Lash") }, { t: "atk", d: 22, fx: "acid", peril: tr("석화 독액", "Petrifying Venom") }] },
+    basilisk2: { name: tr("심연 바실리스크", "Abyss Basilisk"), spr: { art: "basilisk2", k: 1.5, look: "void" }, hp: [54, 60], dy: 0, elite: true, demon: true, aura: hex("#8a3aff") >>> 0,
+      moves: [{ t: "atk", d: 8, drain: 1, nm: tr("심연 물기", "Abyss Bite") }, { t: "curse", seal: 1, vuln: 2, nm: tr("공허의 눈빛", "Void Glare") }, { t: "ghost", dur: 2.4, nm: tr("심연 잠수", "Abyss Dive") }, { t: "atk", d: 4, n: 4, nm: tr("꼬리 난타", "Tail Flurry") }, { t: "atk", d: 24, fx: "zap", peril: tr("심연 광선", "Abyss Beam") }] },
+    hknight: { ...E.knight, name: tr("지옥 기사", "Hell Knight"), rig: { ...E.knight.rig, skin: "hknight" }, hp: [50, 56], demon: true,
+      moves: [{ t: "atk", d: 13, nm: tr("업화의 대검", "Inferno Greatsword") }, { t: "def", b: 15, thorns: 6, dur: 3, nm: tr("지옥불 자세", "Hellfire Stance") }, { t: "atk", d: 7, n: 2, nm: tr("불꽃 연참", "Flame Cuts") }, { t: "curse", wound: 1, weak: 1, nm: tr("낙인 찍기", "Branding") }, { t: "atk", d: 24, wound: 1, peril: tr("지옥 처형", "Hell's Execution") }] },
+    // the demon tower's five masters
+    dwarden: { ...E.warden, name: tr("지옥의 묘지기", "Hell's Gravekeeper"), rig: { ...E.warden.rig, skin: "hwarden" }, hp: [140, 140], demon: true,
+      moves: [{ t: "atk", d: 12, nm: tr("업화의 낫", "Inferno Scythe") }, { t: "summon", summon: "hskel", n: 2, nm: tr("지옥 망자 소환", "Raise the Damned") }, { t: "atk", d: 5, n: 3, nm: tr("불꽃 베어내기", "Burning Reap") }, { t: "def", b: 13, str: 2, nm: tr("지옥의 맹세", "Hell's Oath") }, { t: "curse", vuln: 1, weak: 1, seal: 1, nm: tr("지옥의 종소리", "Hell's Bell") }, { t: "atk", d: 24, peril: tr("업화 처형", "Inferno Execution") }],
+      rage: [{ t: "atk", d: 4, n: 4, drain: 1, nm: tr("영혼 소각", "Soul Burn") }, { t: "curse", seal: 2, sap: 1, nm: tr("불타는 족쇄", "Burning Shackles") }, { t: "summon", summon: "hskel", n: 2, nm: tr("지옥 망자 소환", "Raise the Damned") }, { t: "atk", d: 14, fast: true, nm: tr("사신의 불꽃", "Reaper's Flame") }, { t: "atk", d: 28, peril: tr("지옥 대처형", "Grand Execution") }] },
+    deyelord: { ...E.eyelord, name: tr("업화의 눈", "Eye of Hellfire"), hp: [160, 160], demon: true, opts: { ...E.eyelord.opts, palette: ["#000000", "#100608", "#261014", "#401c20", "#5e2c2a", "#8a4a40"], flesh: ["#0e0406", "#2a0c0c", "#4a1410", "#7a2414", "#b0401a"], iris: ["#2a0c04", "#7a2a08", "#d0560e", "#ffa030", "#fff0b0"] },
+      moves: [{ t: "curse", vuln: 2, weak: 2, nm: tr("불타는 천 개의 시선", "Thousand Burning Gazes") }, { t: "atk", d: 5, n: 3, fx: "zap", poison: 1, nm: tr("업화 난사", "Hellfire Spray") }, { t: "curse", seal: 2, sap: 1, nm: tr("재가 되는 시선", "Gaze of Ashes") }, { t: "atk", d: 24, fx: "zap", peril: tr("멸각의 시선", "Gaze of Annihilation") }, { t: "def", b: 16, str: 3, nm: tr("불꽃 눈꺼풀", "Burning Lids") }],
+      rage: [{ t: "summon", summon: "heye", nm: tr("불타는 눈알 분열", "Spawn Hell Watcher") }, { t: "atk", d: 4, n: 5, fx: "zap", nm: tr("업화 폭풍", "Hellfire Storm") }, { t: "curse", sap: 2, seal: 1, wound: 1, nm: tr("정신 연소", "Mind Blaze") }, { t: "ghost", dur: 2.4, nm: tr("불꽃 속으로", "Into the Flames") }, { t: "atk", d: 28, fx: "zap", peril: tr("멸각의 시선", "Gaze of Annihilation") }] },
+    dboss: { ...E.boss, name: tr("지옥불 해골 군주", "Hellfire Skull Lord"), hp: [150, 150], demon: true, opts: { ...E.boss.opts, palette: ["#1a0604", "#4a1006", "#8a2008", "#c84010", "#f07a20", "#ffc060", "#fffbe0"] },
+      moves: [{ t: "atk", d: 14, fx: "breath", nm: tr("유황의 숨결", "Brimstone Breath") }, { t: "summon", summon: "hbat", n: 2, nm: tr("지옥 박쥐 떼", "Hellbat Swarm") }, { t: "atk", d: 6, n: 3, nm: tr("불타는 해골 연타", "Burning Skull Barrage") }, { t: "thorn", thorns: 5, dur: 3, b: 12, nm: tr("지옥불 갑옷", "Hellfire Armour") }, { t: "curse", vuln: 2, weak: 2, nm: tr("유황의 저주", "Brimstone Curse") }, { t: "atk", d: 28, fx: "breath", peril: tr("유황 대폭발", "Brimstone Eruption") }],
+      rage: [{ t: "atk", d: 7, n: 2, fx: "breath", drain: 1, nm: tr("영혼 업화", "Soul Inferno") }, { t: "buff", str: 4, nm: tr("타오르는 분노", "Blazing Wrath") }, { t: "curse", wound: 2, weak: 2, nm: tr("멸망의 낙인", "Brand of Ruin") }, { t: "atk", d: 5, n: 4, nm: tr("해골 화염폭풍", "Skull Firestorm") }, { t: "atk", d: 32, fx: "breath", peril: tr("유황 대폭발", "Brimstone Eruption") }] },
+    dfrost: { ...E.frost, name: tr("업화 군주", "Inferno Tyrant"), rig: { ...E.frost.rig, skin: "hfrost" }, hp: [165, 165], demon: true,
+      moves: [{ t: "atk", d: 15, nm: tr("업화 대검", "Inferno Greatsword") }, { t: "curse", seal: 2, weak: 1, nm: tr("불타는 족쇄", "Burning Shackles") }, { t: "atk", d: 6, n: 3, nm: tr("화염 연참", "Flame Flurry") }, { t: "def", b: 17, thorns: 6, dur: 3, nm: tr("용암 갑주", "Lava Plate") }, { t: "summon", summon: "hwraith", nm: tr("지옥 망령 소환", "Summon Hell Wraith") }, { t: "atk", d: 16, fast: true, nm: tr("화염 돌격", "Flame Charge") }, { t: "atk", d: 30, peril: tr("업화 붕괴", "Inferno Collapse") }],
+      rage: [{ t: "atk", d: 5, n: 4, nm: tr("화염 폭풍 연격", "Firestorm Barrage") }, { t: "curse", sap: 2, vuln: 2, nm: tr("열사의 숨결", "Scorching Breath") }, { t: "thorn", thorns: 8, dur: 3.5, b: 15, nm: tr("화산 갑옷", "Volcanic Armour") }, { t: "atk", d: 17, fast: true, nm: tr("화염 돌격", "Flame Charge") }, { t: "summon", summon: "hwraith", n: 2, nm: tr("지옥 망령 소환", "Summon Hell Wraith") }, { t: "atk", d: 35, wound: 1, peril: tr("화산 대붕괴", "Volcanic Collapse") }] },
+    demonking: { name: tr("마왕", "The Demon King"), spr: imp("king", 2.5), hp: [170, 170], dy: 0, boss: true, demon: true, breath: [-2, 94],
+      moves: [{ t: "atk", d: 15, nm: tr("마왕의 일격", "The King's Blow") }, { t: "curse", vuln: 2, weak: 2, nm: tr("멸망의 선고", "Doom Decree") }, { t: "summon", summon: "fiend", nm: tr("심연의 군단", "Abyssal Legion") }, { t: "atk", d: 5, n: 4, fx: "zap", drain: 1, nm: tr("영혼 착취", "Soul Reaping") }, { t: "def", b: 18, str: 3, nm: tr("마왕의 위엄", "Majesty") }, { t: "ghost", dur: 2.4, nm: tr("어둠 속으로", "Into the Dark") }, { t: "atk", d: 32, fx: "breath", peril: tr("지옥 강림", "Hell Descends") }],
+      rage: [{ t: "atk", d: 6, n: 5, fx: "zap", nm: tr("업화 폭풍", "Inferno Storm") }, { t: "curse", seal: 2, sap: 2, wound: 1, nm: tr("마왕의 저주", "The King's Curse") }, { t: "atk", d: 18, fast: true, nm: tr("마왕 강림", "Sudden Wrath") }, { t: "thorn", thorns: 8, dur: 3, b: 18, nm: tr("지옥불 장막", "Hellfire Veil") }, { t: "summon", summon: "imp", n: 2, nm: tr("악마 소환", "Summon Demons") }, { t: "atk", d: 40, fx: "breath", peril: tr("세계의 종말", "End of the World") }] },
+  });
+  for (const id of ["dwarden", "deyelord", "dboss", "dfrost", "demonking"]) ENEMIES[id].seq = true;
+}
+// a rig monster's height, its canvas and how big it stands, from its poses (a sprite monster's from its frames)
+for (const D of Object.values(ENEMIES)) if (D.rig) { D.top = rigTop(D.rig); D.grow = D.rig.size; } else if (D.spr) { D.top = sprTop(D.spr); D.grow = D.spr.k || 1; }
 for (const [id, D] of Object.entries(ENEMIES)) { D.moves.forEach((m, i) => (m.key = `${id}:${i}`)); (D.rage || []).forEach((m, i) => (m.key = `${id}:r${i}`, (m.rage = true))); }
 const BOSSES = ["boss", "warden", "eyelord", "frost", "lich"];
 // a run climbs five acts of ten floors, fifty in all, with a boss at the top of each, every act harder than the last
@@ -1431,12 +1511,23 @@ const ACTS = [
   { name: tr("얼어붙은 첨탑", "The Frozen Spire"), boss: "frost" },
   { name: tr("폐허의 왕좌", "The Ruined Throne"), boss: "lich" },
 ];
+// the demon tower, opened by conquering the tower: fifty floors of its own, five acts, five masters, hotter blows
+const DEMON_ACTS = [
+  { name: tr("불타는 문", "The Burning Gate"), boss: "dwarden" },
+  { name: tr("피의 회랑", "The Blood Corridor"), boss: "deyelord" },
+  { name: tr("유황 심장", "The Brimstone Heart"), boss: "dboss" },
+  { name: tr("재의 첨탑", "The Ash Spire"), boss: "dfrost" },
+  { name: tr("마왕의 옥좌", "The Demon King's Throne"), boss: "demonking" },
+];
+const actsOf = () => (R && R.demon ? DEMON_ACTS : ACTS);
+// how much harder the demon tower is than the tower: health, blows, speed (and the souls and coins it pays)
+const DEMON_K = { hp: 1.5, boss: 1.35, dmg: 1.22, spd: 1.08, souls: 1.6, coins: 1.5 };
 const actOf = (f) => Math.floor(Math.max(0, f - 1) / 10);
 const runTop = () => (R.daily ? 10 : ACTS.length * 10);
-const bossFor = (seg) => (R.daily || seg >= ACTS.length ? pick(BOSSES) : ACTS[seg].boss);
-const actName = (f) => { const a = Math.min(actOf(f), ACTS.length - 1); return tr(`${a + 1}막 · ${ACTS[a].name}`, `Act ${a + 1} · ${ACTS[a].name}`); };
+const bossFor = (seg) => (R.daily || seg >= ACTS.length ? pick(BOSSES) : actsOf()[seg].boss);
+const actName = (f) => { const A_ = actsOf(), a = Math.min(actOf(f), A_.length - 1); return tr(`${a + 1}막 · ${A_[a].name}`, `Act ${a + 1} · ${A_[a].name}`); };
 // a monster's own canvas [w, h, origin x, origin y]: its module's, or the bigger one a grown boss brings
-const boxOf = (D) => D.box || (D.box = D.rig ? rigBox(D.rig) : [...D.mod.meta.size, ...D.mod.meta.origin]);
+const boxOf = (D) => D.box || (D.box = D.spr ? sprBox(D.spr) : D.rig ? rigBox(D.rig) : [...D.mod.meta.size, ...D.mod.meta.origin]);
 // how big it stands, for sizing what bursts and flies off it
 const bulk = (D) => D.grow || D.scale || 1;
 // who stands in each act's fights: a few gentler ones for its first floors, then the usual run, the hard ones further
@@ -1476,6 +1567,45 @@ const ENCOUNTERS = [
     mid: [["knight", "priest"], ["skull", "wraith"], ["captain", "cultist", "bat"], ["eye", "eye", "bat"], ["knight", "snake"], ["priest", "wraith"], ["skull", "skel", "skel"]],
     hard: [["knight", "knight"], ["skull", "priest"], ["captain", "knight"], ["eye", "wraith", "wraith"], ["priest", "priest"]],
     elite: [["knight", "knight", "bat"], ["skull", "skull"], ["priest", "knight", "cultist"], ["captain", "skull"], ["knight", "priest", "eye"]],
+  },
+];
+// the demon tower's fights, act by act: demons from the first floor, the tower's monsters burning among them, and
+// every elite a big one
+const DEMON_ENC = [
+  // the burning gate: lesser demons, burning bones and their bats
+  {
+    easy: [["imp"], ["hskel"], ["hbat", "hbat"], ["imp", "hbat"]],
+    mid: [["imp", "imp"], ["hskel", "hskel"], ["hghoul", "hbat"], ["imp", "hskel"], ["hghoul", "imp"], ["hbat", "hbat", "hskel"]],
+    hard: [["imp", "imp", "hbat"], ["hghoul", "hghoul"], ["hskel", "hskel", "imp"], ["fiend", "hbat"]],
+    elite: [["greater"], ["hknight"], ["basilisk"]],
+  },
+  // the blood corridor: the worshippers at their rites, fiends of the abyss, wraiths in the smoke
+  {
+    easy: [["hcult"], ["fiend"], ["hwraith"], ["imp", "hcult"]],
+    mid: [["hcult", "imp"], ["fiend", "hbat"], ["hwraith", "hskel"], ["hcult", "hwraith"], ["fiend", "imp"], ["hghoul", "hcult", "hbat"], ["hwraith", "hwraith"]],
+    hard: [["fiend", "fiend"], ["hcult", "hcult", "imp"], ["hwraith", "fiend", "hbat"], ["heye", "hcult"]],
+    elite: [["greater", "hbat"], ["basilisk"], ["hknight", "imp"], ["basilisk2"]],
+  },
+  // the brimstone heart: ash demons and the watchers
+  {
+    easy: [["ashimp"], ["heye"], ["fiend", "hbat"]],
+    mid: [["ashimp", "imp"], ["heye", "hcult"], ["fiend", "hwraith"], ["ashimp", "hskel", "hbat"], ["heye", "heye"], ["hknight"]],
+    hard: [["ashimp", "ashimp"], ["heye", "fiend", "hbat"], ["hknight", "hcult"], ["greater"]],
+    elite: [["greater", "imp"], ["basilisk2"], ["hknight", "fiend"], ["skull", "ashimp"], ["basilisk", "hbat"]],
+  },
+  // the ash spire: the elites stand in the ranks now
+  {
+    easy: [["ashimp", "hwraith"], ["hknight"], ["heye", "fiend"]],
+    mid: [["ashimp", "fiend"], ["hknight", "imp"], ["heye", "heye", "hbat"], ["greater"], ["hwraith", "hwraith", "hcult"], ["ashimp", "ashimp", "hbat"]],
+    hard: [["hknight", "ashimp"], ["greater", "hbat"], ["fiend", "fiend", "ashimp"], ["basilisk"]],
+    elite: [["greater", "fiend"], ["basilisk2", "hbat"], ["hknight", "hknight"], ["basilisk", "imp"]],
+  },
+  // the Demon King's throne
+  {
+    easy: [["greater"], ["hknight", "imp"], ["ashimp", "fiend"]],
+    mid: [["greater", "hbat"], ["hknight", "fiend"], ["ashimp", "ashimp", "heye"], ["basilisk"], ["fiend", "fiend", "imp"]],
+    hard: [["greater", "imp"], ["hknight", "ashimp", "hbat"], ["basilisk2", "hbat"], ["heye", "heye", "fiend"]],
+    elite: [["greater", "fiend"], ["basilisk2", "imp"], ["hknight", "greater"], ["basilisk", "ashimp"]],
   },
 ];
 
@@ -1575,9 +1705,10 @@ function bladeTip(f) {
 const SWINGS = new Set(["slash", "pierce", "blunt"]);
 let shakeT = 0, shakeA = 0, ambient = null, fire = null;
 
-function newRun(heroId = "blade", asc = 0, daily = null) {
+function newRun(heroId = "blade", asc = 0, daily = null, demon = false) {
   const H0 = HEROES[heroId];
-  R = { hero: heroId, ult: 0, asc: daily ? 0 : asc, daily: !!daily, date: daily?.date, mods: daily ? daily.mods : [], floor: 0, deck: [], uid: 1, path: [], wins: 0, elites: 0,
+  demon = !!demon && !daily;
+  R = { hero: heroId, ult: 0, asc: daily || demon ? 0 : asc, daily: !!daily, demon, date: daily?.date, mods: daily ? daily.mods : [], floor: 0, deck: [], uid: 1, path: [], wins: 0, elites: 0,
     gold: 40 + META.gold * 40, relics: [], potions: [], revived: false, phoenix: false, boss: pick(BOSSES), st: { combo: 0, hit: 0, clutch: false, won: false }, newAch: [],
     lv: 1, xp: 0, lvUp: 0, sk: {}, lvOffer: null, fever: 0 };
   R.max = H0.max + META.hp * 5 - (A(3) ? 6 : 0) - (M("fragile") ? 20 : 0);
@@ -1633,9 +1764,11 @@ const RT = { eMax: 5, eEvery: 2.3, dEvery: 1.5, hand: 5, handCap: 7, queue: 2, c
 // the dodge: how long the hero slips through blows, how fresh a dodge must be to count as perfect, how soon he
 // can go again, the grace given a press on the very instant of a hit, and the counter window a perfect one opens
 const DG = { iframe: 0.36, perfect: 0.16, cd: 0.5, grace: 0.07, ctr: 1.4, guard: 0.45 };
-const SPD = { slime: 2.7, bat: 2.2, skel: 2.6, ghoul: 2.4, cultist: 3.0, wraith: 2.8, snake: 2.5, eye: 3.1, skull: 2.8, captain: 2.8, knight: 2.9, priest: 2.6, boss: 2.5, warden: 2.7, eyelord: 2.5, frost: 2.6, lich: 2.4, goldbat: 7.5 };
+const SPD = { slime: 2.7, bat: 2.2, skel: 2.6, ghoul: 2.4, cultist: 3.0, wraith: 2.8, snake: 2.5, eye: 3.1, skull: 2.8, captain: 2.8, knight: 2.9, priest: 2.6, boss: 2.5, warden: 2.7, eyelord: 2.5, frost: 2.6, lich: 2.4, goldbat: 7.5,
+  imp: 2.5, fiend: 2.6, ashimp: 2.7, hskel: 2.5, hghoul: 2.3, hcult: 2.9, hwraith: 2.7, hbat: 2.1, heye: 2.9, greater: 2.7, basilisk: 2.6, basilisk2: 2.6, hknight: 2.8, dwarden: 2.6, deyelord: 2.4, dboss: 2.4, dfrost: 2.5, demonking: 2.3 };
 // how long each monster draws back before an ordinary blow: the quick ones give less warning
-const WIND = { slime: 0.8, bat: 0.55, skel: 0.75, ghoul: 0.6, cultist: 0.85, wraith: 0.7, snake: 0.65, eye: 0.85, skull: 0.85, captain: 0.85, knight: 0.9, priest: 0.8, boss: 0.75, warden: 0.85, eyelord: 0.75, frost: 0.85, lich: 0.75 };
+const WIND = { slime: 0.8, bat: 0.55, skel: 0.75, ghoul: 0.6, cultist: 0.85, wraith: 0.7, snake: 0.65, eye: 0.85, skull: 0.85, captain: 0.85, knight: 0.9, priest: 0.8, boss: 0.75, warden: 0.85, eyelord: 0.75, frost: 0.85, lich: 0.75,
+  imp: 0.62, fiend: 0.55, ashimp: 0.72, hskel: 0.7, hghoul: 0.55, hcult: 0.8, hwraith: 0.65, hbat: 0.5, heye: 0.8, greater: 0.8, basilisk: 0.72, basilisk2: 0.68, hknight: 0.85, dwarden: 0.8, deyelord: 0.72, dboss: 0.72, dfrost: 0.8, demonking: 0.72 };
 const hostile = (m) => m.t === "atk" || m.t === "curse";
 const ranged = (m) => m.t === "curse" || m.fx === "zap" || m.fx === "breath" || m.fx === "acid";
 let TICK = null; // a test hook, called every battle tick
@@ -1654,6 +1787,7 @@ function periodOf(e) {
   // the last two acts of a run come quicker still
   if (f > HARD_AT && top > HARD_AT) k += Math.min(0.14, (Math.min(f, top) - HARD_AT) * 0.007);
   if (has("clock")) k *= 0.88;
+  if (R.demon) k *= DEMON_K.spd;
   if (e.rage) k *= 1.2;
   // a perilous blow takes longer to gather: the window to cut it off
   return ((SPD[e.id] || 3.6) * (e.intent.peril ? 1.2 : hostile(e.intent) ? 1 : 0.75)) / k;
@@ -1686,8 +1820,8 @@ function startBattle(kind, forced, lesson = false) {
   if (TUT) tutEnd();
   const f = R.floor;
   // the very first fight is a lesson: one skeleton, taken slowly
-  if (!forced && kind === "fight" && !META.st.rt && !META.st.tut && !R.daily) { forced = ["skel"]; lesson = true; }
-  const E = ENCOUNTERS[Math.min(actOf(f), ENCOUNTERS.length - 1)], fa = ((Math.max(1, f) - 1) % 10) + 1;
+  if (!forced && kind === "fight" && !META.st.rt && !META.st.tut && !R.daily && !R.demon) { forced = ["skel"]; lesson = true; }
+  const EN = R.demon ? DEMON_ENC : ENCOUNTERS, E = EN[Math.min(actOf(f), EN.length - 1)], fa = ((Math.max(1, f) - 1) % 10) + 1;
   const pool = kind === "boss" ? [[R.boss]] : kind === "elite" ? E.elite : fa <= 3 ? E.easy : fa > 6 && Math.random() < (f > 10 ? 0.4 : 0.25) ? E.hard : E.mid;
   let ids = forced || pick(pool);
   // now and then a golden bat tags along: catch it before it flies off
@@ -1759,10 +1893,11 @@ function makeEnemy(id, x, floor) {
   // past the first two floors, every monster is a touch hardier; in the last act, hardier floor by floor
   if (floor >= 3) hpK *= 1.05;
   if (floor > 40) hpK *= 1 + Math.min(10, floor - 40) * 0.01;
+  if (R && R.demon) hpK *= D0(id).boss ? DEMON_K.boss : DEMON_K.hp;
   const D = ENEMIES[id], hp = Math.round(ri(D.hp[0], D.hp[1]) * hpK);
   const e = { id, D, x, y: FLOOR + D.dy, hp, max: hp, block: 0, str: 0, weak: 0, vuln: 0, poison: 0, lx: 0, ltx: 0, flash: 0, skin: 0, skinT: 0, dead: false, fade: 1, mi: 0, uid: Math.random() };
   const [bw, bh, bx, by] = boxOf(D);
-  e.fx = D.rig ? rigFoe(D.rig, e, [bw, bh, bx, by]) : createFx(D.mod, { x: bx, y: by, flip: !!D.flip, seed: ri(1, 99), ...(D.opts || {}) });
+  e.fx = D.spr ? sprFoe(D.spr, e, [bw, bh, bx, by]) : D.rig ? rigFoe(D.rig, e, [bw, bh, bx, by]) : createFx(D.mod, { x: bx, y: by, flip: !!D.flip, seed: ri(1, 99), ...(D.opts || {}) });
   e.fx.update(rnd(0, 2));
   e.f = createFrame(bw, bh);
   e.moves = D.moves;
@@ -3047,6 +3182,7 @@ function enemyDmg(e, m) {
   if ((R.floor || 0) <= 2 && !e.D.elite && !e.D.boss) d *= 0.85;
   if (M("rush")) d *= 1.25;
   if (M("glass")) d *= 1.4;
+  if (R.demon) d *= DEMON_K.dmg;
   if (e.weak) d *= 0.75;
   if (B.hero.vuln) d *= 1.5;
   return Math.floor(d);
@@ -3564,6 +3700,7 @@ async function winBattle() {
   // levels earned in the last moments are chosen before the spoils
   while (R.lvUp > 0) await showLevelUp();
   R.wins++;
+  if (R.demon) META.st.demons = (META.st.demons || 0) + B.enemies.filter((e) => e.dead && !e.D.treasure).length;
   if (R.hp <= 5) R.st.clutch = true;
   if (has("ember")) healHero(6);
   R.gold += B.gold;
@@ -3643,7 +3780,7 @@ async function die() {
 // the run is over, by a fall or by giving up: souls, records, and the way back
 function runOver(quit) {
   // the best this mode had before this run, to tell a new record from an old one
-  const was = best.floor || 0;
+  const was = (R.demon ? best.dfloor : best.floor) || 0;
   saveBest();
   keepCombo();
   const souls = earnSouls(false);
@@ -3653,8 +3790,8 @@ function runOver(quit) {
   $("overextra").innerHTML = endExtra();
   $("overrank").hidden = !!R.daily;
   recordClimb(false);
-  const top = best.floor;
-  $("rankline").innerHTML = R.floor > was && was ? tr(`<em class="newrec">새 최고 기록!</em> ${R.floor}층`, `<em class="newrec">New best!</em> Floor ${R.floor}`) : top ? tr(`최고 기록 ${top}층`, `Best: floor ${top}`) : "";
+  const top = R.demon ? best.dfloor : best.floor, tw = R.demon ? tr("악마탑 ", "Demon Tower ") : "";
+  $("rankline").innerHTML = R.floor > was && was ? tr(`<em class="newrec">${tw}새 최고 기록!</em> ${R.floor}층`, `<em class="newrec">${tw}New best!</em> Floor ${R.floor}`) : top ? tr(`${tw}최고 기록 ${top}층`, `${tw}Best: floor ${top}`) : "";
   $("overtitle").textContent = quit ? tr("포기했다", "You gave up") : tr("쓰러졌다", "You fell");
   $("revive").hidden = quit || !!R.revived;
   showScreen("over");
@@ -3947,6 +4084,7 @@ function drawDizzy(f) {
     }
   }
 }
+const AURA = hex("#ff4a1a") >>> 0;
 function draw() {
   clearFrame(frame);
   if (ambient) ambient.draw(frame);
@@ -3956,6 +4094,8 @@ function draw() {
     clearFrame(e.f);
     e.fx.draw(e.f);
     const s = e.D.scale || 1, [, , ox, oy] = boxOf(e.D);
+    // demons smoulder: a low glow of hellfire round each, so the dark ones stand out of the dark
+    if (e.D.demon && !e.dead) painterFor(e.f).glow(ox, oy - e.D.top * 0.5, e.D.top * 0.7, e.D.aura || AURA, 0.22 + 0.04 * Math.sin(heroT * 3 + e.x));
     let tint = e.flash > 0 ? 0xffffffff : e.skinT > 0 ? e.skin : 0, tk = e.flash > 0 ? 0.85 : e.skinT > 0 ? 0.55 * Math.min(1, e.skinT / 0.3) : 0, wob = 0;
     if (!tint && B.live && !e.dead && !e.broken && B.kind !== "demo") {
       const m = e.intent;
@@ -4370,7 +4510,11 @@ function foePic(id) {
   const D = ENEMIES[id];
   let w, h, fx;
   // (a boss's badge is its monster at plain size: a grown one would only be shrunk back down)
-  if (D.rig) {
+  if (D.spr) {
+    const box = sprBox(D.spr);
+    [w, h] = box;
+    fx = sprFoe(D.spr, { st: "charge", hp: 1, intent: {} }, box);
+  } else if (D.rig) {
     const R = { ...D.rig, size: Math.min(D.rig.size, 1.2) }, box = rigBox(R);
     [w, h] = box;
     fx = rigFoe(R, { st: "charge", hp: 1, intent: {} }, box);
@@ -4436,7 +4580,8 @@ const etaOf = (e) => etaAll().get(e) ?? 0;
 const moveName = (m) => m.peril || m.nm || "";
 // health bars as wide as the room between monsters allows
 // the short form a monster's name takes when three stand close together
-const SHORT_NAME = { slime: tr("점액", "Slime"), bat: tr("박쥐", "Bat"), skel: tr("해골 병사", "Skeleton"), eye: tr("눈", "Eye"), skull: tr("해골", "Skull"), captain: tr("대장", "Captain"), knight: tr("기사", "Knight"), priest: tr("사제", "Priest"), goldbat: tr("황금 박쥐", "Gold Bat") };
+const SHORT_NAME = { slime: tr("점액", "Slime"), bat: tr("박쥐", "Bat"), skel: tr("해골 병사", "Skeleton"), eye: tr("눈", "Eye"), skull: tr("해골", "Skull"), captain: tr("대장", "Captain"), knight: tr("기사", "Knight"), priest: tr("사제", "Priest"), goldbat: tr("황금 박쥐", "Gold Bat"),
+  imp: tr("악마", "Demon"), fiend: tr("심연 악마", "Fiend"), ashimp: tr("잿빛 악마", "Ash Demon"), hskel: tr("해골병", "Skeleton"), hghoul: tr("구울", "Ghoul"), hcult: tr("숭배자", "Worshipper"), hwraith: tr("망령", "Wraith"), hbat: tr("박쥐", "Hellbat"), heye: tr("감시자", "Watcher"), greater: tr("대악마", "Greater"), basilisk: tr("바실리스크", "Basilisk"), basilisk2: tr("바실리스크", "Basilisk"), hknight: tr("지옥 기사", "Hell Knight") };
 function sizeEnemyUI() {
   if (!B || !B.enemies || !B.enemies.length) return;
   const xs = B.enemies.filter((e) => !e.dead).map((e) => e.x).sort((p, q) => p - q);
@@ -4905,7 +5050,7 @@ function paintTower(base) {
   }
 }
 // over the map: a run's tower ends at its fiftieth floor, the ruined throne; the daily challenge at its tenth
-const skyText = () => R && R.daily ? tr(`오늘의 도전 · ${runTop()}층이 정상`, `Daily challenge · The top is floor ${runTop()}`) : tr(`탑의 정상 · ${runTop()}층 ${ACTS[ACTS.length - 1].name}`, `The summit · Floor ${runTop()}, ${ACTS[ACTS.length - 1].name}`);
+const skyText = () => R && R.daily ? tr(`오늘의 도전 · ${runTop()}층이 정상`, `Daily challenge · The top is floor ${runTop()}`) : R && R.demon ? tr(`악마탑의 정상 · ${runTop()}층 ${DEMON_ACTS[DEMON_ACTS.length - 1].name}`, `The Demon Tower's summit · Floor ${runTop()}, ${DEMON_ACTS[DEMON_ACTS.length - 1].name}`) : tr(`탑의 정상 · ${runTop()}층 ${ACTS[ACTS.length - 1].name}`, `The summit · Floor ${runTop()}, ${ACTS[ACTS.length - 1].name}`);
 function showPath0() {
   scene = "path";
   $("heroui").hidden = true;
@@ -4915,7 +5060,7 @@ function showPath0() {
   buildBG(bgThemeFor(R.floor + 1, false));
   const next = R.floor + 1, opts = R.path[next - 1];
   $("pathtitle").textContent = next % 10 === 0 ? tr(`${next}층, 보스가 기다린다`, `Floor ${next}: the boss awaits`) : tr(`${next}층, 어디로 갈까?`, `Floor ${next}: which way?`);
-  $("pathsub").innerHTML = `<b class="act">${actName(next)}</b> · ${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">${tr("승천", "Ascension")} ${R.asc}</b>` : ""}${R.daily ? ` · <b class="asc">${tr("일일 도전", "Daily Challenge")}</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · ${tr("꼭대기의 주인", "Waiting at the top")}: <b>${esc(ENEMIES[R.boss].name)}</b>`;
+  $("pathsub").innerHTML = `<b class="act">${actName(next)}</b> · ${esc(HEROES[R.hero].name)}${R.asc ? ` · <b class="asc">${tr("승천", "Ascension")} ${R.asc}</b>` : ""}${R.demon ? ` · <b class="asc dm">${tr("악마탑", "Demon Tower")}</b>` : ""}${R.daily ? ` · <b class="asc">${tr("일일 도전", "Daily Challenge")}</b> ${R.mods.map((k) => esc(DMODS[k].name)).join(", ")}` : ""} · ${tr("꼭대기의 주인", "Waiting at the top")}: <b>${esc(ENEMIES[R.boss].name)}</b>`;
   // the tower, floor by floor: what was taken below, the choice at hand, and everything still to come; every floor
   // is a chamber of its act's stone with a torch on the wall, lit where the hero has been and is going
   const base = Math.floor((next - 1) / 10) * 10, me = `<i class="me">${heroPic(R.hero)}</i>`, bossName = esc(ENEMIES[R.boss].name);
@@ -5267,9 +5412,13 @@ $("deckclose").addEventListener("click", () => ($("deckmodal").hidden = true));
 
 function victory() {
   R.st.won = true;
-  META.st.wins[R.hero] = (META.st.wins[R.hero] || 0) + 1;
+  // the first conquest of the tower breaks the demon tower's seal
+  const opened = !R.daily && !R.demon && !R.practice && !demonOpen();
+  if (!R.daily && !R.demon && !R.practice) META.dopen = 1;
+  if (R.demon) { META.st.dwins = { ...(META.st.dwins || {}) }; META.st.dwins[R.hero] = (META.st.dwins[R.hero] || 0) + 1; }
+  else META.st.wins[R.hero] = (META.st.wins[R.hero] || 0) + 1;
   let ascUp = false;
-  if (!R.daily && R.asc >= (META.asc[R.hero] || 0) && R.asc < 10) { META.asc[R.hero] = R.asc + 1; ascUp = true; }
+  if (!R.daily && !R.demon && R.asc >= (META.asc[R.hero] || 0) && R.asc < 10) { META.asc[R.hero] = R.asc + 1; ascUp = true; }
   saveMeta();
   checkAch();
   saveBest(true);
@@ -5280,8 +5429,8 @@ function victory() {
   const souls = earnSouls(true);
   earnCoins(true);
   const bn = ENEMIES[R.boss].name, jj = (bn.charCodeAt(bn.length - 1) - 0xac00) % 28 ? "이" : "가";
-  $("wintitle").textContent = tr(`${R.floor}층 정복!`, `Floor ${R.floor} conquered!`);
-  $("wintext").textContent = tr(`${bn}${jj} 무너졌어요.${ascUp ? ` 승천 ${R.asc + 1} 해금!` : ""}`, `${/^The /.test(bn) ? bn : "The " + bn} ${R.boss === "eyelord" ? "have" : "has"} fallen.${ascUp ? ` Ascension ${R.asc + 1} unlocked!` : ""}`);
+  $("wintitle").textContent = R.demon ? tr("악마탑 정복!", "Demon Tower conquered!") : tr(`${R.floor}층 정복!`, `Floor ${R.floor} conquered!`);
+  $("wintext").textContent = tr(`${bn}${jj} 무너졌어요.${ascUp ? ` 승천 ${R.asc + 1} 해금!` : ""}${opened ? " 봉인이 풀리고 악마탑이 열렸어요!" : ""}`, `${/^The /.test(bn) ? bn : "The " + bn} ${R.boss === "eyelord" ? "have" : "has"} fallen.${ascUp ? ` Ascension ${R.asc + 1} unlocked!` : ""}${opened ? " The seal breaks: the Demon Tower is open!" : ""}`);
   $("winhead").innerHTML = runHead(true, souls);
   $("wininfo").innerHTML = runStats();
   $("winextra").innerHTML = endExtra();
@@ -5291,7 +5440,7 @@ function victory() {
 function runHead(won, souls) {
   const g = R.st.grades || [0, 0, 0, 0, 0];
   const chips = [4, 3, 2, 1, 0].filter((i) => g[i]).map((i) => `<span class="gch" data-g="${i}"><b>${MO.names[i]}</b>×${g[i]}</span>`).join("");
-  const mode = R.daily ? ` · ${tr("일일 도전", "Daily")}` : R.asc ? ` · ${tr("승천", "Ascension")} ${R.asc}` : "";
+  const mode = R.daily ? ` · ${tr("일일 도전", "Daily")}` : R.demon ? ` · ${tr("악마탑", "Demon Tower")}` : R.asc ? ` · ${tr("승천", "Ascension")} ${R.asc}` : "";
   return `<div class="rh-pic${won ? " won" : ""}"><i class="rh-img">${heroPic(R.hero)}</i><span class="rh-fl">${tr(`<b>${R.floor}</b>층`, `F<b>${R.floor}</b>`)}</span></div>
     <div class="rh-mid"><b class="rh-name">${esc(HEROES[R.hero].name)}<small>${esc(mode)}</small></b><div class="rh-grades"><small>${tr("전투 평가", "Battle grades")}</small>${chips || `<em>${tr("아직 없음", "None yet")}</em>`}</div></div>
     <div class="rh-loot"><span class="sl"><i></i><small>${tr("영혼", "Souls")}</small><b>+${souls}</b></span><span class="cc"><i class="cn"></i><small>${tr("코인", "Coins")}</small><b>+${R.coins || 0}</b></span></div>`;
@@ -5326,14 +5475,14 @@ let best = { floor: 0, wins: 0 };
 try { best = JSON.parse(localStorage.getItem("rs-best")) || best; } catch {}
 // coins for the climb itself, paid once when the run ends: two a floor, fifty for the top
 function earnCoins(won) {
-  if (R.coinsEnd === undefined) R.coinsEnd = gainCoins((R.floor - (R.coinsAt || 0)) * 2 + (won ? 50 : 0));
+  if (R.coinsEnd === undefined) R.coinsEnd = gainCoins(Math.round(((R.floor - (R.coinsAt || 0)) * 2 + (won ? 50 : 0)) * (R.demon ? DEMON_K.coins : 1)));
   return R.coinsEnd;
 }
 function earnSouls(won) {
   if (R.soulsGiven) return R.soulsGiven;
   const a = R.soulsAt || { floor: 0, elites: 0, wins: 0 };
   let n = Math.round((R.floor - a.floor) * 1.5) + (R.elites - a.elites) * 3 + (R.wins - a.wins) + (won ? 30 : 0);
-  n = Math.round(n * (1 + 0.2 * (R.asc || 0)));
+  n = Math.round(n * (1 + 0.2 * (R.asc || 0)) * (R.demon ? DEMON_K.souls : 1));
   if (R.daily) {
     const rec = META.daily[R.date] || {};
     if (!rec.paid) n *= 2;
@@ -5345,8 +5494,9 @@ function earnSouls(won) {
   return n;
 }
 function saveBest(won) {
-  best.floor = Math.max(best.floor, R.floor);
-  if (won) best.wins = (best.wins || 0) + 1;
+  // the demon tower keeps a best of its own
+  if (R.demon) { best.dfloor = Math.max(best.dfloor || 0, R.floor); if (won) best.dwins = (best.dwins || 0) + 1; }
+  else { best.floor = Math.max(best.floor, R.floor); if (won) best.wins = (best.wins || 0) + 1; }
   try { localStorage.setItem("rs-best", JSON.stringify(best)); } catch {}
 }
 
@@ -5679,7 +5829,7 @@ function audioOn() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
   AC?.resume?.();
 }
-function startRun(heroId = "blade", asc = 0, daily = null) {
+function startRun(heroId = "blade", asc = 0, daily = null, demon = false) {
   audioOn();
   goldShown = null; goldHold = 0;
   demo = false;
@@ -5687,7 +5837,8 @@ function startRun(heroId = "blade", asc = 0, daily = null) {
   waits = [];
   hero.act = null;
   hero.x = hero.tx = HOME;
-  newRun(heroId, asc, daily);
+  newRun(heroId, asc, daily, demon);
+  document.body.classList.toggle("demon", !!R.demon);
   seeRelic(HEROES[heroId].trait);
   // a day's challenge counts once a day towards the week's goal
   if (daily) { const WK = questWeek(); if (WK.dd !== daily.date) { WK.dd = daily.date; questStep("daily"); } }
@@ -5753,7 +5904,8 @@ function heroCard(id) {
 let selHero = "blade", selAsc = 0, selTower = "tower";
 try { const sv = JSON.parse(localStorage.getItem("rs-pick")) || {}; if (HEROES[sv.h]) selHero = sv.h; selAsc = sv.a || 0; if (sv.t === "demon") selTower = "demon"; } catch {}
 // the Demon Tower opens to a climber who has stood on top of the tower once
-const demonOpen = () => (best.wins || 0) > 0 || Object.values(META.st.wins || {}).some((n) => n > 0);
+// the demon tower opens once the tower itself has been conquered (a fiftieth floor, never the daily's tenth)
+const demonOpen = () => !!META.dopen || (META.st.climbs || []).some((r) => r.won && r.floor >= 50);
 function showHeroSel() {
   flushWipe();
   audioOn();
@@ -5838,6 +5990,7 @@ function toTitle() {
   flushWipe();
   // back to the title: a fresh demo behind it
   document.body.classList.add("title");
+  document.body.classList.remove("demon");
   $("top").hidden = true;
   $("hud").hidden = true;
   $("heroui").hidden = true;
@@ -5863,7 +6016,7 @@ function syncTitle() {
   const n = Object.keys(ACH).filter((k) => META.ach[k]).length;
   $("achn").textContent = `${n}/${Object.keys(ACH).length}`;
   dexBadge();
-  if (best.floor) $("best").textContent = tr(`최고 기록 ${best.floor}층${best.wins ? ` · 정복 ${best.wins}회` : ""}`, `Best: floor ${best.floor}${best.wins ? ` · Conquered ×${best.wins}` : ""}`);
+  if (best.floor) $("best").textContent = tr(`최고 기록 ${best.floor}층${best.wins ? ` · 정복 ${best.wins}회` : ""}${best.dfloor ? ` · 악마탑 ${best.dfloor}층` : ""}`, `Best: floor ${best.floor}${best.wins ? ` · Conquered ×${best.wins}` : ""}${best.dfloor ? ` · Demon Tower F${best.dfloor}` : ""}`);
   syncGifts();
   offerGifts();
 }
@@ -6160,8 +6313,8 @@ $("achtabs").addEventListener("click", (e) => {
 // ---------- the codex: what has been met is written in; the rest waits as ??? ----------
 const DEX_CARDS = () => Object.keys(CARDS).filter((id) => id !== "wound").sort((a, b) => (CARDS[a].rar || 0) - (CARDS[b].rar || 0));
 const foeMoves = (D) => [...D.moves, ...(D.rage || [])];
-const tierOf = (D) => (D.boss ? "boss" : D.elite ? "elite" : D.treasure ? "treasure" : "common");
-const TIER = { common: [0, tr("일반", "Common")], treasure: [1, tr("보물", "Treasure")], elite: [2, tr("정예", "Elite")], boss: [3, tr("보스", "Boss")] };
+const tierOf = (D) => (D.boss ? "boss" : D.demon ? (D.elite ? "delite" : "dcommon") : D.elite ? "elite" : D.treasure ? "treasure" : "common");
+const TIER = { common: [0, tr("일반", "Common")], treasure: [1, tr("보물", "Treasure")], elite: [2, tr("정예", "Elite")], dcommon: [0, tr("악마", "Demon")], delite: [2, tr("악마 정예", "Demon elite")], boss: [3, tr("보스", "Boss")] };
 // what a move does, in a few words (numbers grow with the floor, so the codex speaks of kinds, not amounts)
 function moveDesc(m) {
   const o = [];
@@ -6195,7 +6348,8 @@ function moveDesc(m) {
 const moveIcon = (m) => m.t === "atk" ? [m.peril ? "atk peril" : "atk", ICON.atk] : m.thorns || m.t === "thorn" ? ["thorn", ICON.thorn] : m.t === "def" ? ["def", ICON.def] : m.t === "buff" ? ["buff", ICON.buff] : m.t === "heal" ? ["heal", ICON.heal] : m.t === "summon" ? ["summon", ICON.summon] : m.t === "ghost" ? ["ghost", ICON.ghost] : m.t === "flee" ? ["flee", ICON.buff] : m.seal ? ["curse", ICON.seal] : ["curse", ICON.curse];
 let dexTab = "card", dexGrp = "all";
 const DEX_TABS = [["card", tr("카드", "Cards")], ["skill", tr("스킬", "Skills")], ["relic", tr("유물", "Relics")], ["foe", tr("몬스터", "Foes")], ["boss", tr("보스", "Bosses")]];
-const BOSS_ACT = (id) => ACTS.findIndex((a) => a.boss === id);
+// a boss's act: 0-4 in the tower, 10-14 in the demon tower
+const BOSS_ACT = (id) => { const a = ACTS.findIndex((x) => x.boss === id); return a >= 0 ? a : 10 + DEMON_ACTS.findIndex((x) => x.boss === id); };
 // relics stand on three shelves: the ones chests hold, the rare ones, and the one each hero carries from the start
 const RELIC_SHELF = [["plain", tr("유물", "Relics")], ["rare", tr("희귀 유물", "Rare relics")], ["hero", tr("영웅의 유물", "Hero relics")]];
 const shelfOf = (id) => (RELICS[id].start ? "hero" : RELICS[id].rare ? "rare" : "plain");
@@ -6285,10 +6439,11 @@ function showDex() {
     }
   } else if (dexTab === "foe") {
     $("dexnote").textContent = tr("만난 몬스터와 쓰는 걸 본 기술이 기록돼요. 몬스터를 누르면 기술을 볼 수 있어요.", "Monsters you meet and moves you see are recorded. Tap a monster to see its moves.");
-    for (const t of ["common", "treasure", "elite"]) {
+    const BAND = { common: tr("일반 몬스터", "Monsters"), treasure: tr("보물 몬스터", "Treasure"), elite: tr("정예 몬스터", "Elites"), dcommon: tr("악마탑 몬스터", "Demon Tower monsters"), delite: tr("악마탑 정예", "Demon Tower elites") };
+    for (const t of ["common", "treasure", "elite", "dcommon", "delite"]) {
       const ids = T.foes.filter((id) => tierOf(ENEMIES[id]) === t);
       if (!ids.length) continue;
-      h += dexBand(t, t === "common" ? tr("일반 몬스터", "Monsters") : t === "elite" ? tr("정예 몬스터", "Elites") : tr("보물 몬스터", "Treasure"), ids.filter((id) => d.f[id]).length, ids.length) + `<div class="dexfoes">`;
+      h += dexBand(t, BAND[t], ids.filter((id) => d.f[id]).length, ids.length) + `<div class="dexfoes">`;
       h += ids.map((id) => {
         const D = ENEMIES[id], seen = !!d.f[id], ms = foeMoves(D);
         return `<button class="dft ${t}${seen ? "" : " q"}" data-dex="${seen ? "f:" + id : ""}"><span class="pt"><img src="${foePic(id)}" alt=""></span><b>${seen ? esc(D.name) : "???"}</b><span class="pips">${ms.map((m) => `<i class="${d.m[m.key] ? "on" : ""}"></i>`).join("")}</span></button>`;
@@ -6298,7 +6453,7 @@ function showDex() {
     $("dexnote").textContent = tr("10층마다 기다리는 탑의 주인들. 체력이 절반 아래로 떨어지면 격노해 기술이 바뀌어요.", "The tower's masters, one every 10 floors. Below half health they rage and change their moves.");
     h += T.bosses.map((id) => {
       const D = ENEMIES[id], seen = !!d.f[id], ai = BOSS_ACT(id), ms = foeMoves(D), n = ms.filter((m) => d.m[m.key]).length;
-      const where = ai >= 0 ? tr(`${(ai + 1) * 10}층 · ${ACTS[ai].name}`, `Floor ${(ai + 1) * 10} · ${ACTS[ai].name}`) : "";
+      const where = ai >= 10 ? tr(`악마탑 ${(ai - 9) * 10}층 · ${DEMON_ACTS[ai - 10].name}`, `Demon F${(ai - 9) * 10} · ${DEMON_ACTS[ai - 10].name}`) : ai >= 0 ? tr(`${(ai + 1) * 10}층 · ${ACTS[ai].name}`, `Floor ${(ai + 1) * 10} · ${ACTS[ai].name}`) : "";
       return `<div class="dboss${seen ? "" : " q"}"><div class="bp"><img src="${foePic(id)}" alt=""><em>${where}</em></div><div class="bi"><div class="bh"><b>${seen ? esc(D.name) : "???"}</b><small>${tr("기술", "Moves")} ${n}/${ms.length}</small></div>${seen ? "" : `<p class="lock">${tr("아직 만나지 못한 보스예요", "Not met yet")}</p>`}<div class="phs"><div class="ph1"><h4>${tr("1페이즈", "Phase 1")}</h4><ul>${D.moves.map((m) => moveRow(m, d.m[m.key])).join("")}</ul></div>${D.rage ? `<div class="ph2"><h4>${tr("2페이즈 · 격노", "Phase 2 · Enraged")}</h4><ul>${D.rage.map((m) => moveRow(m, d.m[m.key])).join("")}</ul></div>` : ""}</div></div></div>`;
     }).join("");
   }
@@ -6941,5 +7096,5 @@ async function bakeAllArt() {
 }
 let SPEED = 1, slowT = 0, GAME_SPEED = 1;
 try { GAME_SPEED = +localStorage.getItem("rs-speed") || 1; } catch {}
-window.__rs = { BUST, PORTRAIT, render: () => renderAll(), music: () => BAND.song, renderMusic, foe: (id, t = 0.5, floor = 10) => { const e = makeEnemy(id, 0, floor); e.fx.update(t); clearFrame(e.f); e.fx.draw(e.f); return { ...frameURL(e.f, 1), scale: e.D.scale || 1 }; }, sprite: (id = "blade", pose = {}, k = 1, o) => { const L = lookFor(id, WORN.w, o ?? WORN.o[id]), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), swap: (u) => swapCard(u), COMBOS, start: (h, a, d) => startRun(h, a, d ? dailyPlan() : null), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), gain: (id, x) => gainRelic(id, x), slay: () => { for (const e of alive()) strike(e, 99999); }, playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.moves.findIndex((m) => m.peril)); }, seal: (n) => sealCards(n), wound: (n) => addWounds(n), move: (i, k) => { const e = B.enemies[i]; nextIntent(e, k); e.atb = Math.max(0, e.period - 0.1); }, dex: () => META.dex, icons: () => ICONS, RELICS, HEROES, COSTUME, MAT, OSK: () => Object.fromEntries(Object.entries(OSKINS).map(([k, v]) => [k, v.map((x) => x.id)])), qweek: () => questWeek(), qday: () => questDay(), qstep: (id, n, max) => questStep(id, n, max), enrage: (i) => enrage(B.enemies[i]), poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
+window.__rs = { BUST, PORTRAIT, render: () => renderAll(), music: () => BAND.song, renderMusic, foe: (id, t = 0.5, floor = 10) => { const e = makeEnemy(id, 0, floor); e.fx.update(t); clearFrame(e.f); e.fx.draw(e.f); return { ...frameURL(e.f, 1), scale: e.D.scale || 1 }; }, sprite: (id = "blade", pose = {}, k = 1, o) => { const L = lookFor(id, WORN.w, o ?? WORN.o[id]), f = bakeBody(posed({ ...READY, ...CARD_POSE[id], ...pose, build: HERO_BUILD[id] }), id, L); if (id === "blade") bladeLight(f, false, L, 0.3); return frameURL(f, k); }, spk: SPK, mkpath: (seg) => makePath(seg), store: (t) => showStore(t), coins: (n) => gainCoins(n), set speed(v) { SPEED = v; }, rank: () => showRecords(), dodge: () => dodge(), DG, get hero() { return hero; }, set onTick(f) { TICK = f; }, ult: () => useUlt(), swap: (u) => swapCard(u), COMBOS, start: (h, a, d, dm) => startRun(h, a, d ? dailyPlan() : null, dm), META: () => META, potion: (id) => gainPotion(id), usePotion: (i) => usePotion(i), ach: () => META.ach, go: { shop: () => showShop(), treasure: () => showTreasure(), event: () => showEvent(), rest: () => showRest(), path: () => showPath(), reward: () => showReward(false, 20), deck: () => showDeck(), fight: (k, ids) => startBattle(k || "fight", ids) }, give: (id) => R.relics.push(id), gain: (id, x) => gainRelic(id, x), slay: () => { for (const e of alive()) strike(e, 99999); }, playCard: (u, e) => playCard(u, e), pause: (on) => setPause(on), RT, stat: (c) => stat(c), focus: (e) => { B.focus = e; }, get B() { return B; }, get R() { return R; }, get scene() { return scene; }, CARDS, xp: (n) => gainXP(n), fever: (n) => gainFever(n), SKILLS, peril: (i) => { const e = B.enemies[i]; nextIntent(e, e.moves.findIndex((m) => m.peril)); }, seal: (n) => sealCards(n), wound: (n) => addWounds(n), move: (i, k) => { const e = B.enemies[i]; nextIntent(e, k); e.atb = Math.max(0, e.period - 0.1); }, dex: () => META.dex, icons: () => ICONS, RELICS, HEROES, COSTUME, MAT, OSK: () => Object.fromEntries(Object.entries(OSKINS).map(([k, v]) => [k, v.map((x) => x.id)])), qweek: () => questWeek(), qday: () => questDay(), qstep: (id, n, max) => questStep(id, n, max), enrage: (i) => enrage(B.enemies[i]), poise: (i, p) => poiseHit(B.enemies[i], p), eta: (e) => etaOf(e) / GAME_SPEED, get juice() { return { bits: bits.length, stopT, kickX, kickY }; } };
 boot();

@@ -52,6 +52,22 @@ const BADGES = {
     "..kRRrrrRRk..",
     "...kkkkkkk...",
   ],
+  // the Demon Tower conquered: a crown of horns, red-hot
+  dcrown: [
+    ".............",
+    "..k.......k..",
+    ".kgk.....kgk.",
+    ".kgGk.k.kGgk.",
+    "..kgkkrkkgk..",
+    ".kRrkrrrkrRk.",
+    ".kRrrrrrrrRk.",
+    ".kRrgrrrgrRk.",
+    ".kRrrrrrrrRk.",
+    ".kRRRRRRRRRk.",
+    ".kkkkkkkkkkk.",
+    ".............",
+    ".............",
+  ],
   tower: [
     "....kkkkk....",
     "...kgkgkgk...",
@@ -644,6 +660,8 @@ let memo = null;
 export function uiArt() {
   if (memo) return memo;
   const badges = {}, souls = {}, relics = {};
+  // the Demon Tower's best: the tower, burning
+  BADGES.dtower ||= BADGES.tower.map((r) => r.replace(/g/g, "r").replace(/G/g, "R").replace(/h/g, "g"));
   for (const [k, rows] of Object.entries(BADGES)) badges[k] = paint(rows, BADGE).toDataURL();
   for (const [k, rows] of Object.entries(SOULS)) souls[k] = paint(rows, SOUL).toDataURL();
   for (const [k, rows] of Object.entries(RELIC_ART)) relics[k] = paint(rows, RELIC_PAL).toDataURL();
