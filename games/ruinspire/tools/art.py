@@ -72,6 +72,14 @@ CARDS = {
     "singularity": "a swirling vortex of dark violet cosmic energy floating above the floor, a black sphere ringed with purple lightning, stones spiraling inward",
     "timestop": "a giant glowing golden clock face with roman numerals frozen in the air, time magic runes and floating motes of light",
     "worldsplit": "a colossal flaming golden greatsword splitting the earth in two, a massive glowing fissure and an epic shockwave",
+    # the Demon Tower's own cards
+    "hellblade": "a jagged black demonic sword wreathed in roaring red hellfire, slashing in a fiery crimson arc, embers and sparks flying",
+    "hellpillar": "a towering pillar of white hot hellfire erupting from a cracked glowing lava floor, molten embers and black smoke",
+    "shadowflame": "violet and black shadow flames burning low across a stone floor, dark purple embers and wisps of black smoke rising",
+    "soulrend": "pale glowing ghost skulls circling a cold green soul flame, spectral wisps being torn away and swirling",
+    "pact": "a clawed red demon hand clutching a glowing crimson crystal heart, blood red mist and flickering flames around it",
+    "demonhide": "a dark iron tower shield covered in black dragon scales with two curved horns on top, glowing red cracks, a burning red aura",
+    "doom": "a huge black sphere of dark energy bursting with violet lightning over a burning red demonic sigil on the floor, a dark shockwave",
 }
 BG_STYLE = ("pixel art, 16-bit 2D side view game background, {s}, wide flat stone floor across the whole bottom "
             "for characters to stand on, empty scene, no characters, no text")

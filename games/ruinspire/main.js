@@ -86,6 +86,10 @@ import * as pillarF from "../../src/fx/holy/holy-pillar.js";
 import * as tornadoF from "../../src/fx/fire/fire-tornado.js";
 import * as holeF from "../../src/fx/shadow/black-hole.js";
 import * as clockF from "../../src/fx/arcane/time-stop.js";
+import * as flamePillarF from "../../src/fx/fire/flame-pillar.js";
+import * as shadowFlamesF from "../../src/fx/shadow/shadow-flames.js";
+import * as darkExpF from "../../src/fx/shadow/dark-explosion.js";
+import * as skullsF from "../../src/fx/shadow/necro-skulls.js";
 import * as exclaimFx from "../../src/fx/ui/exclamation.js";
 import * as burstFx from "../../src/fx/arcane/mana-burst.js";
 import * as collectFx from "../../src/fx/pickups/collect-burst.js";
@@ -708,6 +712,14 @@ const CARDS = {
   singularity: { name: tr("암흑 특이점", "Singularity"), cost: 3, fx: spellFx, foe: holeF, foeT: 0.9, foeLife: 1.5, foeAoe: true, d: 15, aoe: true, vuln: 2, weak: 2, up: { d: 20 }, rar: 4 },
   timestop: { name: tr("시간 정지", "Time Stop"), cost: 2, fx: spellFx, foe: clockF, foeT: 0.35, foeAoe: true, aoe: true, stop: 4, draw: 2, exhaust: true, up: { stop: 5, draw: 3 }, rar: 4 },
   worldsplit: { name: tr("천지개벽", "World Splitter"), cost: 3, fx: cleaveFx, d: 30, vuln: 2, up: { d: 40 }, rar: 4 },
+  // found only in the Demon Tower: hellfire and dark pacts
+  hellblade: { name: tr("지옥검", "Hellblade"), cost: 1, fx: swordSlash, d: 9, poison: 3, up: { d: 12, poison: 4 }, rar: 2, demon: true },
+  hellpillar: { name: tr("지옥불 기둥", "Hellfire Pillar"), cost: 2, fx: spellFx, foe: flamePillarF, foeT: 0.66, foeLife: 2.2, d: 16, poison: 4, up: { d: 22, poison: 5 }, rar: 3, demon: true },
+  shadowflame: { name: tr("그림자 불꽃", "Shadowflame"), cost: 1, fx: spellFx, foe: shadowFlamesF, foeT: 0.4, foeLife: 1.5, d: 4, aoe: true, weak: 2, poison: 2, up: { d: 6, poison: 3 }, rar: 2, demon: true },
+  soulrend: { name: tr("영혼 착취", "Soul Rend"), cost: 2, fx: spellFx, foe: skullsF, foeT: 0.55, foeLife: 1.4, d: 12, heal: 6, up: { d: 16, heal: 8 }, rar: 3, demon: true },
+  pact: { name: tr("악마의 계약", "Demon Pact"), cost: 0, fx: rageFx, hpCost: 6, str: 3, energy: 2, exhaust: true, up: { hpCost: 4, str: 4 }, rar: 3, demon: true },
+  demonhide: { name: tr("악마의 껍질", "Demon Hide"), cost: 0, fx: blockFx, block: 8, str: 1, up: { block: 11 }, rar: 3, demon: true },
+  doom: { name: tr("멸망의 낙인", "Mark of Doom"), cost: 3, fx: spellFx, foe: darkExpF, foeT: 0.52, foeLife: 2.0, foeAoe: true, d: 14, aoe: true, vuln: 3, weak: 2, up: { d: 19 }, rar: 4, demon: true },
   // a curse: it clogs the hand
   wound: { name: tr("상처", "Wound"), cost: 0, unplay: true, rar: -1 },
 };
@@ -718,12 +730,12 @@ const KIND = { atk: tr("공격", "Attack"), pow: tr("능력", "Power"), skl: tr(
 // every card has a style; some orders of styles, played in one turn, chain into a combo
 const TAG = tr({ slash: "베기", pierce: "찌르기", blunt: "타격", magic: "마법", guard: "방어", focus: "집중" }, { slash: "Slash", pierce: "Pierce", blunt: "Blunt", magic: "Magic", guard: "Guard", focus: "Focus" });
 const TAGOF = {
-  slash: ["strike", "double", "spin", "storm", "cleave", "combo", "flurry", "claw", "scythe", "dash", "whip", "worldsplit"],
+  slash: ["strike", "double", "spin", "storm", "cleave", "combo", "flurry", "claw", "scythe", "dash", "whip", "worldsplit", "hellblade"],
   pierce: ["thrust", "arrow", "lance", "sweep", "beam"],
   blunt: ["hammer", "uppercut", "stomp", "pound", "finisher", "burst", "earthspike"],
-  magic: ["missiles", "chain", "clap", "nova", "ring", "fireball", "smite", "call", "meteor", "icicle", "plague", "starfall", "hands", "drain", "bolt", "tendril", "pillar", "firestorm", "singularity"],
-  guard: ["defend", "shield", "bulwark"],
-  focus: ["haste", "flow", "rage", "charge", "shout", "heal", "timestop"],
+  magic: ["missiles", "chain", "clap", "nova", "ring", "fireball", "smite", "call", "meteor", "icicle", "plague", "starfall", "hands", "drain", "bolt", "tendril", "pillar", "firestorm", "singularity", "hellpillar", "shadowflame", "soulrend", "doom"],
+  guard: ["defend", "shield", "bulwark", "demonhide"],
+  focus: ["haste", "flow", "rage", "charge", "shout", "heal", "timestop", "pact"],
 };
 const ATK = ["slash", "pierce", "blunt", "magic"];
 // cards fall in four kinds by what they do: weapon attacks, magic, guard and support (curses on their own)
@@ -797,6 +809,7 @@ function cardText(inst, live = false) {
   if (c.poison) out.push(`${tr("독", "Poison")} ${c.poison}`);
   if (c.heal) out.push(tr(`체력 <b>${c.heal}</b> 회복`, `Heal <b>${c.heal}</b>`));
   if (c.draw) out.push(tr(`카드 ${c.draw}장 뽑기`, `Draw ${c.draw}`));
+  if (c.hpCost) out.push(tr(`체력 <b>${c.hpCost}</b> 지불`, `Pay <b>${c.hpCost}</b> HP`));
   if (c.str) out.push(`${tr("힘", "Strength")} +${c.str}`);
   if (c.energy) out.push(`${tr("에너지", "Energy")} +${c.energy}`);
   if (c.stop) out.push(tr(`모든 적 <b>${c.stop}</b>초 정지`, `Freeze all enemies <b>${c.stop}</b>s`));
@@ -920,6 +933,12 @@ const RELICS = {
   helm: { name: tr("불굴의 투구", "Unyielding Helm"), desc: tr("체력이 30% 이하일 때 받는 피해 -30%", "Take 30% less damage while below 30% HP") },
   mirror: { name: tr("반사의 거울", "Mirror of Reflection"), desc: tr("패링으로 튕겨내는 피해 3배", "Parries throw back three times the damage"), rare: true },
   hand: { name: tr("망자의 손", "Dead Man's Hand"), desc: tr("적을 쓰러뜨릴 때마다 에너지 +1", "Gain 1 energy for every enemy you slay") },
+  // found only in the Demon Tower
+  dhorn: { name: tr("악마의 뿔", "Demon Horn"), desc: tr("전투 시작 시 힘 +2, 대신 받는 피해 +10%", "Start each battle with +2 Strength, but take 10% more damage"), demon: true },
+  brimstone: { name: tr("유황 결정", "Brimstone"), desc: tr("적이 쓰러지면 폭발해 다른 모든 적에게 피해 8", "A slain enemy bursts, dealing 8 to all the others"), demon: true },
+  cinder: { name: tr("잿불 반지", "Cinder Ring"), desc: tr("독에 걸린 적에게 주는 피해 +25%", "+25% damage to poisoned enemies"), demon: true },
+  soulstone: { name: tr("영혼석", "Soul Stone"), desc: tr("이번 등반에서 얻는 영혼 +30%", "+30% souls from this climb"), demon: true },
+  hellmail: { name: tr("지옥 갑주", "Hellforged Mail"), desc: tr("패링하면 공격한 적에게 독 5", "Parrying poisons the attacker for 5"), demon: true, rare: true },
 };
 const ICONS = {};
 // the biggest solid blob of a picture (8-connected, alpha over th): the item itself, without its sparks, trails and shadow
@@ -1007,8 +1026,11 @@ function gainRelic(id, extra = {}) {
   renderTop();
 }
 function relicPool(n, rare = false) {
-  const pool = Object.keys(RELICS).filter((k) => !RELICS[k].start && isOpen(RELICS[k]) && !R.relics.includes(k) && (rare || !RELICS[k].rare || Math.random() < 0.3));
-  return shuffle(pool).slice(0, n);
+  const pool = shuffle(Object.keys(RELICS).filter((k) => !RELICS[k].start && isOpen(RELICS[k]) && !R.relics.includes(k) && (!RELICS[k].demon || R.demon) && (rare || !RELICS[k].rare || Math.random() < 0.3)));
+  // the Demon Tower's chests lean to its own relics
+  const i = R.demon ? pool.findIndex((k) => RELICS[k].demon) : -1;
+  if (i > 0 && Math.random() < 0.5) pool.unshift(pool.splice(i, 1)[0]);
+  return pool.slice(0, n);
 }
 function relicHTML(id, big = false) {
   const r = RELICS[id];
@@ -1661,7 +1683,7 @@ const hero = { x: 96, tx: HOME, act: null, hurtT: 0, flash: 0, ghost: 0, dead: f
 let fxs = []; // things that play out on the stage: { update(dt), draw(frame), done(), layer }
 // particles: off the blade as it swings, out of every blow by its kind and element, round spells, heals and guards
 const SPK = createSparks(() => FLOOR - 1, () => calm.matches, () => !!OPT.fx);
-const CARD_EL = { fireball: "fire", ring: "fire", meteor: "fire", nova: "ice", lance: "ice", icicle: "ice", chain: "shock", clap: "shock", call: "shock", smite: "holy", starfall: "holy", heal: "holy", bulwark: "holy", drain: "shadow", hands: "shadow", scythe: "shadow", plague: "poison", missiles: "arcane", beam: "arcane", stomp: "earth", pound: "earth" };
+const CARD_EL = { hellblade: "fire", hellpillar: "fire", shadowflame: "shadow", soulrend: "shadow", doom: "shadow", pact: "fire", fireball: "fire", ring: "fire", meteor: "fire", nova: "ice", lance: "ice", icicle: "ice", chain: "shock", clap: "shock", call: "shock", smite: "holy", starfall: "holy", heal: "holy", bulwark: "holy", drain: "shadow", hands: "shadow", scythe: "shadow", plague: "poison", missiles: "arcane", beam: "arcane", stomp: "earth", pound: "earth" };
 const SKIN_EL = { char: "fire", ice: "ice", shock: "shock", holy: "holy", shadow: "shadow", curse: "shadow", poison: "poison" };
 // a swing bought in the shop lends its element to plain blows
 const TRAIL_EL = { fire: "fire", ice: "ice", venom: "poison", bolt: "shock", abyss: "shadow", aurora: "arcane", royal: "holy" };
@@ -1848,6 +1870,7 @@ function startBattle(kind, forced, lesson = false) {
   showScreen(null);
   $("hud").hidden = false;
   if (has("ruby")) B.hero.str += 1;
+  if (has("dhorn")) B.hero.str += 2;
   if (has("frost")) for (const e of B.enemies) e.weak += 2;
   if (has("grimoire")) for (const e of B.enemies) e.poison += 3 + (has("venom") ? 2 : 0);
   if (M("toxic")) { for (const e of B.enemies) e.poison += 4; B.hero.poison += 2; }
@@ -2452,6 +2475,11 @@ async function resolveCard(q) {
     if (t) { addFx(bluntFx, t.x, t.y - Math.min(30, t.D.top * 0.4), {}); strike(t, got); }
   }
   if (has("bell") && c.tag === "focus" && !B.bell) { B.bell = true; floatAt(HOME, FLOOR - 76, tr("다음 공격 2배", "Next attack ×2"), "buff"); }
+  // a pact is paid in blood, but it never kills
+  if (c.hpCost) {
+    const lost = Math.min(c.hpCost, R.hp - 1);
+    if (lost > 0) { R.hp -= lost; floatAt(HOME, FLOOR - 58, String(lost), "hurt"); SPK.impact(hero.x, FLOOR - 40, "magic", "fire", 0.8); snd("pact", 110, 0.32, "sawtooth", 0.05, 0.45); }
+  }
   if (c.str) { B.hero.str += c.str; floatAt(hero.x, FLOOR - 64, tr(`힘 +${c.str}`, `Strength +${c.str}`), "buff"); }
   if (c.energy) { B.energy = Math.min(B.maxE + 3, B.energy + c.energy); floatAt(hero.x, FLOOR - 64, tr(`에너지 +${c.energy}`, `Energy +${c.energy}`), "buff"); }
   if (c.heal && !c.d) healHero(c.heal);
@@ -3004,6 +3032,7 @@ function hitEnemy(e, c, h, first = true, ctx = { combo: 0, crit: false }) {
   if (B.hero.weak) d *= 0.75;
   if (e.vuln) d *= 1.5;
   if (e.broken) d *= 1.5;
+  if (e.poison > 0 && has("cinder")) d *= 1.25;
   // a monster that has just swung stands wide open
   const open = B.kind !== "demo" && (e.st === "open" || e.openG > 0);
   if (open) d *= has("metronome") ? 1.6 : 1.3;
@@ -3103,6 +3132,11 @@ function killEnemy(e) {
   questProg("kill");
   moGain(4);
   if (has("hand") && B.live && B.energy < B.maxE + 3) { B.energy += 1; floatAt(HOME, FLOOR - 84, tr("에너지 +1", "+1 energy"), "buff"); }
+  if (has("brimstone") && B.live && alive().length) {
+    const b = B;
+    addFx(boomFx, e.x, e.y - Math.min(26, e.D.top * 0.4), { scale: 1.3 });
+    sleep(0.14).then(() => { if (B !== b || !b.live) return; shake(0.16, 2.5); for (const o of alive()) { addFx(sparkFx, o.x, o.y - Math.min(30, o.D.top * 0.4), {}); strike(o, 8); } renderEnemies(); });
+  }
   if (B.tok === e) { B.tok = null; B.tokT = 0.3; }
   e.ltx = 0;
   addFx(coinDropFx, e.x, FLOOR, {});
@@ -3461,6 +3495,7 @@ function parried(e, m) {
   META.st.parries = (META.st.parries || 0) + 1;
   questProg("parry");
   floatAt(hero.x + 8, FLOOR - 70, tr("패링!", "Parry!"), "perfect parry");
+  if (has("hellmail") && !e.dead) { e.poison += 5; floatAt(e.x, e.y - e.D.top - 22, tr("독 5", "Poison 5"), "poison"); }
   addFx(sparkFx, hero.x + 18, FLOOR - 24, {});
   SPK.parry(hero.x + 18, FLOOR - 26);
   snd("parry", 1560, 0.08, "square", 0.05, 0.5);
@@ -3647,6 +3682,7 @@ async function enemyMove(e) {
 
 function hurtHero(d, poison = false, pierce = false) {
   if (!poison && has("helm") && R.hp <= R.max * 0.3) d = Math.max(1, Math.round(d * 0.7));
+  if (!poison && has("dhorn")) d = Math.round(d * 1.1);
   let dmg = d;
   if (!poison && !pierce) {
     const bl = Math.min(B.hero.block, d);
@@ -4806,7 +4842,7 @@ function cardHTML(inst, i, live) {
   const c = stat(inst), playable = !live || canPlay(inst), mid = live && B ? (B.hand.length - 1) / 2 : i;
   const ahead = live && B && B.seq ? [...B.seq, ...B.queue.filter((q) => !q.ult).map((q) => stat(q.inst).tag).filter(Boolean)].slice(-3) : null;
   const cb = ahead && playable ? comboFor(ahead, c.tag) : null;
-  return `<button class="card r${c.rar} ${c.kind === "curse" ? "skl" : c.kind}${pureGuard(c) ? " gd" : ""} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${live && B && B.swapMode ? "swap" : ""}${live && inst.seal > 0 ? " sealed" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
+  return `<button class="card r${c.rar} ${c.kind === "curse" ? "skl" : c.kind}${pureGuard(c) ? " gd" : ""}${c.demon ? " dm" : ""} ${playable ? "" : "off"} ${cb ? "cb" : ""} ${live && B && B.swapMode ? "swap" : ""}${live && inst.seal > 0 ? " sealed" : ""}" data-uid="${inst.uid}" style="--i:${i};--r:${i - mid};--a:${Math.abs(i - mid)}">
     <span class="cost">${c.unplay ? "–" : c.cost}</span>${live && inst.seal > 0 ? `<i class="sealmark">${ICON.seal}</i>` : ""}${live && c.tag === "guard" && !touchy.matches ? `<i class="kcap">0</i>` : ""}
     ${cb ? `<span class="cbadge">${tr("콤보!", "Combo!")} ${esc(cb.name)}</span>` : ""}
     <span class="art">${artOf(c.id) ? `<img src="${artOf(c.id)}" data-art="${c.id}" alt="">` : ""}</span>
@@ -5123,7 +5159,8 @@ $("rooms").addEventListener("click", (e) => {
   }), 330);
 });
 
-const cardPool = () => Object.values(CARDS).filter((c) => c.rar > 0 && isOpen(c) && (c.rar < 4 || (R && R.floor >= 11)));
+// the Demon Tower's own cards turn up only there
+const cardPool = () => Object.values(CARDS).filter((c) => c.rar > 0 && isOpen(c) && (!c.demon || (R && R.demon)) && (c.rar < 4 || (R && R.floor >= 11)));
 // the odds of each rarity on a reward: higher in the tower, the better the cards (a legendary from floor 11)
 function rarOdds(elite, f = R.floor || 1) {
   const leg = f >= 11 ? Math.min(0.07, 0.012 + (f - 11) * 0.003) * (elite ? 2.5 : 1) : 0;
@@ -5135,6 +5172,11 @@ function rewardChoices(elite) {
   const pool = cardPool(), aff = HEROES[R.hero]?.aff || [];
   if (elite === "shop") return pool;
   const out = [], { leg, rare, unc } = rarOdds(elite);
+  // in the Demon Tower one of the three is often a card of hellfire (an elite's spoils, half the time)
+  if (R.demon && Math.random() < (elite ? 0.5 : 0.2)) {
+    const dem = pool.filter((c) => c.demon && (c.rar < 4 || Math.random() < 0.35));
+    if (dem.length) out.push(pick(dem).id);
+  }
   let guard = 0;
   while (out.length < 3 && guard++ < 200) {
     const r = Math.random(), want = r < leg ? 4 : r < leg + rare ? 3 : r < leg + rare + unc ? 2 : 1;
@@ -5482,7 +5524,7 @@ function earnSouls(won) {
   if (R.soulsGiven) return R.soulsGiven;
   const a = R.soulsAt || { floor: 0, elites: 0, wins: 0 };
   let n = Math.round((R.floor - a.floor) * 1.5) + (R.elites - a.elites) * 3 + (R.wins - a.wins) + (won ? 30 : 0);
-  n = Math.round(n * (1 + 0.2 * (R.asc || 0)) * (R.demon ? DEMON_K.souls : 1));
+  n = Math.round(n * (1 + 0.2 * (R.asc || 0)) * (R.demon ? DEMON_K.souls : 1) * (has("soulstone") ? 1.3 : 1));
   if (R.daily) {
     const rec = META.daily[R.date] || {};
     if (!rec.paid) n *= 2;
@@ -6351,8 +6393,8 @@ const DEX_TABS = [["card", tr("카드", "Cards")], ["skill", tr("스킬", "Skill
 // a boss's act: 0-4 in the tower, 10-14 in the demon tower
 const BOSS_ACT = (id) => { const a = ACTS.findIndex((x) => x.boss === id); return a >= 0 ? a : 10 + DEMON_ACTS.findIndex((x) => x.boss === id); };
 // relics stand on three shelves: the ones chests hold, the rare ones, and the one each hero carries from the start
-const RELIC_SHELF = [["plain", tr("유물", "Relics")], ["rare", tr("희귀 유물", "Rare relics")], ["hero", tr("영웅의 유물", "Hero relics")]];
-const shelfOf = (id) => (RELICS[id].start ? "hero" : RELICS[id].rare ? "rare" : "plain");
+const RELIC_SHELF = [["plain", tr("유물", "Relics")], ["rare", tr("희귀 유물", "Rare relics")], ["hero", tr("영웅의 유물", "Hero relics")], ["demon", tr("악마탑 유물", "Demon Tower relics")]];
+const shelfOf = (id) => (RELICS[id].start ? "hero" : RELICS[id].demon ? "demon" : RELICS[id].rare ? "rare" : "plain");
 const heroOfRelic = (id) => Object.keys(HEROES).find((h) => HEROES[h].trait === id);
 function dexTally() {
   const d = META.dex, cards = DEX_CARDS(), sks = Object.keys(SKILLS), all = Object.keys(ENEMIES);
@@ -6395,7 +6437,7 @@ const relicImg = (id) => (ICONS[id] ? `<img${RELICS[id].icon ? "" : ' class="px"
 function relicTile(id, seen) {
   const r = RELICS[id], g = shelfOf(id);
   if (seen) return `<button class="dsk rl" data-dex="r:${id}"><i class="gem rl-${g}">${relicImg(id)}</i><b>${esc(r.name)}</b></button>`;
-  const lock = !!r.lock && !isOpen(r), hint = lock || g === "hero";
+  const lock = !!r.lock && !isOpen(r), hint = lock || g === "hero" || g === "demon";
   return `<button class="dsk rl q${lock ? " lk" : ""}" data-dex="${hint ? "h:" + id : ""}"><i class="gem">${relicImg(id)}</i><b>${lock ? tr("잠김", "Locked") : "???"}</b></button>`;
 }
 // a ribbon over each shelf: its name, how much of it is found, and a bar
@@ -6415,7 +6457,7 @@ function showDex() {
   $("dextabs").innerHTML = DEX_TABS.map(([k, n]) => `<button data-c="${k}" class="dt-${k}${k === dexTab ? " on" : ""}"><i class="ti"></i>${n}<small>${pct(...T.t[k])}%</small></button>`).join("");
   let h = "";
   if (dexTab === "card") {
-    $("dexnote").textContent = tr("카드를 얻거나 보상·상점에서 보면 기록돼요. 기록된 카드를 누르면 강화 모습도 볼 수 있어요.", "Recorded when you own a card or see it offered. Tap a recorded card to see it upgraded.");
+    $("dexnote").textContent = tr("카드를 얻거나 보상·상점에서 보면 기록돼요. 기록된 카드를 누르면 강화 모습도 볼 수 있어요. 붉은 명판의 카드는 악마탑에서만 나와요.", "Recorded when you own a card or see it offered. Tap a recorded card to see it upgraded. Cards with a red nameplate turn up only in the Demon Tower.");
     // attack, magic, defense and support each have a shelf (rarest last); the chips above show one kind alone
     const G = CGROUPS.map((g) => ({ ...g, ids: T.cards.filter((id) => cgOf(CARDS[id]) === g.k) })).filter((g) => g.ids.length);
     if (dexGrp !== "all" && !G.some((g) => g.k === dexGrp)) dexGrp = "all";
@@ -6425,7 +6467,7 @@ function showDex() {
     for (const g of G) {
       if (dexGrp !== "all" && g.k !== dexGrp) continue;
       h += dexBand("g-" + g.k, g.name, got(g.ids), g.ids.length, cgIcon(g.k), g.sub) + `<div class="dexcards">`;
-      h += g.ids.map((id) => { const r = CARDS[id].rar || 0, n = i++; return d.c[id] ? cardHTML({ id, up: false, uid: -200 - n }, n, false).replace('<button class="card', `<button data-dex="c:${id}" class="card`) : `<button class="card dexq r${r}" data-dex="" aria-label="???"><b>?</b></button>`; }).join("") + "</div>";
+      h += g.ids.map((id) => { const r = CARDS[id].rar || 0, n = i++; return d.c[id] ? cardHTML({ id, up: false, uid: -200 - n }, n, false).replace('<button class="card', `<button data-dex="c:${id}" class="card`) : `<button class="card dexq r${r}${CARDS[id].demon ? " dm" : ""}" data-dex="" aria-label="???"><b>?</b>${CARDS[id].demon ? `<small>${tr("악마탑", "Demon Tower")}</small>` : ""}</button>`; }).join("") + "</div>";
     }
   } else if (dexTab === "skill") {
     $("dexnote").textContent = tr("레벨업에서 고를 수 있게 나오면 기록돼요. 누르면 단계별 효과를 볼 수 있어요.", "Recorded when a level-up offers it. Tap one to see every level.");
@@ -6473,11 +6515,11 @@ function showDexEntry(key) {
     // a relic up close: its picture, its shelf, what it does and where it is found (or, unseen, how to find it)
     const r = RELICS[id], g = shelfOf(id), hid = heroOfRelic(id), tag = `<em class="tier rl-${g}">${RELIC_SHELF.find((x) => x[0] === g)[1]}</em>`;
     if (k === "r") {
-      const from = g === "hero" ? tr(`${HEROES[hid].name}가 처음부터 지니고 있어요`, `The ${HEROES[hid].name} carries it from the start`) : tr("보물 상자 · 강적 · 상점에서 얻어요", "Found in chests, on elites and in shops");
+      const from = g === "hero" ? tr(`${HEROES[hid].name}가 처음부터 지니고 있어요`, `The ${HEROES[hid].name} carries it from the start`) : g === "demon" ? tr("악마탑의 보물 상자 · 강적 · 상점에서만 얻어요", "Found only in the Demon Tower's chests, elites and shops") : tr("보물 상자 · 강적 · 상점에서 얻어요", "Found in chests, on elites and in shops");
       h = `<div class="dxrl"><i class="gem lg rl-${g}">${relicImg(id)}</i><div>${tag}<h3>${esc(r.name)}</h3></div></div><p class="dxdesc">${esc(r.desc)}</p><p class="dxfrom">${from}</p>`;
     } else {
       const a = r.lock && ACH[r.lock];
-      const how = g === "hero" ? tr(`${HEROES[hid].name}로 탑에 오르면 기록돼요`, `Climb as the ${HEROES[hid].name} to record it`) : tr(`도전과제 「${a ? a.name : "?"}」를 달성하면 탑에 나타나요`, `Earn the achievement "${a ? a.name : "?"}" and it joins the tower`);
+      const how = g === "hero" ? tr(`${HEROES[hid].name}로 탑에 오르면 기록돼요`, `Climb as the ${HEROES[hid].name} to record it`) : g === "demon" ? tr("악마탑에서만 나오는 유물이에요. 탑을 정복하면 악마탑이 열려요", "A relic found only in the Demon Tower, which opens once you conquer the tower") : tr(`도전과제 「${a ? a.name : "?"}」를 달성하면 탑에 나타나요`, `Earn the achievement "${a ? a.name : "?"}" and it joins the tower`);
       h = `<div class="dxrl q"><i class="gem lg">${relicImg(id)}</i><div>${tag}<h3>???</h3></div></div><p class="dxdesc lock">${how}</p>${a && a.desc ? `<p class="dxfrom">${esc(a.desc)}</p>` : ""}`;
     }
   } else if (k === "s") {
