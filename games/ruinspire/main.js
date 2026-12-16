@@ -1925,7 +1925,8 @@ function makeEnemy(id, x, floor) {
   // (from the second floor on, a little hardier again: the first fight stays a gentle start)
   let hpK = D0(id).boss ? 3.3 * 1.06 * (A(7) ? 1.2 : 1) * (1 + Math.min(2, Math.ceil(floor / 10) - 1) * 0.65 + Math.max(0, Math.ceil(floor / 10) - 3) * (R && R.demon ? 0.4 : 0.33)) : 2.2 * (1 + floor * 0.09) * (floor > 1 ? 1.08 : 1);
   if (R && R.hero) hpK *= (A(1) ? 1.1 : 1) * (A(9) ? 1.1 : 1) * (M("giant") ? 1.3 : 1);
-  if (R) hpK *= D0(id).boss ? steep(floor, 1.015, 1.045, 1.022) : steep(floor, 1.02, 1.06, 1.03);
+  // (the tower's last two acts thin their crowds' health a little: rests are few now, and the long fights wore climbers down)
+  if (R) hpK *= D0(id).boss ? steep(floor, 1.015, 1.045, 1.022) : steep(floor, 1.02, 1.06, R.demon ? 1.03 : 1.026);
   // past the first two floors, every monster is a touch hardier; in the last act, hardier floor by floor
   if (floor >= 3) hpK *= 1.05;
   if (floor > 40) hpK *= 1 + Math.min(10, floor - 40) * (R && R.demon ? 0.01 : 0.005);
