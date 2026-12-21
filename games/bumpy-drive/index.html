@@ -14,6 +14,7 @@ canvas{display:block}
 .box{background:#fff;border-radius:16px;padding:16px 20px;width:min(340px,88vw);text-align:center}
 h1,h2{margin:4px 0;color:#ff5a36}
 p{margin:8px 0}
+.hint{color:#666;font-size:14px}
 button{display:block;width:100%;font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px;margin:6px 0;background:#eee;cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
 .go{background:#ff5a36;color:#fff;font-size:22px}
@@ -27,15 +28,37 @@ button:disabled{opacity:.4;cursor:default}
 <div id="brake" class="pad hide">◀</div><div id="gas" class="pad hide">▶</div>
 <div id="ui"></div>
 <script>
-// Poki SDK wrapper: no-ops when the SDK is missing
+// Sound: Web Audio, no files
+let ac, master, eng, engGain;
+function audioOn() {
+  if (ac) return ac.resume();
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain(); master.connect(ac.destination);
+  eng = ac.createOscillator(); eng.type = 'sawtooth';
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+  engGain = ac.createGain(); engGain.gain.value = 0;
+  eng.connect(lp).connect(engGain).connect(master); eng.start();
+}
+function beep(f, d, type = 'square', v = .08, f2 = f) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g).connect(master); o.start(t); o.stop(t + d);
+}
+const tune = (...fs) => fs.forEach((f, i) => setTimeout(() => beep(f, .12), i * 70));
+const mute = on => master && (master.gain.value = on ? 0 : 1);
+document.addEventListener('visibilitychange', () => ac && (document.hidden ? ac.suspend() : ac.resume()));
+
+// Poki SDK wrapper: no-ops when the SDK is missing; sound is muted during ads
 const P = () => window.PokiSDK;
 const sdk = {
   init: () => P() ? P().init().catch(() => {}) : Promise.resolve(),
   loaded: () => P() && P().gameLoadingFinished(),
   start: () => P() && P().gameplayStart(),
   stop: () => P() && P().gameplayStop(),
-  ad: () => P() ? P().commercialBreak() : Promise.resolve(),
-  reward: () => P() ? P().rewardedBreak() : Promise.resolve(true),
+  ad: () => P() ? P().commercialBreak(() => mute(1)).then(() => mute(0)) : Promise.resolve(),
+  reward: () => P() ? P().rewardedBreak(() => mute(1)).then(ok => (mute(0), ok)) : Promise.resolve(true),
 };
 
 // Save data and upgrades
@@ -43,19 +66,31 @@ const UP = { engine: 'Engine', fuel: 'Fuel tank', coin: 'Coin bonus' }, MAX = 10
 const save = { coins: 0, best: 0, lv: { engine: 0, fuel: 0, coin: 0 } };
 try { Object.assign(save, JSON.parse(localStorage.bumpyDrive || '{}')); } catch (e) {}
 const store = () => { try { localStorage.bumpyDrive = JSON.stringify(save); } catch (e) {} };
-const cost = l => Math.round(80 * 1.55 ** l);
+const cost = l => Math.round(120 * 1.65 ** l);
 
-// World: hills get steeper the farther you go
-const PX = 20, R = 13, L = 56, G = 500; // px per meter, wheel radius, wheelbase, gravity
-const ground = x => -(Math.sin(x * .0021) * 70 + Math.sin(x * .0057 + 1) * 35 + Math.sin(x * .013 + 2) * 12)
-  * Math.min(Math.max(x / 600, 0), 1) * (1 + x / 8000);
+// World: a downhill start, jump humps, hills that get steeper the farther you go
+const PX = 20, R = 13, L = 56, G = 450; // px per meter, wheel radius, wheelbase, gravity
+const ground = x => {
+  const e = Math.min(Math.max(x / 600, 0), 1);
+  return -((Math.sin(x * .0021) * 70 + Math.sin(x * .0057 + 1) * 35 + Math.sin(x * .013 + 2) * 12) * e * (1 + x / 8000)
+    + Math.max(0, Math.sin(x * .005 - 2)) ** 6 * 70 * e
+    + Math.max(0, 400 - x) * .25);
+};
 const canX = i => (150 * i + 15 * i * i) * PX; // fuel cans; the gaps grow
 
-let car, fuel, tank, far, stall, nextCan, state = 'menu', runs = 0, head = '<h1>Bumpy Drive</h1>', bonus = 0;
+let car, fuel, tank, far, stall, nextCan, coins, runCoins, air, rot, lastAng, spin, ctl, crashT, newBest,
+  state = 'menu', runs = 0, bonus = 0, shake = 0, camX = 0, camY = 0,
+  head = '<h1>Bumpy Drive</h1><p class="hint">Hold ▶ to drive.<br>In the air, ▶ / ◀ to flip!</p>';
+const parts = [], pops = [];
 const wheel = x => ({ x, y: ground(x) - R - 10, px: x, py: ground(x) - R - 10, on: false });
 function reset() {
   car = [wheel(100), wheel(100 + L)];
   tank = fuel = 15 + 4 * save.lv.fuel; far = 100; stall = 0; nextCan = 1;
+  runCoins = air = rot = spin = crashT = 0; ctl = true; newBest = false;
+  lastAng = Math.atan2(car[1].y - car[0].y, L);
+  coins = []; // groups of 5 coins every 40 m
+  for (let g = 1; g < 150; g++) for (let j = 0; j < 5; j++) { const x = (g * 40 + 10) * PX + j * 34; coins.push({ x, y: ground(x) - 30 }); }
+  camX = 100 - innerWidth * .3; camY = car[0].y;
 }
 
 // Input: arrows / A-D, or the touch pads
@@ -67,8 +102,8 @@ for (const id of ['gas', 'brake']) {
   el.onpointerdown = () => key[id] = 1;
   el.onpointerup = el.onpointerleave = el.onpointercancel = () => key[id] = 0;
 }
-const gas = () => key.ArrowRight || key.KeyD || key.gas;
-const brake = () => key.ArrowLeft || key.KeyA || key.brake;
+const gas = () => ctl && fuel > 0 && (key.ArrowRight || key.KeyD || key.gas);
+const brake = () => ctl && fuel > 0 && (key.ArrowLeft || key.KeyA || key.brake);
 
 // Physics: two Verlet wheels joined by a rod
 function collide(w, dt, drive) {
@@ -79,9 +114,9 @@ function collide(w, dt, drive) {
   const vx = w.x - w.px, vy = w.y - w.py, vn = Math.max(0, vx * nx + vy * ny);
   let vt = vx * tx + vy * ty;
   if (drive) {
-    const a = 320 + 45 * save.lv.engine;
-    if (fuel > 0) vt += (gas() ? a : brake() ? -.7 * a : 0) * dt * dt;
-    vt *= 1 - .8 * dt; // rolling + air drag
+    const a = 360 + 50 * save.lv.engine;
+    vt += (gas() ? a : brake() ? -.7 * a : 0) * dt * dt;
+    vt *= 1 - .6 * dt; // rolling + air drag
   }
   w.x += nx * (R - d); w.y += ny * (R - d);
   w.px = w.x - tx * vt - nx * vn; w.py = w.y - ty * vt - ny * vn;
@@ -92,8 +127,11 @@ function step(dt) {
     const vx = w.x - w.px, vy = w.y - w.py;
     w.px = w.x; w.py = w.y; w.x += vx; w.y += vy + G * dt * dt;
   }
-  if (!a.on && !b.on && fuel > 0 && (gas() || brake())) { // tilt in the air
-    const r = (gas() ? -3 : 3) * dt, c = Math.cos(r), s = Math.sin(r), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  // in the air, gas spins the car backwards and brake forwards; the spin builds up
+  if (a.on || b.on) spin = 0;
+  else spin = Math.max(-10, Math.min(10, (spin + (gas() ? -16 : brake() ? 16 : 0) * dt) * (1 - dt)));
+  if (spin) {
+    const r = spin * dt, c = Math.cos(r), s = Math.sin(r), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     for (const w of car) {
       const dx = w.x - mx, dy = w.y - my, nx = mx + dx * c - dy * s, ny = my + dx * s + dy * c;
       w.px += nx - w.x; w.py += ny - w.y; w.x = nx; w.y = ny;
@@ -107,23 +145,59 @@ function step(dt) {
 }
 
 function update(dt) {
-  fuel -= dt;
-  step(dt);
+  fuel -= dt; step(dt);
   const [a, b] = car, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ang = Math.atan2(b.y - a.y, b.x - a.x);
+  if (!ctl) { if ((crashT -= dt) <= 0) end('Crashed!'); return; } // let the wreck tumble a moment
   const hx = mx + Math.sin(ang) * 30, hy = my - Math.cos(ang) * 30; // driver's head
+  if (hy > ground(hx) - 6) {
+    ctl = false; crashT = .9; shake = 16; burst(hx, hy, 30, '#ff5a36', 280); beep(140, .5, 'sawtooth', .3, 30); return;
+  }
+  const da = ang - lastAng; lastAng = ang;
+  if (!a.on && !b.on) { air += dt; rot += Math.atan2(Math.sin(da), Math.cos(da)); }
+  else if (air) { // landed: score the jump
+    const flips = Math.floor((Math.abs(rot) + .6) / 6.283), pts = flips * 50 + (air > .6 ? Math.round(air * 10) : 0);
+    if (air > .25) { shake = Math.max(shake, air * 8); beep(110, .15, 'sine', .3, 50); }
+    if (flips) { pop(`${flips > 1 ? flips + 'x ' : ''}FLIP! +${pts}`, mx, my, '#ffd23f', 1); tune(523, 659, 784, 1047); }
+    else if (pts) { pop(`AIR +${pts}`, mx, my, '#fff'); beep(700, .15, 'triangle', .1, 1000); }
+    runCoins += pts; air = rot = 0;
+  }
   far = Math.max(far, mx);
-  if (mx > canX(nextCan)) { fuel = tank; nextCan++; }
+  if (!newBest && save.best && mx > save.best * PX + 100) { newBest = true; pop('NEW BEST!', mx, my, '#7cfc00', 1); tune(659, 784, 988); }
+  if (mx > canX(nextCan)) { fuel = tank; nextCan++; pop('FUEL', mx, my, '#ff8080'); beep(400, .25, 'triangle', .12, 900); }
+  for (const c of coins) if (!c.got && Math.abs(c.x - mx) < 40 && Math.abs(c.y - my + 12) < 40) {
+    c.got = 1; runCoins += 5; burst(c.x, c.y, 6, '#ffd23f', 120); beep(1300, .08, 'square', .05, 1900);
+  }
+  if (a.on && gas() && Math.random() < .4) parts.push({ x: a.x - 10, y: a.y + R - 3, vx: -80 - Math.random() * 80, vy: -30 - Math.random() * 60, t: .5, c: '#c9a06a', r: 3 });
   stall = Math.hypot(a.x - a.px, a.y - a.py) / dt < 10 ? stall + dt : 0;
-  if (hy > ground(hx) - 6) end('Crashed!');
-  else if (fuel <= 0 && stall > 1) end('Out of fuel!');
+  if (fuel <= 0 && stall > 1) end('Out of fuel!');
 }
 function end(why) {
   state = 'over'; sdk.stop(); pads(false);
-  const m = Math.floor((far - 100) / PX), earned = Math.floor(m / 2 * (1 + .2 * save.lv.coin));
+  const m = Math.floor((far - 100) / PX), earned = Math.floor((runCoins + m / 4) * (1 + .2 * save.lv.coin)), best = m > save.best;
   save.coins += earned; save.best = Math.max(save.best, m); store();
-  head = `<h2>${why}</h2><p>${m} m · +${earned} 🪙</p>`; bonus = earned; menu();
+  head = `<h2>${why}</h2><p>${m} m${best ? ' · NEW BEST!' : ''}<br>+${earned} 🪙</p>`; bonus = earned; menu();
 }
 const pads = on => { key.gas = key.brake = 0; document.querySelectorAll('.pad').forEach(p => p.classList.toggle('hide', !on)); };
+
+// Effects: particles, pop-up text, screen shake, engine sound
+function pop(s, x, y, c, big) { pops.push({ s, x, y: y - 50, c, big, t: 1 }); }
+function burst(x, y, n, c, sp) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, v = Math.random() * sp;
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .4, t: .5 + Math.random() * .5, c, r: 2 + Math.random() * 3 });
+  }
+}
+const live = arr => { let j = 0; for (const p of arr) if (p.t > 0) arr[j++] = p; arr.length = j; };
+function effects(dt) {
+  for (const p of parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; }
+  for (const p of pops) p.t -= dt * .8;
+  live(parts); live(pops); shake *= .88;
+  if (ac) {
+    const [a] = car, v = Math.hypot(a.x - a.px, a.y - a.py) * 120;
+    eng.frequency.setTargetAtTime(40 + v * .1 + (gas() ? 30 : 0), ac.currentTime, .05);
+    engGain.gain.setTargetAtTime(state === 'play' && ctl ? .06 : 0, ac.currentTime, .1);
+  }
+}
 
 // Garage / result screen
 const ui = document.getElementById('ui');
@@ -140,59 +214,82 @@ ui.onclick = async e => {
   if (!a) return;
   if (a === 'go') return play();
   if (a === 'x2') { const b = bonus; bonus = 0; menu(); if (await sdk.reward()) save.coins += b; else bonus = b; }
-  else { save.coins -= cost(save.lv[a]); save.lv[a]++; }
+  else { save.coins -= cost(save.lv[a]); save.lv[a]++; beep(880, .1, 'square', .06, 1320); }
   store(); menu();
 };
 async function play() {
+  audioOn(); // needs the click
   ui.classList.add('hide');
   if (runs++) await sdk.ad(); // ad break between runs
-  reset(); head = ''; bonus = 0; state = 'play'; pads(true); sdk.start();
+  reset(); head = ''; bonus = 0; parts.length = pops.length = 0; state = 'play'; pads(true); sdk.start();
 }
 
 // Rendering (placeholder shapes; swap in sprites later)
 const cv = document.getElementById('c'), ctx = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
-let W, H, camY = 0, acc = 0, last = 0;
+let W, H, acc = 0, last = 0;
 (onresize = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; })();
+function txt(s, x, y, size, c, align = 'center') {
+  ctx.font = `bold ${size}px system-ui,sans-serif`; ctx.textAlign = align; ctx.lineWidth = 5; ctx.strokeStyle = '#0007';
+  ctx.strokeText(s, x, y); ctx.fillStyle = c; ctx.fillText(s, x, y);
+}
 function draw() {
-  const [a, b] = car, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, camX = mx - W * .3;
-  camY += (my - camY) * .08;
-  const oy = H * .6 - camY; // world y -> screen y
+  const [a, b] = car, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, vx = (a.x - a.px + b.x - b.px) * 60;
+  camX += (mx - W * .3 + Math.max(0, vx) * .35 - camX) * .1; camY += (my - camY) * .08; // look ahead when fast
+  const ox = -camX + (Math.random() - .5) * shake, oy = H * .6 - camY + (Math.random() - .5) * shake; // world -> screen
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#5ec8ff'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#9be38a'; ctx.beginPath(); ctx.moveTo(0, H); // far hills
   for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, H * .5 + Math.sin((x + camX * .3) * .005) * 40);
   ctx.lineTo(W, H); ctx.fill();
   ctx.fillStyle = '#a0662f'; ctx.strokeStyle = '#4cc02a'; ctx.lineWidth = 14; // ground
-  ctx.beginPath(); ctx.moveTo(-20, H + 20);
-  for (let x = -8; x <= W + 8; x += 8) ctx.lineTo(x, ground(camX + x) + oy);
-  ctx.lineTo(W + 20, H + 20); ctx.fill(); ctx.stroke();
-  const fx = canX(nextCan) - camX; // next fuel can
-  if (fx < W + 40) {
-    const fy = ground(fx + camX) + oy - 20;
-    ctx.fillStyle = '#e8322a'; ctx.fillRect(fx - 10, fy - 13, 20, 26);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('F', fx, fy + 6);
+  ctx.beginPath(); ctx.moveTo(-20, H + 40);
+  for (let x = -8; x <= W + 8; x += 8) ctx.lineTo(x, ground(x - ox) + oy);
+  ctx.lineTo(W + 20, H + 40); ctx.fill(); ctx.stroke();
+  if (save.best) { // best-distance flag
+    const bw = save.best * PX + 100, bx = bw + ox, by = ground(bw) + oy;
+    if (bx > -50 && bx < W + 50) {
+      ctx.fillStyle = '#fff'; ctx.fillRect(bx - 2, by - 70, 4, 70);
+      ctx.fillStyle = '#7cfc00'; ctx.beginPath(); ctx.moveTo(bx + 2, by - 70); ctx.lineTo(bx + 34, by - 60); ctx.lineTo(bx + 2, by - 50); ctx.fill();
+      txt('BEST', bx, by - 78, 14, '#fff');
+    }
   }
-  ctx.save(); ctx.translate(mx - camX, my + oy); ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
-  ctx.fillStyle = '#ff5a36'; ctx.fillRect(-40, -24, 80, 16); // body
+  const t = performance.now() / 1000;
+  ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#d18a00'; ctx.lineWidth = 3;
+  for (const c of coins) if (!c.got) { // spinning coins
+    const x = c.x + ox;
+    if (x < -20 || x > W + 20) continue;
+    ctx.beginPath(); ctx.ellipse(x, c.y + oy, Math.abs(Math.cos(t * 4 + c.x)) * 9 + 1, 10, 0, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  const cx = canX(nextCan) + ox; // next fuel can
+  if (cx < W + 40) { const cy = ground(canX(nextCan)) + oy - 20; ctx.fillStyle = '#e8322a'; ctx.fillRect(cx - 11, cy - 14, 22, 28); txt('F', cx, cy + 7, 16, '#fff'); }
+  for (const p of parts) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.c; ctx.fillRect(p.x + ox - p.r, p.y + oy - p.r, p.r * 2, p.r * 2); }
+  ctx.globalAlpha = 1;
+  ctx.save(); ctx.translate(mx + ox, my + oy); ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(-14, -42, 30, 20); // cabin
+  ctx.fillStyle = '#bfe9ff'; ctx.fillRect(-10, -38, 22, 12); // window
   ctx.fillStyle = '#3a7bd5'; ctx.beginPath(); ctx.arc(0, -30, 8, 0, 7); ctx.fill(); // driver: the crash point
+  ctx.fillStyle = '#ff5a36'; ctx.fillRect(-40, -24, 80, 17); // body
+  ctx.fillStyle = '#fff'; ctx.fillRect(34, -20, 6, 6); // headlight
   ctx.restore();
   for (const w of car) {
-    ctx.save(); ctx.translate(w.x - camX, w.y + oy); ctx.rotate(w.x / R);
+    ctx.save(); ctx.translate(w.x + ox, w.y + oy); ctx.rotate(w.x / R);
     ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
     ctx.fillStyle = '#ccc'; ctx.fillRect(-2, 3 - R, 4, 2 * R - 6);
     ctx.restore();
   }
-  if (state === 'play') { // HUD: fuel bar + distance
+  for (const p of pops) { ctx.globalAlpha = Math.min(1, p.t * 2); txt(p.s, p.x + ox, p.y + oy - (1 - p.t) * 50, p.big ? 30 : 20, p.c); }
+  ctx.globalAlpha = 1;
+  if (state === 'play') { // HUD: fuel bar, distance, coins this run
     ctx.fillStyle = '#0004'; ctx.fillRect(16, 16, 160, 14);
     ctx.fillStyle = fuel > tank / 4 ? '#4cc02a' : '#e8322a'; ctx.fillRect(16, 16, 160 * Math.max(0, fuel) / tank, 14);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(Math.max(0, Math.floor((mx - 100) / PX)) + ' m', 16, 58);
+    txt(Math.max(0, Math.floor((mx - 100) / PX)) + ' m', 16, 60, 26, '#fff', 'left');
+    txt('🪙 ' + runCoins, 16, 92, 20, '#ffd23f', 'left');
   }
 }
 function frame(t) {
-  acc = Math.min(acc + (t - last) / 1000, .1); last = t;
+  const dt = Math.min((t - last) / 1000, .1); last = t; acc += dt;
   for (; acc >= 1 / 120; acc -= 1 / 120) if (state === 'play') update(1 / 120);
-  draw(); requestAnimationFrame(frame);
+  effects(dt); draw(); requestAnimationFrame(frame);
 }
 reset(); requestAnimationFrame(frame);
 sdk.init().then(() => { sdk.loaded(); menu(); });
