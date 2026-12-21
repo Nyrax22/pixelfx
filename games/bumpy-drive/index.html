@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bumpy Drive</title>
+<!-- Poki SDK. The game also runs without it (local testing). -->
+<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#5ec8ff;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0006}
+.hide{display:none!important}
+.box{background:#fff;border-radius:16px;padding:16px 20px;width:min(340px,88vw);text-align:center}
+h1,h2{margin:4px 0;color:#ff5a36}
+p{margin:8px 0}
+button{display:block;width:100%;font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px;margin:6px 0;background:#eee;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.go{background:#ff5a36;color:#fff;font-size:22px}
+.ad{background:#ffd23f}
+.pad{position:fixed;bottom:18px;width:100px;height:100px;border-radius:50%;background:#fff6;font-size:40px;display:flex;align-items:center;justify-content:center}
+#brake{left:18px}#gas{right:18px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="brake" class="pad hide">◀</div><div id="gas" class="pad hide">▶</div>
+<div id="ui"></div>
+<script>
+// Poki SDK wrapper: no-ops when the SDK is missing
+const P = () => window.PokiSDK;
+const sdk = {
+  init: () => P() ? P().init().catch(() => {}) : Promise.resolve(),
+  loaded: () => P() && P().gameLoadingFinished(),
+  start: () => P() && P().gameplayStart(),
+  stop: () => P() && P().gameplayStop(),
+  ad: () => P() ? P().commercialBreak() : Promise.resolve(),
+  reward: () => P() ? P().rewardedBreak() : Promise.resolve(true),
+};
+
+// Save data and upgrades
+const UP = { engine: 'Engine', fuel: 'Fuel tank', coin: 'Coin bonus' }, MAX = 10;
+const save = { coins: 0, best: 0, lv: { engine: 0, fuel: 0, coin: 0 } };
+try { Object.assign(save, JSON.parse(localStorage.bumpyDrive || '{}')); } catch (e) {}
+const store = () => { try { localStorage.bumpyDrive = JSON.stringify(save); } catch (e) {} };
+const cost = l => Math.round(80 * 1.55 ** l);
+
+// World: hills get steeper the farther you go
+const PX = 20, R = 13, L = 56, G = 500; // px per meter, wheel radius, wheelbase, gravity
+const ground = x => -(Math.sin(x * .0021) * 70 + Math.sin(x * .0057 + 1) * 35 + Math.sin(x * .013 + 2) * 12)
+  * Math.min(Math.max(x / 600, 0), 1) * (1 + x / 8000);
+const canX = i => (150 * i + 15 * i * i) * PX; // fuel cans; the gaps grow
+
+let car, fuel, tank, far, stall, nextCan, state = 'menu', runs = 0, head = '<h1>Bumpy Drive</h1>', bonus = 0;
+const wheel = x => ({ x, y: ground(x) - R - 10, px: x, py: ground(x) - R - 10, on: false });
+function reset() {
+  car = [wheel(100), wheel(100 + L)];
+  tank = fuel = 15 + 4 * save.lv.fuel; far = 100; stall = 0; nextCan = 1;
+}
+
+// Input: arrows / A-D, or the touch pads
+const key = {};
+onkeydown = e => { key[e.code] = 1; if (e.code.startsWith('Arrow')) e.preventDefault(); };
+onkeyup = e => key[e.code] = 0;
+for (const id of ['gas', 'brake']) {
+  const el = document.getElementById(id);
+  el.onpointerdown = () => key[id] = 1;
+  el.onpointerup = el.onpointerleave = el.onpointercancel = () => key[id] = 0;
+}
+const gas = () => key.ArrowRight || key.KeyD || key.gas;
+const brake = () => key.ArrowLeft || key.KeyA || key.brake;
+
+// Physics: two Verlet wheels joined by a rod
+function collide(w, dt, drive) {
+  const s = (ground(w.x + 1) - ground(w.x - 1)) / 2, l = Math.hypot(1, s);
+  const nx = s / l, ny = -1 / l, tx = 1 / l, ty = s / l, d = (ground(w.x) - w.y) / l;
+  w.on = d < R + 1;
+  if (d >= R) return;
+  const vx = w.x - w.px, vy = w.y - w.py, vn = Math.max(0, vx * nx + vy * ny);
+  let vt = vx * tx + vy * ty;
+  if (drive) {
+    const a = 320 + 45 * save.lv.engine;
+    if (fuel > 0) vt += (gas() ? a : brake() ? -.7 * a : 0) * dt * dt;
+    vt *= 1 - .8 * dt; // rolling + air drag
+  }
+  w.x += nx * (R - d); w.y += ny * (R - d);
+  w.px = w.x - tx * vt - nx * vn; w.py = w.y - ty * vt - ny * vn;
+}
+function step(dt) {
+  const [a, b] = car;
+  for (const w of car) {
+    const vx = w.x - w.px, vy = w.y - w.py;
+    w.px = w.x; w.py = w.y; w.x += vx; w.y += vy + G * dt * dt;
+  }
+  if (!a.on && !b.on && fuel > 0 && (gas() || brake())) { // tilt in the air
+    const r = (gas() ? -3 : 3) * dt, c = Math.cos(r), s = Math.sin(r), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    for (const w of car) {
+      const dx = w.x - mx, dy = w.y - my, nx = mx + dx * c - dy * s, ny = my + dx * s + dy * c;
+      w.px += nx - w.x; w.py += ny - w.y; w.x = nx; w.y = ny;
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), k = (d - L) / d / 2;
+    a.x += dx * k; a.y += dy * k; b.x -= dx * k; b.y -= dy * k;
+    for (const w of car) collide(w, dt, i === 2);
+  }
+}
+
+function update(dt) {
+  fuel -= dt;
+  step(dt);
+  const [a, b] = car, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ang = Math.atan2(b.y - a.y, b.x - a.x);
+  const hx = mx + Math.sin(ang) * 30, hy = my - Math.cos(ang) * 30; // driver's head
+  far = Math.max(far, mx);
+  if (mx > canX(nextCan)) { fuel = tank; nextCan++; }
+  stall = Math.hypot(a.x - a.px, a.y - a.py) / dt < 10 ? stall + dt : 0;
+  if (hy > ground(hx) - 6) end('Crashed!');
+  else if (fuel <= 0 && stall > 1) end('Out of fuel!');
+}
+function end(why) {
+  state = 'over'; sdk.stop(); pads(false);
+  const m = Math.floor((far - 100) / PX), earned = Math.floor(m / 2 * (1 + .2 * save.lv.coin));
+  save.coins += earned; save.best = Math.max(save.best, m); store();
+  head = `<h2>${why}</h2><p>${m} m · +${earned} 🪙</p>`; bonus = earned; menu();
+}
+const pads = on => { key.gas = key.brake = 0; document.querySelectorAll('.pad').forEach(p => p.classList.toggle('hide', !on)); };
+
+// Garage / result screen
+const ui = document.getElementById('ui');
+function menu() {
+  ui.classList.remove('hide');
+  ui.innerHTML = `<div class="box">${head}${bonus ? `<button class="ad" data-a="x2">▶ Watch ad: +${bonus} 🪙</button>` : ''}
+    <p>🪙 ${save.coins} · Best ${save.best} m</p>
+    ${Object.keys(UP).map(k => { const l = save.lv[k], c = cost(l);
+      return `<button data-a="${k}" ${l >= MAX || save.coins < c ? 'disabled' : ''}>${UP[k]} Lv ${l} ${l >= MAX ? '(MAX)' : '· 🪙 ' + c}</button>`; }).join('')}
+    <button class="go" data-a="go">${runs ? 'DRIVE AGAIN' : 'PLAY'}</button></div>`;
+}
+ui.onclick = async e => {
+  const a = e.target.dataset.a;
+  if (!a) return;
+  if (a === 'go') return play();
+  if (a === 'x2') { const b = bonus; bonus = 0; menu(); if (await sdk.reward()) save.coins += b; else bonus = b; }
+  else { save.coins -= cost(save.lv[a]); save.lv[a]++; }
+  store(); menu();
+};
+async function play() {
+  ui.classList.add('hide');
+  if (runs++) await sdk.ad(); // ad break between runs
+  reset(); head = ''; bonus = 0; state = 'play'; pads(true); sdk.start();
+}
+
+// Rendering (placeholder shapes; swap in sprites later)
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
+let W, H, camY = 0, acc = 0, last = 0;
+(onresize = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; })();
+function draw() {
+  const [a, b] = car, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, camX = mx - W * .3;
+  camY += (my - camY) * .08;
+  const oy = H * .6 - camY; // world y -> screen y
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#5ec8ff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#9be38a'; ctx.beginPath(); ctx.moveTo(0, H); // far hills
+  for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, H * .5 + Math.sin((x + camX * .3) * .005) * 40);
+  ctx.lineTo(W, H); ctx.fill();
+  ctx.fillStyle = '#a0662f'; ctx.strokeStyle = '#4cc02a'; ctx.lineWidth = 14; // ground
+  ctx.beginPath(); ctx.moveTo(-20, H + 20);
+  for (let x = -8; x <= W + 8; x += 8) ctx.lineTo(x, ground(camX + x) + oy);
+  ctx.lineTo(W + 20, H + 20); ctx.fill(); ctx.stroke();
+  const fx = canX(nextCan) - camX; // next fuel can
+  if (fx < W + 40) {
+    const fy = ground(fx + camX) + oy - 20;
+    ctx.fillStyle = '#e8322a'; ctx.fillRect(fx - 10, fy - 13, 20, 26);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('F', fx, fy + 6);
+  }
+  ctx.save(); ctx.translate(mx - camX, my + oy); ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+  ctx.fillStyle = '#ff5a36'; ctx.fillRect(-40, -24, 80, 16); // body
+  ctx.fillStyle = '#3a7bd5'; ctx.beginPath(); ctx.arc(0, -30, 8, 0, 7); ctx.fill(); // driver: the crash point
+  ctx.restore();
+  for (const w of car) {
+    ctx.save(); ctx.translate(w.x - camX, w.y + oy); ctx.rotate(w.x / R);
+    ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ccc'; ctx.fillRect(-2, 3 - R, 4, 2 * R - 6);
+    ctx.restore();
+  }
+  if (state === 'play') { // HUD: fuel bar + distance
+    ctx.fillStyle = '#0004'; ctx.fillRect(16, 16, 160, 14);
+    ctx.fillStyle = fuel > tank / 4 ? '#4cc02a' : '#e8322a'; ctx.fillRect(16, 16, 160 * Math.max(0, fuel) / tank, 14);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(Math.max(0, Math.floor((mx - 100) / PX)) + ' m', 16, 58);
+  }
+}
+function frame(t) {
+  acc = Math.min(acc + (t - last) / 1000, .1); last = t;
+  for (; acc >= 1 / 120; acc -= 1 / 120) if (state === 'play') update(1 / 120);
+  draw(); requestAnimationFrame(frame);
+}
+reset(); requestAnimationFrame(frame);
+sdk.init().then(() => { sdk.loaded(); menu(); });
+</script>
+</body>
+</html>
