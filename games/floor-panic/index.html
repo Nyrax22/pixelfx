@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Floor Panic</title>
+<!-- Poki SDK. The game also runs without it (local testing). -->
+<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#7cc8f0;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0006}
+.hide{display:none!important}
+.box{background:#fff;border-radius:16px;padding:14px 20px;width:min(340px,88vw);max-height:90vh;overflow:auto;text-align:center}
+h1,h2{margin:4px 0;color:#e2483d}
+p{margin:8px 0}
+.hint{color:#666;font-size:14px}
+button{display:block;width:100%;font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px;margin:6px 0;background:#eee;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.go{background:#e2483d;color:#fff;font-size:20px}
+.ad{background:#ffd23f}
+.pad{position:fixed;bottom:16px;width:80px;height:80px;border-radius:50%;background:#fff8;font-size:32px;display:flex;align-items:center;justify-content:center}
+#left{left:16px}#right{left:108px}#jump{right:16px;width:96px;height:96px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="left" class="pad hide">◀</div><div id="right" class="pad hide">▶</div><div id="jump" class="pad hide">⤒</div>
+<div id="ui"></div>
+<script>
+// Sound: Web Audio, no files
+let ac, master, noiseBuf;
+function audioOn() {
+  if (ac) return ac.resume();
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  master = ac.createGain(); master.gain.value = .7; master.connect(ac.destination);
+  noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * .3), ac.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function beep(f, d, type = 'square', v = .08, f2 = f) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g).connect(master); o.start(t); o.stop(t + d);
+}
+function noise(d, v, hz) {
+  if (!ac) return;
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
+  s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = hz;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + d);
+}
+const tune = (...fs) => fs.forEach((f, i) => setTimeout(() => beep(f, .12), i * 70));
+const mute = on => master && (master.gain.value = on ? 0 : .7);
+document.addEventListener('visibilitychange', () => ac && (document.hidden ? ac.suspend() : ac.resume()));
+
+// Poki SDK wrapper: no-ops when the SDK is missing; sound is muted during ads
+const S = () => window.PokiSDK;
+const sdk = {
+  init: () => S() ? S().init().catch(() => {}) : Promise.resolve(),
+  loaded: () => S() && S().gameLoadingFinished(),
+  start: () => S() && S().gameplayStart(),
+  stop: () => S() && S().gameplayStop(),
+  ad: () => S() ? S().commercialBreak(() => mute(1)).then(() => mute(0)) : Promise.resolve(),
+  reward: () => S() ? S().rewardedBreak(() => mute(1)).then(ok => (mute(0), ok)) : Promise.resolve(true),
+};
+
+const save = { best: 99 }; // lowest floor reached; 0 = escaped
+try { Object.assign(save, JSON.parse(localStorage.floorPanic || '{}')); } catch (e) {}
+const store = () => { try { localStorage.floorPanic = JSON.stringify(save); } catch (e) {} };
+
+// The tower: floor 20 at the top, the street below floor 1
+const TOP = 20, BW = 640, FH = 130, PW = 20, SAFE = [16, 11, 6], DOORS = [170, 330, 490];
+const floorY = f => (TOP - f + 1) * FH; // y of the floor line of floor f
+const stairsRight = f => (TOP - f) % 2 === 0; // stairs alternate ends, so every floor is crossed
+const WALL = ['#ffe7c2', '#d6efff', '#e3f6d3', '#fde0ec', '#efe3ff'];
+const ZT = {
+  walk: { w: 24, h: 38, hp: 3, sp: 40, kb: 90, c: '#7bc96f', coin: 5, dmg: 8 },
+  run: { w: 22, h: 34, hp: 2, sp: 110, kb: 90, c: '#a8dd5a', coin: 10, dmg: 6 },
+  brute: { w: 36, h: 54, hp: 10, sp: 28, kb: 30, c: '#4f9a5a', coin: 25, dmg: 18 },
+};
+const SHOP = { heal: ['❤️ Heal +40', 30], dmg: ['💥 Damage +1', 60], rate: ['⚡ Fire rate +20%', 60], mag: ['🔋 Magazine +4', 40], max: ['🛡️ Max HP +25', 70] };
+
+let state = 'menu', runs = 0, floor, me, zs, items, parts, pops, tracers, bought, revived, doorT, timeT, shake = 0, flash = 0, camY = 0,
+  head = '<h1>Floor Panic</h1><p class="hint">Zombies took the tower. Get down to the street!<br>◀ ▶ move · ⤒ jump over zombies · you shoot automatically</p>';
+
+function zombie(f, x) {
+  const d = TOP - f, r = Math.random();
+  const t = d >= 8 && r < .12 + d * .01 ? 'brute' : d >= 4 && r < .45 ? 'run' : 'walk';
+  const hp = Math.ceil(ZT[t].hp * (1 + d * .05));
+  return { f, x, t, hp, max: hp, face: -1, flash: 0, kb: 0, hitT: 0, anim: Math.random() * 6 };
+}
+function reset() {
+  floor = TOP; timeT = 0; revived = false; bought = {}; doorT = 2;
+  me = { x: stairsRight(TOP) ? 30 : BW - 30, y: floorY(TOP), vy: 0, face: stairsRight(TOP) ? 1 : -1, hp: 100, max: 100,
+    mag: 8, magMax: 8, rel: 0, cd: 0, inv: 0, aimT: 0, dmg: 1, rate: 1, coins: 0, desc: 0, anim: 0 };
+  zs = []; items = []; parts = []; pops = []; tracers = [];
+  for (let f = TOP; f >= 1; f--) if (!SAFE.includes(f)) {
+    const d = TOP - f, n = Math.min(10, 2 + Math.floor(d * .45)), ax = stairsRight(f) ? 30 : BW - 30; // ax: where you arrive
+    for (let i = 0; i < n; i++) { let x; do x = 60 + Math.random() * (BW - 120); while (Math.abs(x - ax) < 170); zs.push(zombie(f, x)); }
+  }
+  camY = me.y - 200;
+}
+
+// Input: arrows / A-D / W-Space, or the touch pads
+const key = {};
+let jumpQ = false;
+onkeydown = e => { if (!key[e.code] && /ArrowUp|KeyW|Space/.test(e.code)) jumpQ = true; key[e.code] = 1; if (/Arrow|Space/.test(e.code)) e.preventDefault(); };
+onkeyup = e => key[e.code] = 0;
+for (const id of ['left', 'right', 'jump']) {
+  const el = document.getElementById(id);
+  el.onpointerdown = () => { key[id] = 1; if (id === 'jump') jumpQ = true; };
+  el.onpointerup = el.onpointerleave = el.onpointercancel = () => key[id] = 0;
+}
+const dirIn = () => (key.ArrowRight || key.KeyD || key.right ? 1 : 0) - (key.ArrowLeft || key.KeyA || key.left ? 1 : 0);
+
+function update(dt) {
+  timeT += dt;
+  const fy = floorY(floor), d = TOP - floor;
+  if (me.desc) { // walking down the stairs
+    me.desc += dt / .45; me.y = fy + FH * Math.min(1, me.desc);
+    if (me.desc >= 1) arrive();
+    return;
+  }
+  const mv = dirIn();
+  me.x = Math.max(12, Math.min(BW - 12, me.x + mv * 150 * dt));
+  me.cd -= dt; me.inv -= dt; me.aimT -= dt;
+  if (mv) { me.anim += dt; if (me.aimT <= 0) me.face = mv; }
+  if (jumpQ && me.y >= fy) { me.vy = -400; beep(500, .1, 'square', .04, 800); }
+  jumpQ = false;
+  me.vy += 1150 * dt; me.y += me.vy * dt;
+  if (me.y >= fy) { me.y = fy; me.vy = 0; }
+  const low = fy - me.y, live = zs.filter(z => z.f === floor && !z.dead);
+  for (const z of live) {
+    const T = ZT[z.t], dx = me.x - z.x, reach = (T.w + PW) / 2;
+    z.face = dx > 0 ? 1 : -1; z.flash -= dt; z.hitT -= dt; z.anim += dt * T.sp / 8;
+    z.x += z.kb * dt; z.kb *= Math.pow(.02, dt);
+    if (Math.abs(dx) > reach) z.x += z.face * T.sp * dt;
+    else if (low < T.h * .7 && z.hitT <= 0 && me.inv <= 0) { z.hitT = .7; hurt(T.dmg, z.face); }
+    z.x = Math.max(12, Math.min(BW - 12, z.x));
+  }
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { // don't stack up
+    const a = live[i], b = live[j], o = 16 - Math.abs(a.x - b.x);
+    if (o > 0) { const s = a.x < b.x ? -1 : 1; a.x += s * o / 2; b.x -= s * o / 2; }
+  }
+  for (const z of live) { // zombies block the way unless you jump over them
+    const T = ZT[z.t], reach = (T.w + PW) / 2 - 1;
+    if (Math.abs(me.x - z.x) < reach && low < T.h * .7) me.x = z.x + (me.x < z.x ? -reach : reach);
+  }
+  if (me.rel > 0) { if ((me.rel -= dt) <= 0) { me.mag = me.magMax; beep(1200, .05, 'square', .05); } }
+  else if (me.cd <= 0) { // auto-aim: the nearest zombie on this floor
+    let tgt = null, best = 340;
+    for (const z of live) { const dd = Math.abs(z.x - me.x); if (dd < best && !z.dead) { best = dd; tgt = z; } }
+    if (tgt) shoot(tgt);
+  }
+  for (const it of items) { // coins and hearts pop out, then fly to you
+    it.t += dt;
+    if (it.t < .35) { it.vy += 900 * dt; it.x += it.vx * dt; it.y = Math.min(fy - 6, it.y + it.vy * dt); }
+    else { const k = Math.min(1, dt * 12); it.x += (me.x - it.x) * k; it.y += (me.y - 24 - it.y) * k; }
+    if (it.t > .35 && Math.abs(me.x - it.x) + Math.abs(me.y - 24 - it.y) < 16) {
+      it.t = -1;
+      if (it.k === 'coin') { me.coins += 5; beep(1300, .07, 'square', .04, 1900); }
+      else { me.hp = Math.min(me.max, me.hp + 15); pop('+15', me.x, me.y - 50, '#ff6b81'); beep(600, .2, 'triangle', .1, 1200); }
+    }
+  }
+  items = items.filter(it => it.t >= 0);
+  if (!SAFE.includes(floor) && (doorT -= dt) <= 0) { // more zombies keep coming out of the doors
+    doorT = Math.max(1.5, 5 - d * .18);
+    const x = DOORS[Math.floor(Math.random() * 3)];
+    if (live.length < 3 + d * .35 && Math.abs(x - me.x) > 90) { zs.push(zombie(floor, x)); beep(90, .35, 'sawtooth', .05, 60); }
+  }
+  if (live.length && Math.random() < dt * .12 * live.length) beep(100 + Math.random() * 40, .4, 'sawtooth', .025, 70); // groans
+  if ((stairsRight(floor) ? me.x > BW - 34 : me.x < 34) && me.y >= fy) { // reached the stairs
+    if (floor === 1) return win();
+    me.desc = .001; me.x = stairsRight(floor) ? BW - 22 : 22; beep(400, .15, 'triangle', .06, 250);
+  }
+}
+function shoot(z) {
+  const T = ZT[z.t], s = z.x > me.x ? 1 : -1, zy = floorY(z.f) - T.h * .6;
+  me.face = s; me.aimT = .35; me.cd = .4 / me.rate; me.mag--; flash = .05;
+  tracers.push({ x1: me.x + s * 20, y1: me.y - 24, x2: z.x - s * T.w / 2, y2: zy, t: .06 });
+  noise(.12, .18, 2200);
+  z.hp -= me.dmg; z.flash = .08; z.kb = s * T.kb;
+  burst(z.x - s * T.w / 2, zy, 4, '#9be36b', 90);
+  if (z.hp <= 0) kill(z);
+  if (!me.mag) { me.rel = 1.1; beep(300, .08, 'square', .05); }
+}
+function kill(z) {
+  const T = ZT[z.t], y = floorY(z.f) - T.h / 2;
+  z.dead = true; shake = Math.max(shake, z.t === 'brute' ? 8 : 3);
+  burst(z.x, y, z.t === 'brute' ? 24 : 12, T.c, 220); beep(260, .25, 'square', .07, 70);
+  for (let i = 0; i < T.coin / 5; i++) items.push({ x: z.x, y, vx: (Math.random() - .5) * 200, vy: -200 - Math.random() * 120, t: 0, k: 'coin' });
+  if (Math.random() < .1) items.push({ x: z.x, y, vx: 0, vy: -250, t: 0, k: 'heart' });
+}
+function hurt(n, s) {
+  me.hp -= n; me.inv = .5; shake = 10; me.x = Math.max(12, Math.min(BW - 12, me.x + s * 22));
+  pop('-' + n, me.x, me.y - 50, '#ff4d4d'); noise(.2, .25, 400); beep(160, .2, 'sawtooth', .1, 80);
+  if (me.hp <= 0) die();
+}
+function arrive() {
+  floor--; me.desc = 0; me.y = floorY(floor); me.vy = 0; doorT = 1.5;
+  pop(floor + 'F', BW / 2, me.y - 80, '#fff', 1); beep(660, .12, 'triangle', .08, 990);
+  if (SAFE.includes(floor)) { state = 'shop'; sdk.stop(); pads(false); head = `<h2>Safe room · ${floor}F</h2><p>Spend your coins, then keep going down.</p>`; menu(); }
+}
+function die() {
+  state = 'dead'; sdk.stop(); pads(false); shake = 16; me.hp = 0;
+  burst(me.x, me.y - 20, 20, '#3a86ff', 240);
+  save.best = Math.min(save.best, floor); store();
+  head = `<h2>Overrun on ${floor}F</h2><p>${TOP - floor} floors down · 🪙 ${me.coins}</p>`;
+  setTimeout(menu, 700);
+}
+function win() {
+  state = 'win'; sdk.stop(); pads(false); save.best = 0; store();
+  head = `<h2>ESCAPED! 🎉</h2><p>${Math.round(timeT)} s · 🪙 ${me.coins}</p>`;
+  tune(523, 659, 784, 1047, 1319); menu();
+}
+const pads = on => { key.left = key.right = key.jump = 0; document.querySelectorAll('.pad').forEach(p => p.classList.toggle('hide', !on)); };
+
+// Effects: particles, pop-up text, tracers, shake
+function pop(s, x, y, c, big) { pops.push({ s, x, y, c, big, t: 1 }); }
+function burst(x, y, n, c, sp) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, v = Math.random() * sp;
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .4, t: .4 + Math.random() * .4, c, r: 2 + Math.random() * 3 });
+  }
+}
+function effects(dt) {
+  for (const p of parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; }
+  for (const p of pops) p.t -= dt * .8;
+  for (const p of tracers) p.t -= dt;
+  for (const z of zs) if (z.f !== floor) z.anim += dt * 2;
+  parts = parts.filter(p => p.t > 0); pops = pops.filter(p => p.t > 0); tracers = tracers.filter(p => p.t > 0);
+  shake *= .86; flash -= dt;
+}
+
+// Menus: title, safe-room shop, death, escape
+const ui = document.getElementById('ui');
+const price = k => Math.round(SHOP[k][1] * 1.6 ** (bought[k] || 0));
+function menu() {
+  ui.classList.remove('hide');
+  let h = `<div class="box">${head}`;
+  if (state === 'shop') {
+    h += `<p>🪙 ${me.coins} · HP ${Math.ceil(me.hp)}/${me.max}</p>`;
+    for (const k in SHOP) h += `<button data-a="${k}" ${me.coins < price(k) ? 'disabled' : ''}>${SHOP[k][0]} · 🪙 ${price(k)}</button>`;
+    h += '<button class="go" data-a="down">Keep going ↓</button>';
+  } else {
+    if (state === 'dead' && !revived) h += '<button class="ad" data-a="revive">▶ Watch ad: revive</button>';
+    if (save.best < 99) h += `<p>Best: ${save.best ? save.best + 'F' : 'escaped!'}</p>`;
+    h += `<button class="go" data-a="go">${{ menu: 'PLAY', dead: 'TRY AGAIN', win: 'PLAY AGAIN' }[state]}</button>`;
+  }
+  ui.innerHTML = h + '</div>';
+}
+function buy(k) {
+  if (k === 'heal') me.hp = Math.min(me.max, me.hp + 40);
+  if (k === 'dmg') me.dmg++;
+  if (k === 'rate') me.rate *= 1.2;
+  if (k === 'mag') { me.magMax += 4; me.mag = me.magMax; }
+  if (k === 'max') { me.max += 25; me.hp += 25; }
+}
+const resume = () => { ui.classList.add('hide'); state = 'play'; pads(true); sdk.start(); };
+ui.onclick = async e => {
+  const a = e.target.dataset.a;
+  if (!a) return;
+  if (a === 'go') return play();
+  if (a === 'down') { // leave the safe room
+    ui.classList.add('hide'); await sdk.ad();
+    me.x = stairsRight(floor) ? BW - 22 : 22; me.desc = .001; resume(); return;
+  }
+  if (a === 'revive') {
+    revived = true; menu();
+    if (await sdk.reward()) {
+      me.hp = Math.round(me.max * .6); me.inv = 2;
+      for (const z of zs) if (z.f === floor && !z.dead && Math.abs(z.x - me.x) < 160) kill(z);
+      resume();
+    }
+    return;
+  }
+  me.coins -= price(a); bought[a] = (bought[a] || 0) + 1; buy(a); beep(880, .1, 'square', .06, 1320); menu();
+};
+async function play() {
+  audioOn(); // needs the click
+  ui.classList.add('hide');
+  if (runs++) await sdk.ad(); // ad break between runs
+  reset(); resume();
+}
+
+// Rendering (placeholder shapes; swap in sprites later)
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
+let W, H, sc, acc = 0, last = 0;
+(onresize = () => {
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  sc = Math.min(W / (BW + 40), H / (FH * 3.1));
+})();
+function txt(s, x, y, size, c, align = 'center') {
+  ctx.font = `bold ${size}px system-ui,sans-serif`; ctx.textAlign = align; ctx.lineWidth = 5; ctx.strokeStyle = '#0007';
+  ctx.strokeText(s, x, y); ctx.fillStyle = c; ctx.fillText(s, x, y);
+}
+function drawFloor(f) {
+  const y = floorY(f), y0 = y - FH, sr = stairsRight(f);
+  if (f < 1) { // the street
+    ctx.fillStyle = '#8d99ae'; ctx.fillRect(-400, y0 + 8, BW + 800, FH * 3); ctx.fillStyle = '#5c677d'; ctx.fillRect(-400, y0 + 30, BW + 800, 50);
+    return;
+  }
+  ctx.fillStyle = SAFE.includes(f) ? '#fff4b8' : WALL[f % WALL.length]; ctx.fillRect(0, y0 + 8, BW, FH - 8);
+  ctx.fillStyle = '#0002'; ctx.font = 'bold 56px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f + 'F', BW / 2, y0 + 76);
+  for (const lx of [110, 320, 530]) { // ceiling lights
+    ctx.fillStyle = '#ffffff55'; ctx.beginPath(); ctx.moveTo(lx - 10, y0 + 12); ctx.lineTo(lx + 10, y0 + 12); ctx.lineTo(lx + 50, y); ctx.lineTo(lx - 50, y); ctx.fill();
+    ctx.fillStyle = '#ffe680'; ctx.fillRect(lx - 10, y0 + 8, 20, 5);
+  }
+  if (SAFE.includes(f)) {
+    ctx.fillStyle = '#3a86ff'; ctx.fillRect(300, y - 70, 40, 70); ctx.fillStyle = '#bfe9ff'; ctx.fillRect(306, y - 62, 28, 30);
+    txt('SAFE ROOM', BW / 2, y0 + 34, 16, '#7cfc00');
+  } else for (let i = 0; i < 3; i++) { // apartment doors
+    const dx = DOORS[i];
+    ctx.fillStyle = '#a0612f'; ctx.fillRect(dx - 17, y - 56, 34, 56);
+    ctx.fillStyle = '#ffd23f'; ctx.fillRect(dx + 9, y - 30, 4, 4);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9px system-ui,sans-serif'; ctx.fillText(f * 100 + i + 1, dx, y - 44);
+  }
+  const sx = sr ? BW - 46 : 0; // stairwell going down
+  ctx.fillStyle = '#c9ced6'; ctx.fillRect(sx, y0 + 8, 46, FH - 8);
+  ctx.fillStyle = '#8d99ae';
+  for (let k = 0; k < 6; k++) ctx.fillRect(sr ? sx + 4 + k * 7 : sx + 35 - k * 7, y - (6 - k) * 10, 7, (6 - k) * 10);
+  ctx.fillStyle = '#2b9348'; ctx.fillRect(sx + 5, y0 + 16, 36, 14);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui,sans-serif'; ctx.fillText(f === 1 ? 'EXIT' : 'DOWN', sx + 23, y0 + 27);
+  ctx.fillStyle = '#5b4636'; ctx.fillRect(-8, y, BW + 16, 8); ctx.fillRect(-8, y0, 8, FH); ctx.fillRect(BW, y0, 8, FH); // slab and walls
+}
+function drawZ(z) {
+  const T = ZT[z.t], y = floorY(z.f), s = z.face, b = Math.sin(z.anim) * 2, w = T.w, h = T.h;
+  ctx.fillStyle = '#4a3b5c'; ctx.fillRect(z.x - w / 2 + 2, y - 12, w - 4, 12); // pants
+  ctx.fillStyle = z.flash > 0 ? '#fff' : T.c;
+  ctx.fillRect(z.x - w / 2, y - h + b, w, h - 12); // body and head
+  ctx.fillRect(z.x, y - h * .62 + b, s * (w * .5 + 8), 6); // arms reaching out
+  ctx.fillStyle = '#fff'; ctx.fillRect(z.x + s * w * .2 - 3, y - h + 7 + b, 6, 6); // eye
+  ctx.fillStyle = '#d62828'; ctx.fillRect(z.x + s * w * .2 - 1 + s, y - h + 9 + b, 2, 2);
+  if (z.max > 4 && z.hp < z.max) { ctx.fillStyle = '#0006'; ctx.fillRect(z.x - 16, y - h - 10, 32, 4); ctx.fillStyle = '#ff4d4d'; ctx.fillRect(z.x - 16, y - h - 10, 32 * z.hp / z.max, 4); }
+}
+function drawMe() {
+  if (state === 'dead' || (me.inv > 0 && Math.floor(me.inv * 16) % 2)) return;
+  const x = me.x, y = me.y, s = me.face, k = me.y < floorY(floor) ? 0 : Math.sin(me.anim * 14) * 3;
+  ctx.fillStyle = '#2d3e75'; ctx.fillRect(x - 8, y - 14, 6, 14 - Math.max(0, k)); ctx.fillRect(x + 2, y - 14, 6, 14 - Math.max(0, -k)); // legs
+  ctx.fillStyle = '#3a86ff'; ctx.fillRect(x - 10, y - 34, 20, 21); // shirt
+  ctx.fillStyle = '#ffcf9e'; ctx.fillRect(x - 8, y - 48, 16, 14); // head
+  ctx.fillStyle = '#e2483d'; ctx.fillRect(x - 9, y - 52, 18, 6); ctx.fillRect(x + s * 6, y - 48, s * 7, 3); // cap
+  ctx.fillStyle = '#222'; ctx.fillRect(x + s * 4, y - 27, s * 16, 5); ctx.fillRect(x + s * 3 - 1, y - 44, 3, 3); // gun, eye
+  if (flash > 0) { ctx.fillStyle = '#ffe14d'; ctx.beginPath(); ctx.arc(x + s * 22, y - 25, 6, 0, 7); ctx.fill(); }
+}
+function draw() {
+  camY += (me.y - H / sc * .42 - camY) * .12;
+  const ox = (W - BW * sc) / 2 + (Math.random() - .5) * shake, oy = -camY * sc + (Math.random() - .5) * shake;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#7cc8f0'; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * ox, dpr * oy); // world space from here
+  ctx.fillStyle = '#5b4636'; ctx.fillRect(-8, -8, BW + 16, 8); // roof
+  const i0 = Math.max(0, Math.floor(camY / FH)), i1 = Math.min(TOP, Math.ceil((camY + H / sc) / FH));
+  for (let i = i0; i <= i1; i++) drawFloor(TOP - i);
+  for (const z of zs) if (!z.dead && TOP - z.f >= i0 - 1 && TOP - z.f <= i1) drawZ(z);
+  for (const it of items) { ctx.fillStyle = it.k === 'coin' ? '#ffd23f' : '#ff4d6d'; ctx.beginPath(); ctx.arc(it.x, it.y, it.k === 'coin' ? 5 : 7, 0, 7); ctx.fill(); }
+  drawMe();
+  ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 2;
+  for (const t of tracers) { ctx.globalAlpha = t.t / .06; ctx.beginPath(); ctx.moveTo(t.x1, t.y1); ctx.lineTo(t.x2, t.y2); ctx.stroke(); }
+  for (const p of parts) { ctx.globalAlpha = Math.min(1, p.t * 2.5); ctx.fillStyle = p.c; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
+  for (const p of pops) { ctx.globalAlpha = Math.min(1, p.t * 2); txt(p.s, p.x, p.y - (1 - p.t) * 40, p.big ? 34 : 18, p.c); }
+  ctx.globalAlpha = 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // HUD
+  if (state !== 'menu') {
+    ctx.fillStyle = '#0005'; ctx.fillRect(14, 14, 164, 16);
+    ctx.fillStyle = '#ff4d4d'; ctx.fillRect(16, 16, 160 * Math.max(0, me.hp) / me.max, 12);
+    txt(me.rel > 0 ? 'RELOADING…' : '▮'.repeat(me.mag), 16, 52, 16, '#fff', 'left');
+    txt('🪙 ' + me.coins, 16, 78, 18, '#ffd23f', 'left');
+    txt(floor + 'F', W - 16, 44, 34, '#fff', 'right');
+  }
+}
+function frame(t) {
+  const dt = Math.min((t - last) / 1000, .1); last = t; acc += dt;
+  for (; acc >= 1 / 120; acc -= 1 / 120) if (state === 'play') update(1 / 120);
+  effects(dt); draw(); requestAnimationFrame(frame);
+}
+reset(); requestAnimationFrame(frame);
+sdk.init().then(() => { sdk.loaded(); menu(); });
+</script>
+</body>
+</html>
