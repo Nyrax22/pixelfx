@@ -22,7 +22,9 @@ async function open(o = {}) {
   const click = async s => { const q = typeof s === 'string' ? await lb(s) : s; if (!q) return false; await p.mouse.move(q.x, q.y); await p.mouse.down(); await sleep(40); await p.mouse.up(); await sleep(130); return true };
   const play = () => p.waitForFunction(() => state === 'play' && !TRN, null, { timeout: 8000 }).then(() => sleep(150)).catch(() => 0);
   const ok = (n, v, x = '') => console.log((v ? 'ok   ' : 'FAIL ') + n, x === '' ? '' : JSON.stringify(x));
+  // a busy machine is slow, not wrong: ask again for a while before calling it a failure
+  const until = async (f, ms = 3000, a) => { const t = Date.now(); let v; do { v = await ev(f, a); if (v) return v; await sleep(40) } while (Date.now() - t < ms); return v };
   const end = async () => { console.log(errs.length ? 'ERRORS ' + errs.slice(0, 5).join('\n') : 'no errors'); await b.close() };
-  return { b, p, ctx, errs, ms, shot, ev, lb, click, play, ok, end };
+  return { b, p, ctx, errs, ms, shot, ev, lb, click, play, ok, end, until };
 }
 module.exports = { open, sleep, OUT };

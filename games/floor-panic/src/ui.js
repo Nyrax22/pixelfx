@@ -286,7 +286,7 @@ function drawTitle(){
  else if((kp.ArrowRight||kp.KeyD)&&selS<NBLD-1)showTitle(selS+1);else if((kp.ArrowLeft||kp.KeyA)&&selS>0)showTitle(selS-1)}
 function drawCross(){
  if(!useMouse||touchUI||!mouse.in||state!=='play'||P.dead)return;const x=Math.round(mouse.x),y=Math.round(mouse.y);if(y>sB+4){drawArrow(x,y);return}const g=Math.round(3+(P.rec+P.bl*.8)*4+(P.mv||!P.onG?1.5:0)+(G().pel>1?2:0));
- const wx=mwx(),wy=mwy(),hot=P.tk||Z.some(z=>!z.dead&&z.st!=='lurk'&&z.al>.3&&Math.abs(z.x-wx)<z.t.w/2+1&&wy>z.y-zh(z)&&wy<z.y+1&&!inDark(z.x)),c=P.rl>0?'#8a8f9a':hot?'#ff5a48':'#fff';
+ const wx=mwx(),wy=mwy(),hot=P.tk||Z.some(z=>!z.dead&&z.st!=='lurk'&&z.al>.3&&Math.abs(z.x-wx)<z.t.w/2+1&&wy>z.y-zh(z)&&wy<z.y+1&&(z.type==='heart'||!inDark(z.x))),c=P.rl>0?'#8a8f9a':hot?'#ff5a48':'#fff';
  for(const [a,b,w,h] of [[-g-4,0,5,1],[g,0,5,1],[0,-g-4,1,5],[0,g,1,5]]){R(x+a,y+b+1,w,h,'rgba(0,0,0,.6)');R(x+a,y+b,w,h,c)}
  if(P.rl>0){R(x-7,y+g+7,15,2,'#222');R(x-7,y+g+7,Math.round(15*(1-P.rl/P.rlMax)),2,GLD)}else if(P.own[P.g].m<=Math.ceil(magOf(P.g)*.25))T7(String(P.own[P.g].m),x+g+3,y+g,P.own[P.g].m?'#ffab5a':'#ff5a4a')}
 function drawArrow(x,y){for(let i=0;i<8;i++)R(x-1,y+i-1,Math.ceil(i*.7)+3,1,'#000');for(let i=0;i<8;i++)R(x,y+i,Math.max(1,Math.ceil(i*.6)),1,'#fff');R(x,y+8,2,2,'#fff')}

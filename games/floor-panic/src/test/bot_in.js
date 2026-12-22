@@ -40,8 +40,9 @@ window.BOT=async function(si,o={}){
    mouse.in=true;useMouse=true;mouse.x=uX(P.x+ex*70);mouse.y=uY(P.y-16);mouse.down=true;frameKeys();delete kp.KeyW;step(1/120);shakeA=0;continue}
   // ---- think every few steps ----
   if(i%sl===0){
-   const quiet=!room&&cur.type==='quiet'&&!cur.ev.up,vis=Z.filter(z=>!z.dead&&!z.qs&&!z.slp&&!(z.fk&&z.st==='idle')&&z.st!=='lurk'&&z.al>.12&&Math.abs(z.x-P.x)<200&&!(z.st==='down'&&Math.abs(z.x-P.x)>90)&&!inDark(z.x)||(!z.dead&&!z.qs&&!z.slp&&!(z.fk&&z.st==='idle')&&z.st!=='lurk'&&Math.abs(z.x-P.x)<60));
+   const quiet=!room&&cur.type==='quiet'&&!cur.ev.up,vis=Z.filter(z=>!z.dead&&!z.qs&&!z.slp&&!(z.fk&&z.st==='idle')&&z.st!=='lurk'&&z.al>.12&&Math.abs(z.x-P.x)<200&&!(z.st==='down'&&Math.abs(z.x-P.x)>90)&&(z.type==='heart'||z.st==='spit'||z.type==='spit'&&run.t-(z._sp||-9)<6||!inDark(z.x))||(!z.dead&&!z.qs&&!z.slp&&!(z.fk&&z.st==='idle')&&z.st!=='lurk'&&Math.abs(z.x-P.x)<60));
    const rank=z=>Math.abs(z.x-P.x)*(z.type==='egg'?1.4:z.type==='heart'?(z.st==='open'?.5:3):z.type==='stalk'?2:z.type==='gold'?.8:z.st==='idle'||z.st==='down'?1.6:1);
+   for(const z of Z)if(z.st==='spit')z._sp=run.t;// acid out of the dark tells where it stands
    vis.sort((a,b)=>rank(a)-rank(b));const near1=tgt&&!tgt.dead&&vis.includes(tgt)&&rank(tgt)<rank(vis[0])*1.4+8?tgt:vis[0];
    if(near1!==tgt){tgt=near1;react=tgt?(.13+Math.random()*.13)*(.5+skill*.75)*(o.slow?1.7:1):0;ex=g()*3*skill;ey=g()*4*skill}
    if(Math.random()<.12*sl/6){ex=g()*3.4*skill;ey=g()*4.5*skill}
@@ -89,7 +90,7 @@ window.BOT=async function(si,o={}){
     else if(ad>150&&!boss)mv=goal!=null?sgn(goal-P.x):0;
     else if(boss&&(SGI===1||SGI===4)&&goal!=null)mv=Math.abs(goal-P.x)>8?sgn(goal-P.x):0}
    else if(goal!=null)mv=Math.abs(goal-P.x)>3?sgn(goal-P.x):0;
-   if(quiet&&mv&&P.onG){const s=Z.find(z=>!z.dead&&z.qs&&(z.x-P.x)*mv>0&&(z.x-P.x)*mv<17);if(s&&Math.random()<.93)cmd.push('KeyW')}
+   if(mv&&P.onG&&!room){const s=Z.find(z=>!z.dead&&(z.qs||z.st==='idle'&&(z.fk||stuck>1.5))&&(z.x-P.x)*mv>0&&(z.x-P.x)*mv<17);if(s&&Math.random()<.93)cmd.push('KeyW')}
    if(!P.onG&&P.vy<0)cmd.push('KeyW');
    if(near&&near.k==='mbox'&&near.trn>0||cur.inter.some(q=>q.k==='mbox'&&q.trn>0&&Math.abs(q.x-P.x)<20)||cur.inter.some(q=>q.k==='valve'&&q.trn>0&&Math.abs(q.x-P.x)<20))mv=0;
    if(mv)cmd.push(mv>0?'KeyD':'KeyA');K(cmd);

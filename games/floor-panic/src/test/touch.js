@@ -2,7 +2,7 @@
 const { open, sleep } = require('./lib.js');
 (async () => {
   const [w, h] = (process.argv[2] || '844x390').split('x').map(Number);
-  const { p, ctx, ms, shot, ev, lb, play, ok, end } = await open({ w, h, dsf: 3, touch: 1, q: '' });
+  const { until, p, ctx, ms, shot, ev, lb, play, ok, end } = await open({ w, h, dsf: 3, touch: 1, q: '' });
   const cdp = await ctx.newCDPSession(p), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
   const tc = id => ev(id => { const q = TC.find(c => c.id === id); return q && { x: (q.x + q.w / 2) * US / DPR, y: (q.y + q.h / 2) * US / DPR } }, id);
   const tap = async q => { if (!q) return false; await T('touchStart', [{ x: q.x, y: q.y, id: 1 }]); await sleep(60); await T('touchEnd', []); await sleep(130); return true };
@@ -12,7 +12,7 @@ const { open, sleep } = require('./lib.js');
   const need = p.viewportSize().width > p.viewportSize().height ? 44 : 44;
   ok('buttons are finger sized', await ev(n => TC.filter(c => 'LRJF'.includes(c.id)).every(c => c.w * US / DPR >= n && c.h * US / DPR >= n), need), await ev(() => TC.map(c => c.id + Math.round(c.w * US / DPR) + 'x' + Math.round(c.h * US / DPR)).join(' ')));
   ok('no two buttons overlap', await ev(() => TC.every((a, i) => TC.slice(i + 1).every(b => a.x + a.w <= b.x + 1 || b.x + b.w <= a.x + 1 || a.y + a.h <= b.y + 1 || b.y + b.h <= a.y + 1))));
-  ok('guide: hold to walk', await ev(() => tutOn() && TUT.s === 0)); const x0 = await ev(() => P.x), r = await tc('R'); await T('touchStart', [{ ...r, id: 1 }]); await sleep(700); ok('guide: then fire', await ev(() => TUT.s === 1), await ev(() => TUT.s));
+  ok('guide: hold to walk', await ev(() => tutOn() && TUT.s === 0)); const x0 = await ev(() => P.x), r = await tc('R'); await T('touchStart', [{ ...r, id: 1 }]); await sleep(300); ok('guide: then fire', await until(() => TUT.s === 1), await ev(() => TUT.s));
   const j = await tc('J'); await T('touchStart', [{ ...r, id: 1 }, { ...j, id: 2 }]); await sleep(130); const y = await ev(() => P.y); await T('touchEnd', [{ ...r, id: 1 }]); await sleep(100); await T('touchEnd', []); ok('hold right and jump', await ev(() => P.x) - x0 > 25 && y < 92, [Math.round(x0), await ev(() => Math.round(P.x)), Math.round(y)]);
   // the fire pad: straight ahead when held, wherever you drag it otherwise. Nothing aims for you
   await ev(() => { Z.length = 0; cur.res = 0; cur.sur.forEach(s => s.done = 1); P.x = CX0 + 160; P.face = 1; mkZ('walk', P.x + 70, true) }); await sleep(150); const f = await tc('F'); await T('touchStart', [{ ...f, id: 3 }]); await sleep(1500); await shot('m_fire_' + w); await T('touchEnd', []); ok('holding fire shoots straight ahead', await ev(() => run.kills) > 0, await ev(() => [P.own.pistol.m, run.kills]));

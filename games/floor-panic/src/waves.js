@@ -105,7 +105,7 @@ function updLull(dt){
  if(fl.lul<=0&&!room){fl.lul=0;S.creak();shake(4);banner('THE MUSIC STOPPED','THEY ARE AWAKE','#ff6a9a',1);S.giggle();let i=0;for(const z of Z)if(z.slp){z.slp=0;if(z.fk)continue;wake(z);z.stun=.15+.12*(i++%5)}if(!run.luH){run.luH=1;say('THE TOYS! FIND A MUSIC BOX!')}}}
 function windBox(it){it.n=(it.n||0)+1;const g=[17,11,8,6][Math.min(3,it.n-1)];cur.lul=Math.min(26,Math.max(0,cur.lul||0)+g);sleepAll();S.win();lulI=0;lulT=.3;
  if(it.n===1){run.obj++;pay(it.x,14+depth(cur.f),{l:['ammo']});banner('MUSIC BOX WOUND UP','THE TOYS ARE FALLING ASLEEP','#ffb0dc',1)}else pop(it.x,FY-40,'+'+g+' S','#ffb0dc');
- if(it.n>3){it.used=1;S.crack(z);say('THE SPRING SNAPPED. THAT WAS THE LAST TIME.')}}
+ if(it.n>3){it.used=1;S.crack(it);say('THE SPRING SNAPPED. THAT WAS THE LAST TIME.')}}
 // MR. BUTTONS: a patchwork bear. Wind a music box and he nods off with his belly open
 function updButtons(z,dt,dx,adx){
  const t=z.t,en=z.hp<z.mhp*.5;if(z.st==='idle')return false;
