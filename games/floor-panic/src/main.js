@@ -24,7 +24,7 @@ function updCam(dt){
  if(b&&b.t.boss&&b.st!=='idle'&&b.st!=='roar')b.zz=1;
  ZM+=(zt-ZM)*Math.min(1,dt*(P.dead?1.6:3.4));const m=VW/2*(1-1/ZM),c=cam.x+VW/2,fx=clamp((rb?b.x:P.x)-c,-m,m)*RS;FXc+=(fx-FXc)*Math.min(1,dt*6)}
 function step(dt){
- T+=dt;if(state!=='pause'){updWeather(dt);updText(dt);music(dt);if(state==='play')updToast(dt)}
+ T+=dt;if(state!=='pause'){updWeather(dt);updText(dt);if(state==='play')updToast(dt)}
  if(!cur)return;
  if(state==='title'||onT()&&state!=='busy'){updZ(dt);updLamps(dt);updFX(dt);updCam(dt);return}
  if(TRN){if(state!=='pause')updTrans(dt);muzzle-=dt;if(rideOn()){P.it+=dt;updFX(dt)}if(room)updRoomLamp(dt);return}
@@ -59,11 +59,11 @@ function loop(now){
  acc+=rdt*ts;let n=0;
  while(acc>=STEP&&n<24){step(STEP);acc-=STEP;n++}
  if(n>=24)acc=0;
- shakeA=Math.max(0,shakeA-rdt*20);perf(rdt);
+ shakeA=Math.max(0,shakeA-rdt*20);perf(rdt);sndTick(rdt);
  render();
  skipD=0;for(const k in kp)delete kp[k]}
 if(/[?&]all\b/.test(location.search))SV.un=NBLD;
 if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)touchUI=true;
 propAtlas();glInit();
 addEventListener('resize',resize);resize();showTitle();snapCam();if(SV.day&&giftOK())openMeta('gift');
-requestAnimationFrame(loop);
+requestAnimationFrame(loop);setTimeout(sndMake,80);

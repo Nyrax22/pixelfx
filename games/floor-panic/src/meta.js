@@ -38,7 +38,7 @@ const MIS={
 };
 function newMis(){const have=SV.ms=(SV.ms||[]).filter(m=>!m.done&&MIS[m.k]),mt=SV.mt||(SV.mt={}),pool=!SV.runs&&!have.length?['kill','gun','room']:shuffle(Object.keys(MIS));
  for(const k of pool){if(have.length>=3)break;if(have.some(m=>m.k===k)||SV.lk===k)continue;const M=MIS[k],i=Math.min(mt[k]|0,M[0].length-1);have.push({k,n:M[0][i],r:M[1][i],p:0})}save()}
-function mis(k,n=1){if(SV.ms)for(const m of SV.ms)if(m.k===k&&!m.done){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n){m.done=1;SV.lk=k;SV.sm=(SV.sm|0)+m.r;run.smM=(run.smM|0)+m.r;SV.mt[k]=(SV.mt[k]|0)+1;TOA.push({t:0,b:MIS[k][2](m.n),r:m.r});S.perk();save()}}}
+function mis(k,n=1){if(SV.ms)for(const m of SV.ms)if(m.k===k&&!m.done){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n){m.done=1;SV.lk=k;SV.sm=(SV.sm|0)+m.r;run.smM=(run.smM|0)+m.r;SV.mt[k]=(SV.mt[k]|0)+1;TOA.push({t:0,b:MIS[k][2](m.n),r:m.r});S.toast();save()}}}
 const TOA=[];
 function updToast(dt){if(TOA.length&&(TOA[0].t+=dt)>3.6)TOA.shift()}
 function drawToast(){const q=TOA[0];if(!q)return;const w=Math.max(116,tw(q.b)+54),h=24,k=Math.min(1,q.t*5,(3.6-q.t)*4),up=touchUI&&!PORT,x=Math.round(PORT?UW/2-w/2:up?6:UW-w-26),y=Math.round(up?sT+14-(1-k)*8:sB-h-5+(1-k)*10);bx.globalAlpha=k;

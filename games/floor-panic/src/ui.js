@@ -249,7 +249,7 @@ function drawWin(){
  if(nx){if(run.first){text(bx,'UNLOCKED: '+STG[SGI+1].n,x2+w2/2,b,GLD,1,1,'#000');b+=10}btn(x2,b,w2,28,'NEXT BUILDING',nextStage,{pri:1,k:w2>=168?2:1});b+=33}
  else{T7('YOU SURVIVED ALL FIVE',x2+w2/2,b,GLD,1);b+=14}
  btn(x2,b,w2,20,'PLAY AGAIN',retry,{pri:!nx});b+=24;btn(x2,b,w2,20,'BUILDINGS',()=>showTitle(Math.min(NBLD-1,SGI+1)));if(kp.Enter)nx?nextStage():retry()}
-function toggleMute(){SV.mute=SV.mute?0:1;setVol();save()}
+
 function drawPause(){
  dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);btn(UW/2-62,top+22,124,21,'RESUME',resume,{pri:1});let y=top+47;for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['SAVE AND QUIT',()=>showTitle(SGI)]])if(n){btn(UW/2-62,y,124,19,n,f,o);y+=23}
 if(PORT)drawMis(UW/2-86,y+12,172);else if(UW>=400)drawMis(10,Math.round(UH/2-26),Math.min(150,UW/2-82));

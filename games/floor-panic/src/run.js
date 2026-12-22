@@ -104,7 +104,7 @@ function updEvent(dt){
  if(!fl.clr&&ty!=='boss'&&ty!=='shop'&&ty!=='wave'&&!fl.hd&&fl.zk>=4&&fl.res<=0&&!ev.on&&ev.st!=='on'&&!aliveN()){fl.clr=1;const c=8+Math.round(d*1.5);run.cash+=c;run.earned+=c;S.win();banner('FLOOR CLEAR','+$'+c,'#7ae08a',1)}
  if(ty==='lock'||ty==='arm'){
   if(ty==='lock'&&!ev.on&&!ev.done&&(fl.er?P.x>MID-20:P.x<MID+20)){ev.on=true;ev.n=Math.round((12+d*.7)*(SGI===2?.75:1));ev.k0=run.kills;ev.k=0;ev.sp=0;ev.t=.8;S.alarm();shake(6);banner('LOCKDOWN','KILL '+ev.n+' TO LIFT THE SHUTTERS','#ff4a3a',1)}
-  if(ev.on){ev.sh=Math.min(1,(ev.sh||0)+dt*2.5);ev.k=run.kills-ev.k0;if(!cur.lul)cur.lul=0;ev.t-=dt;alarmT-=dt;if(alarmT<=0){alarmT=1.6;S.alarm()}
+  if(ev.on){ev.sh=Math.min(1,(ev.sh||0)+dt*2.5);ev.k=run.kills-ev.k0;if(!cur.lul)cur.lul=0;ev.t-=dt;alarmT-=dt;if(alarmT<=0){alarmT=2.7;S.alarm(null,{v:.5})}
    if(ev.t<=0&&ev.sp<ev.n+4&&aliveN()<(SGI===2?5+d*.2:6+d*.3)){ev.t=SGI===2?rnd(.65,1.2):rnd(.45,.95);ev.sp++;doorSpawn(null,30,320)}
    if(ev.k>=ev.n){ev.on=false;ev.done=true;S.win();banner('SHUTTERS UP','','#7ae08a',1);reward(P.x,30+d*3,true,true)}}
   else if(ev.done)ev.sh=Math.max(0,(ev.sh||0)-dt*.8);
@@ -141,14 +141,14 @@ function updEvent(dt){
 }
 // each building fights its boss differently
 function bossHelp(dt,ev,d){
- if(SGI===0){ev.hT=(ev.hT==null?6:ev.hT)-dt;if(ev.hT<=0&&run.nb.length){ev.hT=Math.max(6,13-run.nb.length);const nm=run.nb[(ev.hi=(ev.hi||0)+1)%run.nb.length];say(nm+': "CATCH!"');const x=clamp(P.x+rnd(-40,40),CX0+20,CX1-20);for(const k of [pick(['ammo','med']),pick(['flare','cash'])])drop(k,x,CEIL+4,{vx:rnd(-20,20),vy:0,v:14});S.open()}}
+ if(SGI===0){ev.hT=(ev.hT==null?6:ev.hT)-dt;if(ev.hT<=0&&run.nb.length){ev.hT=Math.max(6,13-run.nb.length);const nm=run.nb[(ev.hi=(ev.hi||0)+1)%run.nb.length];say(nm+': "CATCH!"');const x=clamp(P.x+rnd(-40,40),CX0+20,CX1-20);for(const k of [pick(['ammo','med']),pick(['flare','cash'])])drop(k,x,CEIL+4,{vx:rnd(-20,20),vy:0,v:14});S.open(x)}}
  else if(SGI===2){ev.hT=(ev.hT==null?7:ev.hT)-dt;if(ev.hT<=0){ev.hT=7.5;if(cur.tanks.filter(t=>!t.gone).length<4)dropTank(clamp(P.x+pick([-1,1])*rnd(70,170),CX0+40,CX1-40))}}
  else if(SGI>2){ev.hT=(ev.hT==null?10:ev.hT)-dt;if(ev.hT<=0){ev.hT=13;supply(P.x,[Math.random()<.65?'med':'ammo','ammo'])}}
  else{ev.hT=(ev.hT==null?14:ev.hT)-dt;if(ev.hT<=0){ev.hT=18;if(P.fl<3)drop('flare',clamp(P.x+rnd(-60,60),CX0+20,CX1-20),CEIL+4,{vx:0,vy:0})}}}
 function updInter(dt){for(const it of cur.inter){
  if(it.k==='brk'){if(it.t>0)it.t-=dt;else if(it.cd>0)it.cd-=dt}
- if(it.k==='mbox'){if(it.cd>0)it.cd-=dt;if(it.trn>0){if(Math.abs(P.x-it.x)>24){it.trn=0;continue}it.trn-=dt;if(Math.random()<dt*7)S.crank();if(it.trn<=0){if(cur.type==='boss')bossBox(it);else windBox(it)}}}
- if(it.k==='valve'&&it.trn>0){if(Math.abs(P.x-it.x)>26){it.trn=0;continue}it.trn-=dt;if(Math.random()<dt*7)S.valve();if(it.trn<=0){it.used=1;cur.gas.off=1;run.obj++;const c=14+depth(cur.f);pay(it.x,c,{l:['ammo']});S.power();banner('VALVE SHUT','THE AIR IS CLEARING','#7ae08a',1)}}}}
+ if(it.k==='mbox'){if(it.cd>0)it.cd-=dt;if(it.trn>0){if(Math.abs(P.x-it.x)>24){it.trn=0;continue}it.trn-=dt;if(Math.random()<dt*7)S.crank(it);if(it.trn<=0){if(cur.type==='boss')bossBox(it);else windBox(it)}}}
+ if(it.k==='valve'&&it.trn>0){if(Math.abs(P.x-it.x)>26){it.trn=0;continue}it.trn-=dt;if(Math.random()<dt*2.4)S.valve(it);if(it.trn<=0){it.used=1;cur.gas.off=1;run.obj++;const c=14+depth(cur.f);pay(it.x,c,{l:['ammo']});S.power();banner('VALVE SHUT','THE AIR IS CLEARING','#7ae08a',1)}}}}
 function useFuse(it){it.used=1;S.power();shake(3);const d=depth(cur.f);pay(it.x,12+d,{l:SGI===1?['ammo']:[]});
  if(SGI===1){cur.pw=1;run.obj++;banner('POWER RESTORED','THE LIGHT BURNS THEM','#ffe9a0',1)}
  else{cur.dz.off=1;banner('LIGHTS ON','NOWHERE LEFT TO HIDE','#ffe9a0',1);for(const z of Z)if(!z.dead&&z.st==='lurk')reveal(z)}}
@@ -162,7 +162,7 @@ async function retry(){state='busy';const s=SGI,c=!run.won&&SV.st[s].c;await com
 async function nextStage(){state='busy';const s=SGI+1;await commercial();newMis();SV.last=s;newRun(s,1)}
 const STARN=()=>['ESCAPED','ALL '+SG.ob+' '+run.obj+'/'+run.objT,'NO DEATH UNDER '+Math.floor(SG.par/60)+':'+String(SG.par%60).padStart(2,'0')];
 function win(){run.won=true;for(const z of Z)z.dead=true;const sv=SV.st[SGI],a=[1,run.obj>=run.objT?1:0,!run.revived&&!run.dn&&run.t<SG.par?1:0];run.stars=a;run.first=!sv.win;
- sv.win=(sv.win||0)+1;sv.best=1;if(!sv.fast||run.t<sv.fast)sv.fast=Math.round(run.t);sv.star=(sv.star|0)|a[0]|a[1]<<1|a[2]<<2;SV.un=Math.max(SV.un,Math.min(NBLD,SGI+2));endRun(1);S.win();setState('win')}
+ sv.win=(sv.win||0)+1;sv.best=1;if(!sv.fast||run.t<sv.fast)sv.fast=Math.round(run.t);sv.star=(sv.star|0)|a[0]|a[1]<<1|a[2]<<2;SV.un=Math.max(SV.un,Math.min(NBLD,SGI+2));endRun(1);S.fan();setState('win')}
 // ---- stairs: run down out of the strip, fade, come down into the next one ----
 function startStairs(){
  if(cur.f===1){win();return}
@@ -184,7 +184,7 @@ function findNear(){near=null;if(state!=='play'||P.dead||TRN||!P.onG)return;let 
  for(const it of room?room.inter:cur.inter){if(it.used||it.gone)continue;if(it.k==='elev'&&!elevN())continue;if(it.k==='brk'&&(it.t>0||it.cd>0))continue;if(it.k==='safe'&&it.on)continue;if((it.k==='valve'||it.k==='mbox')&&it.trn>0||it.k==='mbox'&&it.cd>0||it.k==='phone'&&!it.rg||it.k==='jack')continue;
   const d=Math.abs(P.x-it.x);if(d<(NEARR[it.k]||22)&&d<bd){bd=d;near=it}}}
 function doInteract(){if(!near||state!=='play'||TRN)return;const it=near;
- switch(it.k){case 'shop':openShop('shop');break;case 'dealer':openShop('dealer');break;case 'crate':it.used=1;S.thud();openPerk();break;case 'box':openGamble(it);break;
+ switch(it.k){case 'shop':openShop('shop');break;case 'dealer':openShop('dealer');break;case 'crate':it.used=1;S.open(it);openPerk();break;case 'box':openGamble(it);break;
   case 'elev':openElev();break;case 'room':enterRoom(it);break;case 'exit':exitRoom();break;case 'search':search(it);break;case 'chest':openChest(it);break;
   case 'safe':it.on=1;it.sT=1.2;S.click();say('STAY CLOSE TO THE SAFE.');break;case 'altar':useAltar(it);break;case 'nb':if(!it.bt)talkNb(it);break;
   case 'mbox':it.trn=cur.type==='boss'?.7:1;S.crank();break;case 'rack':openRack(it);break;case 'phone':answer(it);break;
@@ -206,7 +206,7 @@ function shopItems(){
   {id:'sil',n:'SILENCER',d:'SHOTS 35% QUIETER',ic:'b_sil',p:110,dis:P.sil>0}];
 }
 let near2={};
-function buy(it){if(it.own||it.dis||run.cash<it.p){S.deny();return}run.cash-=it.p;S.buy();
+function buy(it){if(it.own||it.dis||run.cash<it.p){S.deny();return}run.cash-=it.p;S.buy(GUNS[it.id]?1:0);
  if(it.id==='med'){P.med++}
  else if(it.id==='flare')P.fl=Math.min(6,P.fl+2);
  else if(it.id==='am'){const o=P.own[it.g];o.r=Math.min(GUNS[it.g].max,o.r+it.pk)}
@@ -262,16 +262,6 @@ function updWeather(dt){
  if(thunderT>0){thunderT-=dt;if(thunderT<=0)S.thunder()}
  flash=Math.max(0,flash-dt*(flash>.5?2:3.4));
 }
-// a quiet pulse underneath, tighter when the dead are close; every building has its own notes
-let mT=0,mI=0,mL=0;const MUS=[{r:55,s:[0,0,3,0,5,0,3,7]},{r:49,s:[0,1,0,6,0,1,0,8]},{r:46.2,s:[0,0,6,0,5,0,1,0]},{r:52,s:[0,4,3,0,8,7,3,1]},{r:41.2,s:[0,0,1,0,0,6,1,0]}];
-function music(dt){
- if(!AC||SV.mute||adOn)return;const on=state==='play',b=on&&!room&&cur.ev.boss&&cur.ev.aw&&!cur.ev.done,hot=on?Z.reduce((n,z)=>n+(z.dead||z.st==='idle'||z.st==='lurk'||z.st==='down'||z.st==='ceil'||Math.abs(z.x-P.x)>240?0:1),0):0,t=b?1:Math.min(1,hot/5);
- mL+=(t-mL)*Math.min(1,dt*(t>mL?1.6:.5));mT-=dt;if(mT>0)return;mT=b?.19:lerp(.36,.215,mL);if(state==='pause'||state==='dead'||state==='busy')return;
- const M=MUS[SGI],f=M.r*Math.pow(2,M.s[mI%8]/12);mI++;
- if(mI%4===1)tone(f,.55,'sine',.11+.1*mL,f*.97);
- if(mL>.16){tone(f*2,.11,'sawtooth',.012+.026*mL,f*1.98);if(mI%2)noise(.035,.03*mL,6500,1,'highpass')}
- if(mL>.5&&mI%8===5)noise(.13,.12*mL,1500,1,'bandpass',500);
- if(state==='title'&&mI%16===1)tone(M.r*4,2.4,'sine',.028,M.r*3.98)}
 function pause(){if(state==='play'||state==='stairs'){pState=state;setState('pause')}}
 function resume(){setState(pState||'play')}
 function showTitle(si){
