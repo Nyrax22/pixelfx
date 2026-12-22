@@ -5,6 +5,7 @@ import { CU } from './mesh.js';
 import { RES, FOOD, BUFFS, NODES, WORK, WILD, RAID, CHIEFS, LOOT, DAY, RULES, BUILD, ILV } from './data.js';
 import { VERSES, VR, rollVerses, MORE } from './verses.js';
 import { GOALS } from './goals.js';
+import { val } from './meta.js';
 import { newState } from '../rpg/state.js';
 import { rollItem } from '../data/items.js';
 import { HEROES } from '../data/heroes.js';
@@ -14,7 +15,7 @@ import { makeThing } from '../world/things.js';
 import { meta } from '../gfx/models.js';
 import { D, F } from '../gfx/fx.js';
 import { foldAt } from '../gfx/uniforms.js';
-import { t } from '../core/i18n.js';
+import { t, josa } from '../core/i18n.js';
 import { ROLE } from './folk.js';
 import { input } from '../core/input.js';
 import { TAU, clamp, hashStr, rng, smooth, weighted, wrapA } from '../core/math.js';
@@ -95,7 +96,7 @@ export class Isle {
   /* ---------- verses ---------- */
   get shut() { const M = this.g.meta?.found || {}; return MORE.filter((k) => !M[k]); }
   // Choose one of n. Waits until no menu or fight scene is in the way.
-  offer(n, o = {}, delay = 0) { const I = this, g = this.g; g.run_((function* () { yield delay; while (g.lock || g.ui.layers.length || g.hero.state === 'dead') yield 0.2; if (g.isle !== I) return; const l = rollVerses(n, { own: I.sv.verses, shut: I.shut, ...o }); let pick = null; g.paused = true; g.sfx('chapter'); g.ui.verses(l).then((k) => { pick = k; g.paused = false; I.verse(k); }); yield () => pick; })()); }
+  offer(n, o = {}, delay = 0) { const I = this, g = this.g; g.run_((function* () { yield delay; while (g.lock || g.ui.layers.length || g.hero.state === 'dead') yield 0.2; if (g.isle !== I) return; const l = rollVerses(n, { own: I.sv.verses, shut: I.shut, ...o, luck: (o.luck || 0) + (val(g.meta, 'luck') || 0) / 100 }); let pick = null; g.paused = true; g.sfx('chapter'); g.ui.verses(l).then((k) => { pick = k; g.paused = false; I.verse(k); }); yield () => pick; })()); }
   verse(k) { const g = this.g, sv = this.sv, h = g.hero, before = this.st().hp, v = VERSES[k]; if (!v) return; sv.verses[k] = (sv.verses[k] || 0) + 1; sv.nv++; g.dirty(); const d = this.st().hp - before, H = this.S.heroes[h.id]; if (d > 0 && H.hp > 0) H.hp += d; g.found?.('verse', k); g.sfx(v.r > 1 ? 'rare' : 'skillup'); g.combat.ring(h.x, h.dy, h.z, 3 + v.r, VR[v.r].x, 0.6); for (let i = 0; i < 16 + v.r * 8; i++) { const a = R() * TAU; g.parts.add({ x: h.x + Math.cos(a) * 1.2, y: h.dy + 0.1, z: h.z + Math.sin(a) * 1.2, vy: 2 + R() * 4, life: 0.9, size: 0.5, size1: 0.1, f: i % 3 ? F.star : F.page, color: VR[v.r].x, add: i % 3 ? 1 : 0, vr: 3 }); } g.ui.verseGot?.(k, sv.verses[k]); }
 
   /* ---------- hunger, healing, food ---------- */
@@ -205,12 +206,12 @@ export class Isle {
   notes() { const g = this.g, h = g.hero, n = h.state === 'dead' ? 0 : this.st().orbit || 0; for (let i = 0; i < n; i++) { const a = this.orb + (i / n) * TAU, x = h.x + Math.cos(a) * 2.3, z = h.z + Math.sin(a) * 2.3; g.parts.put(x, h.dy + 1 + Math.sin(a * 2) * 0.12, z, 0.95, F.page, 0xfff6dc, 1, a * 1.5); g.parts.put(x, h.dy + 1, z, 1.3, F.dot, 0xffe08a, 0.4, 0, 1); } }
   onKill(e) {
     const g = this.g, S = this.S, h = g.hero, st = this.st(); this.sv.kills++; if (st.mend) g.heal(h, st.hp * st.mend, true); if (e.noLoot && !e.chief) return; const gain = 1 + (e.elite ? 2 : 0); for (const [id, p, a, b] of LOOT[e.type] || []) if (R() < p * (e.elite ? 2 : 1)) this.pop(id, ri(a, b) * gain, e.x, e.gy, e.z);
-    if (e.elite) this.offer(2, { luck: 0.8 }, 1.1); if (!e.chief) return; g.boss = null; g.ui.boss(null); g.slow(0.2, 1.4); g.flash(0.6); g.audio?.music(this.song(), 2); const lv = e.level; for (let i = 0; i < 2; i++) g.drop(e.x, e.z, { item: rollItem(lv + 1, { r: i ? 2 : R() < 0.35 ? 3 : 2, cls: g.classes() }) }); g.drop(e.x, e.z, { gem: 4 + S.sv.vol * 2 }); g.coins(e.x, e.dy + 1, e.z, 60 + 25 * this.sv.day); S.st.chiefs = (S.st.chiefs || 0) + 1; g.toast([`${e.title[0]}을(를) 쓰러뜨렸습니다!`, `${e.title[1]} has fallen!`], 'crown'); this.offer(3, { luck: 2, least: 1 }, 2.2); g.found?.('chief', e.type);
+    if (e.elite && !e.noOffer) this.offer(2, { luck: 0.8 }, 1.1); if (!e.chief) return; g.boss = null; g.ui.boss(null); g.slow(0.2, 1.4); g.flash(0.6); g.audio?.music(this.song(), 2); const lv = e.level; for (let i = 0; i < 2; i++) g.drop(e.x, e.z, { item: rollItem(lv + 1, { r: i ? 2 : R() < 0.35 ? 3 : 2, cls: g.classes() }) }); g.drop(e.x, e.z, { gem: 4 + S.sv.vol * 2 }); g.coins(e.x, e.dy + 1, e.z, 60 + 25 * this.sv.day); S.st.chiefs = (S.st.chiefs || 0) + 1; g.toast([`${josa(e.title[0], '을', '를')} 쓰러뜨렸습니다!`, `${e.title[1]} has fallen!`], 'crown'); this.offer(3, { luck: 2, least: 1 }, 2.2); g.found?.('chief', e.type);
   }
 
   /* ---------- making things ---------- */
   craft(r) {
-    const g = this.g, S = this.S, sv = this.sv, c = this.cost(r); if (!this.can(c) || (r.at && !this.near.has(r.at))) { g.sfx('deny'); return null; } let out = true; if (r.tool) { if (sv.tool[r.tool] >= r.lv) return null; sv.tool[r.tool] = r.lv; g.toast([`${r.n[0]}을(를) 만들었습니다!`, `Made a ${r.n[1]}!`], r.tool); } else if (r.gear) { const luck = 0.6 + this.st().luck, it = rollItem(ILV[r.lv] + this.tough + Math.round((S.lvl - ILV[r.lv]) * 0.25 > 0 ? (S.lvl - ILV[r.lv]) * 0.25 : 0), { k: r.gear, cls: [HEROES[S.hero].weapon], luck, r: undefined }); if (it.r < 1) it.r = 0; g.give(it, true); out = it; } else if (r.food) { sv.food[r.food] = (sv.food[r.food] || 0) + (r.k || 1); sv.got[r.food] = (sv.got[r.food] || 0) + (r.k || 1); } else if (r.id === 'verse') { this.pay(c); sv.made.verse = (sv.made.verse || 0) + 1; g.sfx('stampit'); this.offer(3, { luck: 0.6 }, 0.1); return true; } else if (r.id === 'page') { sv.lives++; } else if (r.id === 'home') sv.res.home = (sv.res.home || 0) + 1; else if (r.id === 'gemup') S.gem += 4; this.pay(c); sv.made[r.id] = (sv.made[r.id] || 0) + 1; g.sfx(r.food ? 'potion' : 'craft'); g.track('craft', 1, r.id); g.gainXp(4 + (r.lv || 0) * 8); g.save(); return out;
+    const g = this.g, S = this.S, sv = this.sv, c = this.cost(r); if (!this.can(c) || (r.at && !this.near.has(r.at))) { g.sfx('deny'); return null; } let out = true; if (r.tool) { if (sv.tool[r.tool] >= r.lv) return null; sv.tool[r.tool] = r.lv; g.toast([`${josa(r.n[0], '을', '를')} 만들었습니다!`, `Made a ${r.n[1]}!`], r.tool); } else if (r.gear) { const luck = 0.6 + this.st().luck, it = rollItem(ILV[r.lv] + this.tough + Math.round((S.lvl - ILV[r.lv]) * 0.25 > 0 ? (S.lvl - ILV[r.lv]) * 0.25 : 0), { k: r.gear, cls: [HEROES[S.hero].weapon], luck, r: undefined }); if (it.r < 1) it.r = 0; g.give(it, true); out = it; } else if (r.food) { sv.food[r.food] = (sv.food[r.food] || 0) + (r.k || 1); sv.got[r.food] = (sv.got[r.food] || 0) + (r.k || 1); } else if (r.id === 'verse') { this.pay(c); sv.made.verse = (sv.made.verse || 0) + 1; g.sfx('stampit'); this.offer(3, { luck: 0.6 }, 0.1); return true; } else if (r.id === 'page') { sv.lives++; } else if (r.id === 'home') sv.res.home = (sv.res.home || 0) + 1; else if (r.id === 'gemup') S.gem += 4; this.pay(c); sv.made[r.id] = (sv.made[r.id] || 0) + 1; g.sfx(r.food ? 'potion' : 'craft'); g.track('craft', 1, r.id); g.gainXp(4 + (r.lv || 0) * 8); g.save(); return out;
   }
 
   /* ---------- falling and waking ---------- */

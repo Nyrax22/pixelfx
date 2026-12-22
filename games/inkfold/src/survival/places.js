@@ -14,7 +14,7 @@ const hold = (m, p, r, k = 1) => m.holds.push([p.x, p.z, r, k]);
 function hedge(m, p, r, R, n, { south = 0.35, s = 1 } = {}) { const T = TREES[p.b]; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + (r() - 0.5) * 0.3, d = R + (r() - 0.5) * 1.2, k = r(), q = r(), sz = (0.85 + r() * 0.4) * s; if (Math.sin(a) > 1 - south * 2 + 0.3 && k > 0.25) continue; m.prop(T[(q * T.length) | 0], p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, { r: k * TAU, s: sz }); } }
 function blooms(m, p, r, R, n) { for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * R, k = r(); if (p.b < 2 || k < 0.4) m.prop(p.b === 2 ? 'pumpkin_small' : FLOWERS[(k * 7.3) % 3 | 0], p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, { r: k * TAU, s: 0.8 + k * 0.4 }); } }
 const lamp = (m, x, z, r = 0) => { m.prop('post_lantern', x, z, { r }); m.light(x, z, WARM, 9, 2.6); };
-const fire = (m, x, z) => { m.prop('campfire', x, z); m.ent('deco', x, z, { model: null, fx: 'fire', h: 0.4, lum: [2.2, 1.1, 0.4, 8] }); m.light(x, z, WARM, 10); };
+const fire = (m, x, z) => { m.prop('st_fire', x, z); m.ent('deco', x, z, { model: null, fx: 'fire', h: 0.4, lum: [2.2, 1.1, 0.4, 8] }); m.light(x, z, WARM, 10); };
 const barrels = (m, x, z, r, n) => { for (let i = 0; i < n; i++) { const a = r() * TAU, d = 0.35 + r() * 0.7, k = r(); m.prop(['barrel', 'box', 'crates', 'barrel'][(k * 4) | 0], x + Math.cos(a) * d * n * 0.5, z + Math.sin(a) * d * n * 0.4, { r: k * TAU, s: 0.8 + k * 0.2 }); } };
 
 export const PLACE = {

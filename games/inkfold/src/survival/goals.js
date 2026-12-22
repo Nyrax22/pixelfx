@@ -1,5 +1,5 @@
 // What to do next, shown under the health bar. v: [now, needed]. at: where the arrow points.
-const near = (I, t, ok = () => true) => I.poi((p) => t.includes(p.t) && ok(p) && !I.sv.open[p.id]);
+const near = (I, t, ok = () => true) => I.poi((p) => t.includes(p.t) && ok(p) && !(I.sv.open[p.id] > I.sv.day));
 export const GOALS = [
   { id: 'wood', n: ['나무 베기', 'Cut wood'], x: ['나무에 다가가 공격 버튼을 누르고 있으세요.', 'Walk up to a tree and hold the attack button.'], v: (I) => [I.sv.got.wood || 0, 10], at: (I) => I.find((N) => N.kind === 'tree'), hint: 'chop', xp: 10 },
   { id: 'bench', n: ['작업대 세우기', 'Set up a workbench'], x: ['망치 버튼을 눌러 나무 10개로 세우세요.', 'Press the hammer button and spend 10 wood.'], v: (I) => [I.count('bench') || I.sv.made.bench || 0, 1], hint: 'build', xp: 14 },
