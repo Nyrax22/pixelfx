@@ -151,7 +151,7 @@ export class Game {
 
   /* ---- one frame ---- */
   frame(rdt) {
-    rdt = this.rdt = Math.min(rdt, 0.1); input.update(rdt); this.ui.update?.(rdt); if (!this.level) return; if (this.paused) { if (this.redraw) { this.redraw = false; this.draw(0, 0, 0); } return; }
+    rdt = this.rdt = Math.min(rdt, 0.1); input.update(rdt); this.ui.update?.(rdt); if (!this.level || !this.hero) return; if (this.paused) { if (this.redraw) { this.redraw = false; this.draw(0, 0, 0); } return; }
     let k = 1; if (this.stopT > 0) { this.stopT -= rdt; k = 0.04; } else if (this.slowT > 0) { this.slowT -= rdt; k = this.slowK; } this.kNow = k < 1 ? k : damp(this.kNow, 1, 14, rdt); const dt = (this.dt = Math.min(rdt, 0.05) * this.kNow); this.S.time += rdt; this.decals.begin(); this.over.begin(); this.step(dt, rdt); this.draw(dt, rdt * Math.max(this.kNow, 0.25), rdt);
   }
   step(dt, rdt) {

@@ -13,7 +13,7 @@ class Input {
   // True once if the action was pressed within the last `win` seconds.
   take(a, win = 0.22) { const t = this.buf[a]; if (t !== undefined && this.now - t <= win) { delete this.buf[a]; return true; } return false; }
   peek(a, win = 0.22) { const t = this.buf[a]; return t !== undefined && this.now - t <= win; }
-  clear() { this.buf = {}; }
+  clear() { this.buf = {}; this.held = {}; }
   update(dt) {
     this.now += dt; let x = this.stick[0], z = this.stick[1]; const k = this.keys; if (k.has('KeyA') || k.has('ArrowLeft')) x -= 1; if (k.has('KeyD') || k.has('ArrowRight')) x += 1; if (k.has('KeyW') || k.has('ArrowUp')) z -= 1; if (k.has('KeyS') || k.has('ArrowDown')) z += 1;
     const pads = navigator.getGamepads?.() || []; for (const p of pads) { if (!p || !p.connected) continue; const ax = p.axes[0] || 0, az = p.axes[1] || 0; if (Math.hypot(ax, az) > 0.22) { x += ax; z += az; this.setDevice('pad'); } p.buttons.forEach((b, i) => { const a = PAD[i]; if (b.pressed && !this.padPrev[i]) { this.setDevice('pad'); this.any?.(); if (!this.hook?.('pad', i)) { if (a) this.press(a); if (i === 0) this.press('use'); } } else if (!b.pressed && this.padPrev[i] && a) this.held[a] = false; this.padPrev[i] = b.pressed; }); if (p.buttons[12]?.pressed) z -= 1; if (p.buttons[13]?.pressed) z += 1; if (p.buttons[14]?.pressed) x -= 1; if (p.buttons[15]?.pressed) x += 1; break; }
