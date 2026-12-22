@@ -9,6 +9,8 @@ function btn(x,y,w,h,label,fn,o={}){
  R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,bg);R(x+1,y+1,w-2,1,'rgba(255,255,255,.16)');R(x+1,y+h-2,w-2,1,'rgba(0,0,0,.35)');
  const k=o.k||1,ad=o.ad?17:0;T7(label,x+w/2+ad/2,y+(h-7*k)/2,dis?'#55585e':WHT2,1,k);if(ad)vidI(x+w/2-(tw7(label,k)+ad)/2,y+(h-10)/2);
 }
+// menu buttons are at least 30 px high under a finger, however small the HUD pixels are
+const mH=(h=16)=>touchUI?Math.max(h,Math.min(25,Math.round(30*DPR/US))):h;
 // every button that plays an advert carries this sign: a clapperboard with a play arrow
 ICO.clap=['.wwkkwwkkwwk.','wwkkwwkkwwkkw','kkkkkkkkkkkkk','wwwwwwwwwwwww','wrrrwrrrrrrrw','wrrrwwrrrrrrw','wrrrwwwrrrrrw','wrrrwwrrrrrrw','wrrrwrrrrrrrw','wwwwwwwwwwwww'];
 function vidI(x,y){x=Math.round(x);y=Math.round(y);R(x-1,y-1,15,12,'#000');icon(bx,'clap',x,y,1)}
@@ -110,12 +112,12 @@ function drawHUD(){
   if(own.length>1)vis.forEach((id,i)=>{const y=my-30+i*20,on=id===P.g;key(String(GO.indexOf(id)+1),UW-18,y,on?WHT2:'#6a6d74');pic('g_'+id,UW-20-pf('g_'+id).w/2-2,y+5,1,0,on?1:.45)});
  }else{
   const x0=6,y0=PORT?30:4,bw=PORT?88:94;icon(bx,'virus',x0,y0-1,1);T7(hs,x0+11,y0,q>=70?ic:WHT2);infBar(x0,y0+9,bw,7);speaker(x0,y0+19,run.nz>.68?'#ff6a4a':GRY);noiseBar(x0+11,y0+17,bw-12,PORT?9:6);
-  if(PORT)T7(g[0],x0,sT-10,g[1]);else text(bx,g[0],x0,Math.max(34,Math.round(sT)+3),g[1],1,0,'#000');
+  const gy=PORT?Math.round(Math.min(sT-10,71)):Math.max(33,Math.round(sT)+3);if(PORT)T7(g[0],x0,gy,g[1]);else{R(x0-2,gy-2,tw(g[0])+4,9,'rgba(0,0,0,.66)');text(bx,g[0],x0,gy,g[1],1,0,'#000')}
   // gun, ammo, money; tapping the gun opens the bag
   const w=PORT?92:98,h=PORT?36:23,x=UW-(PORT?6:24)-w,y=PORT?28:2;if(state==='play')btns.push({x:x-3,y:y-3,w:w+4,h:h+5,fn:openBag,dis:false});rbox(x,y,w,h,'rgba(24,26,32,.95)','#6a707c');tray(x+2,y+2,PORT?54:50,PORT?20:h-7,'#8791a3','#4c5462');
   pic('g_'+P.g,x+(PORT?29:27),y+(PORT?12:10));T7(gx?'...':String(o.m),x+w-5-(G().inf||PORT?0:tw7('/'+o.r)+3),y+4,gx?GLD:ammoCol(),2);if(!G().inf)T7('/'+o.r,x+w-5,y+(PORT?14:4),GRY,2);
   text(bx,PORT?G().n:'BAG',PORT?x+5:x+w-6,y+h-8,PORT?WHT2:'#c8ccd4',1,PORT?0:2);if(PORT)text(bx,'BAG',x+w-5,y+h-8,GLD,1,2);if(!PORT){R(x+3,y+h-4,48,2,'#24262b');R(x+3,y+h-4,Math.round(48*(gx?1-P.rl/P.rlMax:o.m/mg)),2,gx?GLD:'#a8aeb6')}
-  T7('$ '+run.cash,PORT||NARW?UW-7:x-6,PORT?sT-10:NARW?Math.max(h+6,Math.min(sT+3,h+10)):5,ORG,2);
+  T7('$ '+run.cash,PORT||NARW?UW-7:x-6,PORT?gy:NARW?Math.max(h+6,Math.min(sT+3,h+10)):5,ORG,2);
  }
  // pause
  const pz=tch?20:16,px=UW-pz,py=PORT?5:tch?5:Math.max(4,Math.round(sT/2-9));btns.push({x:px-2,y:py-5,w:pz+2,h:tch?24:18,fn:pause,dis:false});R(px+(pz>>1)-3,py,2,9,'#c8ccd2');R(px+(pz>>1)+2,py,2,9,'#c8ccd2');
@@ -151,7 +153,7 @@ function drawBanner(){
 // thoughts and voices float above your head
 function drawSub(){
  if(!subCur||state==='title')return;const s=subCur.s,v=s.includes('"'),sd=touchUI?8:52,W=Math.min(UW-sd*2,250),L=wrap7(s,W);let n=subCur.n;const w=Math.max(...L.map(l=>tw7(l)));
- const free=touchUI&&PORT&&TC.length?Math.min(...TC.map(c=>c.y))-3-sB:0,low=free>=L.length*10-1,cx=low?UW/2:clamp(uX(P.x),w/2+sd,UW-w/2-sd),pY=near&&state==='play'&&!TRN&&Math.abs(uX(near.x)-cx)<w/2+30?uY(FY-(HGT[near.k]||40))-16:1e9,side=touchUI&&!PORT?Math.max(34,Math.round(sT)+3)+9:sT+2,
+ const free=touchUI&&PORT&&TC.length?PTOP-3-sB:0,low=free>=L.length*10-1,cx=low?UW/2:clamp(uX(P.x),w/2+sd,UW-w/2-sd),pY=near&&state==='play'&&!TRN&&Math.abs(uX(near.x)-cx)<w/2+30?uY(FY-(HGT[near.k]||40))-16:1e9,side=touchUI&&!PORT?Math.max(34,Math.round(sT)+3)+9:sT+2,
   // upright phone: on the black strip under the picture, so the words hide nobody
   y=low?Math.round(sB+Math.min(6,(free-L.length*10+3)/2)):Math.round(Math.max(BN&&BN.small&&BN.t<2.1?uY(SH*.17)+(UW>=300?30:22):side,Math.min(uY(P.y-(P.nm>0?56:46)),pY)-L.length*10));
  L.forEach((l,i)=>{const q=l.slice(0,Math.max(0,n));n-=l.length+1;if(!q)return;const x=Math.round(cx-tw7(l)/2);for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]])T7(q,x+a,y+i*10+b,'#000',0,1,null);T7(q,x,y+i*10,v?'#ffe9a8':'#fff',0,1,null)})}
@@ -184,28 +186,28 @@ function wideCard(it,x,y,w,h,i){
  const tx=x+pw+7,tw2=w-pw-11;T7(it.n,tx,y+5,WHT2);wrap(it.d,Math.floor(tw2/4)).slice(0,2).forEach((l,j)=>text(bx,l,tx,y+16+j*7,'#c8ccd4',1));if(it.cnt&&h>50)T7(it.cnt,tx,y+(h>62?32:30),GLD);
  priceTag(it,tx-1,y+h-17,tw2+2,14,hov)}
 function drawShop(){
- dim(.84);const items=shopItems(),dl=shopK==='dealer',gun=!dl&&shopTab<2,hd=PORT?40:24,ft=PORT?22:20,gp3=PORT?5:4;
+ dim(.84);const items=shopItems(),dl=shopK==='dealer',gun=!dl&&shopTab<2,bh=mH(),tb=mH(17),hd=PORT?23+tb:7+tb,ft=bh+(PORT?6:4),gp3=PORT?5:4;
  T7(dl?'BACK ROOM DEALS':'TRADER',8,8,'#ff8ac8',0,UW>=400&&!dl?2:1);T7('$ '+run.cash,UW-8,PORT?6:5,ORG,2,2);
- if(!dl){const mL=UW-14-tw7('$ '+Math.max(999,run.cash),2),t2=PORT?Math.floor((UW-16)/3):Math.min(74,Math.floor((mL-(UW>=400?86:50)-8)/3)),x0=PORT?6:Math.round(Math.min(UW/2-(t2*3+8)/2,mL-t2*3-8));TABS.forEach((t,i)=>{const x=x0+i*(t2+(PORT?2:4)),y=PORT?21:4,on=i===shopTab,hov=!touchUI&&inR(mouse,{x,y,w:t2,h:17});btns.push({x,y,w:t2,h:17,fn:()=>{shopTab=i},dis:false});R(x,y,t2,17,'#000');R(x+1,y+1,t2-2,15,on?'#7a2a58':hov?'#2c2f36':'#1c1e23');if(on)R(x+1,y+14,t2-2,2,'#ff8ac8');T7(t,x+t2/2,y+5,on?'#fff':'#a8adb6',1)})}
+ if(!dl){const mL=UW-14-tw7('$ '+Math.max(999,run.cash),2),t2=PORT?Math.floor((UW-16)/3):Math.min(74,Math.floor((mL-(UW>=400?86:50)-8)/3)),x0=PORT?6:Math.round(Math.min(UW/2-(t2*3+8)/2,mL-t2*3-8));TABS.forEach((t,i)=>{const x=x0+i*(t2+(PORT?2:4)),y=PORT?21:4,on=i===shopTab,hov=!touchUI&&inR(mouse,{x,y,w:t2,h:tb});btns.push({x,y,w:t2,h:tb,fn:()=>{shopTab=i},dis:false,lb:t});R(x,y,t2,tb,'#000');R(x+1,y+1,t2-2,tb-2,on?'#7a2a58':hov?'#2c2f36':'#1c1e23');if(on)R(x+1,y+tb-3,t2-2,2,'#ff8ac8');T7(t,x+t2/2,y+(tb-7)/2,on?'#fff':'#a8adb6',1)})}
  const av=UH-hd-ft;
  if(!items.length){T7('YOU ONLY OWN THE PISTOL.',UW/2,hd+av*.35,WHT2,1);T7('IT NEVER RUNS DRY.',UW/2,hd+av*.35+13,GRY,1)}
  else if(gun){const cols=PORT?2:4,rows=PORT?Math.max(2,Math.ceil(items.length/2)):2,cw=Math.min(112,Math.floor((UW-8)/cols)-gp3),ch=Math.min(112,Math.floor(av/rows)-gp3);
   cardGrid(items,cw,ch,hd+Math.max(0,(av-Math.ceil(items.length/cols)*(ch+gp3))/2),(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>buy(it),dis:false});gunCard(it,x,y,cw,ch,i,(a,b,c,d,hov)=>priceTag(it,a,b,c,d,hov))},cols,gp3)}
  else{const cols=PORT?1:dl?2:3,rows=Math.ceil(items.length/cols),cw=Math.min(PORT?230:150,Math.floor((UW-8)/cols)-5),ch=Math.min(88,Math.floor(av/rows)-5);
   cardGrid(items,cw,ch,hd+Math.max(0,(av-rows*(ch+5))/2),(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>buy(it),dis:false});if(it.gun){gunCard(it,x,y,cw,ch,i,(a,b,c,d,hov)=>priceTag(it,a,b,c,d,hov));const s=it.d,w=tw(s)+6;R(x+cw-w-4,y+4,w,9,'#c8321e');text(bx,s,x+cw-w-1,y+6,'#fff',1)}else wideCard(it,x,y,cw,ch,i)},cols)}
- btn(UW/2-55,UH-19,110,16,'CONTINUE',closeShop,{pri:1});
+ btn(UW/2-55,UH-bh-3,110,bh,'CONTINUE',closeShop,{pri:1});
  items.forEach((it,i)=>{if(kp['Digit'+(i+1)])buy(it)});
  if(!dl){if(kp.Tab||kp.ArrowRight||kp.KeyD)shopTab=(shopTab+1)%3;if(kp.ArrowLeft||kp.KeyA)shopTab=(shopTab+2)%3}
  if(kp.Escape||kp.Enter)closeShop()}
 // ---- the bag ----
 function drawBag(){
- dim(.86);const g=bagS,q=GUNS[g],own=!!P.own[g],inH=P.g===g,o=P.own[g],hd=20;T7('GUN BAG',8,6,GLD,0,UW>=400?2:1);T7(GO.filter(i=>P.own[i]).length+' / '+GO.length+' GUNS',UW>=400?104:66,UW>=400?10:6,GRY);
- btn(UW-(PORT?52:66),3,PORT?46:60,16,'CLOSE',closeUI,{pri:1});
+ dim(.86);const g=bagS,q=GUNS[g],own=!!P.own[g],inH=P.g===g,o=P.own[g],hd=mH()+4;T7('GUN BAG',8,6,GLD,0,UW>=400?2:1);T7(GO.filter(i=>P.own[i]).length+' / '+GO.length+' GUNS',UW>=400?104:66,UW>=400?10:6,GRY);
+ btn(UW-(PORT?52:66),3,PORT?46:60,mH(),'CLOSE',closeUI,{pri:1});
  // the card
  const cw=PORT?UW-12:Math.min(210,Math.round(UW*.5)),ch=PORT?Math.min(212,UH-hd-138):UH-hd-9,cx0=PORT?6:UW-6-cw,cy=hd+4;panel(cx0,cy,cw,ch);
- const f=pf('b_'+g),k2=cw-8>=f.w*2&&ch>=168?2:1,ph=k2===2?66:Math.min(46,Math.max(38,ch*.26|0));tray(cx0+4,cy+4,cw-8,ph,own?'#5a6270':'#30343c',own?'#2c323b':'#1c1f24');pic('b_'+g,cx0+cw/2,cy+4+ph/2,k2,own?0:1);if(!own)lock(Math.round(cx0+cw/2)-3,Math.round(cy+ph/2));
+ const f=pf('b_'+g),k2=cw-8>=f.w*2&&ch>=(PORT?200:168)?2:1,ph=k2===2?66:Math.min(46,Math.max(38,ch*.26|0));tray(cx0+4,cy+4,cw-8,ph,own?'#5a6270':'#30343c',own?'#2c323b':'#1c1f24');pic('b_'+g,cx0+cw/2,cy+4+ph/2,k2,own?0:1);if(!own)lock(Math.round(cx0+cw/2)-3,Math.round(cy+ph/2));
  let y=cy+ph+9;const nk=ch>=180&&tw7(q.n,2)<cw-60?2:1;T7(q.n,cx0+6,y,own?WHT2:'#9aa0aa',0,nk);T7(inH?'IN HAND':own?(q.inf?'NO LIMIT':'AMMO '+o.m+' / '+o.r):'$'+q.price,cx0+cw-6,y+(nk-1)*3,inH?GRNC:own?'#d8c070':ORG,2);y+=7*nk+5;
- const st=gStat(g),bh=17,left=cy+ch-bh-6-y,tl=q.tr.length*10,rh=clamp(Math.floor((left-tl-2)/5),7,13);
+ const st=gStat(g),bh=mH(17),left=cy+ch-bh-6-y,tl=q.tr.length*10,rh=clamp(Math.floor((left-tl-2)/5),7,13);
  st.forEach((s,i)=>{const yy=y+i*rh;if(yy+7>cy+ch-bh-5)return;T7(s[0],cx0+6,yy,'#a8adb6');statBar(cx0+68,yy+1,cw-68-62,s[2],own?s[3]:'#5c616b');T7(String(s[1]),cx0+cw-6,yy,WHT2,2)});y+=5*rh+2;
  q.tr.forEach((s,i)=>{const yy=y+i*10;if(yy+7<=cy+ch-bh-4)T7('+ '+s,cx0+6,yy,own?'#c8e08a':'#8a927a')});
  btn(cx0+4,cy+ch-bh-4,cw-8,bh,inH?'IN YOUR HANDS':own?'EQUIP':'BUY IT FROM A TRADER : $'+q.price,()=>{if(own){setGunNow(g);closeUI()}},{grn:own&&!inH,dis:!own||inH});
@@ -218,18 +220,18 @@ function drawBag(){
  if(kp.Enter||kp.Space||kp.KeyE){if(own&&!inH)setGunNow(g);if(own)closeUI();else S.deny()}else if(kp.Escape||kp.KeyB||kp.Tab||kp.KeyQ)closeUI()}
 // ---- the armory rack ----
 function drawRack(){
- dim(.8);const L=rackL.map(g=>({gun:g,n:GUNS[g].n})),cols=PORT?1:L.length,cw=PORT?Math.min(170,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),av=UH-62,ch=PORT?Math.min(108,Math.floor(av/L.length)-5):Math.min(120,av),top=Math.round(34+(av-(PORT?L.length:1)*(ch+5))/2);
+ dim(.8);const L=rackL.map(g=>({gun:g,n:GUNS[g].n})),cols=PORT?1:L.length,cw=PORT?Math.min(170,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),av=UH-46-mH(),ch=PORT?Math.min(108,Math.floor(av/L.length)-5):Math.min(120,av),top=Math.round(34+(av-(PORT?L.length:1)*(ch+5))/2);
  T7('ARMORY',UW/2,6,GLD,1,2);T7(PORT?'TAKE ONE. THE ALARM GOES OFF.':'TAKE ONE GUN. IT SETS OFF THE ALARM.',UW/2,23,'#ff8a7a',1);
  cardGrid(L,cw,ch,top,(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>takeRack(it.gun),dis:false});gunCard(it,x,y,cw,ch,i,(a,b,c,d,hov)=>{R(a,b,c,d,'#000');R(a+1,b+1,c-2,d-2,hov?'#8f6a16':'#6b4e10');T7('TAKE IT',a+c/2,b+(d-7)/2,'#fff',1)})},cols);
- btn(UW/2-55,UH-20,110,16,'LEAVE IT',()=>setState('play'));L.forEach((it,i)=>{if(kp['Digit'+(i+1)])takeRack(it.gun)});if(state==='rack'&&(kp.Escape||kp.KeyE))setState('play')}
+ btn(UW/2-55,UH-mH()-4,110,mH(),'LEAVE IT',()=>setState('play'));L.forEach((it,i)=>{if(kp['Digit'+(i+1)])takeRack(it.gun)});if(state==='rack'&&(kp.Escape||kp.KeyE))setState('play')}
 const TAG={shop:'TRADER',boss:'LOBBY',start:'TOP',perk:'CACHE',lock:'LOCK',surv:'RESCUE',fire:'FIRE',sup:'DROP',elite:'SCREAM',hunt:'HUNT',nest:'NEST',wave:'HORDE',quiet:'QUIET',chase:'CHASE',arm:'ARMORY',statue:'STATUES',hatch:'EGGS'},TAGC={shop:GRNC,boss:'#ff6a5a'};
 function drawElevUI(){
  dim(.8);const fl=[];for(let f=TOP;f>=1;f--){const F=FLR.get(f);if(F&&F.vis)fl.push(f)}
- const bw=PORT?56:58,bh=30,cols=Math.max(1,Math.min(fl.length,6,Math.floor((UW-12)/(bw+4)))),rows=Math.ceil(fl.length/cols),H=rows*(bh+4)+50,top=Math.max(4,Math.round((UH-H)/2));
+ const bw=PORT?56:58,bh=30,cols=Math.max(1,Math.min(fl.length,6,Math.floor((UW-12)/(bw+4)))),rows=Math.ceil(fl.length/cols),H=rows*(bh+4)+33+mH(17),top=Math.max(4,Math.round((UH-H)/2));
  T7('ELEVATOR',UW/2,top,WHT2,1);text(bx,'GO BACK TO ANY FLOOR YOU REACHED',UW/2,top+12,GRY,1,1);
  fl.forEach((f,i)=>{const r=i/cols|0,c=i%cols,inRow=Math.min(cols,fl.length-r*cols),x=Math.round((UW-(inRow*(bw+4)-4))/2+c*(bw+4)),y=top+23+r*(bh+4),here=f===cur.f,ty=run.plan[f],hov=!touchUI&&inR(mouse,{x,y,w:bw,h:bh});btns.push({x,y,w:bw,h:bh,fn:()=>rideTo(f),dis:here});
   card(x,y,bw,bh,hov&&!here,GLD);T7(f+'F',x+bw/2,y+6,here?GLD:WHT2,1);text(bx,here?'YOU':TAG[ty]||(FLR.get(f).clr?'CLEAR':''),x+bw/2,y+19,here?GLD:TAGC[ty]||GRY,1,1)});
- btn(UW/2-50,top+27+rows*(bh+4),100,17,'CLOSE',closeUI,{pri:1});if(kp.Escape||kp.KeyE)closeUI()}
+ btn(UW/2-50,top+27+rows*(bh+4),100,mH(17),'CLOSE',closeUI,{pri:1});if(kp.Escape||kp.KeyE)closeUI()}
 function drawPerk(){
  dim(.8);if(!uiP)return;const cw=PORT?Math.min(200,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),rows=PORT?uiP.length:1,ch=PORT?Math.min(108,Math.floor((UH-26)/rows)-5):Math.min(124,UH-36),ph=clamp(ch-(PORT?52:66),24,52),top=Math.max(20,Math.round(UH/2-rows*(ch+5)/2));T7('CHOOSE A PERK',UW/2,top-17,GLD,1,UW>=300?2:1);
  cardGrid(uiP,cw,ch,top+3,(p,x,y,i)=>{const hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch});btns.push({x,y,w:cw,h:ch,fn:()=>choosePerk(p),dis:false});card(x,y,cw,ch,hov,GLD);tray(x+3,y+3,cw-6,ph,hov?'#7a6434':'#5a4a26','#2c2414');
@@ -240,11 +242,11 @@ function drawPerk(){
 function itemCard(it,x,y,w,h,i,foot){const hov=!touchUI&&inR(mouse,{x,y,w,h})&&!it.got,fh=h>=78?14:12,ph=h>=106?50:h>=92?42:h>=78?35:h>=66?27:22,f=pf(it.ic);card(x,y,w,h,hov,GLD);tray(x+3,y+3,w-6,ph,'#525966','#2a2f37');if(it.ic==='b_torch'){bx.globalAlpha=.3+.08*Math.sin(T*9);R(x+4,y+4,w-8,ph-2,'#c8541a');bx.globalAlpha=1}
  inBox(x+4,y+1,w-8,ph+4,()=>pic(it.ic,x+w/2,y+3+ph/2,Math.min(1,(ph+2)/(f.h+2))));digit(i,x+4,y+4);T7(it.n,x+w/2,y+ph+6,WHT2,1);const n=Math.floor((h-ph-fh-17)/7);wrap(it.d,Math.floor((w-8)/4)).slice(0,Math.max(0,n)).forEach((l,j)=>text(bx,l,x+w/2,y+ph+17+j*7,'#c8ccd4',1,1));foot(x+3,y+h-fh-2,w-6,fh,hov)}
 function drawSup(){
- dim(.8);const L=SUPD.L,cw=PORT?Math.min(200,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),av=UH-64,ch=PORT?Math.min(108,Math.floor(av/3)-5):Math.min(106,av),top=Math.round(35+(av-(PORT?3:1)*(ch+5))/2),two=SUPD.it.ad;
+ dim(.8);const L=SUPD.L,cw=PORT?Math.min(200,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),bb=mH(18),av=UH-46-bb,ch=PORT?Math.min(108,Math.floor(av/3)-5):Math.min(106,av),top=Math.round(35+(av-(PORT?3:1)*(ch+5))/2),two=SUPD.it.ad;
  T7('SUPPLY DROP',UW/2,6,GLD,1,2);T7(two?SUPD.n>1?'TAKE TWO OF THEM.':'AND ONE MORE.':PORT?'TAKE ONE. THE BEACON CALLS THEM.':'TAKE ONE THING. THE BEACON WILL CALL THEM ALL.',UW/2,23,two?'#c8f08a':'#ff8a7a',1);
  const ft=(it,hov)=>(a,b,c,d)=>{R(a,b,c,d,'#000');R(a+1,b+1,c-2,d-2,it.got?'#1f3a24':hov?'#8f6a16':'#6b4e10');T7(it.got?'TAKEN':'TAKE IT',a+c/2,b+(d-7)/2,it.got?'#8ae0a0':'#fff',1)};
  cardGrid(L,cw,ch,top,(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>takeSup(it),dis:!!it.got});(it.gun?gunCard:itemCard)(it,x,y,cw,ch,i,(a,b,c,d,hov)=>ft(it,hov)(a,b,c,d))},PORT?1:3);
- const b=Math.min(112,Math.floor(UW/2)-6);if(two)btn(UW/2-b/2,UH-21,b,18,'LEAVE IT',closeUI);else{btn(UW/2-b-3,UH-21,b,18,'LEAVE IT',closeUI);btn(UW/2+3,UH-21,b,18,'TAKE TWO',supAd,{gold:1,ad:1})}
+ const b=Math.min(112,Math.floor(UW/2)-6);if(two)btn(UW/2-b/2,UH-bb-3,b,bb,'LEAVE IT',closeUI);else{btn(UW/2-b-3,UH-bb-3,b,bb,'LEAVE IT',closeUI);btn(UW/2+3,UH-bb-3,b,bb,'TAKE TWO',supAd,{gold:1,ad:1})}
  L.forEach((it,i)=>{if(state==='sup'&&kp['Digit'+(i+1)])takeSup(it)});if(state==='sup'&&(kp.Escape||kp.KeyE))closeUI()}
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function star(x,y,on,k=1){const m=['...#...','...#...','#######','.#####.','..###..','.##.##.','.#...#.'];for(let j=0;j<7;j++)for(let i=0;i<7;i++)if(m[j][i]==='#')R(x+i*k,y+j*k,k,k,on?(j<3?'#ffe27a':'#e8b02c'):'#33353b')}
@@ -254,7 +256,7 @@ function drawDead(){
  text(bx,(UW<240?'':'INFECTION 100%   ')+'KILLS '+run.kills+'   HEADSHOTS '+run.heads,UW/2,y,'#b8bdc6',1,1,'#000');y+=13;const y1=y;
  T7(SG.n,x1+1,y,SG.col);T7('ON '+run.f+'F',x1+w1-1,y,'#ff9a7a',2);y+=11;drawTrack(x1,y,w1);y+=22;drawSamples(x1,y,w1);y+=37;drawMis(x1+2,y,w1-2);y+=54;
  let b=two?y1:y+4;btn(x2,b,w2,28,'TRY AGAIN',retry,{pri:1,k:w2>=124?2:1});b+=31;text(bx,f0===TOP?'FROM THE TOP FLOOR':'FROM THE SAFE ROOM ON '+f0+'F',x2+w2/2,b,'#d8d5cc',1,1,'#000');b+=12;if(!run.revived){btn(x2,b,w2,24,'CURE ME HERE',revive,{gold:1,ad:1});b+=28}
- btn(x2,b,w2,20,'BUILDINGS',()=>showTitle(SGI));if(kp.Enter)retry()}
+ btn(x2,b,w2,mH(20),'BUILDINGS',()=>showTitle(SGI));if(kp.Enter)retry()}
 function drawWin(){
  dim(.74);const nx=SGI<NBLD-1,two=!PORT,w1=two?Math.round(UW*.53)-14:UW-16,x1=8,x2=two?Math.round(UW*.53)+4:Math.round(UW/2-80),w2=two?UW-x2-8:160;
  let y=PORT?Math.max(10,Math.round(UH/2-176)):Math.max(5,Math.round(UH/2-90));T7(UW<240?'ESCAPED!':'YOU MADE IT OUT!',UW/2,y,GRNC,1,2);y+=19;T7(SG.n+' CLEARED IN '+mmss(run.t),UW/2,y,WHT2,1);y+=15;const y1=y;
@@ -262,10 +264,10 @@ function drawWin(){
  drawSamples(x1,y,w1,1);y+=36;drawMis(x1+2,y,w1-2);y+=54;let b=two?y1:y+2;
  if(nx){if(run.first){text(bx,'UNLOCKED: '+STG[SGI+1].n,x2+w2/2,b,GLD,1,1,'#000');b+=10}btn(x2,b,w2,28,'NEXT BUILDING',nextStage,{pri:1,k:w2>=168?2:1});b+=33}
  else{T7('YOU SURVIVED ALL FIVE',x2+w2/2,b,GLD,1);b+=14}
- btn(x2,b,w2,20,'PLAY AGAIN',retry,{pri:!nx});b+=24;btn(x2,b,w2,20,'BUILDINGS',()=>showTitle(Math.min(NBLD-1,SGI+1)));if(kp.Enter)nx?nextStage():retry()}
+ btn(x2,b,w2,mH(20),'PLAY AGAIN',retry,{pri:!nx});b+=mH(20)+4;btn(x2,b,w2,mH(20),'BUILDINGS',()=>showTitle(Math.min(NBLD-1,SGI+1)));if(kp.Enter)nx?nextStage():retry()}
 
 function drawPause(){
- dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);btn(UW/2-62,top+22,124,21,'RESUME',resume,{pri:1});let y=top+47;for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['SAVE AND QUIT',()=>showTitle(SGI)]])if(n){btn(UW/2-62,y,124,19,n,f,o);y+=23}
+ dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);btn(UW/2-62,top+22,124,mH(21),'RESUME',resume,{pri:1});let y=top+26+mH(21);for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['SAVE AND QUIT',()=>showTitle(SGI)]])if(n){btn(UW/2-62,y,124,mH(19),n,f,o);y+=mH(19)+4}
 if(PORT)drawMis(UW/2-86,y+12,172);else if(UW>=400)drawMis(10,Math.round(UH/2-26),Math.min(150,UW/2-82));
  if(!touchUI){text(bx,'A/D MOVE   W JUMP   MOUSE AIM AND SHOOT   R RELOAD   E USE',UW/2,UH-21,'#9aa0aa',1,1,'#000');text(bx,'B GUN BAG   Q NEXT GUN   F THROW TORCH   C CURE',UW/2,UH-12,'#9aa0aa',1,1,'#000')}if(kp.Escape||kp.KeyP||kp.Enter)resume()}
 // ---- title: pick a building ----

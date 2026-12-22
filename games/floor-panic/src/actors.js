@@ -174,7 +174,7 @@ function updP(dt){
   if(!room)for(const t of cur.tanks)if(!t.gone&&Math.abs(t.x-wx)<8&&Math.abs((t.y||FY)-9-wy)<13&&Math.abs(t.x-P.x)>8)P.tk=t}
  else{// fire pad or keyboard: shoots straight ahead, dragging the pad (or I / K) tilts the gun
   want=!!(ctrl.F||keys.KeyJ||keys.KeyX);let el=(keys.KeyK?.42:0)-(keys.KeyI?.42:0);
-  if(stk.on){if(Math.abs(stk.dx)>9)setFace(sgn(stk.dx));if(Math.abs(stk.dy)>2)el=Math.atan2(stk.dy,Math.max(Math.abs(stk.dx),24))}
+  if(stk.on){const u=US/DPR,x=stk.dx*u,y=stk.dy*u;if(Math.abs(x)>15)setFace(sgn(x));if(Math.abs(y)>4)el=Math.atan2(y,Math.max(Math.abs(x),36))}// in CSS px: the same feel on every screen
   if(mv&&!want)setFace(mv);
   P.tl+=(clamp(el,-1.1,1.1)-P.tl)*Math.min(1,dt*20);P.a=P.face>0?P.tl:Math.PI-P.tl;
   if(!room&&P.tl>.07)for(const t of cur.tanks){const d=(t.x-P.x)*P.face,y=P.y-16+Math.tan(P.tl)*d;if(!t.gone&&d>8&&y>(t.y||FY)-19&&y<(t.y||FY)+2&&(!P.tk||d<(P.tk.x-P.x)*P.face))P.tk=t}}

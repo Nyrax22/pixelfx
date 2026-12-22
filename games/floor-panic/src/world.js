@@ -12,7 +12,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 const toB=e=>({x:e.clientX*DPR/US,y:e.clientY*DPR/US});
 const inR=(p,b)=>p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h;
 function setTouch(v){if(touchUI===v)return;touchUI=v;useMouse=!v;resize()}
-function ctrlAt(p){if(!touchUI||state!=='play')return null;let b=null,bd=1e9;for(const c of TC){const m=c.id==='E'?2:5;if(p.x<c.x-m||p.x>c.x+c.w+m||p.y<c.y-m||p.y>c.y+c.h+m)continue;const d=Math.hypot(p.x-c.x-c.w/2,p.y-c.y-c.h/2);if(d<bd){bd=d;b=c.id}}return b}
+// the buttons are smaller than what they catch: 16 px around the four main ones, 9 px around the small ones; between two of them the nearer edge wins
+function ctrlAt(p){if(!touchUI||state!=='play')return null;const u=DPR/US;let b=null,bd=1e9;for(const c of TC){const cx=c.x+c.w/2,cy=c.y+c.h/2,q=Math.hypot(p.x-cx,p.y-cy),o='FJ'.includes(c.id)?Math.max(0,q-c.w/2):Math.hypot(Math.max(c.x-p.x,0,p.x-c.x-c.w),Math.max(c.y-p.y,0,p.y-c.y-c.h));if(o>('LRFJ'.includes(c.id)?16:9)*u)continue;const d=o+q*.001;if(d<bd){bd=d;b=c.id}}return b}
+// a walking thumb never has to look: wherever it slides, the nearer arrow counts
+function walkAt(p,c){const l=TC.find(q=>q.id==='L'),r=TC.find(q=>q.id==='R');if(!l||!r)return c;const f=q=>Math.hypot(p.x-q.x-q.w/2,p.y-q.y-q.h/2),d=f(l)-f(r),m=5*DPR/US;return d<-m?'L':d>m?'R':c}
 cv.addEventListener('pointerdown',e=>{
  e.preventDefault();initAudio();try{cv.focus()}catch(_){}
  const p=toB(e);if(P&&P.dead&&state==='play')skipD=1;
@@ -31,8 +34,8 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{const p=toB(e);if(e.pointerType==='mouse'){if(!touchUI&&mouse.sn&&Math.hypot(p.x-mouse.x,p.y-mouse.y)>.7)useMouse=true;mouse.sn=1;mouse.x=p.x;mouse.y=p.y;mouse.in=true}
  if(state==='pad'){if(PADS.pid===e.pointerId)padMove(p);return}
  const c=ptr.get(e.pointerId);if(c==='A'){tap.x=p.x;tap.y=p.y}
- if(c==='F'){let x=p.x-stk.ox,y=p.y-stk.oy;const l=Math.hypot(x,y);if(l>36){x*=36/l;y*=36/l;stk.ox=p.x-x;stk.oy=p.y-y}stk.dx=x;stk.dy=y}
- if(c==='L'||c==='R'){const n=ctrlAt(p);if((n==='L'||n==='R')&&n!==c){ctrl[c]=0;ctrl[n]=1;ptr.set(e.pointerId,n)}}});
+ if(c==='F'){let x=p.x-stk.ox,y=p.y-stk.oy;const l=Math.hypot(x,y);const m=56*DPR/US;if(l>m){x*=m/l;y*=m/l;stk.ox=p.x-x;stk.oy=p.y-y}stk.dx=x;stk.dy=y}
+ if(c==='L'||c==='R'){const n=walkAt(p,c);if(n!==c){ctrl[c]=0;ctrl[n]=1;ptr.set(e.pointerId,n)}}});
 function pUp(e){if(PADS.pid===e.pointerId){PADS.pid=null;PADS.mv=0;save()}const c=ptr.get(e.pointerId);if(c){if(c==='F')stk.on=0;if(c==='A')tap.on=0;else ctrl[c]=0;ptr.delete(e.pointerId)}if(e.pointerType==='mouse'&&e.button===0)mouse.down=false}
 addEventListener('pointerup',pUp);addEventListener('pointercancel',pUp);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')mouse.in=false});
