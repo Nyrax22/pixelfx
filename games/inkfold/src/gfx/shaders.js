@@ -124,7 +124,7 @@ void main(){
   c *= uPaint;
 #endif
 #ifdef ACTOR
-  if (uHue.w > 0.0) { float l = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, uHue.rgb * (0.25 + l * 1.8), uHue.w); }
+  if (uHue.w > 0.0) { float l = dot(c, vec3(0.3, 0.55, 0.15)), q = c.b / max(c.r, 0.01), skin = smoothstep(0.5, 0.75, c.r) * smoothstep(0.1, 0.18, q) * smoothstep(0.62, 0.42, q); c = mix(c, uHue.rgb * (0.25 + l * 1.8), uHue.w * (1.0 - 0.88 * skin)); }
   c *= uTint;
   if (uAlpha < 1.0 && bayer(gl_FragCoord.xy) > uAlpha) discard;
   if (uDissolve > 0.0) { float dn = texture(uNoise, vW.xy * 0.13 + vW.zz * 0.09).g; if (dn < uDissolve * 1.08) discard; float e = 1.0 - smoothstep(0.0, 0.12, dn - uDissolve * 1.08); c = mix(c, uDisCol, e); glow = max(glow, e * 0.9); }

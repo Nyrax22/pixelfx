@@ -8,7 +8,7 @@ export const NPCS = {
   dot: V({ name: ['방점', 'Dot'], char: 'hooded', hue: [0.95, 0.5, 0.46, 0.65], s: 0.68, h: 2.2 }),
   comma: V({ name: ['쉼표', 'Comma'], char: 'rogue', hue: [0.5, 0.78, 0.92, 0.65], s: 0.64, h: 2.2 }),
   miller: V({ name: ['방앗간 주인', 'Miller'], char: 'barbarian', hue: [0.9, 0.86, 0.74, 0.7], h: 2.5 }),
-  farmer: V({ name: ['농부 단락', 'Farmer Dallak'], char: 'rogue', hue: [0.62, 0.8, 0.42, 0.62], h: 2.2 }),
+  farmer: V({ name: ['농부 단락', 'Farmer Dallak'], char: 'rogue', hue: [0.86, 0.6, 0.34, 0.5], h: 2.2 }),
   guard: V({ name: ['문지기 괄호', 'Gatekeeper Bracket'], char: 'knight', gear: { r: ['g_sword', '1H_Sword'], l: ['g_shield_badge', 'Badge_Shield'] }, hue: [0.6, 0.72, 0.82, 0.5], h: 2.4 }),
   bones: V({ name: ['뼈다귀 씨', 'Mr. Bones'], char: 'sk_minion', hue: [0.86, 0.95, 0.9, 0.3], h: 2.1 }),
   keeper: V({ name: ['묘지기 마침표', 'Keeper Period'], char: 'hooded', hue: [0.5, 0.46, 0.72, 0.65], h: 2.2 }),

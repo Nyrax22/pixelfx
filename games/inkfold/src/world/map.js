@@ -3,6 +3,7 @@
 import { clamp, fbm, noise2, rng, hashStr } from '../core/math.js';
 
 export const TILE = 2, LH = 2, SUB = 4, CELL = TILE / SUB, PAD = 2, WATER = -1, VOID = -2, PAGE_Y = -1.05, WATER_Y = -0.55;
+const TINT = { wheat: [1, 0.8, 0.4], corn: [0.85, 0.82, 0.36] };
 export const N_ = 1, E_ = 2, S_ = 3, W_ = 4; // which side of a ramp is high
 
 export class GameMap {
@@ -49,7 +50,7 @@ export class GameMap {
   // A plank deck over water or a pit: walkable at level `lv`.
   bridge(x, z, w, h, lv = 0) { this.decks.push({ x, z, w, h, lv }); return this.each(x, z, x + w, z + h, (k, tx, tz) => { if (tx >= x && tx < x + w && tz >= z && tz < z + h && this.lv[k] < 0) this.deck[k] = lv + 1; }); }
   // --- content ---
-  prop(name, x, z, o = {}) { this.props.push({ name, x: x * TILE, z: z * TILE, r: 0, s: 1, ...o }); return this; }
+  prop(name, x, z, o = {}) { this.props.push({ name, x: x * TILE, z: z * TILE, r: 0, s: 1, tint: TINT[name], ...o }); return this; }
   ent(type, x, z, o = {}) { this.ents.push({ type, x: x * TILE, z: z * TILE, ...o }); return this; }
   light(x, z, color, r = 9, y = 2.4) { this.lights.push({ x: x * TILE, z: z * TILE, y, r, color }); return this; }
   mark(name, x, z) { this.marks[name] = { x: x * TILE, z: z * TILE }; return this; }

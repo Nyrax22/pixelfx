@@ -42,7 +42,7 @@ export class Quests {
   takeBounty(b) { const S = this.S, id = '*' + b.k; if (S.quests[id]) return false; S.quests[id] = { st: 1, n: 0, b: { ...b, lv: S.lvl } }; S.board.l.splice(S.board.l.indexOf(b), 1); S.trk = id; this.g.sfx('quest'); this.g.ui.last.trk = null; return true; }
 
   /* ---- what the interface shows ---- */
-  text(id) { const S = this.S, D = this.def(id), q = S.quests[id]; if (!q) return ''; if (q.st === 2) return t(D.report || ['돌아가 알리기', 'Report back']); return t(D.text || (D.goal.kind === 'kill' ? [`${ENEMIES[[].concat(D.goal.d)[0]].name[0]} 물리치기`, `Defeat ${ENEMIES[[].concat(D.goal.d)[0]].name[1]}s`] : ['', ''])) + (D.goal?.n > 1 ? ` ${q.n}/${D.goal.n}` : ''); }
+  text(id) { const S = this.S, D = this.def(id), q = S.quests[id]; if (!q) return ''; if (q.st === 2) return t(D.report || ['돌아가 알리기', 'Report back']); return t((typeof D.text === 'function' ? D.text(q) : D.text) || (D.goal.kind === 'kill' ? [`${ENEMIES[[].concat(D.goal.d)[0]].name[0]} 물리치기`, `Defeat ${ENEMIES[[].concat(D.goal.d)[0]].name[1]}s`] : ['', ''])) + (D.goal?.n > 1 ? ` ${q.n}/${D.goal.n}` : ''); }
   mainText() { const m = this.main; return m ? t(typeof m.text === 'function' ? m.text(this.S, this.g) : m.text) : ''; }
   trackId() { const S = this.S; return S.trk && S.quests[S.trk] ? S.trk : 'main'; }
   tracked() { const id = this.trackId(); if (id !== 'main') return { key: id + JSON.stringify(this.S.quests[id]), name: this.def(id).name, text: this.text(id) }; const m = this.main; return m ? { key: 'm' + this.S.main + this.mainText(), main: 1, name: m.name, text: this.mainText() } : null; }

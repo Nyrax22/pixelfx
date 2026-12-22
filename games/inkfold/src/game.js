@@ -107,6 +107,7 @@ export class Game {
 
   /* ---- kills, drops, breakables ---- */
   onKill(e, cols) {
+    if (e.once && !this.enemies.some((q) => q !== e && !q.dead && q.once === e.once)) this.S.flags[e.once] = 1;
     const S = this.S, h = this.hero, d = e.d, m = lvGain(e.level) * (e.elite ? 5 : 1); void cols; e.releaseTok(); S.st.kills++; S.beast[e.type] = (S.beast[e.type] || 0) + 1; this.ink = Math.min(this.inkMax, this.ink + 10); this.gainXp((e.xp ?? d.exp) * m * (1 + Math.max(-0.7, Math.min(0.3, (e.level - S.lvl) * 0.1)))); this.track('kill', 1, e.type); if (e.elite) this.track('elite', 1, e.type); e.onDie?.(e);
     if (e.boss) return; const g = Math.round(d.gold * m * (0.8 + Math.random() * 0.5) * (1 + this.stats(h.id).gold)); this.coins(e.x, e.dy + 0.6, e.z, g); const luck = this.stats(h.id).luck + (e.elite ? 2.2 : 0), p = e.elite ? 1 : (d.big ? 0.4 : 0.11) * (e.noLoot ? 0.3 : 1); if (Math.random() < p) this.drop(e.x, e.z, { item: rollItem(Math.max(1, e.level), { luck, cls: this.classes() }) }); if (e.elite) this.drop(e.x, e.z, { gem: 2 + ((e.level / 5) | 0) }); else if (Math.random() < (d.big ? 0.5 : 0.07)) this.drop(e.x, e.z, { gem: 1 }); const low = S.heroes[h.id].hp / this.stats(h.id).hp; if (Math.random() < (low < 0.4 ? 0.3 : 0.09) * (e.elite ? 3 : 1)) this.drop(e.x, e.z, { heart: 1 });
   }
@@ -146,7 +147,7 @@ export class Game {
     map.ents.forEach((o, i) => { const id = map.id + ':' + (o.id ?? i); this.addEnt({ ...o, key: o.key ?? id, eid: id }); }); this.level.updateFlow(h.x, h.z, false); this.snap = true; this.ink = this.inkMax; this.ink = Math.min(this.ink, this.inkMax);
   }
   addEnt(o) { if (o.type === 'enemy') { if (o.once && this.S.flags[o.key]) return; if (o.need && !o.need(this)) return; const n = o.n || 1; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 1, r = n > 1 ? o.r ?? 1.6 + n * 0.3 : 0; this.spawn(o.id_ || o.kind, o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, o); } return; } const th = makeThing(this, o); if (th) (th.npc ? this.npcs : this.things).push(th); }
-  spawn(kind, x, z, o = {}) { const s = this.level.dryAt(x, z, 0.5) ? { x, z } : this.level.unfoldSpot(x, z, 5) || { x, z }; const e = new Enemy(this, kind, { level: o.lv || this.map.level || 1, elite: o.elite, spawn: o.spawn, key: o.key, leash: o.leash, hpMul: (o.hpMul || 1) * this.diff.hp, s: o.s, yaw: Math.random() * TAU, ...s }); if (o.onDie) e.onDie = o.onDie; this.enemies.push(e); return e; }
+  spawn(kind, x, z, o = {}) { const s = this.level.dryAt(x, z, 0.5) ? { x, z } : this.level.unfoldSpot(x, z, 5) || { x, z }; const e = new Enemy(this, kind, { level: o.lv || this.map.level || 1, elite: o.elite, spawn: o.spawn, key: o.key, leash: o.leash, hpMul: (o.hpMul || 1) * this.diff.hp, s: o.s, yaw: Math.random() * TAU, ...s }); if (o.onDie) e.onDie = o.onDie; if (o.once) e.once = o.key; this.enemies.push(e); return e; }
 
   /* ---- one frame ---- */
   frame(rdt) {

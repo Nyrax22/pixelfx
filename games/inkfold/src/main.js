@@ -12,6 +12,10 @@ import { input } from './core/input.js';
 import { lang } from './core/i18n.js';
 import { settings, loadSettings } from './core/save.js';
 import * as test from './test.js';
+import * as pic from './gfx/portrait.js';
+import { NPCS } from './data/npcs.js';
+import { ENEMIES } from './data/enemies.js';
+import { BOSSES } from './actors/boss.js';
 
 const bar = (p) => { const b = document.querySelector('#load i'); if (b) b.style.width = Math.round(p * 100) + '%'; };
 const frame = () => new Promise((r) => setTimeout(r, 0));
@@ -26,7 +30,7 @@ async function start() {
   const buf = await fetchPack(window.INKFOLD_PACK || 'models.bin', (p) => bar(p * 0.7)); await loadModels(buf); registerProc(); bar(0.8); await frame(); await Promise.race([fonts, new Promise((r) => setTimeout(r, 2500))]);
   const g = (window.G = new Game(document.getElementById('game'))); g.input = input; g.audio = new Audio_(g); new UI(g); new Quests(g); g.e.setTier(settings.quality < 0 ? g.guessTier() : settings.quality); bar(0.9); await frame(); addEventListener('resize', () => { g.e.resize(); g.redraw = true; }); input.any = () => g.audio.unlock();
   let last = performance.now(); const loop = (t) => { requestAnimationFrame(loop); if (g.manual) { last = t; return; } const dt = (t - last) / 1000; last = t; g.frame(dt); g.watchFps?.(dt); };
-  if (DEV) Object.assign(window, { META: meta, JUMP: (o) => test.jump(g, o), LANG: (l) => { settings.lang = l; lang.set(l); g.ui.last = {}; } }); if (DEV && q.has('test')) await test.start(g, q); else { await g.toTitle(); } bar(1); requestAnimationFrame(loop); const L = document.getElementById('load'); if (L) { L.classList.add('bye'); setTimeout(() => L.remove(), 500); }
+  if (DEV) Object.assign(window, { META: meta, PIC: pic, NPCIDS: Object.keys(NPCS), ENEMYIDS: [...Object.keys(ENEMIES), ...Object.keys(BOSSES)], JUMP: (o) => test.jump(g, o), LANG: (l) => { settings.lang = l; lang.set(l); g.ui.last = {}; } }); if (DEV && q.has('test')) await test.start(g, q); else { await g.toTitle(); } bar(1); requestAnimationFrame(loop); const L = document.getElementById('load'); if (L) { L.classList.add('bye'); setTimeout(() => L.remove(), 500); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { g.save(); g.audio.pause(true); g.hidden = true; if (g.mode === 'play' && !g.lock && !g.ui.layers.length && !g.manual) g.ui.openMenu(); } else { g.audio.pause(false); g.hidden = false; } }); addEventListener('pagehide', () => g.save()); window.InkfoldBack = () => g.ui.sysBack(); g.ready = true;
 }
 start().catch((e) => { console.error(e); window.G = { error: String(e.stack || e) }; const L = document.getElementById('load'); if (L) L.querySelector('b').textContent = 'WebGL 2 / ' + (e.message || e); });
