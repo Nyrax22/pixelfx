@@ -36,7 +36,6 @@ function step(dt){
   if(P.nm>0)P.nm-=dt;if(newG&&(newG.t+=dt)>4.2)newG=null;
   if(P.hp<P.mhp*.3&&!P.dead){beatT-=dt;if(beatT<=0){beatT=.85;S.beat()}}
  }else if(state==='stairs'){updStairs(dt);updFX(dt);updLamps(dt)}
- else if(state==='gamble')updGamble(dt);
  if(state==='shop')shopT+=dt;
  muzzle-=dt;hurtFx=Math.max(0,hurtFx-dt*2.2);
  updCam(dt)}
@@ -62,8 +61,7 @@ function loop(now){
  shakeA=Math.max(0,shakeA-rdt*20);perf(rdt);sndTick(rdt);
  render();
  skipD=0;for(const k in kp)delete kp[k]}
-if(/[?&]all\b/.test(location.search))SV.un=NBLD;
-if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)touchUI=true;
+if(matchMedia('(pointer:coarse)').matches)touchUI=true;// phones and tablets, also those with a pen; a real mouse switches back
 propAtlas();glInit();
-addEventListener('resize',resize);resize();showTitle();snapCam();if(SV.day&&giftOK())openMeta('gift');
-requestAnimationFrame(loop);setTimeout(sndMake,80);
+addEventListener('resize',resize);resize();showTitle();snapCam();
+requestAnimationFrame(loop);setTimeout(sndMake,80);booted=1;sdkGo();

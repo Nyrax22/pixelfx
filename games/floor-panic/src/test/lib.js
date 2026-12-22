@@ -12,9 +12,11 @@ async function open(o = {}) {
   p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 500)));
   p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/poki|ERR_FAILED|ReadPixels|GPU stall|WebGL-/.test(m.text())) errs.push('console: ' + m.text().slice(0, 300)) });
   await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
-  const t0 = Date.now(); await p.goto(URL + (o.q == null ? '?all=1' : o.q));
+  const t0 = Date.now(); await p.goto(URL + (o.q == null || o.q === '?all=1' ? '' : o.q));
   await p.waitForFunction(() => typeof state !== 'undefined' && state === 'title', null, { timeout: 60000 }).catch(e => errs.push('no title'));
   const ms = Date.now() - t0;
+  // every building open, as if the player had come this far
+  if (o.q == null || o.q === '?all=1') await p.evaluate(() => { SV.un = NBLD }).catch(() => 0);
   // FAST=1 (run.sh): nobody looks at the pictures, so draw them coarsely and do not save them
   if (process.env.FAST) await p.evaluate(() => { QF = .3; resize() }).catch(() => 0);
   const shot = async n => { if (!process.env.FAST) await p.screenshot({ path: OUT + n + '.png' }) };

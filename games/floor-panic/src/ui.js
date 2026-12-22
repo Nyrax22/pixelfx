@@ -4,11 +4,14 @@ let sT=30,sB=140;// top and bottom edge of the strip in HUD pixels (without came
 const RED='#e2372c',WHT2='#ece9e0',GRY='#8d9096',ORG='#ff9d2e',GRNC='#58d068',GLD='#ffd76a';
 function btn(x,y,w,h,label,fn,o={}){
  x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);const hov=!touchUI&&inR(mouse,{x,y,w,h}),dis=!!o.dis;
- btns.push({x,y,w,h,fn,dis,lb:label});
+ btns.push({x,y,w,h,fn,dis,lb:label,ad:o.ad});
  const bg=dis?'#131417':o.pri?(hov?'#c42f26':'#9a1f1a'):o.gold?(hov?'#8f6a16':'#6b4e10'):o.grn?(hov?'#3f8f42':'#2c6b30'):(hov?'#2c2f36':'#191b20');
  R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,bg);R(x+1,y+1,w-2,1,'rgba(255,255,255,.16)');R(x+1,y+h-2,w-2,1,'rgba(0,0,0,.35)');
- T7(label,x+w/2,y+(h-7*(o.k||1))/2,dis?'#55585e':WHT2,1,o.k||1);
+ const k=o.k||1,ad=o.ad?17:0;T7(label,x+w/2+ad/2,y+(h-7*k)/2,dis?'#55585e':WHT2,1,k);if(ad)vidI(x+w/2-(tw7(label,k)+ad)/2,y+(h-10)/2);
 }
+// every button that plays an advert carries this sign: a clapperboard with a play arrow
+ICO.clap=['.wwkkwwkkwwk.','wwkkwwkkwwkkw','kkkkkkkkkkkkk','wwwwwwwwwwwww','wrrrwrrrrrrrw','wrrrwwrrrrrrw','wrrrwwwrrrrrw','wrrrwwrrrrrrw','wrrrwrrrrrrrw','wwwwwwwwwwwww'];
+function vidI(x,y){x=Math.round(x);y=Math.round(y);R(x-1,y-1,15,12,'#000');icon(bx,'clap',x,y,1)}
 function panel(x,y,w,h){x=Math.round(x);y=Math.round(y);R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'#1b1d22');R(x+2,y+2,w-4,h-4,'#0b0c0f')}
 const dim=(a=.6)=>R(0,0,UW,UH,`rgba(0,0,0,${a})`);
 // a key cap: outlined box with a letter
@@ -47,7 +50,7 @@ function gadget(){// one line per building: the thing you have to look after
  if(SGI===0)return['SAVED :'+o,GRNC];
  if(SGI===1)return cur.type==='shop'?['POWER : SAFE',GRNC]:cur.pw?['POWER : ON'+o,GLD]:['POWER : OFF'+o,'#7f96d8'];
  if(SGI===3){if(cur.type==='shop')return['MUSIC BOXES :'+o,'#ffb0dc'];if(cur.type==='boss')return['BOXES READY : '+cur.inter.filter(i=>i.k==='mbox'&&!(i.cd>0)).length+' / 3','#ffb0dc'];const l=cur.lul||0;return l>0?['LULLABY : '+Math.ceil(l)+' SEC'+o,l<6?(Math.sin(T*12)>0?'#ff6a9a':'#ffd0ea'):'#ffb0dc']:['TOYS ARE AWAKE'+o,'#ff6a9a']}
- if(SGI===4){const n=cur.hts?Z.filter(z=>!z.dead&&z.type==='heart').length:0;return n?['HEARTS '+n+'   EGGS '+run.obj+' / '+run.objT,'#ff8a6a']:['EGG CLUTCHES :'+o,'#ffb08a']}
+ if(SGI===4){const n=cur.hts?Z.filter(z=>!z.dead&&z.type==='heart').length:0;return n?['CORES '+n+'   EGGS '+run.obj+' / '+run.objT,'#ff8a6a']:['EGG CLUTCHES :'+o,'#ffb08a']}
  const g=cur.gas;if(!g||g.off)return['AIR : CLEAN'+o,GRNC];
  if(!g.on)return['GAS IN '+Math.max(0,Math.ceil(g.wait-g.t))+' S','#b8d44a'];
  const m=Math.round((cur.er?P.x-g.x:g.x-P.x)/8);return m<0?[Math.sin(T*14)>0?'GAS : GET OUT!':'','#ff5a4a']:['GAS : '+m+' M',m<9?'#ffab3a':'#b8d44a']}
@@ -62,8 +65,8 @@ function objective(){const ev=cur.ev;
  if(cur.type==='quiet'&&!ev.up)return['DONT WAKE THEM','#9ac0ff'];
  if(cur.type==='surv'&&ev.st==='on')return['PROTECT THE SURVIVOR','#ffab3a'];
  if(cur.type==='fire'&&!ev.out)return['ESCAPE THE FIRE','#ff8a3a'];
- if(cur.type==='boss')return ev.done?['EXIT IS OPEN',GRNC]:!ev.aw?['GET TO THE EXIT',GRY]:[['MAKE HIM RUN INTO THE WALL','#ffab3a'],['FIGHT IT IN THE LIGHT','#ffe9a0'],['SHOOT THE RED TANKS','#ff8a6a'],['WIND UP A MUSIC BOX','#ffb0dc'],['SHOOT WHEN SHE OPENS','#ffb08a']][SGI];
- if(cur.hts&&cur.hts.length&&!cur.htD)return['FIND THE HEART TO OPEN THE EXIT','#ff8a6a'];
+ if(cur.type==='boss')return ev.done?['EXIT IS OPEN',GRNC]:!ev.aw?['GET TO THE EXIT',GRY]:[['MAKE HIM RUN INTO THE WALL','#ffab3a'],['FIGHT IT IN THE LIGHT','#ffe9a0'],['SHOOT THE RED TANKS','#ff8a6a'],['WIND UP A MUSIC BOX','#ffb0dc'],['SHOOT THE OPEN FLOWER','#ffb08a']][SGI];
+ if(cur.hts&&cur.hts.length&&!cur.htD)return['FIND THE CORE TO OPEN THE EXIT','#ff8a6a'];
  if(cur.type==='shop')return null;const n=run.plan[run.f-1];if(n==='shop')return['NEXT FLOOR : TRADER',GRNC];if(n==='boss')return['NEXT FLOOR : LOBBY',RED];
  return EVN[cur.type]&&!cur.clr?[EVN[cur.type],GRY]:null}
 
@@ -119,7 +122,7 @@ function drawHUD(){
  if(!tch&&UW>330&&run.t<16&&run.f===TOP&&!run.kit&&state==='play'&&!newG){bx.globalAlpha=clamp(16-run.t,0,1);const l=useMouse?[['A','D'],'MOVE',['W'],'JUMP',['R'],'RELOAD',['E'],'USE',['B'],'BAG']:[['A','D'],'MOVE',['W'],'JUMP',['J'],'SHOOT',['I','K'],'AIM',['E'],'USE'];let w=0;for(const q of l)w+=Array.isArray(q)?q.length*13:tw(q)+9;let x=Math.round(cx-w/2);R(x-5,sB-18,w+4,17,'rgba(0,0,0,.6)');for(const q of l)if(Array.isArray(q))for(const k of q){key(k,x,sB-15,WHT2);x+=13}else{text(bx,q,x+1,sB-12,'#d8d5cc',1,0,'#000');x+=tw(q)+9}bx.globalAlpha=1}
 }
 const bossShut=b=>b.type==='bteddy'&&b.st!=='zzz'&&b.st!=='tired'||b.type==='queen'&&b.st!=='open'&&b.st!=='spit'||b.type==='boss'&&b.st!=='tired';
-const LAB={shop:'TRADE',dealer:'TRADE',crate:'OPEN',box:'PLAY',elev:'ELEVATOR',room:'ENTER',exit:'LEAVE',search:'SEARCH',chest:'OPEN',safe:'CRACK IT',altar:'PERK FOR +35%',nb:'TALK',fuse:'POWER',valve:'SHUT THE GAS',brk:'LIGHT',vend:'BUY',mbox:'WIND IT UP',rack:'TAKE A GUN',phone:'ANSWER'};
+const LAB={shop:'TRADE',dealer:'TRADE',crate:'OPEN',box:'TAKE ONE',elev:'ELEVATOR',room:'ENTER',exit:'LEAVE',search:'SEARCH',chest:'OPEN',safe:'CRACK IT',altar:'PERK FOR +35%',nb:'TALK',fuse:'POWER',valve:'SHUT THE GAS',brk:'LIGHT',vend:'BUY',mbox:'WIND IT UP',rack:'TAKE A GUN',phone:'ANSWER'};
 const HGT={shop:44,dealer:36,crate:24,box:44,elev:66,room:62,exit:62,search:48,chest:24,safe:28,altar:32,nb:36,fuse:50,valve:46,brk:50,vend:46,mbox:40,rack:60,phone:50};
 function drawPrompt(){
  if(!near||tipOn||state!=='play'||TRN||BN&&!BN.small&&BN.t<2.4&&Math.abs(uX(near.x)-UW/2)<56)return;const x=Math.round(uX(near.x)),y=Math.round(uY(FY-(HGT[near.k]||40)));
@@ -189,10 +192,10 @@ function drawShop(){
   cardGrid(items,cw,ch,hd+Math.max(0,(av-Math.ceil(items.length/cols)*(ch+gp3))/2),(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>buy(it),dis:false});gunCard(it,x,y,cw,ch,i,(a,b,c,d,hov)=>priceTag(it,a,b,c,d,hov))},cols,gp3)}
  else{const cols=PORT?1:dl?2:3,rows=Math.ceil(items.length/cols),cw=Math.min(PORT?230:150,Math.floor((UW-8)/cols)-5),ch=Math.min(88,Math.floor(av/rows)-5);
   cardGrid(items,cw,ch,hd+Math.max(0,(av-rows*(ch+5))/2),(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>buy(it),dis:false});if(it.gun){gunCard(it,x,y,cw,ch,i,(a,b,c,d,hov)=>priceTag(it,a,b,c,d,hov));const s=it.d,w=tw(s)+6;R(x+cw-w-4,y+4,w,9,'#c8321e');text(bx,s,x+cw-w-1,y+6,'#fff',1)}else wideCard(it,x,y,cw,ch,i)},cols)}
- btn(UW/2-55,UH-19,110,16,'CONTINUE',closeUI,{pri:1});
+ btn(UW/2-55,UH-19,110,16,'CONTINUE',closeShop,{pri:1});
  items.forEach((it,i)=>{if(kp['Digit'+(i+1)])buy(it)});
  if(!dl){if(kp.Tab||kp.ArrowRight||kp.KeyD)shopTab=(shopTab+1)%3;if(kp.ArrowLeft||kp.KeyA)shopTab=(shopTab+2)%3}
- if(kp.Escape||kp.Enter)closeUI()}
+ if(kp.Escape||kp.Enter)closeShop()}
 // ---- the bag ----
 function drawBag(){
  dim(.86);const g=bagS,q=GUNS[g],own=!!P.own[g],inH=P.g===g,o=P.own[g],hd=20;T7('GUN BAG',8,6,GLD,0,UW>=400?2:1);T7(GO.filter(i=>P.own[i]).length+' / '+GO.length+' GUNS',UW>=400?104:66,UW>=400?10:6,GRY);
@@ -218,7 +221,7 @@ function drawRack(){
  T7('ARMORY',UW/2,6,GLD,1,2);T7(PORT?'TAKE ONE. THE ALARM GOES OFF.':'TAKE ONE GUN. IT SETS OFF THE ALARM.',UW/2,23,'#ff8a7a',1);
  cardGrid(L,cw,ch,top,(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>takeRack(it.gun),dis:false});gunCard(it,x,y,cw,ch,i,(a,b,c,d,hov)=>{R(a,b,c,d,'#000');R(a+1,b+1,c-2,d-2,hov?'#8f6a16':'#6b4e10');T7('TAKE IT',a+c/2,b+(d-7)/2,'#fff',1)})},cols);
  btn(UW/2-55,UH-20,110,16,'LEAVE IT',()=>setState('play'));L.forEach((it,i)=>{if(kp['Digit'+(i+1)])takeRack(it.gun)});if(state==='rack'&&(kp.Escape||kp.KeyE))setState('play')}
-const TAG={shop:'TRADER',boss:'LOBBY',start:'TOP',perk:'CACHE',lock:'LOCK',surv:'RESCUE',fire:'FIRE',gamble:'LUCKY',elite:'SCREAM',hunt:'HUNT',nest:'NEST',wave:'HORDE',quiet:'QUIET',chase:'CHASE',arm:'ARMORY',statue:'STATUES',hatch:'EGGS'},TAGC={shop:GRNC,boss:'#ff6a5a'};
+const TAG={shop:'TRADER',boss:'LOBBY',start:'TOP',perk:'CACHE',lock:'LOCK',surv:'RESCUE',fire:'FIRE',sup:'DROP',elite:'SCREAM',hunt:'HUNT',nest:'NEST',wave:'HORDE',quiet:'QUIET',chase:'CHASE',arm:'ARMORY',statue:'STATUES',hatch:'EGGS'},TAGC={shop:GRNC,boss:'#ff6a5a'};
 function drawElevUI(){
  dim(.8);const fl=[];for(let f=TOP;f>=1;f--){const F=FLR.get(f);if(F&&F.vis)fl.push(f)}
  const bw=PORT?56:58,bh=30,cols=Math.max(1,Math.min(fl.length,6,Math.floor((UW-12)/(bw+4)))),rows=Math.ceil(fl.length/cols),H=rows*(bh+4)+50,top=Math.max(4,Math.round((UH-H)/2));
@@ -227,17 +230,21 @@ function drawElevUI(){
   card(x,y,bw,bh,hov&&!here,GLD);T7(f+'F',x+bw/2,y+6,here?GLD:WHT2,1);text(bx,here?'YOU':TAG[ty]||(FLR.get(f).clr?'CLEAR':''),x+bw/2,y+19,here?GLD:TAGC[ty]||GRY,1,1)});
  btn(UW/2-50,top+27+rows*(bh+4),100,17,'CLOSE',closeUI,{pri:1});if(kp.Escape||kp.KeyE)closeUI()}
 function drawPerk(){
- dim(.8);if(!uiP)return;const cw=PORT?Math.min(200,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),ch=PORT?74:98,rows=PORT?uiP.length:1,top=Math.max(20,Math.round(UH/2-rows*(ch+5)/2));T7('CHOOSE A PERK',UW/2,top-17,GLD,1,UW>=300?2:1);
- cardGrid(uiP,cw,ch,top+3,(p,x,y,i)=>{const hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch});btns.push({x,y,w:cw,h:ch,fn:()=>choosePerk(p),dis:false});card(x,y,cw,ch,hov,GLD);tray(x+3,y+3,cw-6,30,'#5a4a26','#2c2414');
-  icon(bx,p.ic,x+cw/2-iw(p.ic)*1.5,y+18-ih(p.ic)*1.5,3);T7(p.n,x+cw/2,y+38,WHT2,1);wrap7(p.d,cw-12).slice(0,3).forEach((l,j)=>T7(l,x+cw/2,y+50+j*10,'#b8bdc6',1));
-  if(p.max>1&&ch>80)text(bx,'LEVEL '+(P.pk[p.id]+1)+' / '+p.max,x+cw/2,y+ch-9,'#8a909c',1,1);digit(i,x+5,y+5)},PORT?1:3);
+ dim(.8);if(!uiP)return;const cw=PORT?Math.min(200,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),rows=PORT?uiP.length:1,ch=PORT?Math.min(108,Math.floor((UH-26)/rows)-5):Math.min(124,UH-36),ph=clamp(ch-(PORT?52:66),24,52),top=Math.max(20,Math.round(UH/2-rows*(ch+5)/2));T7('CHOOSE A PERK',UW/2,top-17,GLD,1,UW>=300?2:1);
+ cardGrid(uiP,cw,ch,top+3,(p,x,y,i)=>{const hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch});btns.push({x,y,w:cw,h:ch,fn:()=>choosePerk(p),dis:false});card(x,y,cw,ch,hov,GLD);tray(x+3,y+3,cw-6,ph,hov?'#7a6434':'#5a4a26','#2c2414');
+  inBox(x+4,y+1,cw-8,ph+4,()=>pic(p.ic,x+cw/2,y+3+ph/2,Math.min(1,(ph+2)/(pf(p.ic).h+2))));T7(p.n,x+cw/2,y+ph+8,WHT2,1);wrap7(p.d,cw-12).slice(0,3).forEach((l,j)=>T7(l,x+cw/2,y+ph+20+j*10,'#b8bdc6',1));
+  if(p.max>1&&!PORT&&ch>=104)text(bx,'LEVEL '+(P.pk[p.id]+1)+' / '+p.max,x+cw/2,y+ch-9,'#8a909c',1,1);digit(i,x+5,y+5)},PORT?1:3);
  uiP.forEach((p,i)=>{if(kp['Digit'+(i+1)])choosePerk(p)})}
-function drawGamble(){
- dim(.8);const w=170,h=150,x=(UW-w)>>1,y=Math.max(4,(UH-h)>>1);panel(x,y,w,h);T7('LUCKY BOX',UW/2,y+7,'#d88aff',1,1);
- tray(UW/2-54,y+18,108,50,gam.spin>0?'#5a2a78':'#4a2a60','#1a0d22');const gp=GUNS[gam.ic]?'b_'+gam.ic:{med:'b_med',ammo:'b_ammo',cash:'b_cash'}[gam.ic];if(gp)pic(gp,UW/2,y+43);else icon(bx,gam.ic,UW/2-iw(gam.ic)*1.5,y+43-ih(gam.ic)*1.5,3);
- const r=gam.res;T7(gam.spin>0?'...':r?r.n:'TRY YOUR LUCK',UW/2,y+75,r&&(r.k==='dud'||r.k==='zed')?'#ff6a5a':WHT2,1);
- const busy=gam.spin>0||gam.after>0,p=gPrice(gam.it);btn(x+8,y+88,w-16,18,'SPIN $'+p,spin,{gold:1,dis:busy||run.cash<p});btn(x+8,y+109,w-16,17,gam.it.free?'FREE SPIN (AD)':'FREE SPIN USED',freeSpin,{dis:busy||!gam.it.free});btn(x+8,y+129,w-16,16,'LEAVE',closeUI,{dis:busy});
- if(!busy){if(kp.Enter||kp.Space)spin();if(kp.Escape)closeUI()}}
+// ---- the supply drop ----
+function itemCard(it,x,y,w,h,i,foot){const hov=!touchUI&&inR(mouse,{x,y,w,h})&&!it.got,fh=h>=78?14:12,ph=h>=106?50:h>=92?42:h>=78?35:h>=66?27:22,f=pf(it.ic);card(x,y,w,h,hov,GLD);tray(x+3,y+3,w-6,ph,'#525966','#2a2f37');if(it.ic==='b_torch'){bx.globalAlpha=.3+.08*Math.sin(T*9);R(x+4,y+4,w-8,ph-2,'#c8541a');bx.globalAlpha=1}
+ inBox(x+4,y+1,w-8,ph+4,()=>pic(it.ic,x+w/2,y+3+ph/2,Math.min(1,(ph+2)/(f.h+2))));digit(i,x+4,y+4);T7(it.n,x+w/2,y+ph+6,WHT2,1);const n=Math.floor((h-ph-fh-17)/7);wrap(it.d,Math.floor((w-8)/4)).slice(0,Math.max(0,n)).forEach((l,j)=>text(bx,l,x+w/2,y+ph+17+j*7,'#c8ccd4',1,1));foot(x+3,y+h-fh-2,w-6,fh,hov)}
+function drawSup(){
+ dim(.8);const L=SUPD.L,cw=PORT?Math.min(200,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),av=UH-64,ch=PORT?Math.min(108,Math.floor(av/3)-5):Math.min(106,av),top=Math.round(35+(av-(PORT?3:1)*(ch+5))/2),two=SUPD.it.ad;
+ T7('SUPPLY DROP',UW/2,6,GLD,1,2);T7(two?SUPD.n>1?'TAKE TWO OF THEM.':'AND ONE MORE.':PORT?'TAKE ONE. THE BEACON CALLS THEM.':'TAKE ONE THING. THE BEACON WILL CALL THEM ALL.',UW/2,23,two?'#c8f08a':'#ff8a7a',1);
+ const ft=(it,hov)=>(a,b,c,d)=>{R(a,b,c,d,'#000');R(a+1,b+1,c-2,d-2,it.got?'#1f3a24':hov?'#8f6a16':'#6b4e10');T7(it.got?'TAKEN':'TAKE IT',a+c/2,b+(d-7)/2,it.got?'#8ae0a0':'#fff',1)};
+ cardGrid(L,cw,ch,top,(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>takeSup(it),dis:!!it.got});(it.gun?gunCard:itemCard)(it,x,y,cw,ch,i,(a,b,c,d,hov)=>ft(it,hov)(a,b,c,d))},PORT?1:3);
+ const b=Math.min(112,Math.floor(UW/2)-6);if(two)btn(UW/2-b/2,UH-21,b,18,'LEAVE IT',closeUI);else{btn(UW/2-b-3,UH-21,b,18,'LEAVE IT',closeUI);btn(UW/2+3,UH-21,b,18,'TAKE TWO',supAd,{gold:1,ad:1})}
+ L.forEach((it,i)=>{if(state==='sup'&&kp['Digit'+(i+1)])takeSup(it)});if(state==='sup'&&(kp.Escape||kp.KeyE))closeUI()}
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function star(x,y,on,k=1){const m=['...#...','...#...','#######','.#####.','..###..','.##.##.','.#...#.'];for(let j=0;j<7;j++)for(let i=0;i<7;i++)if(m[j][i]==='#')R(x+i*k,y+j*k,k,k,on?(j<3?'#ffe27a':'#e8b02c'):'#33353b')}
 function drawDead(){
@@ -245,8 +252,8 @@ function drawDead(){
  let y=PORT?Math.max(10,Math.round(UH/2-172)):Math.max(5,Math.round(UH/2-(k===3?92:86)));T7('YOU TURNED',UW/2,y,'#9ac84a',1,k);y+=7*k+6;
  text(bx,(UW<240?'':'INFECTION 100%   ')+'KILLS '+run.kills+'   HEADSHOTS '+run.heads,UW/2,y,'#b8bdc6',1,1,'#000');y+=13;const y1=y;
  T7(SG.n,x1+1,y,SG.col);T7('ON '+run.f+'F',x1+w1-1,y,'#ff9a7a',2);y+=11;drawTrack(x1,y,w1);y+=22;drawSamples(x1,y,w1);y+=37;drawMis(x1+2,y,w1-2);y+=54;
- let b=two?y1:y+4;if(!run.revived){btn(x2,b,w2,24,'CURE ME (WATCH AD)',revive,{gold:1});b+=29}
- btn(x2,b,w2,28,'TRY AGAIN',retry,{pri:1,k:w2>=124?2:1});b+=31;text(bx,f0===TOP?'FROM THE TOP FLOOR':'FROM THE SAFE ROOM ON '+f0+'F',x2+w2/2,b,'#d8d5cc',1,1,'#000');b+=12;btn(x2,b,w2,20,'BUILDINGS',()=>showTitle(SGI));if(kp.Enter)retry()}
+ let b=two?y1:y+4;btn(x2,b,w2,28,'TRY AGAIN',retry,{pri:1,k:w2>=124?2:1});b+=31;text(bx,f0===TOP?'FROM THE TOP FLOOR':'FROM THE SAFE ROOM ON '+f0+'F',x2+w2/2,b,'#d8d5cc',1,1,'#000');b+=12;if(!run.revived){btn(x2,b,w2,24,'CURE ME HERE',revive,{gold:1,ad:1});b+=28}
+ btn(x2,b,w2,20,'BUILDINGS',()=>showTitle(SGI));if(kp.Enter)retry()}
 function drawWin(){
  dim(.74);const nx=SGI<NBLD-1,two=!PORT,w1=two?Math.round(UW*.53)-14:UW-16,x1=8,x2=two?Math.round(UW*.53)+4:Math.round(UW/2-80),w2=two?UW-x2-8:160;
  let y=PORT?Math.max(10,Math.round(UH/2-176)):Math.max(5,Math.round(UH/2-90));T7(UW<240?'ESCAPED!':'YOU MADE IT OUT!',UW/2,y,GRNC,1,2);y+=19;T7(SG.n+' CLEARED IN '+mmss(run.t),UW/2,y,WHT2,1);y+=15;const y1=y;
@@ -303,5 +310,5 @@ function drawOverlay(){
  btns=[];bx.clearRect(0,0,UW,UH);sT=(STY-SH/2*WS)/US;sB=(STY+SH/2*WS)/US;
  if(state==='title'){TC=[];drawTitle();drawMenuCursor();return}
  if(PLAYS.has(state)){if(state!=='ride'){drawAim();drawLabels()}drawPops();if(state!=='ride'){drawPrompt();drawSub()}drawHUD();if(state!=='ride'){drawBanner();drawNewGun();drawToast()}if(touchUI&&state==='play'&&!P.dead&&!TRN)drawTouch();else TC=[];if(state==='play')drawTut()}else TC=[];
- switch(state){case 'shop':drawShop();break;case 'bag':drawBag();break;case 'rack':drawRack();break;case 'perk':drawPerk();break;case 'gamble':drawGamble();break;case 'elev':drawElevUI();break;case 'dead':drawDead();break;case 'win':drawWin();break;case 'pause':drawPause();break;case 'opt':drawOpt();break;case 'pad':drawPad();break;case 'lab':drawLab();break;case 'gift':drawGift();break;case 'mis':drawMisUI();break;case 'busy':dim(.4);T7('...',UW/2,UH/2,WHT2,1);break}
+ switch(state){case 'shop':drawShop();break;case 'bag':drawBag();break;case 'rack':drawRack();break;case 'perk':drawPerk();break;case 'sup':drawSup();break;case 'elev':drawElevUI();break;case 'dead':drawDead();break;case 'win':drawWin();break;case 'pause':drawPause();break;case 'opt':drawOpt();break;case 'pad':drawPad();break;case 'lab':drawLab();break;case 'gift':drawGift();break;case 'mis':drawMisUI();break;case 'busy':dim(.4);T7('...',UW/2,UH/2,WHT2,1);break}
  drawCross();drawMenuCursor()}

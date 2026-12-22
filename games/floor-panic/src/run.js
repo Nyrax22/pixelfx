@@ -1,27 +1,26 @@
 // ================= flow & events =================
-let BN=null,SUBS=[],subCur=null,near=null,ST=null,uiP=null,gam=null,pState='play',deadT=0,slowT=0,lightT=8,thunderT=0,beatT=0,alarmT=0,fireT=0,shopT=0,shopK='shop',shopTab=0,selS=0;
+let BN=null,SUBS=[],subCur=null,near=null,ST=null,uiP=null,SUPD=null,pState='play',deadT=0,slowT=0,lightT=8,thunderT=0,beatT=0,alarmT=0,fireT=0,shopT=0,shopK='shop',shopTab=0,selS=0;
 function say(...l){if(P&&P.dead||onT())return;for(const s of l)if(SUBS.length<5)SUBS.push(s)}
 function banner(big,sub='',col='#e8e6df',small=0){if(onT())return;BN={t:0,big,sub,col,small};S.banner()}
 function setState(s){state=s;gp(s==='play'||s==='stairs')}
 function setStage(i){SGI=i;SG=STG[i];TOP=SG.fl}
 const PERKS=[
- {id:'dmg',n:'HOLLOW POINTS',d:'+25% DAMAGE',ic:'dmg',max:4},
- {id:'rof',n:'TRIGGER HAPPY',d:'+20% FIRE RATE',ic:'rof',max:3},
- {id:'rel',n:'SPEED LOADER',d:'RELOAD 30% FASTER',ic:'rel',max:2},
- {id:'mag',n:'BIG MAGS',d:'+40% MAGAZINE SIZE',ic:'mag',max:2},
- {id:'hp',n:'STRONG BLOOD',d:'INFECTION SPREADS 25% SLOWER',ic:'hp',max:3},
- {id:'spd',n:'LIGHT FEET',d:'MOVE 15% FASTER',ic:'spd',max:2},
- {id:'dj',n:'DOUBLE JUMP',d:'JUMP AGAIN IN MIDAIR',ic:'dj',max:1},
- {id:'ls',n:'CLEAN KILLS',d:'HEADSHOT KILLS CURE 5%',ic:'ls',max:1},
- {id:'greed',n:'GREED',d:'+50% CASH DROPS',ic:'greed',max:2},
- {id:'crit',n:'MARKSMAN',d:'HEADSHOTS DEAL X3',ic:'crit',max:1},
- {id:'pierce',n:'PIERCING',d:'BULLETS PIERCE +1 ZOMBIE',ic:'pierce',max:2},
- {id:'regen',n:'ANTIBODIES',d:'INFECTION FADES OUT OF COMBAT',ic:'regen',max:2},
+ {id:'dmg',n:'HOLLOW POINTS',d:'+25% DAMAGE',ic:'k_dmg',max:4},
+ {id:'rof',n:'TRIGGER HAPPY',d:'+20% FIRE RATE',ic:'k_rof',max:3},
+ {id:'rel',n:'SPEED LOADER',d:'RELOAD 30% FASTER',ic:'k_rel',max:2},
+ {id:'mag',n:'BIG MAGS',d:'+40% MAGAZINE SIZE',ic:'k_mag',max:2},
+ {id:'hp',n:'TOUGH BODY',d:'INFECTION SPREADS 25% SLOWER',ic:'b_shield',max:3},
+ {id:'spd',n:'LIGHT FEET',d:'MOVE 15% FASTER',ic:'k_spd',max:2},
+ {id:'dj',n:'DOUBLE JUMP',d:'JUMP AGAIN IN MIDAIR',ic:'k_dj',max:1},
+ {id:'ls',n:'CLEAN KILLS',d:'HEADSHOT KILLS CURE 5%',ic:'k_ls',max:1},
+ {id:'greed',n:'GREED',d:'+50% CASH DROPS',ic:'k_greed',max:2},
+ {id:'crit',n:'MARKSMAN',d:'HEADSHOTS DEAL X3',ic:'k_crit',max:1},
+ {id:'pierce',n:'PIERCING',d:'BULLETS PIERCE +1 ZOMBIE',ic:'k_pierce',max:2},
+ {id:'regen',n:'ANTIBODIES',d:'INFECTION FADES OUT OF COMBAT',ic:'k_regen',max:2},
 ];
-const GAMB=[{k:'jack',w:8,ic:'cash',n:'JACKPOT! +$90'},{k:'cash',w:18,ic:'cash',n:'+$40'},{k:'med',w:17,ic:'med',n:'+1 CURE'},{k:'ammo',w:14,ic:'ammo',n:'AMMO REFILL'},{k:'perk',w:11,ic:'dj',n:'FREE PERK!'},{k:'gun',w:10,ic:'smg',n:'WEAPON'},{k:'dud',w:14,ic:'dud',n:'EMPTY...'},{k:'zed',w:8,ic:'zed',n:'ZOMBIE!'}];
 const objFloor=f=>{const t=run.plan[f];return f>1&&t!=='shop'&&t!=='boss'&&(t!=='fire'||SGI===1)};
 function mkRun(si){setStage(si);const r=run={seed:(Math.random()*1e9)>>>0,si,f:TOP,deep:TOP,t:0,kills:0,heads:0,cash:0,earned:0,revived:false,spT:5,sbag:[],hbag:[],obj:0,objT:0,nb:[],cb:0,cbT:0,cg:0,cgT:0,rooms:0,nz:0,nzT:0,nzW:0,hdC:0,hq:[],hqT:0};r.plan=makePlan();for(let f=2;f<=TOP;f++)if(objFloor(f))r.objT++;
- FLR.clear();FLU=[];ST=null;uiP=null;gam=null;ts=1;slowT=0;TRN=null;RIDE=null;room=null;cur=null;shopTab=0;BN=null;SUBS.length=0;subCur=null}
+ FLR.clear();FLU=[];ST=null;uiP=null;SUPD=null;ts=1;slowT=0;TRN=null;RIDE=null;room=null;cur=null;shopTab=0;BN=null;SUBS.length=0;subCur=null}
 let KIT=null;// what you carried into this building: trying again gives it back
 function newRun(si,keep){
  const o=keep===2?KIT&&KIT.si===si?JSON.parse(KIT.s):null:keep&&P&&run?{own:P.own,pk:P.pk,vest:P.vest,sil:P.sil,dmgUp:P.dmgUp,mhp:P.mhp,fl:Math.max(3,P.fl),med:Math.max(1,P.med),g:P.g,cash:run.cash}:null;if(keep!==2)KIT=o?{si,s:JSON.stringify(o)}:null;
@@ -54,7 +53,7 @@ function enterFloor(f,how){
 }
 function spawnFloor(fl){
  const d=depth(fl.f),u=deepU(fl.f),ty=fl.type;fl.zk=0;fl.res=0;if(ty==='shop')return;
- const mul={start:SGI>1?.6:.8,normal:1.05,perk:.9,lock:.4,surv:.5,fire:.7,gamble:.6,elite:.6,hunt:.35,nest:.45,wave:.25,quiet:0,chase:.5,arm:.45,statue:0,hatch:.35,boss:SGI===1||SGI===4?0:.3}[ty];
+ const mul={start:SGI>1?.6:.8,normal:1.05,perk:.9,lock:.4,surv:.5,fire:.7,sup:.6,elite:.6,hunt:.35,nest:.45,wave:.25,quiet:0,chase:.5,arm:.45,statue:0,hatch:.35,boss:SGI===1||SGI===4?0:.3}[ty];
  const n=Math.round((5+d*.55)*(mul==null?1:mul)),eIn=fl.er?CX0:CX1,dir=fl.er?1:-1,span=CX1-CX0,at=()=>eIn+dir*(150+Math.random()*(span-190));
  if(ty==='start'&&SGI===0&&tutOn()){const z=mkZ('walk',eIn+dir*118,false);z.wan=0;z.face=dir}// the first one stands in plain sight with its back to you
  for(let i=0;i<n;i++){const t=ty==='start'&&SGI===0?'walk':ty==='boss'&&SGI===3?'doll':ztype(),z=mkZ(t,at(),false);if(SGI!==1&&(t==='walk'||t==='run')&&Math.random()<.1+u*.2&&ty!=='start'&&!(fl.lul>0)){z.st='down';z.wan=0;z.oy=rnd(0,4)}}
@@ -82,22 +81,23 @@ const LINES=[
  {start:['THE GRAND ROYALE. THE POWER IS OUT.','THOSE SHADOWS... THEY STOP WHEN I LIGHT THEM UP.'],shop:['CANDLES AND A CASH REGISTER. A TRADER.'],boss:['IT IS TOO DARK IN HERE. FIND THE BREAKERS.']},
  {start:['BLOCK 13. THE QUARANTINE ZONE.','GREEN GAS IS SINKING FROM THE ROOF. KEEP MOVING.'],shop:['CLEAN AIR. AND A TRADER IN A MASK.'],boss:['THIS IS WHERE IT STARTED.']},
  {start:['LULLABY MANOR. SOMEBODY IS PLAYING A MUSIC BOX.','THE TOYS SLEEP AS LONG AS IT PLAYS. TIPTOE.'],shop:['NO TOYS IN HERE. GOOD.'],boss:['THE BIGGEST BEAR I HAVE EVER SEEN.']},
- {start:['THE WALLS ARE WARM. THIS BUILDING IS ALIVE.','ITS HEART KEEPS THE EXIT SHUT. FIND IT.'],shop:['THE TRADER BURNED THIS ROOM CLEAN.'],boss:['THE WHOLE WALL IS LOOKING AT ME.']},
+ {start:['THE WALLS ARE WARM. THIS BUILDING IS ALIVE.','ITS CORE KEEPS THE EXIT SHUT. FIND IT.'],shop:['THE TRADER BURNED THIS ROOM CLEAN.'],boss:['THE WHOLE WALL IS LOOKING AT ME.']},
 ];
 function floorIntro(fl,re){
  const ty=fl.type,nm=fl.f===TOP?SG.n:ty==='shop'?'SAFE ROOM':EVN[ty]||'';
  banner(fl.f+'F',re?'YOU HAVE BEEN HERE':nm,ty==='shop'?'#7ae08a':'#e8e6df');if(re)return;
- const Lm=LINES[SGI][ty]||{perk:['A MILITARY SUPPLY CACHE. OPEN IT.'],lock:['A SECURITY PANEL IS BLINKING RED...'],surv:['SOMEONE IS SCREAMING FOR HELP.'],fire:['THIS FLOOR IS ON FIRE! RUN FOR THE STAIRS!'],gamble:['AN OLD LUCKY BOX. IT STILL HAS POWER?'],elite:['SOMETHING SCREAMS. IT CALLS THE OTHERS.','KILL IT FAST.'],hunt:['THEY ARE EVERYWHERE. DONT LOOK AWAY.','THE FUSE BOX WILL BURN THEM.'],nest:['FAT ONES. SLEEPING. DONT LET THEM GET CLOSE.'],wave:['TOO QUIET. I DONT LIKE THIS.'],arm:['A GUN RACK. TAKING ONE WILL SET OFF THE ALARM.'],statue:['SHOP DUMMIES. WHY ARE THEY ALL FACING ME?'],hatch:['EGGS EVERYWHERE. SHOOT THEM FROM FAR AWAY.']}[ty];
+ const Lm=LINES[SGI][ty]||{perk:['A MILITARY SUPPLY CACHE. OPEN IT.'],lock:['A SECURITY PANEL IS BLINKING RED...'],surv:['SOMEONE IS SCREAMING FOR HELP.'],fire:['THIS FLOOR IS ON FIRE! RUN FOR THE STAIRS!'],sup:['SOMETHING CRASHED THROUGH THE CEILING.','A SUPPLY DROP! ITS BEACON IS STILL RUNNING.'],elite:['SOMETHING SCREAMS. IT CALLS THE OTHERS.','KILL IT FAST.'],hunt:['THEY ARE EVERYWHERE. DONT LOOK AWAY.','THE FUSE BOX WILL BURN THEM.'],nest:['FAT ONES. SLEEPING. DONT LET THEM GET CLOSE.'],wave:['TOO QUIET. I DONT LIKE THIS.'],arm:['A GUN RACK. TAKING ONE WILL SET OFF THE ALARM.'],statue:['SHOP DUMMIES. WHY ARE THEY ALL FACING ME?'],hatch:['EGGS EVERYWHERE. SHOOT THEM FROM FAR AWAY.']}[ty];
  if(Lm)say(...Lm);
- if(ty==='normal'&&SGI===0&&fl.f===TOP-1)say('SOME OF THESE BODIES ARE NOT DEAD.');
+ if(ty==='normal'&&SGI===0&&fl.f===TOP-1)say('SOME OF THEM ARE ONLY LYING DOWN.');
 }
 function reward(x,cash,ammo,med){pay(x,cash,{l:[ammo&&'ammo',med&&'med'].filter(Boolean)})}
 function canExit(){const ev=cur.ev;if(cur.hd||locked()||cur.type==='wave'&&ev.st==='on'||cur.hts&&cur.hts.length&&!cur.htD)return false;if(cur.type==='boss'&&!ev.done)return false;return true}
 function updEvent(dt){
  const fl=cur,ev=fl.ev,ty=fl.type,d=depth(fl.f),u=deepU(fl.f);
- const pace={start:2,normal:1,perk:1.3,gamble:2.3,elite:1.6,fire:3,hunt:1.5,nest:1.6,statue:1.8,hatch:1.6}[ty];
+ const pace={start:2,normal:1,perk:1.3,sup:2.3,elite:1.6,fire:3,hunt:1.5,nest:1.6,statue:1.8,hatch:1.6}[ty];
  if(fl.dz&&!run.dzHint&&P.x>fl.dz.x0-120&&P.x<fl.dz.x1+120){run.dzHint=1;say('PITCH BLACK AHEAD. SOMETHING IS IN THERE...',flareHint())}
  {const sh=locked()||fl.hd||ty==='wave'&&ev.st==='on'?1:0;fl.sh=clamp((fl.sh||0)+(sh?dt*2.5:-dt*1.1),0,1);if(fl.mem==null)fl.mem=1;if(fl.htD)fl.mem=Math.max(0,fl.mem-dt*.9)}
+ if(ev.al>0&&(ev.al-=dt)<=0){S.alarm();horde(.6)}
  // a limited number of latecomers; once they are gone the floor is clear
  updEvt(dt,fl,ev,ty,d,u);
  if(pace&&fl.res>0&&!P.dead&&!fl.hd&&!(fl.lul>0)){run.spT-=dt;if(run.spT<=0){run.spT=Math.max(1.5,4.8-d*.17)*pace*rnd(.7,1.2);if(aliveN()<4+d*.35){fl.res--;doorSpawn();if(fl.res>0&&Math.random()<.2+u*.25){fl.res--;doorSpawn()}}}}
@@ -129,7 +129,7 @@ function updEvent(dt){
   fireT-=dt;if(fireT<=0&&ev.t>2.2){fireT=.45;S.fire()}
  }else if(ty==='elite'||ty==='boss'){
   const b=ev.boss;if(b&&!b.dead&&b.st==='idle'&&Math.abs(P.x-b.x)<(ty==='boss'?250:230))wake(b);
-  if(ty==='boss'&&b&&b.st!=='idle'){if(!ev.said){ev.said=1;say(...[['THE BUILDING SUPER. HE GOT BITTEN TOO.'],['BULLETS GO RIGHT THROUGH IT!','PULL A BREAKER AND LURE IT INTO THE LIGHT.'],['PATIENT ZERO...','THE RED TANKS! SHOOT THEM NEXT TO IT.'],['BULLETS JUST HIT STUFFING.','WIND UP A MUSIC BOX! MAKE HIM SLEEP!'],['SHE CLOSES UP. WAIT UNTIL SHE OPENS HER MOUTH.','WATCH THE FLOOR!']][SGI])}
+  if(ty==='boss'&&b&&b.st!=='idle'){if(!ev.said){ev.said=1;say(...[['THE BUILDING SUPER. HE GOT BITTEN TOO.'],['BULLETS GO RIGHT THROUGH IT!','PULL A BREAKER AND LURE IT INTO THE LIGHT.'],['PATIENT ZERO...','THE RED TANKS! SHOOT THEM NEXT TO IT.'],['BULLETS JUST HIT STUFFING.','WIND UP A MUSIC BOX! MAKE HIM SLEEP!'],['BULLETS BOUNCE OFF. WAIT UNTIL HER FLOWER OPENS.','WATCH THE FLOOR!']][SGI])}
    if(!ev.done)bossHelp(dt,ev,d)}
  }
  if((ty==='shop'||fl.tx)&&!ev.auto&&near&&near.k==='shop'&&P.onG){ev.auto=1;openShop('shop')}
@@ -146,6 +146,7 @@ function bossHelp(dt,ev,d){
  else if(SGI>2){ev.hT=(ev.hT==null?10:ev.hT)-dt;if(ev.hT<=0){ev.hT=13;supply(P.x,[Math.random()<.65?'med':'ammo','ammo'])}}
  else{ev.hT=(ev.hT==null?14:ev.hT)-dt;if(ev.hT<=0){ev.hT=18;if(P.fl<3)drop('flare',clamp(P.x+rnd(-60,60),CX0+20,CX1-20),CEIL+4,{vx:0,vy:0})}}}
 function updInter(dt){for(const it of cur.inter){
+ if(it.bl>0)it.bl-=dt;
  if(it.k==='brk'){if(it.t>0)it.t-=dt;else if(it.cd>0)it.cd-=dt}
  if(it.k==='mbox'){if(it.cd>0)it.cd-=dt;if(it.trn>0){if(Math.abs(P.x-it.x)>24){it.trn=0;continue}it.trn-=dt;if(Math.random()<dt*7)S.crank(it);if(it.trn<=0){if(cur.type==='boss')bossBox(it);else windBox(it)}}}
  if(it.k==='valve'&&it.trn>0){if(Math.abs(P.x-it.x)>26){it.trn=0;continue}it.trn-=dt;if(Math.random()<dt*2.4)S.valve(it);if(it.trn<=0){it.used=1;cur.gas.off=1;run.obj++;const c=14+depth(cur.f);pay(it.x,c,{l:['ammo']});S.power();banner('VALVE SHUT','THE AIR IS CLEARING','#7ae08a',1)}}}}
@@ -156,7 +157,7 @@ function vendBuy(it){const p=vendP();if(run.cash<p){S.deny();pop(it.x,FY-40,'NOT
 const vendP=()=>14+Math.round(depth(cur.f)*1.2);
 function bossDown(z){mis('boss');addSm(10,z.x,z.y-z.h-14);cur.ev.done=true;ts=.25;slowT=1.3;shake(12);S.roar();banner('EXIT OPEN',SG.bn+' IS DEAD','#7ae08a');say('GET OUT. NOW.');for(const q of Z)if(q!==z&&!q.dead){q.stun=9;q.burn=3}if(SGI===1)cur.pw=1}
 // 100% infected: you fall, twitch, and get up again as one of them
-function die(){if(P.dead)return;if(lab('life')&&!run.lifeU){run.lifeU=1;P.hp=Math.round(P.mhp*.4);P.fv=0;P.inv=2.5;S.heal();shake(6);banner('SECOND CHANCE','YOU FIGHT IT OFF. ONCE.','#7ae08a',1);for(const z of Z)if(!z.dead&&!z.t.boss&&Math.abs(z.x-P.x)<90){z.kv+=sgn(z.x-P.x)*150/z.t.m;z.stun=1.2}return}P.dead=true;SUBS.length=0;subCur=null;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();pool(P.x,60,20);SUBS.length=0;subCur=null}
+function die(){if(P.dead)return;if(lab('life')&&!run.lifeU){run.lifeU=1;P.hp=Math.round(P.mhp*.4);P.fv=0;P.inv=2.5;S.heal();shake(6);banner('SECOND CHANCE','YOU FIGHT IT OFF. ONCE.','#7ae08a',1);for(const z of Z)if(!z.dead&&!z.t.boss&&Math.abs(z.x-P.x)<90){z.kv+=sgn(z.x-P.x)*150/z.t.m;z.stun=1.2}return}P.dead=true;SUBS.length=0;subCur=null;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();SUBS.length=0;subCur=null}
 async function revive(){if(run.revived)return;state='busy';const ok=await rewarded();if(ok){run.revived=true;P.dead=false;P.hp=Math.round(P.mhp*.7);P.fv=0;P.inv=2.5;P.vy=0;P.y=FY;if(cur.gas&&!cur.gas.off&&!room)cur.gas.x+=(cur.er?-1:1)*160;for(const z of Z)if(!z.dead&&Math.abs(z.x-P.x)<110){z.kv+=sgn(z.x-P.x)*170/z.t.m;z.stun=1.3}S.heal();ts=1;setState('play')}else setState('dead')}
 async function retry(){state='busy';const s=SGI,c=!run.won&&SV.st[s].c;await commercial();newMis();c?loadRun(s,c,1):newRun(s,2)}
 async function nextStage(){state='busy';const s=SGI+1;await commercial();newMis();SV.last=s;newRun(s,1)}
@@ -169,7 +170,7 @@ function startStairs(){
  if(cur.type==='quiet'&&!cur.ev.up&&!cur.qb){cur.qb=1;const c=20+depth(cur.f)*2;run.cash+=c;run.earned+=c;addSm(3);S.win();pop(P.x,P.y-42,'NOT A SOUND! +$'+c,'#9ac0ff')}
  if(!cur.bit&&cur.zk>0&&!cur.cln){cur.cln=1;mis('clean')}
  ST={ph:0,s:P.x>MID?P.x-CX1:CX0-P.x,o:cur.er?1:-1,fade:0,from:cur.f};P.rl=0;
- if(cur.type==='shop'){state='busy';commercial().then(()=>setState('stairs'))}else setState('stairs');
+ setState('stairs');
 }
 function updStairs(dt){
  const v=(ST.ph?86:80)*dt;P.onG=true;P.vy=P.kx=0;P.tn=0;P.mv=1;P.it+=dt;const q=P.leg;P.leg+=v/33;if(Math.floor(q*2)!==Math.floor(P.leg*2))S.step();P.lean=-.03;P.fo=1;P.tk=null;
@@ -184,7 +185,7 @@ function findNear(){near=null;if(state!=='play'||P.dead||TRN||!P.onG)return;let 
  for(const it of room?room.inter:cur.inter){if(it.used||it.gone)continue;if(it.k==='elev'&&!elevN())continue;if(it.k==='brk'&&(it.t>0||it.cd>0))continue;if(it.k==='safe'&&it.on)continue;if((it.k==='valve'||it.k==='mbox')&&it.trn>0||it.k==='mbox'&&it.cd>0||it.k==='phone'&&!it.rg||it.k==='jack')continue;
   const d=Math.abs(P.x-it.x);if(d<(NEARR[it.k]||22)&&d<bd){bd=d;near=it}}}
 function doInteract(){if(!near||state!=='play'||TRN)return;const it=near;
- switch(it.k){case 'shop':openShop('shop');break;case 'dealer':openShop('dealer');break;case 'crate':it.used=1;S.open(it);openPerk();break;case 'box':openGamble(it);break;
+ switch(it.k){case 'shop':openShop('shop');break;case 'dealer':openShop('dealer');break;case 'crate':it.used=1;S.open(it);openPerk();break;case 'box':openSup(it);break;
   case 'elev':openElev();break;case 'room':enterRoom(it);break;case 'exit':exitRoom();break;case 'search':search(it);break;case 'chest':openChest(it);break;
   case 'safe':it.on=1;it.sT=1.2;S.click();say('STAY CLOSE TO THE SAFE.');break;case 'altar':useAltar(it);break;case 'nb':if(!it.bt)talkNb(it);break;
   case 'mbox':it.trn=cur.type==='boss'?.7:1;S.crank();break;case 'rack':openRack(it);break;case 'phone':answer(it);break;
@@ -195,7 +196,7 @@ const TABS=['WEAPONS','AMMO','SUPPLIES'];
 function shopItems(){
  if(shopK==='dealer'){const L=[],un=GO.slice(1).filter(g=>!P.own[g]);near2.g=near2.g&&!P.own[near2.g]?near2.g:un[un.length*.7|0]||null;
   if(near2.g)L.push({id:near2.g,gun:near2.g,n:GUNS[near2.g].n,d:'35% OFF',p:Math.round(GUNS[near2.g].price*.65)});
-  L.push({id:'mod',n:'GUN MOD',d:'+15% DAMAGE',ic:'b_mod',p:Math.round((80+P.dmgUp*55)*.8)},{id:'perk',n:'MYSTERY PERK',d:'PICK ONE OF 3',ic:'b_perk',p:130,dis:near2.pk},{id:'all',n:'ALL AMMO',d:'+50% FOR EVERY GUN',ic:'b_ammo',p:45,dis:!GO.some(g=>P.own[g]&&!GUNS[g].inf)});return L}
+  L.push({id:'mod',n:'GUN MOD',d:'+15% DAMAGE',ic:'b_mod',p:Math.round((80+P.dmgUp*55)*.8)},{id:'perk',n:'A PERK',d:'PICK ONE OF 3',ic:'b_perk',p:130,dis:near2.pk},{id:'all',n:'ALL AMMO',d:'+50% FOR EVERY GUN',ic:'b_ammo',p:45,dis:!GO.some(g=>P.own[g]&&!GUNS[g].inf)});return L}
  if(shopTab===0)return GO.slice(1).map(g=>({id:g,gun:g,n:GUNS[g].n,d:GUNS[g].ds,p:GUNS[g].price,own:!!P.own[g]}));
  if(shopTab===1)return GO.slice(1).filter(g=>P.own[g]).map(g=>{const gd=GUNS[g],pk=Math.ceil(gd.max*.5);return{id:'am',g,am:g,pk,n:gd.n,d:'+'+pk+' ROUNDS',p:gd.ap,dis:P.own[g].r>=gd.max}});
  return[
@@ -217,6 +218,8 @@ function buy(it){if(it.own||it.dis||run.cash<it.p){S.deny();return}run.cash-=it.
  else{giveGun(it.id);mis('gun')}}
 function openShop(k){shopK=k||'shop';near2=near||{};shopTab=0;shopT=1;setState('shop');S.pick()}
 function closeUI(){shopT=0;setState('play')}
+// closing the trader's window is the calm moment of the game, so a break may come here: once for every trader, never in the middle of a floor
+async function closeShop(){if(shopK!=='shop'||cur.adc)return closeUI();cur.adc=1;state='busy';await commercial();closeUI()}
 // ---- the gun bag: what you own, what it does, what is still missing ----
 let bagS='pistol',rackL=null,rackI=null;
 function openBag(){if(state!=='play'||P.dead||TRN)return;bagS=P.g;newG=null;setState('bag');S.swap()}
@@ -228,22 +231,17 @@ function takeRack(g){rackI.used=1;setState('play');giveGun(g);armAlarm()}
 function armAlarm(){const ev=cur.ev,d=depth(cur.f);ev.on=true;ev.n=Math.round((9+d*.6)*(SGI===2?.75:1));ev.k0=run.kills;ev.k=0;ev.sp=0;ev.t=1;ev.sh=0;S.alarm();shake(6);banner('ALARM!','KILL '+ev.n+' TO LIFT THE SHUTTERS','#ff4a3a',1)}
 function openPerk(){const av=PERKS.filter(p=>P.pk[p.id]<p.max);uiP=shuffle(av).slice(0,3);if(!uiP.length){reward(P.x,50,true,false);return}setState('perk');S.perk()}
 function choosePerk(p){P.pk[p.id]++;if(p.id==='hp'){P.mhp+=30;P.hp+=30}S.perk();pop(P.x,P.y-34,p.n,'#f0c848');uiP=null;shopT=0;setState('play')}
-function openGamble(it){gam={it,spin:0,res:null,ic:'cash',after:0,ft:0};setState('gamble')}
-const gPrice=it=>Math.round(25*Math.pow(1.5,it.n));
-function spin(){if(gam.spin>0||gam.after>0)return;const p=gPrice(gam.it);if(run.cash<p){S.deny();return}run.cash-=p;gam.it.n++;gam.spin=1.3;gam.res=null}
-async function freeSpin(){if(!gam.it.free||gam.spin>0||gam.after>0)return;state='busy';const ok=await rewarded();setState('gamble');if(ok){gam.it.free=0;gam.spin=1.3;gam.res=null}}
-function gambleResult(){
- const tot=GAMB.reduce((s,g)=>s+g.w,0);let q=Math.random()*tot,r=GAMB[0];for(const g of GAMB){q-=g.w;if(q<=0){r=g;break}}
- gam.res=r;gam.ic=r.ic;
- if(r.k==='jack'){run.cash+=90;S.win()}else if(r.k==='cash'){run.cash+=40;S.cash()}else if(r.k==='med'){P.med=Math.min(MEDX,P.med+1);S.heal()}else if(r.k==='ammo'){refill(.5);S.pick()}
- else if(r.k==='perk'){gam.after=.8;gam.perk=1;S.perk()}
- else if(r.k==='gun'){const g=newGun();if(g){giveGun(g);gam.res={...r,n:GUNS[g].n+'!',ic:g};gam.ic=g}else{refill(.6);gam.res={...r,n:'AMMO REFILL',ic:'ammo'};gam.ic='ammo'}}
- else if(r.k==='dud')S.deny();else{S.roar();gam.after=.8;gam.zed=1}
-}
-function updGamble(dt){
- if(gam.spin>0){gam.spin-=dt;gam.ft-=dt;if(gam.ft<=0){gam.ft=.07;gam.ic=pick(GAMB).ic;S.slot()}if(gam.spin<=0)gambleResult()}
- if(gam.after>0){gam.after-=dt;if(gam.after<=0){if(gam.perk){gam.perk=0;openPerk()}else if(gam.zed){gam.zed=0;setState('play');mkZ('brute',gam.it.x+26,true);shake(6)}}}
-}
+// ---- the supply drop: three things, take one. Its beacon is loud: whatever you take, they come for it ----
+function supList(){const d=depth(cur.f),un=GO.slice(1).filter(g=>!P.own[g]&&GUNS[g].price<=150+d*18),c=30+Math.round(d*2.5),
+  A=[{k:'mod',n:'GUN MOD',d:'+15% DAMAGE FOR EVERY GUN',ic:'b_mod'},{k:'perk',n:'A PERK',d:'PICK ONE OF 3',ic:'b_perk'},{k:'vest',n:'VEST',d:'BITES HURT LESS',ic:'b_vest'}],
+  B=[{k:'cash',n:'$ '+c,d:'CASH FOR THE TRADER',v:c,ic:'b_cash'}];
+ if(P.med<MEDX)B.push({k:'med',n:MEDX-P.med>1?'2 CURES':'1 CURE',d:'INFECTION -45% EACH',ic:'b_med'});if(P.fl<5)B.push({k:'fl',n:'3 TORCHES',d:'LIGHT AND FIRE',ic:'b_torch'});if(GO.some(g=>P.own[g]&&!GUNS[g].inf))B.push({k:'ammo',n:'AMMO',d:'+50% FOR EVERY GUN',ic:'b_ammo'});
+ const a=un.length&&Math.random()<.6?{k:'gun',gun:pick(un.slice(-3))}:pick(A),b=shuffle(B).slice(0,2);if(a.gun)a.n=GUNS[a.gun].n;while(b.length<2)b.push(pick(A.filter(q=>q!==a&&!b.includes(q))));return[a,...b]}
+function openSup(it){it.L=it.L||supList();SUPD={it,L:it.L,n:it.ad?2:1};setState('sup');S.pick()}
+function takeSup(q){if(q.got||SUPD.n<1)return;q.got=1;SUPD.n--;
+ if(q.k==='gun')giveGun(q.gun);else if(q.k==='mod')P.dmgUp++;else if(q.k==='perk')SUPD.pk=1;else if(q.k==='vest'){P.vest++;P.mhp+=25;P.hp+=25}else if(q.k==='cash'){run.cash+=q.v;run.earned+=q.v}else if(q.k==='med')P.med=Math.min(MEDX,P.med+2);else if(q.k==='fl')P.fl=Math.min(6,P.fl+3);else refill(.5);
+ S.buy(q.k==='gun'?1:0);if(SUPD.n<1){const s=SUPD;s.it.used=1;s.it.bl=9;cur.ev.al=1.5;setState('play');if(s.pk)openPerk()}}
+async function supAd(){if(SUPD.it.ad)return;state='busy';const ok=await rewarded();setState('sup');if(ok){SUPD.it.ad=1;SUPD.n=2}}
 function updText(dt){
  if(BN){BN.t+=dt;if(BN.t>(BN.small?2.2:2.8))BN=null}
  if(run){run.cbT-=dt;run.cgT-=dt}

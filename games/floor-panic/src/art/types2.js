@@ -130,7 +130,8 @@ T.bteddy={o:{seed:11,k:1.95,zip:1,hat:1,bow:0,st:0},mk:bear,an:{...bearAn,
   tired:[4,t=>({n:[70,-10],f:[62,-10],sp:[2+3*S(t),0,3],hd:[22,0,10],an:[24,14],af:[30,14],jaw:26,gap:.85+.15*S(t)})],
   open:[4,t=>({n:[10,14],f:[-12,14],sp:[-8+2*S(t),0,4*S(t)],hd:[10,0,16+4*S(t)],an:[30,20,50],af:[34,20,50],jaw:22,gap:.9+.1*S(t)})]}};
 // ---------------- building 5: the nest ----------------
-const meat=(x,y,z)=>{const n=noise3(x*.7+4,y*.7,z*.7+2);return n>.68?M.slime:n>.55?M.skin2:M.skin};
+const meat=(x,y,z)=>{const n=noise3(x*1.1+4,y*.2,z*1.1+2);return n>.57?M.skin2:M.skin};// bark: dark grooves that run along the root
+const toad=(m,f,x,y,z,r,l=2,a=0)=>{const g=f.sub(x,y,z,RZ(a));m.group(0);m.cap(g.at(0,-l,0),g.at(0,0,0),r*.34,r*.26,M.bone);m.ell(g,[0,0,0],[r,r*.8,r*.9],(X,Y,Z)=>{for(const [p,q] of [[-.5,.3],[.12,.62],[.55,.2],[-.08,.12]])if(Math.hypot(X/r-p,Y/r-q)<.17)return M.bone;return M.slime});m.box(g,[0,-r,0],[r*1.3,r,r*1.3],0,M.skin2,{sub:1})};// a toadstool
 const growth=(m,{ch,sp,hd,pf,ps})=>{const q=1+.06*(ps.pu||0);m.group(.7);for(const [x,y,z,r] of [[-1.2,3.0,2.4,2.0],[-1.8,1.4,1.0,1.7],[.2,3.8,1.6,1.5],[-1.4,4.6,.4,1.4],[.8,1.8,2.9,1.3]])m.ell(ch,[x,y,z],[r*q,r*q,r*q],(a,b,c)=>noise3(a*1.2+x,b*1.2,c*1.2)>.6?M.skin2:M.slime,{dn:.35,df:[1,1,1]});m.group(.3);m.ell(hd,[-.8,1.4,1.0],[2.1,1.9,1.9],M.slime,{dn:.4,df:[1.1,1.1,1.1]});m.group(0);m.ell(ch,[.6,3.4,3.0],[.6,.6,.5],M.eye);m.ell(ch,[1.5,2.0,3.6],[.42,.42,.35],M.eye)};
 const blade=(m,side,{e,w})=>{if(side!==1)return;m.group(.5);m.cap(e.at(0,0,0),e.at(.6,-4.6,.2),1.5,1.0,M.slime,{dn:.35,df:[1.2,1.2,1.2]});m.group(.2);m.cap(e.at(.6,-4.4,.2),e.at(2.6,-9.4,.4),.9,.2,M.bone);m.cap(e.at(.4,-3.4,.2),e.at(-1.4,-6.6,.8),.55,.15,M.bone)};
 T.husk={o:{seed:401,hair:'none',slN:0,slF:.8,coverN:1.4,coverF:1.7,shoeF:false,blood:.75,tear:.3,front:0,extra:growth,armX:blade,claw:1.2},an:(()=>{const a={};for(const k in T.walk.an){const [n,f]=T.walk.an[k];a[k]=[n,t=>({...f(t),pu:S(t),yaw:30})]}return a})()};
@@ -145,23 +146,25 @@ const egg=(m,f,ps)=>{const q=1+(ps.p||0)*.07,o=ps.o||0;m.group(.6);for(let i=0;i
  m.group(.5);m.ell(f,[0,5.6*q,0],[4.3*q,5.7*q,3.9*q],(x,y,z)=>{const v=abs(noise3(x*.55+2,y*.4,z*.55)-.5);return y>3.2-noise3(x*2,1,z*2)*1.4&&o?M.mouth:v<.05?M.skin2:y<2.4&&y>-2.6&&noise3(x*.5,y*.5+9,z*.5)>.5?M.slime:M.skin},{dn:.18,df:[1,1,1]});
  if(o){m.group(0);for(let i=0;i<5;i++){const a=i*1.256+.3;m.cap(f.at(cos(a)*3.0,8.6,sin(a)*2.6),f.at(cos(a)*(5.4+o),11.6-o*1.4,sin(a)*3.6),1.0,.3,M.skin)}}m.group(0);m.ell(f,[1.1,5.4*q,3.4],[1.3,1.7,.9],M.eye)};
 T.egg={mk:grown(egg),an:{idle:[4,t=>({p:S(t)})],wind:[4,t=>({p:2.2*S(t*2)+1})],die:[3,t=>({p:-1-t,o:1+t*2})]}};
-const heart=(m,f,ps)=>{const q=1+(ps.p||0)*.09,o=ps.o||0,g=f.sub(0,17,0,RZ(8));m.group(.9);for(const [x,y,x2,y2,r] of [[-3,6,-9,15,1.5],[2,7,4,17,1.7],[5,3,13,9,1.3],[-5,-3,-13,-8,1.2],[3,-6,8,-15,1.3],[-1,-7,-4,-16,1.4]])m.cap(g.at(x,y,-1),g.at(x2,y2,-3),r*1.15,r*.6,M.skin2,{dn:.3,df:[.8,.8,.8]});
- m.group(1.2);m.ell(g,[-1.8*q,1.6,0],[5.2*q,6.0*q,4.2*q],meat,{dn:.25,df:[.8,.8,.8]});m.ell(g,[2.6*q,.6,0],[4.6*q,6.6*q,4.0*q],meat,{dn:.25,df:[.8,.8,.8]});m.ell(g,[.4,-4.4*q,0],[3.6*q,4.4*q,3.4*q],meat,{dn:.2,df:[.8,.8,.8]});
- m.group(0);if(o>0){m.ell(g,[.6,0,3.4*q],[2.9*o,3.8*o,1.8],M.eye);for(let i=0;i<6;i++){const a=i*1.05;m.cap(g.at(.6+cos(a)*3.0,sin(a)*4.0,4.2*q),g.at(.6+cos(a)*(3.0+1.6*o),sin(a)*(4.0+1.8*o),5.0*q),.8,.3,M.bone)}}else{for(let i=0;i<5;i++)m.cap(g.at(-1.6+i*.9,-3+i*.3,4.0*q),g.at(-.8+i*.9,3.6-i*.2,4.1*q),.5,.4,M.bone)}};
+// the core: a bud. Its petals fold back when it feeds, and only then can you hurt the light inside
+const petals=(m,f,c,rx,ry,o,n,k,mat,tip)=>{for(let i=0;i<n;i++){const a=i*2*PI/n+PI/2,ca=cos(a),sa=sin(a),L=(u,v)=>lerp(u,v,o);m.group(.5);const p0=f.at(c[0]+ca*rx*.72,c[1]+sa*ry*.72,c[2]),p1=f.at(c[0]+ca*rx*L(.72,1.35),c[1]+sa*ry*L(.72,1.35),c[2]+k*L(1.1,1.0)),p2=f.at(c[0]+ca*rx*L(.12,1.95),c[1]+sa*ry*L(.12,1.95),c[2]+k*L(1.75,.8));m.cap(p0,p1,k*.62,k*.6,mat);m.cap(p1,p2,k*.6,k*.16,u=>u>.7?tip:mat)}};
+const heart=(m,f,ps)=>{const q=1+(ps.p||0)*.07,o=clamp(ps.o||0,0,1),g=f.sub(0,17,0);m.group(.9);for(const [x,y,x2,y2,r] of [[-3,6,-9,15,1.5],[2,7,4,17,1.7],[5,3,13,9,1.3],[-5,-3,-13,-8,1.2],[3,-6,8,-15,1.3],[-1,-7,-4,-16,1.4]])m.cap(g.at(x,y,-1),g.at(x2,y2,-3),r*1.15,r*.6,M.skin2,{dn:.3,df:[.8,.8,.8]});
+ m.group(0);m.ell(g,[0,0,0],[6.4*q,7.2*q,4.2*q],meat,{dn:.15,df:[.8,.8,.8]});if(o>.05)m.ell(g,[0,0,3.0*q],[4.4*q*o,5.0*q*o,2.4],M.eye);
+ petals(m,g,[0,0,1.6],6.2*q,7.0*q,o,5,2.9*q,M.slime,M.bone)};
 T.heart={mk:grown(heart),an:{idle:[4,t=>({p:Math.pow(pos(S(t)),2)*1.4-.3})],open:[4,t=>({p:Math.pow(pos(S(t)),2)*1.8,o:.85+.15*S(t)})],hurt:[1,t=>({p:-1.4,o:1})],die:[5,t=>({p:-1-3.4*t,o:max(.05,1-t)})]}};
-// the mother: roots, a swollen body, bone ribs that fold open over the core
-const queen=(m,f,ps)=>{const q=1+(ps.p||0)*.03,o=ps.o||0,w=ps.w||0,d=ps.d||0,dn={dn:.6,df:[.45,.45,.45]};
- m.group(2.2);m.ell(f,[-5,6,0],[15,8,9],meat,dn);m.ell(f,[-6,20*(1-d*.5),0],[13*q,15*q*(1-d*.4),9.5],meat,dn);m.ell(f,[-5,36*(1-d*.55),0],[10*q,11*(1-d*.3),8],meat,dn);
- for(const [x,y,x2,y2,r] of [[-9,42,-14,60,3.2],[-4,44,-2,62,3.4],[1,42,10,60,2.6],[-14,20,-24,34,2.4],[-14,10,-28,4,2.6],[4,4,17,.6,2.4],[-2,2,9,.4,2.2]])m.cap(f.at(x,y*(1-d*.6),-2),f.at(x2,y2*(1-d*.75),-3),r*1.4,r*.55,M.skin2,{dn:.45,df:[.6,.6,.6]});
- m.group(.6);for(const [x,y,z,r] of [[-14,28,5,3],[-12,38,5,2.6],[-17,16,4,3.2],[-2,45,5,2.4],[-10,8,7.6,3],[3,30,7,2]])m.ell(f,[x,y*(1-d*.55),z],[r,r*1.15,r*.9],M.slime,{dn:.3,df:[.9,.9,.9]});
- // core and ribs
- const cy=21*(1-d*.5);m.group(0);m.ell(f,[5.5,cy,6.0],[5.2,7.6,3.4],M.mouth);if(o>0){m.ell(f,[6.6,cy,7.2],[3.7*o,5.2*o,2.9],M.eye)}
- for(let i=0;i<5;i++)for(const s of [1,-1]){const y=cy-6.4+i*3.2,sp=o*3.6,x0=6+s*(5.6+o*1.6),x1=6+s*(.5+sp);m.cap(f.at(x0,y,6.4),f.at((x0+x1)/2+s*.6,y+.5,10.2),1.15,.95,M.bone);m.cap(f.at((x0+x1)/2+s*.6,y+.5,10.2),f.at(x1,y,10.0+o*1.2),.95,.35,M.bone)}
- // head: a crown of horns over a jaw
- const h=f.sub(4+w*2,43*(1-d*.6),2,RZ(-12-w*10+(ps.hr||0)));m.group(1.0);m.ell(h,[0,0,0],[6.0,5.0,5.0],meat,{dn:.35,df:[.7,.7,.7]});m.ell(h,[4.0,-1.4,0],[4.2,2.6,3.6],M.skin,{dn:.25,df:[.8,.8,.8]});const j=ps.jaw||10,jf=h.sub(1.5,-2.4,0,RZ(-j));m.ell(jf,[3.6,-1.2,0],[4.2,1.5,3.2],M.skin2);
- m.group(0);m.ell(h,[4.4,-3.2-j*.03,0],[3.2,.6+j*.03,2.6],M.mouth);for(let i=0;i<6;i++){const z=-2.4+i*.96;m.cap(h.at(7.4,-2.6,z),h.at(7.8,-4.4,z),.42,.1,M.bone);m.cap(jf.at(6.6,-.5,z),jf.at(6.8,1.2,z),.4,.1,M.bone)}
- for(const [x,y,z] of [[4.8,1.6,2.6],[6.0,.4,2.0],[3.4,2.8,3.2]])m.ell(h,[x,y,z],[.8,.8,.7],M.eye);m.marks.eye=h.at(5.6,1.6,2.6).slice(0,2);m.group(.4);for(let i=0;i<5;i++)m.cap(h.at(-1-i*.6,3.6,(i-2)*2.0),h.at(-4-i*.9,9.5+(i%2)*2.4,(i-2)*3.0),1.1,.2,M.bone);
- // scythe arms
+// the mother: a great root with toadstools on her back, a flower over the light in her middle and a cap for a crown
+const queen=(m,f,ps)=>{const q=1+(ps.p||0)*.03,o=clamp(ps.o||0,0,1),w=ps.w||0,d=ps.d||0,dn={dn:.45,df:[.5,.3,.5]};
+ m.group(2.4);m.ell(f,[-3,5,0],[19,8.5,10],meat,dn);m.ell(f,[-3,17*(1-d*.5),0],[14.5*q,12.5*q*(1-d*.4),9.6],meat,dn);m.ell(f,[-1,31*(1-d*.55),0],[8.2*q,10.5*(1-d*.3),7.4],meat,dn);
+ // roots that bend over the floor like the legs of a crab
+ for(const [x,y,x2,y2,x3,r,z] of [[-12,14,-24,19,-32,2.7,-3],[-14,6,-24,8,-29,2.4,3],[9,6,19,10,25,2.5,-3],[8,3,16,4,20,2.0,4]]){const u=1-d*.7;m.group(1);m.cap(f.at(x,y*u,z),f.at(x2,y2*u,z),r*1.35,r,M.skin2,{dn:.35,df:[.6,.6,.6]});m.cap(f.at(x2,y2*u,z),f.at(x3,0,z),r,r*.45,M.skin2,{dn:.35,df:[.6,.6,.6]})}
+ for(const [x,y,z,r,a] of [[-13.6,30,4,5.4,24],[-19.4,21,5,4.2,38],[-9.4,38.6,1,3.6,16],[-22,12.4,6,3.0,40],[17.4,13.4,3,3.4,-24]])toad(m,f,x,y*(1-d*.55),z,r,3.6,a);
+ // the light and its petals
+ const cy=18*(1-d*.5);m.group(0);m.ell(f,[5.5,cy,6.4],[5.6,7.4,3.2],M.mouth);if(o>.05)m.ell(f,[6.2,cy,7.0],[4.4*o,5.4*o,3.0],M.eye);petals(m,f,[6,cy,6.2],6.0,7.4,o,6,3.0,M.slime,M.bone);
+ // head: two bright eyes under a wide cap
+ const h=f.sub(4+w*2,42*(1-d*.6),2,RZ(-8-w*10+(ps.hr||0)));m.group(1.0);m.ell(h,[0,0,0],[6.2,5.4,5.0],meat,{dn:.25,df:[.7,.4,.7]});m.ell(h,[3.2,-1.8,0],[4.2,3.0,3.8],M.skin,{dn:.2,df:[.8,.8,.8]});const j=ps.jaw||10;m.group(0);m.ell(h,[5.4,-3.0,1.4],[2.0,.35+j*.045,2.2],M.mouth);
+ for(const [x,y,z] of [[5.0,1.2,3.0],[1.6,1.4,4.4]])m.ell(h,[x,y,z],[1.15,1.35,.9],M.eye);m.marks.eye=h.at(4.0,1.4,3.2).slice(0,2);
+ m.group(0);m.ell(h,[-1,3.2,0],[21,10,13],(x,y,z)=>{for(const [a,b,r] of [[-15,2.6,1.7],[-9.4,5.6,2.0],[-2.4,7.2,2.1],[5,5.6,2.3],[11.6,5.0,1.7],[16.2,2.0,1.6],[-4.6,2.4,1.5],[9.6,1.8,1.2]])if(Math.hypot((x-a)*.85,y-b)<r)return M.bone;return M.slime},{dn:.25,df:[.4,.4,.4]});m.box(h,[-1,-4,0],[26,7.8,18],0,M.skin2,{sub:1});m.ell(h,[-1,3.6,0],[14,1.6,9],(x,y,z)=>noise3(x*2.2,3,5)>.5?M.skin2:M.skin);
+ // two long thorns for arms
  for(const s of [1,-1]){const a=(ps.arm||0)*(s>0?1:.7),e=f.at(9+a*4,34*(1-d*.6)+a*11,s*6),t=f.at(17+a*9-(ps.slam||0)*3,lerp(20+a*22,2,ps.slam||0)*(1-d*.7),s*6.5);m.group(.6);m.cap(f.at(0,34*(1-d*.6),s*6),e,2.0,1.6,meat,{dn:.3,df:[.8,.8,.8]});m.group(.2);m.cap(e,t,1.5,.25,M.bone)}};
 T.queen={mk:grown(queen),an:{idle:[6,t=>({p:S(t),w:.3*S(t),jaw:12+4*S(t),arm:.1+.08*S(t)})],open:[6,t=>({p:1.4*S(t*2),o:.9+.1*S(t*2),w:-.5+.2*S(t),jaw:34+6*S(t),arm:.3+.1*S(t),hr:16})],roar:[4,t=>({p:2,w:-.8+.2*S(t),jaw:46+5*S(t),arm:.8+.08*S(t),hr:22})],
   wind:[3,t=>({p:1,w:-.4*t,jaw:26,arm:lerp(.2,1.05,t)})],atk:[3,t=>({p:0,w:lerp(.2,.9,t),jaw:36,arm:lerp(.8,.2,t),slam:t})],spit:[4,t=>({p:t<.5?2.4:-.6,w:t<.5?-.8:.8,jaw:t<.5?12:50,arm:.2,hr:t<.5?14:-8})],

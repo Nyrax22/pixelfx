@@ -4,8 +4,8 @@ const AU={b:{},q:{},lp:{},n:0,k:0,mt:0,mi:0,fl:0,fi:0,ring:0,far:6,cgh:9,fr:1800
 // how loud, how much the pitch wanders, seconds before the same sound may come again, how many at once
 const MIXT={_:[.35,.04,.05,3],
  pistol:[.38,.03,.02,5],smg:[.32,.05,.02,6],magnum:[.74,.03,.05,3],shotgun:[.8,.03,.05,3],ar:[.42,.04,.02,6],rifle:[.74,.03,.05,3],lmg:[.42,.04,.02,6],gl:[.72,.04,.05,3],ign:[.35,.06,.3,1],empty:[.22,.05,.1,2],rel:[.26,.04,.1,2],reld:[.3,.04,.1,2],shell:[.24,.05,.08,4],swap:[.2,.05,.05,2],cock:[.4,.02,.1,1],
- hit:[.36,.09,.028,5],hitp:[.3,.09,.028,4],hitc:[.42,.09,.028,4],head:[.6,.05,.035,4],zdie:[.42,.08,.05,4],thk:[.35,.08,.04,4],
- groan:[.32,.07,.25,3],snarl:[.38,.08,.2,3],brute:[.44,.05,.3,2],gurg:[.32,.08,.25,2],grr:[.4,.06,.3,2],lurk:[.4,.06,.8,2],shade:[.38,.08,.15,3],wail:[.5,.05,.4,2],scream:[.6,.04,.4,1],roar:[.85,.05,.4,2],giggle:[.34,.06,.35,2],squeak:[.16,.12,.06,4],cry:[.24,.03,.8,1],horde:[.8,.03,1.5,1],
+ hit:[.36,.09,.028,5],hitp:[.3,.09,.028,4],hitc:[.42,.09,.028,4],head:[.6,.05,.035,4],zdie:[.42,.08,.05,4],fizz:[.16,.1,.07,4],thk:[.35,.08,.04,4],
+ groan:[.32,.07,.25,3],snarl:[.38,.08,.2,3],brute:[.44,.05,.3,2],gurg:[.32,.08,.25,2],grr:[.4,.06,.3,2],lurk:[.4,.06,.8,2],shade:[.38,.08,.15,3],wail:[.5,.05,.4,2],scream:[.6,.04,.4,1],roar:[.85,.05,.4,2],giggle:[.34,.06,.35,2],squeak:[.16,.12,.06,4],horde:[.8,.03,1.5,1],
  hurt:[.5,.06,.12,2],cough:[.3,.05,2,1],jump:[.12,.08,.08,2],land:[.24,.08,.05,2],beat:[.62,.02,.4,1],hbeat:[.5,.03,.25,2],heal:[.42,0,.2,1],turn:[.85,0,1,1],
  cash:[.12,.05,.045,4],buy:[.34,0,.1,2],pick:[.22,.02,.06,2],deny:[.22,0,.15,1],click:[.15,.04,.03,2],tick:[.035,.1,.02,3],slot:[.1,.1,.03,3],combo:[.13,0,.05,3],perk:[.34,0,.2,1],toast:[.3,0,.3,1],win:[.4,0,.3,1],fan:[.55,0,1,1],vial:[.2,.04,.06,3],
  door:[.42,.05,.15,2],open:[.4,.06,.08,3],creak:[.32,.08,.3,2],knock:[.45,.06,.3,2],wood:[.45,.07,.03,4],bar:[.42,.07,.06,3],thud:[.52,.07,.07,3],smash:[.72,.05,.12,3],crack:[.42,.06,.05,3],crunch:[.42,.08,.05,3],glass:[.55,.05,.15,2],squish:[.4,.09,.06,4],spit:[.4,.07,.1,3],acid:[.18,.08,.12,3],burst:[.72,.06,.08,3],boom:[1,.05,.06,3],hiss:[.3,.04,.2,2],valve:[.26,.05,.25,2],zap:[.26,.08,.08,3],power:[.55,0,.3,1],pdown:[.55,0,.3,1],freeze:[.18,.06,.2,2],imm:[.26,.05,.06,2],rise:[.5,.06,.12,3],tv:[.28,.02,.3,1],phone:[.34,0,.3,2],alarm:[.34,0,.4,1],elev:[.42,0,1,1],ding:[.24,0,.3,1],thunder:[.4,.08,1,1],flare:[.42,.05,.1,2],crank:[.24,.06,.08,3],boing:[.5,.04,.3,1],ambush:[.92,.04,.35,1],banner:[.55,.02,.4,1],drip:[.12,.1,.1,3],drag:[.3,.06,.5,1],
@@ -13,7 +13,7 @@ const MIXT={_:[.35,.04,.05,3],
 const S={};for(const n in MIXT)S[n]=(q,o)=>snd(n,q,o);
 // ---- making the sounds in the background, the ones you hear first come first ----
 function sndMake(){
- if(AU.left>=0)return;const L=synthLib(),A='click st0 pistol door banner key pad bas kik rain hum groan hit head zdie thk cash pick hurt empty rel reld wind chr thud glass ambush smash snarl swap jump land beat heal win toast shell horde open creak buy cock smg shotgun magnum hat snr str'.split(' '),J=[];
+ if(AU.left>=0)return;const L=synthLib(),A='click st0 pistol door banner key pad bas kik rain hum groan hit head zdie fizz thk cash pick hurt empty rel reld wind chr thud glass ambush smash snarl swap jump land beat heal win toast shell horde open creak buy cock smg shotgun magnum hat snr str'.split(' '),J=[];
  for(const n of A)J.push([n,0]);for(const n of L.names)if(!A.includes(n))J.push([n,0]);for(const n of [...A,...L.names.filter(n=>!A.includes(n))])for(let i=1;i<L.count(n);i++)J.push([n,i]);
  AU.left=J.length;const got=(n,i,a)=>{(AU.b[n]||(AU.b[n]=[])).push(a);AU.left--};
  const here=()=>{const t=performance.now();while(J.length&&performance.now()-t<5){const j=J.shift();try{got(j[0],j[1],L.make(j[0],j[1]))}catch(e){AU.left--}}if(J.length)setTimeout(here,24)};

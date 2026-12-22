@@ -43,9 +43,10 @@ const ZT={
  zero:{w:24,h:33,hh:8,hp:430,sp:17,dmg:26,cash:220,reach:20,wind:.6,cool:1.5,m:14,sd:19,gt:.8,br:'zero',boss:1,cs:'G'},
 };
 ZT.walkB=ZT.walk;
-const INK=['#0b0a12','#15121c','#201b29'],STUFF=['#b9ae98','#8f8672','#d8d0bd'],BLOODS={G:GRC,K:INK,S:STUFF},bloodOf=z=>BLOODS[z.t.cs]||BLC;
+// what is inside them: glowing spores. The last colour of each set is the brightest. Nobody bleeds in this game
+const SPO=['#8ed03c','#c8f25a','#eaffb0'],GAS=['#7cc828','#b4f03a','#f0ffb4'],INK=['#5f4fd0','#8a7aff','#cabfff'],NST=['#49c8e8','#b18aff','#8affea'],STUFF=['#b9ae98','#8f8672','#d8d0bd'],SPOS={G:GAS,K:INK,S:STUFF},spoOf=z=>SPOS[z.t.cs]||(SGI===4?NST:SPO);
 let cur=null,run=null,P=null,room=null,state='boot',T=0;
-const Z=[],PK=[],PT=[],TR=[],CP=[],PU=[],FLA=[],GRN=[],FM=[],LX=[],ACD=[],APL=[],BM=[];
+const Z=[],PK=[],PT=[],HFX=[],TR=[],CP=[],PU=[],FLA=[],GRN=[],FM=[],LX=[],ACD=[],APL=[],BM=[];
 let muzzle=0,hurtFx=0,hitstop=0,ts=1,flash=0,shakeA=0,groanT=3,frzT=0;
 const cam={x:0};
 const shake=a=>{if(SV.sk!==0)shakeA=Math.max(shakeA,a)};
@@ -53,7 +54,11 @@ const pop=(x,y,s,c='#fff')=>{PU.push({x,y,s,c,t:0});if(PU.length>14)PU.shift()};
 const dust=(x,y,n)=>{for(let i=0;i<n;i++)PT.push({x:x+rnd(-4,4),y:y-1,vx:rnd(-26,26),vy:rnd(-24,-5),life:rnd(.3,.55),c:'#8a7f72',a:.4,s:ri(1,3),g:30})};
 const sparks=(x,y,n)=>{for(let i=0;i<n;i++)PT.push({x,y,vx:rnd(-80,80),vy:rnd(-120,20),life:rnd(.12,.3),c:'#ffd27a',s:1,g:300,add:1})};
 const smoke=(x,y,n,c='#4a464a',a=.35)=>{for(let i=0;i<n;i++)PT.push({x:x+rnd(-8,8),y:y+rnd(-8,4),vx:rnd(-20,20),vy:rnd(-34,-10),life:rnd(.7,1.5),c,a,s:ri(4,8)})};
-function goo(x,y,n,dir,cs=BLC){for(let i=0;i<n;i++)PT.push({x,y,vx:dir*rnd(10,95)+rnd(-28,28),vy:rnd(-110,10),life:1.5,c:pick(cs),s:Math.random()<.35?3:2,g:520,dec:2});wallSplat(x+dir*4,y,cs,n*3,dir,10+n*2)}
+const mote=(x,y,cs,k=1)=>PT.push({x,y,vx:rnd(-9,9),vy:rnd(-30,-8)*k,life:rnd(.6,1.4),c:pick(cs),s:Math.random()<.25?2:1,g:-14,add:1});
+// a hit: a short star, a puff of dust and spores that fly off with the bullet, slow down and drift away. Toys lose their stuffing instead
+function puff(x,y,n,dir,cs=SPO,big){const st=cs===STUFF;if(n>1)HFX.push({x,y,t:0,d:big?.2:.1,k:big?1:.55,a:Math.random()*1.5,c:st?'#fff0d0':cs[2]});
+ for(let i=0;i<n*2.2;i++){const v=rnd(25,165)*(big?1.3:1),q=(Math.random()-.5)*(big?2.6:1.8);PT.push({x,y,vx:dir*Math.cos(q)*v,vy:Math.sin(q)*v-14,life:rnd(.35,1.1),c:pick(cs),s:Math.random()<.35?2:1,g:st?150:-22,dr:st?2:4.4,add:st?0:1})}
+ for(let i=0;i<n;i++)PT.push({x:x+dir*2,y,vx:dir*rnd(10,60)+rnd(-10,10),vy:rnd(-30,6),life:rnd(.25,.5),c:st?'#c8bfa8':'#8f8a7c',a:.3,s:ri(2,4),dr:3})}
 // pointer position in the world
 const mwx=()=>cam.x+VW/2+GX.fx/RS+(mouse.x*US-DW/2)/WS/GX.zoom,mwy=()=>SH/2+(mouse.y*US-STY-GX.py)/WS/GX.zoom;
 const twx=()=>cam.x+VW/2+GX.fx/RS+(tap.x*US-DW/2)/WS/GX.zoom,twy=()=>SH/2+(tap.y*US-STY-GX.py)/WS/GX.zoom;
@@ -126,13 +131,13 @@ function ray(x,y,a,len,dm,pr,kb,skip=0){
 const inDark=x=>!room&&cur.dz&&cur.dz.k>.4&&x>cur.dz.x0&&x<cur.dz.x1&&!FLA.some(f=>Math.abs(f.x-x)<flareR(f));
 function hurtP(d,dir,ar){
  if(P.inv>0||P.dead||state!=='play')return;
- const nip=d<4;d*=1-lab('imm')*.05;cur.bit=1;P.hp-=d*.85;P.fv+=d*.27;P.inv=nip?.3:.55;P.hf=.14;P.hurtT=0;S.hurt();vib(nip?15:45);hurtFx=nip?.5:1;if(nip)shake(1.5);else{P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;shake(4);run.cb=0}
- goo(P.x,P.y-16,3,dir,ar||BLC);
+ const nip=d<4;d*=1-lab('imm')*.05;cur.bit=1;P.hp-=d*.85;P.fv+=d*.27;P.inv=nip?.3:.55;P.hf=.14;P.hurtT=0;S.hurt();vib(nip?15:45);hurtFx=nip?.5:1;GX.hot=0;if(nip)shake(1.5);else{P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;shake(4);run.cb=0}
+ puff(P.x,P.y-16,3,dir,ar||SPO);
  if(P.hp<=0)die();
 }
 // the bite keeps working for a few seconds, unless you take a cure
 function updFever(dt){if(P.fv<=0||P.dead)return;const q=Math.min(P.fv,dt*3.6);P.fv-=q;P.hp-=q;if(P.hp<=0)die()}
-function burnP(d){if(P.dead)return;P.hp-=d;P.hurtT=0;P.hf=.08;hurtFx=Math.max(hurtFx,.6);if(P.hp<=0)die()}
+function burnP(d){if(P.dead)return;P.hp-=d;P.hurtT=0;P.hf=.08;hurtFx=Math.max(hurtFx,.6);GX.hot=1;if(P.hp<=0)die()}
 function setFace(f){if(f===P.face)return;P.face=f;if(P.onG&&Math.abs(P.vx)<200){P.tn=.12;if(Math.abs(P.vx)>50)dust(P.x,P.y,2)}}
 function updP(dt){
  P.it+=dt;P.hf-=dt;P.tn-=dt;P.ld-=dt;
@@ -234,7 +239,7 @@ function lightOn(z){
  return false}
 function hitZ(z,d,head,kb,hx,hy,q){
  if(z.dead||state!=='play'&&state!=='stairs'&&!onT())return;
- const cs=bloodOf(z);
+ const cs=spoOf(z);
  if(z.type==='king'&&!z.lit){z.flash=0;if(!q&&T-(z.imT||0)>.12){z.imT=T;S.imm(z);PT.push({x:hx,y:hy,vx:rnd(-30,30),vy:rnd(-50,-10),life:.4,c:'#8a84a8',s:2,g:60});if(Math.random()<.3)pop(z.x,z.y-z.h-6,'IMMUNE IN THE DARK','#a8a0c8')}return}
  if(z.fi>0){z.fi=0;z.al=1}if(z.slp){z.slp=0;z.st='chase';z.stun=.35;d*=2;pop(z.x,z.y-z.h-6,'ASLEEP X2','#ffd0ea')}
  {const f=HITX[z.type];if(f){const r=f(z,d,head,kb,hx,hy,q);if(r===true)return;if(r!=null)d=r}}
@@ -246,7 +251,7 @@ function hitZ(z,d,head,kb,hx,hy,q){
  if(z.st==='idle')wake(z);
  if((z.st==='wind'||z.st==='spit')&&!z.t.boss&&z.br!=='bloat'&&z.br!=='egg'&&z.br!=='tent'){z.st='chase';z.cool=.3;z.amb=0}
  if(!z.t.boss)z.stun=Math.max(z.stun,q?.02:head?.16:.08);
- if(!q){goo(hx,hy,head?6:3,sgn(kb||1),cs);if(head)S.head(z);else S.hit(z)}else if(Math.random()<.12)goo(hx,hy,1,sgn(kb||1),cs);
+ if(!q){puff(hx,hy,head?6:3,sgn(kb||1),cs,head);if(head)S.head(z);else S.hit(z)}else if(Math.random()<.12)puff(hx,hy,1,sgn(kb||1),cs);
  if(z.hp<=0)killZ(z,head,kb);
 }
 function killZ(z,head,kb){
@@ -254,12 +259,12 @@ function killZ(z,head,kb){
  z.dead=true;run.kills++;mis('kill');dropSm(z);cur.zk=(cur.zk||0)+1;if(head){run.heads++;mis('head');pop(z.x,z.y-z.h-6,'HEADSHOT','#ff6a4a');hitstop=.035}
  run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(run.cb===5)mis('combo');if(head&&run.nz)run.nz=Math.max(0,run.nz-.05);if(z.onK)z.onK(z);
  if(run.cb>=3&&!onT()&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));pop(P.x,P.y-40,'X'+run.cb+' +$'+b,'#ffb84a')}
- const dir=sgn(kb||-z.face),cs=bloodOf(z);S.zdie(z);
+ const dir=sgn(kb||-z.face),cs=spoOf(z);S.zdie(z);
  if(z.br==='bloat'){burst(z);return}
- goo(z.x,z.y-z.h*.6,head?14:9,dir,cs);pool(z.x+dir*8,40,16,cs);
+ puff(z.x,z.y-z.h*.6,head?11:7,dir,cs,1);
  const an=GR[z.g].an,a=an.dieF&&(dir===z.face||Math.random()<.25)?'dieF':'die';
  if(z.y<FY-4&&z.st==='ceil')z.y=FY;
- CP.push({at:zAt(z.g,z.v,z.pl),g:z.g,an:a,t:0,d:z.t.boss?1.2:.62,x:z.x,y:z.y,oy:z.oy,fl:z.face<0,vx:kb?clamp(kb/z.t.m*.5,-60,60):0,cs});
+ CP.push({at:zAt(z.g,z.v,z.pl),g:z.g,an:a,t:0,d:z.t.boss?1.2:.62,x:z.x,y:z.y,oy:z.oy,fl:z.face<0,vx:kb?clamp(kb/z.t.m*.5,-60,60):0,cs,w:z.t.boss?26:z.t.w*.9+4,z:z.t.boss?2.2:.85});
  if(onT()){if(CP.length>14)CP.shift();return}
  const v=Math.round(z.t.cash*(z.cm==null?1:z.cm)*(1+depth(cur.f)*.03)*(1+P.pk.greed*.5)),n=v<1?0:Math.min(6,Math.max(1,Math.ceil(v/4)));
  for(let i=0;i<n;i++)drop('cash',z.x,z.y-z.h*.6,{v:Math.max(1,Math.round(v/n))});
@@ -406,21 +411,22 @@ function updZero(z,dt,dx,adx){
  return true}
 // ---- acid ----
 function acid(x,y,tx,ty,dm){const g=300,t=clamp(Math.hypot(tx-x,ty-y)/185,.34,1.15);ACD.push({x,y,vx:(tx-x)/t,vy:(ty-y-.5*g*t*t)/t,g,dm,t:0})}
-function puddle(x,r,l){APL.push({x:clamp(x,W0+r*.6,W1-r*.6),r,l,t:0});if(APL.length>8)APL.shift();S.acid(x);splat(x,'#4c6a1e',7)}
+// a low cloud of spores where the ball burst: do not stand in it
+function puddle(x,r,l){APL.push({x:clamp(x,W0+r*.6,W1-r*.6),r,l,t:0});if(APL.length>8)APL.shift();S.acid(x);for(let i=0;i<7;i++)mote(x+rnd(-r,r)*.6,FY-rnd(2,8),GAS,1.6)}
 function updACD(dt){
  for(let i=ACD.length-1;i>=0;i--){const a=ACD[i];a.t+=dt;a.vy+=a.g*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;
   if(Math.random()<dt*30)PT.push({x:a.x,y:a.y,vx:rnd(-8,8),vy:rnd(-5,20),life:.4,c:'#9ac42e',s:2,g:120,add:1});
-  if(!P.dead&&Math.abs(a.x-P.x)<8&&a.y>P.y-28&&a.y<P.y+2&&P.inv<=0){hurtP(a.dm,sgn(a.vx),GRC);puddle(a.x,8,2.5);ACD.splice(i,1);continue}
+  if(!P.dead&&Math.abs(a.x-P.x)<8&&a.y>P.y-28&&a.y<P.y+2&&P.inv<=0){hurtP(a.dm,sgn(a.vx),GAS);puddle(a.x,8,2.5);ACD.splice(i,1);continue}
   if(a.y>=FY){puddle(a.x,12,3.6);ACD.splice(i,1);continue}
   if(a.x<W0-2||a.x>W1+2||a.t>3)ACD.splice(i,1)}
  for(let i=APL.length-1;i>=0;i--){const a=APL[i];a.t+=dt;if(a.t>a.l){APL.splice(i,1);continue}if(!P.dead&&P.onG&&Math.abs(P.x-a.x)<a.r+1&&a.t>.15&&state==='play'){P.burnT-=dt;if(P.burnT<=0){P.burnT=.4;burnP(2);S.acid()}}}
 }
 // a bloater pops: hurts everything around it, the dead included
 function burst(z){const x=z.x,y=z.y-z.h*.5;S.burst(x);shake(6);LX.push({x,y,r:90,t:0,d:.3,c:[.6,1,.25],i:4});
- for(let i=0;i<34;i++){const a=rnd(0,6.28),v=rnd(40,190);PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-50,life:rnd(.5,1.3),c:pick(['#7a9a34','#a8c84a','#5a2a24','#3f5a1c']),s:ri(2,5),g:420,dec:3})}
- wallSplat(x,y,GRC,40,1,44);wallSplat(x,y,GRC,40,-1,44);pool(x,70,34,GRC);puddle(x,20,6);
+ HFX.push({x,y,t:0,d:.26,k:1.7,a:0,c:GAS[2]});for(let i=0;i<40;i++){const a=rnd(0,6.28),v=rnd(40,230);PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,life:rnd(.5,1.4),c:pick(GAS),s:Math.random()<.4?2:1,g:-10,dr:2.6,add:1})}
+ smoke(x,y,16,'#7c9a3a',.34);puddle(x,20,6);
  for(const q of Z){if(q.dead||q===z)continue;const d=Math.abs(q.x-x)-q.t.w/2;if(d<40)hitZ(q,14*(1-.5*Math.max(0,d)/40),false,sgn(q.x-x)*110,q.x,q.y-q.h/2)}
- if(!P.dead&&Math.abs(P.x-x)<34&&P.y>FY-34)hurtP(z.dm,sgn(P.x-x),GRC);
+ if(!P.dead&&Math.abs(P.x-x)<34&&P.y>FY-34)hurtP(z.dm,sgn(P.x-x),GAS);
  const v=Math.round(z.t.cash*(1+depth(cur.f)*.05));for(let i=0;i<3;i++)drop('cash',x,y,{v:Math.max(1,Math.round(v/3))});chainTanks(x,46)}
 
 // ---- pickups / fx ----
@@ -445,12 +451,15 @@ function collect(p){
 }
 function updFX(dt){
  for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.life-=dt;if(p.life<=0){PT.splice(i,1);continue}
-  if(p.g)p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
-  if(p.g&&cur&&p.y>=FY&&p.vy>0){if(p.dec){splat(p.x,p.c,p.dec);PT.splice(i,1);continue}if(p.bnc){p.y=FY;p.vy*=-.35;p.vx*=.6;if(Math.abs(p.vy)<20){p.vy=0;p.g=0}}else{p.y=FY;p.vy=0;p.vx*=.7}}}
- if(PT.length>520)PT.splice(0,PT.length-520);
+  if(p.g)p.vy+=p.g*dt;if(p.dr){const k=Math.exp(-p.dr*dt);p.vx*=k;p.vy*=k}p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(p.g>0&&cur&&p.y>=FY&&p.vy>0){if(p.bnc){p.y=FY;p.vy*=-.35;p.vx*=.6;if(Math.abs(p.vy)<20){p.vy=0;p.g=0}}else{p.y=FY;p.vy=0;p.vx*=.7}}}
+ if(PT.length>560)PT.splice(0,PT.length-560);
+ for(let i=HFX.length-1;i>=0;i--)if((HFX[i].t+=dt)>HFX[i].d)HFX.splice(i,1);
  for(let i=TR.length-1;i>=0;i--)if((TR[i].t-=dt)<=0)TR.splice(i,1);
  for(let i=PU.length-1;i>=0;i--)if((PU[i].t+=dt)>1)PU.splice(i,1);
  for(let i=BM.length-1;i>=0;i--)if((BM[i].t+=dt)>BM[i].d)BM.splice(i,1);
  for(let i=LX.length-1;i>=0;i--)if((LX[i].t+=dt)>LX[i].d)LX.splice(i,1);
- for(let i=CP.length-1;i>=0;i--){const c=CP[i];c.t+=dt;if(c.vx){c.x=clamp(c.x+c.vx*dt,W0+8,W1-8);c.vx*=Math.pow(.01,dt)}if(c.y<FY)c.y=Math.min(FY,c.y+(60+c.t*400)*dt);if(c.t>c.d+.25&&c.y>=FY){const [at,key]=c.at;stampBody(at,key,frIn(c.g,c.an,.999),c.x,c.y+c.oy,c.fl);CP.splice(i,1)}}
+ // the fallen do not stay: they crumble into spores, and a little ash is all that is left
+ for(let i=CP.length-1;i>=0;i--){const c=CP[i];c.t+=dt;if(c.vx){c.x=clamp(c.x+c.vx*dt,W0+8,W1-8);c.vx*=Math.pow(.01,dt)}if(c.y<FY)c.y=Math.min(FY,c.y+(60+c.t*400)*dt);
+  const e=c.t-c.d-.3;if(e<=0||c.y<FY)continue;if(!c.f){c.f=1;S.fizz(c)}if(Math.random()<dt*(c.z>1?130:48)*(1-e/c.z*.6))mote(c.x+rnd(-c.w,c.w),FY-rnd(0,c.z>1?20:8),c.cs,1.3);if(e>=c.z){ash(c.x,c.w,c.cs);CP.splice(i,1)}}
 }

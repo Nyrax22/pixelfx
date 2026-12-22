@@ -31,16 +31,16 @@ HITX.shld=(z,d,head,kb,hx,hy,q)=>{
  if(z.dr<=0)breakDoor(z);else if(!run.drH){run.drH=1;say('THE DOOR STOPS MY BULLETS.',touchUI||!useMouse?'JUMP AND SHOOT THE HEAD.':'AIM FOR THE HEAD.')}
  return true};
 HITX.ghost=(z,d)=>(z.sol||0)<.45?true:null;
-HITX.stalk=(z,d,head,kb,hx,hy,q)=>{z.sl=Math.min(.72,(z.sl||0)+d*.035);z.flash=.05;z.kv+=kb/z.t.m*.6;if(!q){goo(hx,hy,2,sgn(kb||1),bloodOf(z));S.hit(z)}return true};
-HITX.heart=(z,d,head,kb,hx,hy,q)=>{const o=z.st==='open';if(!o&&!q){sparksG(hx,hy);if(Math.random()<.3)pop(z.x,z.y-z.h-4,'CLOSED','#c8a090')}z.kv=0;return o?d*1.15:d*.3};
+HITX.stalk=(z,d,head,kb,hx,hy,q)=>{z.sl=Math.min(.72,(z.sl||0)+d*.035);z.flash=.05;z.kv+=kb/z.t.m*.6;if(!q){puff(hx,hy,2,sgn(kb||1),spoOf(z));S.hit(z)}return true};
+HITX.heart=(z,d,head,kb,hx,hy,q)=>{const o=z.st==='open';if(!o&&!q){sparksG(hx,hy);if(Math.random()<.3)pop(z.x,z.y-z.h-4,'CLOSED','#b8a8d0')}z.kv=0;return o?d*1.15:d*.3};
 HITX.egg=(z,d)=>{z.kv=0;return d};HITX.tent=(z,d)=>{z.kv=0;return d};
 HITX.gold=(z,d,head,kb,hx,hy)=>{drop('cash',hx,hy,{v:3});return null};
-const sparksG=(x,y)=>{for(let i=0;i<3;i++)PT.push({x,y,vx:rnd(-50,50),vy:rnd(-70,0),life:.4,c:'#8a4a40',s:2,g:300})};
+const sparksG=(x,y)=>{for(let i=0;i<3;i++)PT.push({x,y,vx:rnd(-50,50),vy:rnd(-70,0),life:.4,c:'#a88ac8',s:2,g:300})};
 // bosses only take real damage in the moment their trick is beaten
 const bossPop=(z,s,c)=>{if(T-(z.imT||-9)>.55){z.imT=T;pop(z.x,z.y-z.h-6,s,c)}};
 HITX.boss=(z,d,head,kb,hx,hy,q)=>{if(z.st==='tired')return d*1.5;if(q)return d*.7;sparks(hx,hy,2);bossPop(z,'TOUGH','#c8c0b0');if(!z.hn){z.hn=1;say('HIS HIDE IS THICK. MAKE HIM RUN INTO THE WALL.','THEN SHOOT HIM WHILE HE IS DAZED.')}return d*(head?.6:.4)};
 HITX.bteddy=(z,d,head,kb,hx,hy,q)=>{z.kv*=.3;if(z.st==='zzz')return d*1.4;if(z.st==='tired')return d*.8;for(let i=0;i<2;i++)PT.push({x:hx,y:hy,vx:rnd(-50,50),vy:rnd(-60,0),life:.6,c:pick(STUFF),s:2,g:160});bossPop(z,'STUFFING','#d8d0bd');return d*.14};
-HITX.queen=(z,d)=>{z.kv=0;if(z.st==='open'||z.st==='spit')return d;bossPop(z,'CLOSED','#d8a090');return d*.14};
+HITX.queen=(z,d)=>{z.kv=0;if(z.st==='open'||z.st==='spit')return d;bossPop(z,'CLOSED','#c8b0e0');return d*.14};
 // ---- brains ----
 Object.assign(BR,{
  ghost(z,dt,dx,adx,reach,vOK){
@@ -88,11 +88,11 @@ Object.assign(BR,{
   return true},
  bteddy(z,dt,dx,adx){return updButtons(z,dt,dx,adx)},queen(z,dt,dx,adx){return updQueen(z,dt,dx,adx)},
 });
-function hatch(z){z.dead=true;z.hat=1;S.squish(z);S.squeak(z);goo(z.x,FY-6,8,1,BLC);goo(z.x,FY-6,6,-1,BLC);CP.push({at:zAt(z.g,z.v),g:z.g,an:'die',t:0,d:.4,x:z.x,y:z.y,oy:z.oy,fl:z.face<0,vx:0,cs:BLC});const n=2+(Math.random()<.2?1:0);for(let i=0;i<n;i++){const q=mkZ('rat',z.x+rnd(-5,5),true,{cm:.5});q.vy=-90;q.y=FY-5;q.kv=rnd(-50,50)}if(z.cl)cur.egF=(cur.egF||0)+1}
+function hatch(z){z.dead=true;z.hat=1;S.squish(z);S.squeak(z);puff(z.x,FY-6,7,1,NST,1);puff(z.x,FY-6,6,-1,NST);CP.push({at:zAt(z.g,z.v),g:z.g,an:'die',t:0,d:.4,x:z.x,y:z.y,oy:z.oy,fl:z.face<0,vx:0,cs:NST,w:9,z:.7});const n=2+(Math.random()<.2?1:0);for(let i=0;i<n;i++){const q=mkZ('rat',z.x+rnd(-5,5),true,{cm:.5});q.vy=-90;q.y=FY-5;q.kv=rnd(-50,50)}if(z.cl)cur.egF=(cur.egF||0)+1}
 // ---- tentacles announce themselves for a moment ----
 const WRN=[];FXA.push(WRN);
 const tentAt=(x,o)=>WRN.push({x:clamp(x,W0+12,W1-12),t:.75,o});
-function updWRN(dt){for(let i=WRN.length-1;i>=0;i--){const w=WRN[i];w.t-=dt;if(Math.random()<dt*26)PT.push({x:w.x+rnd(-7,7),y:FY-1,vx:rnd(-14,14),vy:rnd(-60,-20),life:rnd(.3,.6),c:pick(['#7a4640','#5a2a28','#8a7f72']),s:ri(1,3),g:220});
+function updWRN(dt){for(let i=WRN.length-1;i>=0;i--){const w=WRN[i];w.t-=dt;if(Math.random()<dt*26)PT.push({x:w.x+rnd(-7,7),y:FY-1,vx:rnd(-14,14),vy:rnd(-60,-20),life:rnd(.3,.6),c:pick(['#6a4a8c','#4a3468','#8a7f72']),s:ri(1,3),g:220});
   if(w.t<=0){WRN.splice(i,1);mkZ('tent',w.x,true,w.o);S.squish(w);S.smash(w);shake(4);dust(w.x,FY,8);if(Math.abs(P.x-w.x)<10&&P.y>FY-20)hurtP(9,sgn(P.x-w.x))}}}
 // ---- building 4: the toys sleep while the music plays ----
 const TOYS=new Set(['mann','doll','teddy','pupp']),LULL=[659,784,1047,988,784,880,659,0,587,698,880,784,659,698,523,0];
@@ -125,7 +125,7 @@ function updButtons(z,dt,dx,adx){
  if(adx>t.reach+t.w/2)go(z,z.face,en?1.35:1,dt);else{halt(z,dt);if(z.cool<=0){z.st='wind';z.tm=z.tw=t.wind}}
  return true}
 function bossBox(it){const b=cur.ev.boss;it.cd=11;S.crank(it);if(b&&!b.dead&&b.st!=='idle'){b.st='zzz';b.tm=4.2;b.vx=0;b.atk=0;b.stun=0;lulI=0;lulT=0;S.win();pop(b.x,b.y-b.h-8,'HE IS ASLEEP! SHOOT THE BELLY!','#ffd76a');for(const z of Z)if(canSleep(z)){z.slp=1;z.wkT=4.6}}else S.note(784)}
-// THE MOTHER: grown into the lobby wall. She only bleeds while she is open
+// THE MOTHER: grown into the lobby wall. She can only be hurt while she is open
 function updQueen(z,dt,dx,adx){
  const en=z.hp<z.mhp*.5;z.x=z.hx0;z.oy=-3;if(z.st==='idle')return false;
  if(en&&!z.enr){z.enr=1;z.st='roar';z.tm=1.3;S.roar(z);S.scream(z);shake(11);pop(z.x,z.y-z.h-8,'SHE IS SCREAMING!','#ff8a6a');for(let i=0;i<4;i++)sideSpawn(i%2?'run':'walk',1,{cm:.5})}
@@ -158,10 +158,10 @@ function updEvt(dt,fl,ev,ty,d,u){
     if(!ev.q.length&&!aliveN()&&!fl.doors.some(q=>q.pend)){if(ev.w>=ev.n){ev.st='done';mis('horde');S.win();banner('HORDE BEATEN','THE EXIT IS OPEN','#7ae08a',1);big(P.x);reward(P.x,26+d*2,true,true)}else{ev.br=4.2;S.pick();banner('WAVE CLEARED','GRAB THE SUPPLIES','#7ae08a',1);supply(P.x+P.face*24,['ammo',ev.w%2?'cash':'med',Math.random()<.5?'flare':'ammo'])}}}}
  }else if(ty==='chase'){
   if(!ev.st&&past(150)){ev.st='on';ev.on2=1;const x=fl.er?CX0+10:CX1-10,z=mkZ('stalk',x,false);z.st='roar';z.tm=1.1;z.face=fl.er?1:-1;ev.bz=z;z.sp=55+Math.min(12,d*.5);S.smash(z);S.roar(z);shake(13);smoke(x,FY-24,18,'#6e665c',.6);chips(x,FY-20,22,z.face);banner('RUN!','IT CANNOT BE KILLED','#ff4a3a',1);say('SHOOTING ONLY SLOWS IT DOWN. RUN FOR THE STAIRS!')}
- }else if(ty==='quiet'){if(!ev.said&&past(60)){ev.said=1;say('THEY ARE ALL ASLEEP. DONT STEP ON THEM.','NO SHOOTING. JUMP OVER THE BODIES.')}}
+ }else if(ty==='quiet'){if(!ev.said&&past(60)){ev.said=1;say('THEY ARE ALL ASLEEP. DONT STEP ON THEM.','NO SHOOTING. JUMP OVER THEM.')}}
  else if(ty==='arm'&&ev.on)return;
- // the nest: the heart holds the exit shut
- if(fl.hts&&fl.hts.length&&!fl.htD&&!Z.some(z=>!z.dead&&z.type==='heart')&&!room){fl.htD=1;S.smash();S.win();shake(7);banner('THE HEART STOPPED','THE EXIT IS OPENING','#7ae08a',1)}
+ // the nest: the core holds the exit shut
+ if(fl.hts&&fl.hts.length&&!fl.htD&&!Z.some(z=>!z.dead&&z.type==='heart')&&!room){fl.htD=1;S.smash();S.win();shake(7);banner('THE CORE WENT DARK','THE EXIT IS OPENING','#7ae08a',1)}
  if(fl.egx!=null&&!fl.egD&&!room){const e=Z.filter(z=>!z.dead&&z.cl).length;if(!e){fl.egD=1;if(!fl.egF){run.obj++;pay(fl.egx,16+d,{l:['ammo']});S.power();banner('EGG CLUTCH DESTROYED','NOT ONE OF THEM HATCHED','#7ae08a',1)}}}
 }
 // ---- more things that jump out ----
@@ -206,7 +206,7 @@ function updRoom2(dt){const rm=room,ev=rm.ev,d=depth(cur.f),lg=touchUI?.8:1;
  // something climbs out of the television
  const g=rm.tvG;if(g){g.t+=dt;if(!g.s&&g.t>1.1){g.s=1;S.ring(g);for(const q of rm.glow)if(q.k==='tv')q.on=1;say('THE TV TURNED ITSELF ON.')}if(g.s===1&&(g.t>3.4||g.t>2&&Math.abs(P.x-g.x)<40)){g.s=2;rm.lamp.on=false;S.pdown();shutRoom(rm);const n=d>13?2:1;for(let i=0;i<n;i++)ghostOut(rm,g.x+i*20).onK=()=>{g.k=(g.k||0)+1};g.n=n;g.l=2.6}
   if(g.l>0&&(g.l-=dt)<=0)rm.lamp.on=true;if(g.s===2&&g.k>=g.n){g.s=3;openRoom(rm);big(g.x)}}
- // crying from the crib
- const c=rm.crib;if(c){c.ct=(c.ct||0)-dt;if(!c.dn&&c.ct<=0){c.ct=1.6;S.cry(c)}if(!c.dn&&Math.abs(P.x-c.x)<30&&!P.dead){c.dn=1;S.giggle(c);S.ambush(c);shake(6);pop(c.x,FY-34,'!!','#ff4a3a');const n=3+(d>16?1:0);for(let i=0;i<n;i++){const z=mkZ('doll',c.x+rnd(-8,8),true);z.y=FY-14;z.vy=-120;z.kv=sgn(P.x-c.x)*rnd(20,90);z.cool=.4+i*.2}}}
+ // a music box plays inside the crib
+ const c=rm.crib;if(c){c.ct=(c.ct||0)-dt;if(!c.dn&&c.ct<=0){c.ct=1.7;c.n=(c.n|0)+1;for(let i=0;i<3;i++)S.note((LULL[(c.n*3+i)%16]||523)*.5,.5,i*.2);if(c.n%2)snd('giggle',c,{v:.5,r:1.1})}if(!c.dn&&Math.abs(P.x-c.x)<30&&!P.dead){c.dn=1;S.giggle(c);S.ambush(c);shake(6);pop(c.x,FY-34,'!!','#ff4a3a');const n=3+(d>16?1:0);for(let i=0;i<n;i++){const z=mkZ('doll',c.x+rnd(-8,8),true);z.y=FY-14;z.vy=-120;z.kv=sgn(P.x-c.x)*rnd(20,90);z.cool=.4+i*.2}}}
  if(rm.ratT>0&&(rm.ratT-=dt)<=0){S.squeak();S.crack();for(let i=0;i<6+(d/4|0);i++){const z=mkZ('rat',i%2?rm.x0+10:rm.x1-10,true);z.cool=.3+i*.1;z.y=FY-rnd(0,40)}say('RATS! SO MANY RATS!')}
 }

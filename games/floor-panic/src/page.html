@@ -78,47 +78,18 @@ function wrap(s,n){const o=[];let l='';for(const w of s.split(' ')){if(l&&(l+' '
 // ---- pixel icons ----
 const PAL={w:'#e8e6df',r:'#d23a3a',R:'#8a1c1c',k:'#15161a',g:'#5f6b34',G:'#46b04a',y:'#f0c848',Y:'#b8862a',o:'#d0662a',s:'#a8aeb6',d:'#4e545c',b:'#7a5434',v:'#4c5c70',l:'#5ab4e8',p:'#c060e0',c:'#3ad0d0'};
 const ICO={
- med:["..kkk..","wwwwwww","wwwrwww","wwrrrww","wwwrwww","wwwwwww"],
- ammo:[".y.y.y.",".y.y.y.","ggggggg","gYYYYYg","ggggggg","ggggggg"],
- vest:["vv...vv","vvv.vvv","vvvvvvv","vkvkvkv","vvvvvvv",".vvvvv."],
- dmg:["...y...","..yyy..","..yyy..","..yyy..","..YYY..","..YYY.."],
- hp:["...r...","..rrr..",".rrrrr.","rrwrrrr","rrwrrrr",".rrrrr."],
- rof:["....yy.","...yy..","..yyyy.","...yy..","..yy...",".yy...."],
- rel:[".wwww..","w....w.","w...www","w....w.",".wwww.."],
- mag:[".ddd.",".yyy.",".ddd.",".ddd.","..ddd","..ddd"],
- spd:[".....ww","....ww.",".oooo..",".oooo..",".ooooo.",".kkkkkk"],
- dj:["...w...","..www..",".w.w.w.","...w...","..www..",".w.w.w."],
- ls:["...r...","..rrr..",".rrrrr.",".rrrrr.","..rrr.."],
- greed:["..yyy..",".y.y...","..yyy..","...y.y.","..yyy.."],
- crit:["...r...",".rr.rr.",".r...r.","rr.r.rr",".r...r.",".rr.rr.","...r..."],
- pierce:["....w..",".....w.","wwwwwww",".....w.","....w.."],
- regen:["..GGG..","..GGG..","GGGGGGG","GGGGGGG","..GGG..","..GGG.."],
- cash:[".GGGGG.","GG.w.GG","G.www.G","GG.w.GG",".GGGGG."],
- pistol:["sssssssss","sdddddddd","..kk.d...","..kk.....","..kk....."],
- smg:["..ssssssssss","kkssssssssss","..kkd.kk....","..kk..kk....","......kk...."],
- shotgun:[".sssssssssss.","bbbbbbsssssss","bbb..kk......","bb..........."],
- rifle:["..........s.....","bbbbssssssssssss","bbbb.kk..d......","bb...k.........."],
- magnum:["..ssssssss",".sdddsssss",".sddd.k...","bbb.......","bb........"],
- ar:["......d....s...","kkkdddddddddddd","kk...kdd.......","k....k.dd......",".......dd......"],
- flamer:["...........o","rrr.ssssssss","rrrdddd.....","rrr.k.......","rrr........."],
- lmg:[".....ddd........","kkdddddddddddddd","kk.yyyyk..d.....","k..yyyy....d....","............d..."],
- launcher:["..ggggggggg.","kkgggggggggg","kk.k.ddd....","k..k........"],
- flare:["..o..",".oo..",".oyo.","oyyo.","oywo.",".oo..",".bb..",".bb.."],
- inf:[".ww.ww.","w..w..w",".ww.ww."],
  virus:["....G....",".G.GGG.G.","..GGGGG..",".GGkGGGG.","GGGGGkGGG",".GGkGGGG.","..GGGGG..",".G.GGG.G.","....G...."],
- skull:[".wwwww.","wwwwwww","wkwwwkw","wwwwwww",".wwkww.",".w.w.w."],
- zed:[".GGGGG.","GGGGGGG","GrGGGrG","GGGGGGG",".GkkkG.",".G.G.G."],
- dud:["kkkkkkk","k.....k","k.k.k.k","k.....k","k.kkk.k","kkkkkkk"],
 };
 function icon(c,id,x,y,k=1){const m=ICO[id];if(!m)return;for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++){const ch=m[j][i];if(ch!=='.'){c.fillStyle=PAL[ch];c.fillRect(Math.round(x)+i*k,Math.round(y)+j*k,k,k)}}}
-const iw=id=>Math.max(...ICO[id].map(r=>r.length)),ih=id=>ICO[id].length;
 
 // ---- Poki SDK (safe wrappers) ----
-let inPlay=false;
-window.sdkInit=function(){if(window.__sdk||!window.PokiSDK)return;window.__sdk=1;const done=()=>{try{PokiSDK.gameLoadingFinished()}catch(e){}};try{PokiSDK.init().then(done).catch(done)}catch(e){}};
+// sdkR: the SDK has answered, booted: the title is up, adB: an advert is running and nothing else may be reported
+let inPlay=false,sdkR=0,booted=0,adB=0;
+const sdkGo=()=>{if(!sdkR||!booted||sdkGo.d)return;sdkGo.d=1;try{PokiSDK.gameLoadingFinished();if(inPlay)PokiSDK.gameplayStart()}catch(e){}};
+window.sdkInit=function(){if(window.__sdk||!window.PokiSDK)return;window.__sdk=1;const done=()=>{sdkR=1;sdkGo()};try{PokiSDK.init().then(done).catch(done)}catch(e){}};
 if(window.__pk)window.sdkInit();
-const pk=()=>!!(window.PokiSDK&&window.__sdk);
-function gp(on){if(on===inPlay)return;inPlay=on;try{if(pk())on?PokiSDK.gameplayStart():PokiSDK.gameplayStop()}catch(e){}}
-function adEnd(){adOn=false;setVol()}
-function commercial(){return new Promise(res=>{gp(false);if(!pk())return res();try{PokiSDK.commercialBreak(()=>{adOn=true;setVol()}).then(()=>{adEnd();res()}).catch(()=>{adEnd();res()})}catch(e){adEnd();res()}})}
-function rewarded(){return new Promise(res=>{gp(false);if(!pk())return res(true);try{PokiSDK.rewardedBreak(()=>{adOn=true;setVol()}).then(s=>{adEnd();res(!!s)}).catch(()=>{adEnd();res(false)})}catch(e){adEnd();res(false)}})}
+const pk=()=>!!sdkGo.d;
+function gp(on){if(adB||on===inPlay)return;inPlay=on;try{if(pk())on?PokiSDK.gameplayStart():PokiSDK.gameplayStop()}catch(e){}}
+// kind: commercialBreak or rewardedBreak. The sound goes off when the advert starts and comes back when it is over
+function advert(kind,none){return new Promise(res=>{gp(false);if(!pk())return res(none);if(adB)return res(false);adB=1;const end=v=>{adB=0;adOn=false;setVol();res(v)};try{PokiSDK[kind](()=>{adOn=true;setVol()}).then(end).catch(()=>end(false))}catch(e){end(false)}})}
+const commercial=()=>advert('commercialBreak'),rewarded=()=>advert('rewardedBreak',true).then(v=>!!v);

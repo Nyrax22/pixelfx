@@ -22,7 +22,7 @@ window.BOT=async function(si,o={}){
   if(state==='rack'){C('rack');takeRack(rackL[rackL.length-1]);continue}
   if(state==='bag'){closeUI();continue}
   if(state==='shop'){C('shop_'+shopK);if(shopK==='shop')shopping();else for(const q of shopItems())if(!q.dis&&q.p<=run.cash){buy(q);if(state!=='shop')break}if(state==='shop')closeUI();continue}
-  if(state==='gamble'){if(gam.spin<=0&&gam.after<=0){if(run.cash>=gPrice(gam.it)&&gam.it.n<2&&!spray)spin();else closeUI()}step(1/120);continue}
+  if(state==='sup'){takeSup(SUPD.L[0]);step(1/120);continue}
   if(state==='elev'){closeUI();continue}
   if(state==='win')return res('WIN');
   if(P.dead){deaths.push(run.f+(room?'r:'+room.k:'')+':'+(run.lastHit||'?'));if(!o.immortal)return res('DEAD '+run.f+'F '+run.plan[run.f]+(room?' room '+room.k:''));P.dead=false;P.hp=P.mhp;P.fv=0;P.inv=2;P.vy=0;P.y=FY;ts=0;slowT=0}
@@ -57,7 +57,7 @@ window.BOT=async function(si,o={}){
     if(room.k==='gas'&&room.ev.air<=.5)goal=room.dc;
    }else{
     const rm=cur.inter.find(q=>q.k==='room'&&!visited.has(q)&&Math.abs(q.x-P.x)<110&&(!cur.gas||cur.gas.off||Math.abs(cur.gas.x-P.x)>150)&&P.hp>P.mhp*.4&&!(cur.type==='fire'&&!cur.ev.out)&&!evBusy()&&!cur.hd&&cur.type!=='quiet');
-    const it=cur.inter.find(q=>(['crate','fuse','valve','vend','box','shop','rack'].includes(q.k)||q.k==='phone'&&q.rg||q.k==='mbox'&&!boss&&!(q.n>0&&cur.lul>5)&&!(q.n>2)&&!(q.cd>0))&&!q.used&&!(q.k==='vend'&&(run.cash<vendP()+10||P.hp>70))&&!(q.k==='box'&&(run.cash<30||q.n>2))&&!(q.k==='shop'&&q.bv)&&Math.abs(q.x-P.x)<(q.k==='mbox'?170:130)&&(tried.get(q)||0)<20&&!(evBusy()&&cur.type!=='wave'));
+    const it=cur.inter.find(q=>(['crate','fuse','valve','vend','box','shop','rack'].includes(q.k)||q.k==='phone'&&q.rg||q.k==='mbox'&&!boss&&!(q.n>0&&cur.lul>5)&&!(q.n>2)&&!(q.cd>0))&&!q.used&&!(q.k==='vend'&&(run.cash<vendP()+10||P.hp>70))&&!(q.k==='shop'&&q.bv)&&Math.abs(q.x-P.x)<(q.k==='mbox'?170:130)&&(tried.get(q)||0)<20&&!(evBusy()&&cur.type!=='wave'));
     const loot=PK.find(k=>k.t>.3&&k.y>=FY-1&&Math.abs(k.x-P.x)<90&&!(cur.gas&&cur.gas.on&&!cur.gas.off&&(cur.er?k.x<cur.gas.x+44:k.x>cur.gas.x-44))),ht=Z.find(z=>!z.dead&&z.type==='heart');
     goal=it?it.x:loot?loot.x:rm?rm.x:P.x+dir*200;
     if(ht&&(ht.x-P.x)*dir<90)goal=ht.x-dir*70;

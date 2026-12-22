@@ -1,6 +1,6 @@
 // ================= homes, flares, explosives, elevator, surprises =================
 let TRN=null,RIDE=null;
-const FXA=[PT,TR,PU,GRN,FM,LX,ACD,APL,BM];
+const FXA=[PT,TR,PU,GRN,FM,LX,ACD,APL,BM,HFX];
 function stash(o){o.Z=Z.splice(0);o.PK=PK.splice(0);o.CP=CP.splice(0);o.FL=FLA.splice(0)}
 function unstash(o){if(!o)return;Z.push(...o.Z);PK.push(...o.PK);CP.push(...o.CP);FLA.push(...o.FL)}
 function clearFx(){for(const a of FXA)a.length=0}
@@ -122,7 +122,7 @@ function genRoom(rm){
  rm.art=rm.art.filter(a=>WALLART[a.k]);
  rm.lamp={x:rm.x0+rm.w*(.4+Rr()*.2),on:!dark};rm.la=0;rm.lt=1;
  if(rm.pal[1]!=='tile')rm.rug=rm.x0+rm.w*(.3+Rr()*.4);
- if(Rr()<.4&&k!=='dealer'){const s=pk(k==='altar'?['PAY IN BLOOD']:k==='down'?['THEY ARE SLEEPING','SHHH']:k==='trap'?['DONT TOUCH IT','ITS A TRAP']:k==='mimic'?['IT HIDES INSIDE']:['HELP','WHY','HIDE','SORRY','DONT OPEN']),w=(s.length*8)/RS;for(let t=0;t<10;t++){const x=rm.x0+14+Rr()*(rm.w-28-w);if(clr(x+w/2,w/2+3)){rm.msg={s,x,y:22+Rr()*12};break}}}
+ if(Rr()<.4&&k!=='dealer'){const s=pk(k==='altar'?['BREATHE IN']:k==='down'?['THEY ARE SLEEPING','SHHH']:k==='trap'?['DONT TOUCH IT','ITS A TRAP']:k==='mimic'?['IT HIDES INSIDE']:['HELP','WHY','HIDE','SORRY','DONT OPEN']),w=(s.length*8)/RS;for(let t=0;t<10;t++){const x=rm.x0+14+Rr()*(rm.w-28-w);if(clr(x+w/2,w/2+3)){rm.msg={s,x,y:22+Rr()*12};break}}}
  if(Rr()<.4)put('ammo');if(Rr()<.14)put('med');if(start||Rr()<(SGI===1?.35:.2))put('flare');
  // who is home?
  const hide=n=>{for(let i=0;i<n;i++){let x=at();if(Math.abs(x-rm.dc)<56)x=rm.dc+side*(56+Rr()*50);rm.lurk.push(clamp(x,rm.x0+14,rm.x1-14))}};
@@ -143,7 +143,7 @@ function enterRoom(it){
   unstash(rm.st);rm.st=null;it.d.vis=1;
   if(first){for(const x of rm.lurk)lurker(x,rng(rm.sd+(x|0)),depth(cur.f));for(const [ty,x,m] of rm.mk){const z=mkZ(ty,x,false);z.wan=0;if(m===2){z.st='down';z.wr=20}}}
   P.x=rm.dc;P.y=FY;P.vx=P.kx=P.vy=0;P.onG=true;P.mv=0;near=null;rm.la=rm.lamp.on?1:0;snapCam();SUBS.length=0;subCur=null;if(BN&&!BN.small)BN=null;
-  if(first){run.rooms++;mis('room');const m={lurk:['ITS PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['BODIES EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?'],altar:['WHAT IS THAT THING...'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DONT LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['IS SOMEONE... CRYING?'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
+  if(first){run.rooms++;mis('room');const m={lurk:['ITS PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['THEY ARE LYING EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?'],altar:['GLOWING SPORES... BREATHING THEM IN CHANGES YOU.'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DONT LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['THERE IS A TUNE COMING FROM THAT CRIB.'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
  }))return;
  S.door();
 }
@@ -178,7 +178,7 @@ function talkNb(it){
  if(room.k==='nb'){run.obj++;run.nb.push(it.nm);say(it.nm+': "YOU SAVED ME! I WONT FORGET THIS."');banner('NEIGHBOUR SAVED',it.nm+' IS SAFE','#7ae08a',1)}else say('"TAKE THIS. I DONT NEED IT ANYMORE."');
  S.perk();pay(it.x,12+d*1.5,{l:['ammo',Math.random()<.45&&'med',Math.random()<.5&&'flare']});if(Math.random()<.14){const g=newGun();if(g)drop('gun',it.x,FY-20,{g,vx:0,vy:-165})}
 }
-function useAltar(it){if(P.hp<=P.mhp*.36){S.deny();say('I AM TOO INFECTED ALREADY.');return}it.used=1;P.hp-=P.mhp*.35;hurtFx=1;S.shade();S.roar();goo(it.x,FY-20,20,1);goo(it.x,FY-20,20,-1);openPerk()}
+function useAltar(it){if(P.hp<=P.mhp*.36){S.deny();say('I AM TOO INFECTED ALREADY.');return}it.used=1;P.hp-=P.mhp*.35;hurtFx=1;S.shade();S.roar();puff(it.x,FY-24,14,1,SPO,1);puff(it.x,FY-24,14,-1,SPO,1);S.cough();openPerk()}
 function updRoom(dt){
  const rm=room,ev=rm.ev;rm.t=(rm.t||0)+dt;
  // the lamp hums and stutters

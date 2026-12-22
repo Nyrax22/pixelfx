@@ -59,7 +59,7 @@ const S = {
   x_win: () => { begin(0, 1); run.obj = 4; run.t = 320; run.kills = 88; run.heads = 30; win() },
   x_pause: () => { begin(2, 6); pause() },
   x_elev: () => { begin(0, 7); enterFloor(6); enterFloor(5); enterFloor(4); setState('elev') },
-  x_gamble: () => { begin(1, 6); openGamble({ k: 'box', n: 0, free: 1, x: MID }); run.cash = 100 },
+  x_supply: () => { begin(1, 6); openSup({ k: 'box', x: MID }) },
 };
 (async () => {
   const { b, p, errs, shot, ev } = await open({ w: +W || 1280, h: +H || 720, dsf: +D || 1, touch: TO === '1' });

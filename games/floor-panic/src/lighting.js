@@ -2,7 +2,7 @@
 let gl=null,G2=false,HF=0,LSC=1,PG={},TX={},FBO={},glLost=false;
 const LT=[],VO=[];// lights and haze shapes collected each frame, in art pixels
 const DK={x0:0,x1:0,s:1,k:0};// pitch-black stretch
-const GX={amb:[.2,.2,.24],amb2:[.1,.1,.12],exp:1,gloss:.05,hurt:0,low:0,tint:[1,1,1],sat:1,fade:0,zoom:1,sub:0,t:0,side:.085,flash:0,ab:0,pl:[0,0,1,0],fx:0,py:0,gas:[0,0,1,0],fire:[0,0,0,0]};
+const GX={amb:[.2,.2,.24],amb2:[.1,.1,.12],exp:1,gloss:.05,hurt:0,hot:0,low:0,tint:[1,1,1],sat:1,fade:0,zoom:1,sub:0,t:0,side:.085,flash:0,ab:0,pl:[0,0,1,0],fx:0,py:0,gas:[0,0,1,0],fire:[0,0,0,0]};
 const A=mk(8,8),N=mk(8,8),E=mk(8,8),ax=A.getContext('2d',{alpha:false}),nx=N.getContext('2d',{alpha:false}),ex=E.getContext('2d',{alpha:false});
 const VS0='attribute vec2 q;uniform vec4 R,Q;varying vec2 v;void main(){gl_Position=vec4(R.xy+q*R.zw,0.,1.);v=Q.xy+q*Q.zw;}';
 const HD='precision highp float;varying vec2 v;uniform vec2 S;uniform vec4 Z;\nfloat dz(float x){return Z.w*smoothstep(Z.x-Z.z,Z.x+Z.z,x)*(1.-smoothstep(Z.y-Z.z,Z.y+Z.z,x));}\nfloat h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}\n';
@@ -42,7 +42,7 @@ void main(){vec2 p=v;if(p.y<0.||p.y>${GH}.){gl_FragColor=vec4(0,0,0,1);return;}
  vec2 s=gl_FragCoord.xy*W.xy;float sx=smoothstep(0.,W.z,s.x)*smoothstep(0.,W.z,1.-s.x);c*=sx*sx*.96+.04*sx;
  c*=smoothstep(0.,5.,p.y)*(1.-smoothstep(${GH-15}.,${GH-1}.,p.y));
  vec2 vg=vec2((s.x-.5)*1.5,(p.y/${GH}.-.5)*.9);c*=1.-dot(vg,vg)*.42;
- float ed=smoothstep(.15,.75,length(vec2((s.x-.5)*1.7,(p.y/${GH}.-.5)*1.05)));c=mix(c,vec3(c.r*.7+.36,c.g*.25,c.b*.22),ed*min(1.,X.y));float ev=smoothstep(.2,.8,length(vec2((s.x-.5)*1.75,(p.y/${GH}.-.5)*1.1))+.07*sin(p.x*.11+sin(p.y*.17+T*.7)*2.)+.05*sin(p.y*.23-p.x*.07));c=mix(c,vec3(c.r*.45+.05,c.g*.72+.15,c.b*.3+.02),ev*min(1.,X.z));
+ float ed=smoothstep(.15,.75,length(vec2((s.x-.5)*1.7,(p.y/${GH}.-.5)*1.05)));c=mix(c,mix(vec3(c.r*.6+.21,c.g*.72+.25,c.b*.25+.02),vec3(c.r*.7+.36,c.g*.55+.13,c.b*.25),W.w),ed*min(1.,X.y));float ev=smoothstep(.2,.8,length(vec2((s.x-.5)*1.75,(p.y/${GH}.-.5)*1.1))+.07*sin(p.x*.11+sin(p.y*.17+T*.7)*2.)+.05*sin(p.y*.23-p.x*.07));c=mix(c,vec3(c.r*.45+.05,c.g*.72+.15,c.b*.3+.02),ev*min(1.,X.z));
  c+=(h2(gl_FragCoord.xy+fract(T)*61.)-.5)*(.012+.035*(1.-lu)*lu*2.);
  gl_FragColor=vec4(c*Y.x,1.);}`;
 function glInit(){
@@ -110,7 +110,7 @@ function glDraw(){
  const y0=Math.max(0,Math.floor(cy-SH/2*ws)),y1=Math.min(h,Math.ceil(cy+SH/2*ws));gl.enable(gl.SCISSOR_TEST);gl.scissor(0,h-y1,w,Math.max(0,y1-y0));
  zz(u);const ap=ws/RS;gl.uniform4f(u.R,-1,1,2,-2);gl.uniform4f(u.Q,GX.sub+VW*RS/2+GX.fx-w/2/ap,GH/2-cy/ap,w/ap,h/ap);
  bind(u,0,'A',TX.A);bind(u,1,'N',TX.N);bind(u,2,'L',FBO.L.t);bind(u,3,'E',TX.E);bind(u,4,'V',FBO.V.t);bind(u,5,'B',FBO.u1.t);bind(u,6,'C',FBO.C.t);
- gl.uniform1f(u.LS,LSC);gl.uniform1f(u.SC,Math.max(1,ap));gl.uniform1f(u.T,GX.t%97);gl.uniform1f(u.GLS,GX.gloss);gl.uniform4f(u.X,GX.ab,GX.hurt,GX.low,GX.exp);gl.uniform4f(u.Y,1-GX.fade,GX.sat,1,1);gl.uniform4f(u.W,1/w,1/h,GX.side,0);gl.uniform3f(u.TN,...GX.tint);gl.uniform4f(u.GS,...GX.gas);gl.uniform4f(u.FI,...GX.fire);ambU(u);
+ gl.uniform1f(u.LS,LSC);gl.uniform1f(u.SC,Math.max(1,ap));gl.uniform1f(u.T,GX.t%97);gl.uniform1f(u.GLS,GX.gloss);gl.uniform4f(u.X,GX.ab,GX.hurt,GX.low,GX.exp);gl.uniform4f(u.Y,1-GX.fade,GX.sat,1,1);gl.uniform4f(u.W,1/w,1/h,GX.side,GX.hot);gl.uniform3f(u.TN,...GX.tint);gl.uniform4f(u.GS,...GX.gas);gl.uniform4f(u.FI,...GX.fire);ambU(u);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disable(gl.SCISSOR_TEST);
 }
 
@@ -128,6 +128,6 @@ function softDraw(){
  if(GX.gas[3]>0)band(GX.gas[0],GX.gas[1]+40,60,'rgba(70,110,20,0)',`rgba(70,110,20,${GX.gas[3]*.6})`);
  if(GX.fire[3]>0){band(GX.fire[0],GX.fire[1],20,'rgba(200,70,10,0)','rgba(200,70,10,.45)');g.fillStyle='#ff9a30';for(let x=Math.max(0,GX.fire[0]);x<Math.min(GW,GX.fire[1]);x+=10){const f=(40+30*Math.sin(x*.31+GX.t*9)+24*Math.sin(x*.77-GX.t*13))*ap;g.globalAlpha=.75;g.fillRect(dx+x*ap,dy+dh-f-24*ap,8*ap,f)}g.globalAlpha=1}
  for(const [a,b] of [[0,.1],[1,.9]]){const q=g.createLinearGradient(W*a,0,W*b,0);q.addColorStop(0,'#000');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,W,H)}
- if(GX.hurt>.02){g.fillStyle=`rgba(150,10,5,${GX.hurt*.6})`;g.fillRect(0,dy,W,dh)}
+ if(GX.hurt>.02){g.fillStyle=`rgba(${GX.hot?'200,90,10':'120,140,20'},${GX.hurt*.5})`;g.fillRect(0,dy,W,dh)}
  if(GX.low>.02){const q=g.createRadialGradient(W/2,dy+dh/2,dh*.3,W/2,dy+dh/2,W*.6);q.addColorStop(0,'rgba(60,110,30,0)');q.addColorStop(1,`rgba(60,110,30,${Math.min(.6,GX.low)})`);g.fillStyle=q;g.fillRect(0,dy,W,dh)}
  if(GX.fade>0){g.fillStyle=`rgba(0,0,0,${GX.fade})`;g.fillRect(0,0,W,H)}}

@@ -12,9 +12,9 @@ function zed(o,ps){
  const root=new Fr([0,0,0],V).sub(0,0,0,RZ(ps.body||0),RY(-(ps.yaw==null?26:ps.yaw)),RX(ps.roll||0),RZ(-(ps.tilt||0)));
  const pf=root,sp=pf.sub(0,.3,0,RZ(-(ps.sp?ps.sp[0]:12)),RY(ps.sp?ps.sp[1]||0:0),RX(ps.sp?ps.sp[2]||0:0)),ch=sp.sub(0,d.tor,0,RZ(-(ps.ch||0))),nk=ch.sub(.35,d.neck,0,RZ(-(ps.nk==null?14:ps.nk))),hd=nk.sub(.35*d.hs,2.75*d.hs,0,RZ(-(ps.hd?ps.hd[0]:0)),RY(ps.hd?ps.hd[1]||0:0),RX(ps.hd?ps.hd[2]||0:0));
  const bl=o.blood==null?.5:o.blood,sd=o.seed||0;
- // cloth with dried blood and tears
+ // cloth with dirt (slot `blood` is a darker shade of the clothes) and tears
  const cloth=(base,tear=0)=>(lx,ly,lz)=>{const n=noise3(lx*.75+sd,ly*.75+3,lz*.75+9);if(tear&&n<tear)return M.skin;return noise3(lx*.55+20+sd,ly*.55,lz*.6+4)>1-.42*bl?M.blood:base};
- const top=o.bare?(o.skinf?o.skinf:M.skin):cloth(M.shirt,o.tear||0),bib=(lx,ly,lz,x,y,z)=>{const b=lx>.6&&abs(lz)<1.35&&ly>-1.2+noise3(lz*1.6+sd,1,1)*2.2;return b&&bl>.25?M.blood:(o.front&&lx>.3&&abs(lz)<(o.frontW||.42))?M.shirt2:typeof top==='function'?top(lx,ly,lz,x,y,z):top};
+ const top=o.bare?(o.skinf?o.skinf:M.skin):cloth(M.shirt,o.tear||0),bib=(lx,ly,lz,x,y,z)=>{return(o.front&&lx>.3&&abs(lz)<(o.frontW||.42))?M.shirt2:typeof top==='function'?top(lx,ly,lz,x,y,z):top};
  // torso
  m.group(1.2);
  if(!o.noPelvis)m.ell(pf,[-.1,.2,0],[d.belly[0]*1.02,1.65,d.belly[2]],o.bare&&!o.pantsHigh?M.pants:M.pants);
@@ -37,7 +37,7 @@ function zed(o,ps){
  const mkArm=(side,p,sl)=>{if(!p)return;const S=ch.at(o.shX||.1,d.chY+1.25,side*d.shW),a=new Fr(S,ch.m).sub(0,0,0,RX(-side*(p[1]||0)),RZ(p[0])),e=a.sub(0,-d.ua,0,RZ(p[2]||0)),w=e.sub(0,-d.fa,0,RZ(p[3]||0));
   const cv=seg=>(t,x,y,z)=>{const c=sl+(noise3(x*1.5+sd,y*1.5,z*1.5+side*3)-.5)*.4;return seg+t<c?(noise3(x*.7+sd,y*.7+side*5,z*.7)>1-.35*bl?M.blood:M.shirt):M.skin};
   const r=d.armR;m.group(.8);m.cap(S,e.o,r*1.15,r*.88,cv(0),{dn:.1,df:[1,1.4,1],ds:side*5+sd});m.cap(e.o,w.o,r*.9,r*.68,cv(1),{dn:.1,df:[1,1.4,1],ds:side*8+sd});
-  const hs=o.hand||1,hm=bl>.45?M.blood:M.skin;m.group(.35);m.ell(w,[.05,-.7*hs,0],[.62*hs,1.0*hs,.85*hs],M.skin);
+  const hs=o.hand||1,hm=bl>.45?M.skin2:M.skin;m.group(.35);m.ell(w,[.05,-.7*hs,0],[.62*hs,1.0*hs,.85*hs],M.skin);
   const cl=o.claw||1.25;for(let i=-1;i<=1;i++){const q=w.at(.1,-1.3*hs,i*.55*hs),t=w.at(.1+(p[4]==null?.75:p[4])*cl*.6,-1.3*hs-cl,i*.7*hs);m.cap(q,t,.34*hs,.2*hs,o.clawM||hm)}m.cap(w.at(.4*hs,-.6*hs,.2*side),w.at(1.2*hs,-1.3*hs,.4*side),.32*hs,.22*hs,hm);
   if(o.armX)o.armX(m,side,{a,e,w,S});if(side===1)m.marks.hand=[w.o[0],w.o[1]]};
  mkArm(1,ps.an||[55,8,10],o.slN==null?1.7:o.slN);mkArm(-1,ps.af||[70,8,10],o.slF==null?.8:o.slF);

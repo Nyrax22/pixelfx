@@ -41,7 +41,7 @@ T.run={o:{seed:5,hair:'hood',slN:2.2,slF:1.4,blood:.45,front:0,claw:1.5,d:{chest
   die:[8,back.die(rA)],dieF:[8,fwd({...rA,sp:[30,0,0]})]}};
 // ---- brute ----
 const bA={yaw:28,sp:[20,0,0],ch:18,nk:8,hd:[-14,0,0],an:[24,20,26,-6],af:[34,20,24,-6],jaw:18};
-T.brute={o:{seed:14,hair:'bald',bare:1,belt:1,slN:0,slF:0,coverN:1.35,coverF:1.7,shoeN:false,blood:.45,hump:1.5,hand:1.5,claw:1.7,neckR:1.6,skinf:(x,y,z)=>noise3(x*.5+3,y*.5,z*.5)>.74?M.skin2:M.skin,
+T.brute={o:{seed:14,hair:'bald',bare:1,belt:1,slN:0,slF:0,coverN:1.35,coverF:1.7,shoeN:false,blood:.2,hump:1.5,hand:1.5,claw:1.7,neckR:1.6,skinf:(x,y,z)=>noise3(x*.5+3,y*.5,z*.5)>.74?M.skin2:M.skin,
   d:{hipW:2.1,thigh:5,shin:4.9,ua:6.0,fa:6.2,shW:5.1,legR:2.35,armR:2.3,foot:1.3,chest:[3.6,3.9,4.9],belly:[3.1,3,3.7],tor:4.1,neck:4.5,hs:1.02},
   torso(m,{ch,sp}){m.group(.15);for(const s of [1,-1])m.cap(ch.at(3.0,2.2,s*2.3),sp.at(2.7,-.4,s*2.0),.5,.5,M.shirt)}},
  an:{idle:[4,t=>({...bA,n:[8,8,12,4],f:[-8,8,10,8],sp:[20+1.5*S(t),0,0],an:[22+3*S(t),20,24],af:[30+3*S(t+.2),20,24],jaw:14+6*S(t)})],
@@ -52,16 +52,16 @@ T.brute={o:{seed:14,hair:'bald',bare:1,belt:1,slN:0,slF:0,coverN:1.35,coverF:1.7
   blind:[1,t=>({...bA,n:[10,8,18,2],f:[-14,8,14,8],sp:[2,0,0],an:[128,-6,92],af:[60,20,40],jaw:30})],
   die:[8,back.die(bA)]}};
 // ---- mutants ----
-// crawler: lost its legs, drags itself along the floor
+// crawler: its legs gave up, so it drags itself along the floor
+const drag=(b,o={},k=0)=>({n:[-(90+b)+3*S(k),7,6+8*pos(S(k)),-62],f:[-(90+b)-1-3*S(k),9,10+8*pos(-S(k)),-66],body:b,...o});
 const cA={yaw:18,body:-66,sp:[0,0,0],ch:-16,nk:-26,hd:[-26,0,0],jaw:26};
-T.crawl={o:{seed:21,hair:'short',noLegs:1,slN:1.2,slF:.6,blood:.95,tear:.22,claw:1.5,d:{ua:4.4,fa:4.6,armR:1.1},
-  extra(m,{pf}){m.group(.5);m.ell(pf,[0,-1.2,0],[1.7,1.3,2.0],M.blood,{dn:.4,df:[1.2,1.2,1.2]});m.cap(pf.at(0,-1.4,.8),pf.at(-.6,-4.4,1.4),.75,.4,M.blood,{dn:.3,df:[1.5,1,1.5]});m.cap(pf.at(0,-1.4,-.8),pf.at(-.2,-5.4,-.9),.8,.35,M.pants,{dn:.35,df:[1.5,1,1.5]});m.group(0);m.cap(pf.at(.1,-1.4,-.1),pf.at(-.3,-3.2,.1),.4,.36,M.bone)}},
- an:{idle:[4,t=>({...cA,an:[92+4*S(t),14,30,-40],af:[70+4*S(t+.4),18,46,-50],hd:[-26+4*S(t),8*S(t),0]})],
-  walk:[10,t=>({...cA,body:-68+4*C(t*2),sp:[0,10*S(t),0],an:[96+44*S(t),14,34-26*S(t),-30],af:[96+44*S(t+.5),16,34-26*S(t+.5),-30],hd:[-28+4*C(t*2),0,6*S(t)],jaw:22+8*S(t)})],
-  wind:[2,t=>({...cA,body:-50,sp:[-10,0,0],an:[150,16,30],af:[60,18,40],hd:[-34,0,0],jaw:38})],
-  atk:[3,t=>({...cA,body:lerp(-56,-74,t),sp:[-6,0,0],an:[lerp(150,100,t),10,6],af:[lerp(140,92,t),12,8],hd:[-26,0,0],jaw:40-16*t})],
-  hurt:[1,t=>({...cA,body:-58,an:[70,30,40],af:[60,30,40],hd:[-44,0,12]})],
-  die:[5,t=>keys([[0,{...cA,body:-50,an:[80,40,40],af:[60,30,40],hd:[-50,0,10]}],[1,{...cA,body:-89,sp:[2,0,0],ch:0,nk:0,hd:[6,30,0],an:[172,24,6],af:[-8,44,8],jaw:18},'in']],t)]}};
+T.crawl={o:{seed:21,hair:'short',slN:1.2,slF:.6,coverN:2.2,coverF:1.5,shoeF:false,blood:.5,tear:.16,claw:1.5,d:{ua:4.4,fa:4.6,armR:1.1}},
+ an:{idle:[4,t=>({...cA,...drag(-66),an:[92+4*S(t),14,30,-40],af:[70+4*S(t+.4),18,46,-50],hd:[-26+4*S(t),8*S(t),0]})],
+  walk:[10,t=>({...cA,...drag(-68+4*C(t*2),{},t),sp:[0,10*S(t),0],an:[96+44*S(t),14,34-26*S(t),-30],af:[96+44*S(t+.5),16,34-26*S(t+.5),-30],hd:[-28+4*C(t*2),0,6*S(t)],jaw:22+8*S(t)})],
+  wind:[2,t=>({...cA,...drag(-50),sp:[-10,0,0],an:[150,16,30],af:[60,18,40],hd:[-34,0,0],jaw:38})],
+  atk:[3,t=>({...cA,...drag(lerp(-56,-74,t)),sp:[-6,0,0],an:[lerp(150,100,t),10,6],af:[lerp(140,92,t),12,8],hd:[-26,0,0],jaw:40-16*t})],
+  hurt:[1,t=>({...cA,...drag(-58),an:[70,30,40],af:[60,30,40],hd:[-44,0,12]})],
+  die:[5,t=>keys([[0,{...cA,...drag(-50),an:[80,40,40],af:[60,30,40],hd:[-50,0,10]}],[1,{...cA,...drag(-88),sp:[2,0,0],ch:0,nk:0,hd:[6,30,0],an:[172,24,6],af:[-8,44,8],jaw:18},'in']],t)]}};
 // spitter: swollen, glowing throat
 const sA={yaw:26,sp:[20,0,0],ch:14,nk:22,hd:[-26,0,0],an:[18,8,34,-30],af:[30,8,40,-30],jaw:20};
 T.spit={o:{seed:31,hair:'bald',bare:1,belt:0,slN:0,slF:0,coverN:1.5,coverF:1.2,shoeN:false,shoeF:false,blood:.2,claw:1.5,nose:0,hump:.95,d:{armR:.88,legR:1.25,ua:4.4,fa:4.6,chest:[2.0,2.5,2.45],belly:[1.6,2.0,2.0]},

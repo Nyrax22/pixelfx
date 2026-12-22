@@ -65,14 +65,14 @@ function drawGift(){
  const cols=PORT?4:7,cw=Math.floor((w-16)/cols)-3,ch=48,y1=y+29;
  GIFT.forEach((n,k)=>{const r=k/cols|0,c=k%cols,m=Math.min(cols,7-r*cols),xx=Math.round(UW/2-(m*(cw+3)-3)/2+c*(cw+3)),yy=y1+r*(ch+4),now=k===i,got=ok?k<i:k<=i;tray(xx,yy,cw,ch,now?'#7a6828':got?'#24382a':'#343840',now?'#33290f':got?'#142018':'#1a1c21');if(now){const q=!ok||Math.sin(T*6)>0?'#fff':GLD;R(xx,yy,cw,1,q);R(xx,yy+ch-1,cw,1,q);R(xx,yy,1,ch,q);R(xx+cw-1,yy,1,ch,q)}
   text(bx,'DAY '+(k+1),xx+cw/2,yy+4,now?GLD:'#a8aeb6',1,1);pic(k===6?'b_vial':'m_vial',xx+cw/2,yy+22,k===6?.6:1,0,got&&!now?.45:1);T7(got&&!now?'OK':'+'+n,xx+cw/2,yy+ch-12,got&&!now?'#7fc08a':'#fff',1)});
- const by=y+h-28;if(ok){const b=(w-20)/2;btn(x+8,by,b,21,'TAKE IT',()=>takeGift(0),{pri:1});btn(x+12+b,by,b,21,PORT?'X2 (AD)':'X2 (WATCH AD)',()=>takeGift(1),{gold:1})}
+ const by=y+h-28;if(ok){const b=(w-20)/2;btn(x+8,by,b,21,'TAKE IT',()=>takeGift(0),{pri:1});btn(x+12+b,by,b,21,PORT?'X2':'TAKE DOUBLE',()=>takeGift(1),{gold:1,ad:1})}
  else{if(GIFTF)T7('+'+GIFTF.n+' SAMPLES!',UW/2,by-13,'#9af06a',1);btn(UW/2-62,by,124,21,'SEE YOU TOMORROW',closeMeta,{pri:1})}
  if(kp.Escape||kp.Enter)ok?takeGift(0):closeMeta()}
 function drawMisUI(){dim(.86);const w=Math.min(UW-10,230),h=118,x=Math.round((UW-w)/2),y=Math.round((UH-h)/2);panel(x,y,w,h);T7('MISSIONS',UW/2,y+8,GLD,1,2);drawMis(x+10,y+30,w-18,19);btn(UW/2-50,y+h-25,100,19,'BACK',closeMeta,{pri:1});if(kp.Escape||kp.Enter)closeMeta()}
 // ---- saved runs. Dying sends you back to the last safe room with what you had there ----
 const PKEEP=['own','pk','vest','sil','dmgUp','mhp','hp','fl','med','g'],RSKIP=new Set(['hq','plan','seed','won','stars','first']);
 function saveRun(){if(!P||P.dead)return;bankSm();const r={},p={};for(const k in run)if(!RSKIP.has(k))r[k]=run[k];for(const k of PKEEP)p[k]=P[k];const s=JSON.stringify({f:run.f,seed:run.seed,plan:run.plan,r,p}),sv=SV.st[SGI];sv.r=JSON.parse(s);if(run.f===TOP||cur.type==='shop')sv.c=JSON.parse(s);save()}
-function loadRun(si,q,again){mkRun(si);const pl=run.plan;Object.assign(run,JSON.parse(JSON.stringify(q.r)));run.nz=run.hdC=0;run.deep=q.f;
+function loadRun(si,q,again){mkRun(si);for(const f in q.plan)if(!EVN[q.plan[f]]&&!['start','normal'].includes(q.plan[f]))q.plan[f]='sup';const pl=run.plan;Object.assign(run,JSON.parse(JSON.stringify(q.r)));run.nz=run.hdC=0;run.deep=q.f;
  if(again){for(const f in pl)if(+f>=q.f)pl[f]=q.plan[f];run.plan=pl;run.objT=0;for(let f=2;f<=TOP;f++)if(objFloor(f))run.objT++;run.revived=false;run.lifeU=0;run.cnt=0;run.smS=run.smM=0;run.dn=(q.r.dn|0)+1}else{run.plan=q.plan;run.seed=q.seed}
  P=mkP();Object.assign(P,JSON.parse(JSON.stringify(q.p)));if(again)P.hp=Math.max(P.hp,P.mhp*.8);run.kit=1;for(const g in P.own)P.own[g].m=magOf(g);enterFloor(q.f);ST={ph:1,s:80,fade:1};updStairs(0);snapCam();setState('stairs')}
 function contRun(i){initAudio();newMis();SV.last=i;loadRun(i,SV.st[i].r)}
@@ -82,13 +82,13 @@ async function doubleSm(){if(run.x2)return;state='busy';const ok=await rewarded(
 // a strip with every floor of the building: how far you came
 function drawTrack(x,y,w){const n=TOP,cw=Math.floor(w/n),x0=Math.round(x+(w-cw*n)/2);for(let i=0;i<n;i++){const f=TOP-i,here=f===run.f&&!run.won,done=f>run.f||run.won,sh=run.plan[f]==='shop';R(x0+i*cw,y,cw-1,9,'#000');R(x0+i*cw+1,y+1,cw-3,7,here?(Math.sin(T*7)>0?'#ff8a6a':'#c8362a'):done?SG.col:'#33363e');
   if(n<11||f===1||sh||here||f===TOP)text(bx,f===1?'EXIT':sh?'$':String(f),x0+i*cw+(cw>>1),y+11,here?'#ff9a7a':sh?'#7ae08a':done?'#c8ccd4':'#7a7e88',1,1)}}
-function drawSamples(x,y,w,x2){const n=(run.smS|0)+(run.smM|0),bw=x2?58:Math.min(70,w-72);R(x,y,w,30,'#000');R(x+1,y+1,w-2,28,'#141a12');R(x+1,y+1,w-2,1,'#4a7a34');pic('m_vial',x+11,y+15);T7('+'+n,x+20,y+6,'#c8f8a0');{const s='YOU HAVE '+(SV.sm|0);if(tw(s)<w-24-bw*(x2&&!run.x2?2:1)-8)text(bx,s,x+20,y+18,'#a8b8a0',1)}
- let q=x+w-bw-4;btn(q,y+5,bw,20,'LAB',()=>openMeta('lab'),{grn:1});if(labCan())dotR(q+bw-1,y+5);if(x2&&!run.x2){q-=bw+3;btn(q,y+5,bw,20,'X2 (AD)',doubleSm,{gold:1})}}
+function drawSamples(x,y,w,x2){const n=(run.smS|0)+(run.smM|0),bw=x2?Math.min(58,(w-52)>>1):Math.min(70,w-72);R(x,y,w,30,'#000');R(x+1,y+1,w-2,28,'#141a12');R(x+1,y+1,w-2,1,'#4a7a34');pic('m_vial',x+11,y+15);T7('+'+n,x+20,y+6,'#c8f8a0');{const s='YOU HAVE '+(SV.sm|0);if(tw(s)<w-24-bw*(x2&&!run.x2?2:1)-8)text(bx,s,x+20,y+18,'#a8b8a0',1)}
+ let q=x+w-bw-4;btn(q,y+5,bw,20,'LAB',()=>openMeta('lab'),{grn:1});if(labCan())dotR(q+bw-1,y+5);if(x2&&!run.x2){q-=bw+3;btn(q,y+5,bw,20,'X2',doubleSm,{gold:1,ad:1})}}
 // ---- the title: doors to the lab, the gift and the missions, once there is something to spend ----
 const GICO={gift:['.rr.rr.','..rrr..','yyyryyy','YYYrYYY','YYYrYYY','YYYrYYY'],list:['wwwwwww','wGwdddw','wwwwwww','wGwdddw','wwwwwww','wdwdddw','wwwwwww']};Object.assign(ICO,GICO);
 function drawTitleSide(){const w=PORT?Math.floor((UW-16)/3)-2:62,h=24;smTag(6,PORT?2:5);let x=PORT?8:5,y=shortT()?44:PORT?Math.round(sT-h-4):(bigT()?36:27)+5;
  for(const [n,ic,f,d] of [['LAB',0,()=>openMeta('lab'),labCan()],['GIFT','gift',()=>openMeta('gift'),giftOK()],['TASKS','list',()=>openMeta('mis'),(SV.ms||[]).some(m=>m.done)]]){
-  const hov=!touchUI&&inR(mouse,{x,y,w,h});btns.push({x,y,w,h,fn:f,dis:false});R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,hov?'#343a46':'rgba(28,31,38,.94)');R(x+1,y+1,w-2,1,'rgba(255,255,255,.25)');if(ic)icon(bx,ic,x+5,y+(h>>1)-6,2);else pic('m_vial',x+12,y+(h>>1),1);T7(n,x+(w+20)/2+1,y+(h>>1)-3,WHT2,1);if(d)dotR(x+w-3,y+3);if(PORT)x+=w+3;else y+=h+3}}
+  const hov=!touchUI&&inR(mouse,{x,y,w,h});btns.push({x,y,w,h,fn:f,dis:false});const hot=d&&ic==='gift';R(x,y,w,h,hot&&Math.sin(T*5)>0?GLD:'#000');R(x+1,y+1,w-2,h-2,hot?(hov?'#a87c1c':'#7a5912'):hov?'#343a46':'rgba(28,31,38,.94)');R(x+1,y+1,w-2,1,'rgba(255,255,255,.25)');if(ic)icon(bx,ic,x+5,y+(h>>1)-6,2);else pic('m_vial',x+12,y+(h>>1),1);T7(n,x+(w+20)/2+1,y+(h>>1)-3,WHT2,1);if(d)dotR(x+w-3,y+3);if(PORT)x+=w+3;else y+=h+3}}
 const fresh=()=>!SV.runs&&!SV.st.some(s=>s.r||s.best);
 // the very first visit: one tap anywhere and you are in the building
 function drawFirst(){btns.push({x:0,y:0,w:UW,h:UH,fn:()=>play1(0),dis:false});const cx=UW/2,b=PORT?sB:(bigT()?36:27)+sB-sT,tg=UH-b>=54,y=PORT?Math.round(sB+(UH-sB)*.36):Math.round(b+(UH-b-(tg?49:36))/2)+(tg?0:1),k=1+(Math.sin(T*5)>0?1:0),w=PORT?160:150;R(cx-w/2-k,y-k,w+k*2,36+k*2,'#ff6a4a');btn(cx-w/2,y,w,36,'PLAY',()=>play1(0),{pri:1,k:3});if(tg)T7('GET DOWN TO THE STREET. ALIVE.',cx,PORT?y-26:y+42,'#c8c6be',1);if(kp.Enter||kp.Space)play1(0)}
