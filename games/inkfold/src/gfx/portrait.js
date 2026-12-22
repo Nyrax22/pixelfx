@@ -8,6 +8,7 @@ import { NPCS } from '../data/npcs.js';
 import { HEROES } from '../data/heroes.js';
 import { ENEMIES } from '../data/enemies.js';
 import { BOSSES } from '../actors/boss.js';
+import SHEET from '../../assets/img/pics.json';
 
 const cache = new Map(), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(22, 1, 0.1, 100); let eng = null;
 export const setPortraitEngine = (e) => { eng = e; };
@@ -20,21 +21,26 @@ function shoot(w, h = w, crop = false) {
   let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 <= x0) return cv.toDataURL('image/png'); const s = Math.max(x1 - x0, y1 - y0) * 1.06, c2 = document.createElement('canvas'); c2.width = c2.height = crop; const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(cv, (x0 + x1) / 2 - s / 2, (y0 + y1) / 2 - s / 2, s, s, 0, 0, crop, crop); return c2.toDataURL('image/png');
 }
 function look(x, y, z, tx, ty, tz) { cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(); }
-const once = (k, fn) => { let v = cache.get(k); if (!v) { try { v = fn(); } catch (e) { if (DEV) console.error('portrait', k, e); v = ''; } cache.set(k, v); } return v; };
+// Pictures drawn beforehand (tools/pics.mjs), because reading pixels back in the middle of a fight makes the game stutter.
+let sheet = null; export async function loadPics(url) { try { const r = await fetch(url); if (r.ok) sheet = await createImageBitmap(await r.blob()); } catch (e) { if (DEV) console.warn('pics', e); } }
+export const missed = new Set();
+function cut(k) { const q = SHEET[k]; if (!q || !sheet) { missed.add(k); return null; } const c = document.createElement('canvas'); c.width = q[2]; c.height = q[3]; c.getContext('2d').drawImage(sheet, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]); return c.toDataURL('image/png'); }
+export const useSheet = (on) => { cache.clear(); if (!on) sheet = null; };
+const once = (k, fn, pre) => { if (pre) { const v = cache.get(pre) || cut(pre); if (v) { cache.set(pre, v); return v; } } let v = cache.get(k); if (!v) { try { v = fn(); } catch (e) { if (DEV) console.error('portrait', k, e); v = ''; } cache.set(k, v); } return v; };
 function charOf(id) {
   if (HEROES[id]) { const d = HEROES[id], m = new CharModel(d.char); m.anim.play('Idle', { fade: 0, from: 0.2 }); return [m, d.height]; }
   const n = NPCS[id] || ENEMIES[id] || BOSSES[id]; if (n.look) { const m = makeCreature(n.look); m.play('idle'); return [m, n.h || n.height, 1]; } const m = new CharModel(n.char); if (n.tint) m.mat.uniforms.uTint.value.setRGB(...n.tint); if (n.hue) m.mat.uniforms.uHue.value.set(...n.hue); if (n.gear) for (const k in n.gear) m.equip(k, n.gear[k][0], { grip: n.gear[k][1] }); m.anim.play(n.clip && !/Sit|Lie/.test(n.clip) ? n.clip : 'Idle', { fade: 0, from: 0.2 }); return [m, n.h || n.height || 2.2];
 }
 const free = (m) => { scene.clear(); m.dispose?.(); };
 // Head and shoulders.
-export const face = (id, size = 192) => once('f' + size + id, () => { const [m, h, cr] = charOf(id); m.rotation.y = cr ? 0.55 : 0.3; m.tick(0.1, 0); m.updateMatrixWorld(true); scene.add(m); if (cr) { const w = Math.max(h, 1.3) * (id === 'galpi' ? 1.1 : 1.35); look(0, h * 0.8 + w, w * 4.2, 0, h * 0.42, 0); } else { const c = h * 0.66; look(0.1, c + 0.65, 5.1, 0, c - 0.02, 0); } const u = cr ? shoot(size * 2, size * 2, size) : shoot(size); free(m); return u; });
+export const face = (id, size = 192) => once('f' + size + id, () => { const [m, h, cr] = charOf(id); m.rotation.y = cr ? 0.55 : 0.3; m.tick(0.1, 0); m.updateMatrixWorld(true); scene.add(m); if (cr) { const w = Math.max(h, 1.3) * (id === 'galpi' ? 1.1 : 1.35); look(0, h * 0.8 + w, w * 4.2, 0, h * 0.42, 0); } else { const c = h * 0.66; look(0.1, c + 0.65, 5.1, 0, c - 0.02, 0); } const u = cr ? shoot(size * 2, size * 2, size) : shoot(size); free(m); return u; }, 'f:' + id);
 // Whole body with weapons in hand.
-export const body = (id, gear = [], w = 320, h = 400) => once('b' + w + id + gear.join(), () => { const [m, H, cr] = charOf(id); const d = HEROES[id]; if (d) { m.equip('r', gear[0], { grip: d.grip, scale: gear[1] || 1 }); if (d.offhand) m.equip('l', d.offhand[0], { grip: d.offhand[1] }); m.anim.play(d.weapon === 'bow' ? '2H_Ranged_Aiming' : 'Idle_Combat', { fade: 0, from: 0.3 }); } m.rotation.y = d?.weapon === 'bow' ? -0.6 : 0.35; m.tick(0.1, 0); m.updateMatrixWorld(true); scene.add(m); cam.aspect = w / h; cam.updateProjectionMatrix(); const k = cr ? Math.max(1.4, H) * 1.2 : H; look(0.2, k * 0.8 + 0.6, k * 3.5, 0, k * 0.5, 0); const u = shoot(w, h); cam.aspect = 1; cam.updateProjectionMatrix(); free(m); return u; });
+export const body = (id, gear = [], w = 320, h = 400) => once('b' + w + id + gear.join(), () => { const [m, H, cr] = charOf(id); const d = HEROES[id]; if (d) { m.equip('r', gear[0], { grip: d.grip, scale: gear[1] || 1 }); if (d.offhand) m.equip('l', d.offhand[0], { grip: d.offhand[1] }); m.anim.play(d.weapon === 'bow' ? '2H_Ranged_Aiming' : 'Idle_Combat', { fade: 0, from: 0.3 }); } m.rotation.y = d?.weapon === 'bow' ? -0.6 : 0.35; m.tick(0.1, 0); m.updateMatrixWorld(true); scene.add(m); cam.aspect = w / h; cam.updateProjectionMatrix(); const k = cr ? Math.max(1.4, H) * 1.2 : H; look(0.2, k * 0.8 + 0.6, k * 3.5, 0, k * 0.5, 0); const u = shoot(w, h); cam.aspect = 1; cam.updateProjectionMatrix(); free(m); return u; }, 'b:' + w + id + (gear[0] || '') + (gear[1] || ''));
 // A weapon, laid diagonally across the frame.
 const ACROSS = /^(g_|res_wood|res_bone|bone_|f_pepper|f_skewer|f_corn|res_feather|st_bow)/;
 // model: a name, or two joined like 'st_turret+st_bow@1.06' (the second one raised).
 export const thing = (model, size = 128, yaw = ACROSS.test(model) ? 0.5 : 0.62, roll = ACROSS.test(model) ? -0.75 : 0) => once('t' + size + model + yaw + roll, () => {
   const g = new THREE.Group(), q = new THREE.Group(), all = new THREE.Box3(), mat = worldMat({ actor: true }), up = !ACROSS.test(model); for (const part of model.split('+')) { const [n, y] = part.split('@'), b = meta(n), m = new THREE.Mesh(geometry(n), mat); m.position.y = +(y || 0); q.add(m); all.expandByPoint(TMP.set(b.min[0], b.min[1] + m.position.y, b.min[2])); all.expandByPoint(TMP.set(b.max[0], b.max[1] + m.position.y, b.max[2])); }
   const c = all.getCenter(new THREE.Vector3()), d = all.getSize(new THREE.Vector3()); for (const m of q.children) m.position.sub(c); if (!up && d.z > 1.05 * Math.max(d.x, d.y)) q.rotation.x = -1.15; g.add(q); g.rotation.set(up ? 0.52 : 0.2, yaw, roll, up ? 'XYZ' : 'ZXY'); g.updateMatrixWorld(true); scene.add(g); look(0, 0, d.length() * 2.6, 0, 0, 0); const u = shoot(size); scene.clear(); mat.dispose(); return u;
-});
+}, 't:' + model);
 const TMP = new THREE.Vector3();
