@@ -93,7 +93,7 @@ export class UI {
   /* ---- page turn, chapter card, game over ---- */
   async cover(on, name) { const E = this.el.cover; if (on) { this.el.cv.replaceChildren(svg(icon('book')), h('span', name ? t(name) : '')); E.className = 'cover in'; this.g.sfx('pageTurn'); await wait(430); } else { E.className = 'cover out'; await wait(420); E.className = 'cover'; } }
   async chapter(n, title, sub) { const E = this.el.card; E.replaceChildren(h('div.cb', h('small', t(n)), h('b', t(title)), h('span', t(sub)))); E.classList.add('on'); this.g.sfx('chapter'); await wait(3300); E.classList.remove('on'); await wait(500); }
-  gameOver() { const g = this.g; g.paused = true; this.push(h('div.menu.over', h('div.obox', h('h2', t(['이야기는 아직 끝나지 않았습니다', 'The story is not over yet'])), h('p', t(OVER[(Math.random() * OVER.length) | 0])), h('div.btn', { onclick: () => { this.pop(); g.respawn(); } }, svg(icon('mark')), t(['책갈피에서 다시 시작', 'Continue from the bookmark']))))); }
+  gameOver() { const g = this.g; g.paused = true; g.audio?.music(null, 1.5); this.push(h('div.menu.over', h('div.obox', h('h2', t(['이야기는 아직 끝나지 않았습니다', 'The story is not over yet'])), h('p', t(OVER[(Math.random() * OVER.length) | 0])), h('div.btn', { onclick: () => { this.pop(); g.respawn(); } }, svg(icon('mark')), t(['책갈피에서 다시 시작', 'Continue from the bookmark']))))); }
 
   /* ---- layers and focus: works with touch, keyboard and gamepad ---- */
   push(el, onBack) { el.onBack = onBack; this.layers.push(el); this.el.layer.append(el); this.g.paused = true; input.clear(); input.held = {}; input.stick[0] = input.stick[1] = 0; this.focusFirst(el); return el; }

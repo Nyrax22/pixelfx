@@ -9,7 +9,7 @@ const opts = { entryPoints: ['src/main.js'], bundle: true, outfile: `${out}/game
 const assets = () => {
   cpSync('index.html', `${out}/index.html`); cpSync('src/style.css', `${out}/style.css`);
   writeFileSync(`${out}/models.bin`, gzipSync(readFileSync('assets/models.bin'), { level: 9 }));
-  for (const d of ['audio', 'img', 'fonts']) if (existsSync(`assets/${d}`)) cpSync(`assets/${d}`, `${out}/${d}`, { recursive: true });
+  for (const d of ['audio', 'img', 'fonts']) if (existsSync(`assets/${d}`)) cpSync(`assets/${d}`, `${out}/${d}`, { recursive: true, filter: (f) => !f.endsWith('.json') });
 };
 assets();
 if (serve) { const c = await context(opts); await c.watch(); const s = await c.serve({ servedir: out, port: 8123 }); console.log('http://localhost:' + s.port); } else { await build(opts); console.log('built', out); }
