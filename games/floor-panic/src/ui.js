@@ -110,7 +110,7 @@ function drawHUD(){
   if(PORT)T7(g[0],x0,sT-10,g[1]);else text(bx,g[0],x0,Math.max(34,Math.round(sT)+3),g[1],1,0,'#000');
   // gun, ammo, money; tapping the gun opens the bag
   const w=PORT?92:98,h=PORT?36:23,x=UW-(PORT?6:24)-w,y=PORT?28:2;if(state==='play')btns.push({x:x-3,y:y-3,w:w+4,h:h+5,fn:openBag,dis:false});rbox(x,y,w,h,'rgba(24,26,32,.95)','#6a707c');tray(x+2,y+2,PORT?54:50,PORT?20:h-7,'#8791a3','#4c5462');
-  pic('g_'+P.g,x+(PORT?29:27),y+(PORT?12:10));T7(gx?'...':String(o.m),x+w-5-(G().inf?0:tw7('/'+o.r)+3),y+4,gx?GLD:ammoCol(),2);if(!G().inf)T7('/'+o.r,x+w-5,y+4,GRY,2);
+  pic('g_'+P.g,x+(PORT?29:27),y+(PORT?12:10));T7(gx?'...':String(o.m),x+w-5-(G().inf||PORT?0:tw7('/'+o.r)+3),y+4,gx?GLD:ammoCol(),2);if(!G().inf)T7('/'+o.r,x+w-5,y+(PORT?14:4),GRY,2);
   text(bx,PORT?G().n:'BAG',PORT?x+5:x+w-6,y+h-8,PORT?WHT2:'#c8ccd4',1,PORT?0:2);if(PORT)text(bx,'BAG',x+w-5,y+h-8,GLD,1,2);if(!PORT){R(x+3,y+h-4,48,2,'#24262b');R(x+3,y+h-4,Math.round(48*(gx?1-P.rl/P.rlMax:o.m/mg)),2,gx?GLD:'#a8aeb6')}
   T7('$ '+run.cash,PORT||NARW?UW-7:x-6,PORT?sT-10:NARW?Math.max(h+6,Math.min(sT+3,h+10)):5,ORG,2);
  }

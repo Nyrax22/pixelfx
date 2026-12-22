@@ -11,14 +11,14 @@ function frameKeys(){
  if((state==='play'||state==='stairs')&&(kp.Escape||kp.KeyP)){pause();delete kp.Escape;delete kp.KeyP}
  if(kp.KeyM)toggleMute();
  jPress=false}
-const onT=()=>!P||P.x<-9000;// the title, or a menu opened from it
+const onT=()=>!P||!!P.ttl;// the title, or a menu opened from it
 function camT(){
- let tx;if(onT())tx=CX0+(Math.sin(T*.06)*.5+.5)*Math.max(0,CX1-CX0-VW);
+ let tx;if(onT()){if(!P)return cam.x;tx=P.x+P.ttl.d*VW*.09-VW/2}
  else tx=P.x+(useMouse&&!touchUI?clamp((mouse.x*US-DW/2)/DW,-.5,.5)*(mouse.in?86:0):P.face*30)-VW/2;
  const lo=room?room.x0-10:-4,hi=room?room.x1+10-VW:BW+4-VW;return hi<lo?(room?(room.x0+room.x1-VW)/2:(BW-VW)/2):clamp(tx,lo,hi)}
 function snapCam(){cam.x=camT()}
 function updCam(dt){
- cam.x+=(camT()-cam.x)*Math.min(1,dt*(onT()?2:5.5));
+ cam.x+=(camT()-cam.x)*Math.min(1,dt*(onT()?1.6:5.5));
  // small camera moves: closer indoors, closer still when something big wakes up or you go down
  const b=cur&&!room&&cur.ev.boss,rb=b&&!b.dead&&b.st==='roar'&&b.t.boss&&!b.zz,zt=onT()?1:P.dead?1.3:rb?1.22:room&&!touchUI?1.1:1;
  if(b&&b.t.boss&&b.st!=='idle'&&b.st!=='roar')b.zz=1;
@@ -26,7 +26,7 @@ function updCam(dt){
 function step(dt){
  T+=dt;if(state!=='pause'){updWeather(dt);updText(dt);if(state==='play')updToast(dt)}
  if(!cur)return;
- if(state==='title'||onT()&&state!=='busy'){updZ(dt);updLamps(dt);updFX(dt);updCam(dt);return}
+ if(state==='title'||onT()&&state!=='busy'){updDemo(dt);updZ(dt);updLamps(dt);updFX(dt);updCam(dt);return}
  if(TRN){if(state!=='pause')updTrans(dt);muzzle-=dt;if(rideOn()){P.it+=dt;updFX(dt)}if(room)updRoomLamp(dt);return}
  if(state==='play'){
   if(hitstop>0){hitstop-=dt;return}

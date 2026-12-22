@@ -125,7 +125,7 @@ function drawTurned(X,Y,fl){const t=P.dt,at=atlas('walk',MEZ(),'me',FZ),an=GR.wa
  if(!P.gr){P.gr=1;S.rise()}if(t>1.75&&P.gr<2){P.gr=2;S.roar();S.groan();shake(7)}
  shadow(P.x,22,.9);const f=put(at,'me',k,X,Y,fl,{sk});if(t>1.6){glowOn();for(let i=0;i<f.e.length;i+=2)eR(X+(fl?-f.e[i]-1:f.e[i]),Y+f.e[i+1],2,2,'#ff5a3a',.9);glowOff()}light(P.x,P.y-16,14,60,[.5,1,.3],1.1,{dk:0,wr:.3})}
 function drawP(){
- if(P.x<-500)return;const is=infS(),pk2='p'+is,pal=pPal(is);light(P.x-P.face*7,P.y-31,3,44,[.62,.74,1],1.15,{dk:.15});const X=sX(P.x),Y=sY(P.y),fl=P.face<0,pl=atlas('pl',pal,pk2,FPL),an=GR.pl.an;
+ const is=infS(),pk2='p'+is,pal=pPal(is);light(P.x-P.face*7,P.y-31,3,44,[.62,.74,1],1.15,{dk:.15});const X=sX(P.x),Y=sY(P.y),fl=P.face<0,pl=atlas('pl',pal,pk2,FPL),an=GR.pl.an;
  if(P.dead){if(P.dt>1.15){drawTurned(X,Y,fl);return}const pd=atlas('pd',pal,pk2,FPL),tw=P.dt>.8?Math.round(Math.sin(T*70)*1.5):0;shadow(P.x,24,.8);put(pd,pk2,frIn('pd','die',P.dt/.75),X+tw,Y,fl);if(P.dt>.75)light(P.x,P.y-6,12,46,[.5,1,.3],(P.dt-.75)*3,{dk:0});return}
  shadow(P.x,P.onG?20:14,P.onG?1:.5);
  let k,o={hit:P.hf>0?.4:0};

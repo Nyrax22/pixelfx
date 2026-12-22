@@ -1,7 +1,7 @@
 // ================= flow & events =================
 let BN=null,SUBS=[],subCur=null,near=null,ST=null,uiP=null,gam=null,pState='play',deadT=0,slowT=0,lightT=8,thunderT=0,beatT=0,alarmT=0,fireT=0,shopT=0,shopK='shop',shopTab=0,selS=0;
-function say(...l){for(const s of l)if(SUBS.length<5)SUBS.push(s)}
-function banner(big,sub='',col='#e8e6df',small=0){BN={t:0,big,sub,col,small};S.banner()}
+function say(...l){if(P&&P.dead||onT())return;for(const s of l)if(SUBS.length<5)SUBS.push(s)}
+function banner(big,sub='',col='#e8e6df',small=0){if(onT())return;BN={t:0,big,sub,col,small};S.banner()}
 function setState(s){state=s;gp(s==='play'||s==='stairs')}
 function setStage(i){SGI=i;SG=STG[i];TOP=SG.fl}
 const PERKS=[
@@ -264,11 +264,26 @@ function updWeather(dt){
 }
 function pause(){if(state==='play'||state==='stairs'){pState=state;setState('pause')}}
 function resume(){setState(pState||'play')}
+// ---- the title plays by itself: he walks the corridor and holds it, so the very first picture shows what the game is ----
+const DEMOZ=[['walk','run','walk','crawl','brute'],['walk','shade','run','walk'],['haz','walk','haz','bloat'],['doll','teddy','walk','doll'],['walk','run','walk','brute']],DEMOG=['shotgun','ar','magnum','smg','rifle'];
+function demoGun(){const d=P.ttl;P.g=DEMOG[d.g++%DEMOG.length];P.own[P.g]={m:magOf(P.g),r:99};P.rl=0;d.k=run.kills+ri(5,8)}
+function demoZ(x){const L=DEMOZ[SGI],z=mkZ(L[Math.random()*L.length|0],x,true);z.st='chase';z.slp=0;z.fk=0;return z}
+function demoOn(){const d=P.ttl={d:1,n:1.6,r:.35,b:3,g:SV.runs|0,k:0,z:null,s:0};P.x=(CX0+CX1)/2-60;P.face=1;P.fo=1;demoGun();for(const x of [52,78,112,160])demoZ(P.x+x)}
+function updDemo(dt){
+ const d=P.ttl,lim=Math.min(330,VW*.62);P.it+=dt;P.tn-=dt;P.cd-=dt;P.rec=Math.max(0,P.rec-dt*9);P.bl=Math.max(0,P.bl-dt*2.6);muzzle-=dt;d.r-=dt;d.s-=dt;PK.length=0;
+ if(P.rl>0&&(P.rl-=dt)<=0){P.rl=0;P.own[P.g].r=99;finishReload()}
+ const L=Z.filter(z=>!z.dead&&z.al>.4),far=z=>Math.abs(z.x-P.x);if(!d.z||d.z.dead||d.z.al<=.4||far(d.z)>190)d.z=L.filter(z=>far(z)<Math.min(150,VW*.46)).sort((a,b)=>far(a)-far(b)-(sgn(a.x-P.x)===P.face?30:0)+(sgn(b.x-P.x)===P.face?30:0))[0]||null;const t=d.z;let mv=0,el=Math.sin(T*.9)*.09;
+ if(t){const q=Math.abs(t.x-P.x);setFace(sgn(t.x-P.x));el=Math.atan2(t.y-zh(t)+(t.t.hh||7)*.5-(P.y-16),Math.max(q,8));if(q<44)mv=-P.face*.62;
+  if(d.s<=0){const n=L.filter(z=>far(z)<17);if(n.length){d.s=.7;for(const z of n){z.kv+=sgn(z.x-P.x||P.face)*230/z.t.m;z.stun=.55;z.atk=0}dust(P.x,P.y,5)}}}
+ else{if(run.kills>=d.k&&P.rl<=0){demoGun();P.cd=.4}if(P.x>CX1-lim)d.d=-1;else if(P.x<CX0+lim)d.d=1;mv=d.d;setFace(d.d)}
+ P.vx+=(mv*62-P.vx)*Math.min(1,dt*9);P.x=clamp(P.x+P.vx*dt,CX0+30,CX1-30);if(Math.abs(P.vx)>9){P.mv=sgn(P.vx)===P.face?1:-1;P.leg+=Math.abs(P.vx)*dt/(P.mv>0?35:21)}else P.mv=0;
+ P.tl+=(clamp(el,-1.1,1.1)-P.tl)*Math.min(1,dt*13);P.a=P.face>0?P.tl:Math.PI-P.tl;
+ if(t&&d.r<=0&&P.tn<=0&&P.cd<=0&&P.rl<=0&&Math.abs(P.tl-el)<.09){shoot();if(G().rate<4||--d.b<=0){d.b=ri(3,6);d.r=rnd(.18,.5)}}
+ if((d.n-=dt)<=0&&L.length<6){d.n=rnd(.7,1.7);let s=Math.random()<.68?d.d:-d.d;const at=s=>s>0?cam.x+VW+12:cam.x-12;if(at(s)>CX1-10||at(s)<CX0+10)s=-s;if(at(s)<CX1-10&&at(s)>CX0+10)demoZ(at(s))}}
 function showTitle(si){
- selS=si==null?clamp(SV.last|0,0,NBLD-1):si;mkRun(selS);run.plan[TOP]='normal';P=mkP();P.x=-9999;setBounds();
+ selS=si==null?clamp(SV.last|0,0,NBLD-1):si;mkRun(selS);run.plan[TOP]='normal';P=mkP();setBounds();
  cur=getFloor(TOP);Z.length=PK.length=CP.length=FLA.length=0;clearFx();cur.sur=[];cur.pw=SGI===1?0:1;
- hurtFx=0;TOA.length=0;if(SV.runs)newMis();const c=[['walk','brute','run','walk','crawl'],['shade','cling','shade','walk','shade'],['haz','bloat','spit','haz','spit'],['walk','teddy','doll','walk','doll'],['walk','egg','walk','heart','walk']][SGI];
- c.forEach((k,i)=>{const z=mkZ(k,CX0+110+i*140+rnd(-26,26),false);z.hx0=z.x;z.slp=0;z.wan=['shade','egg','heart','doll','teddy'].includes(k)?0:rnd(5,9)});cur.lul=0;
+ hurtFx=0;TOA.length=0;if(SV.runs)newMis();cur.lul=0;demoOn();
  // the house without power: torches on the floor, or the first thing you see is a black screen
  if(SGI===1)for(let i=0;i<5;i++)FLA.push({x:CX0+60+i*142+rnd(-14,14),y:FY-1,vx:0,vy:0,t:1+i,life:1e9,land:1,rest:1});
  for(let i=0;i<24;i++)updLamps(.05);setState('title');

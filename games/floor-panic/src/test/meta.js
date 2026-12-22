@@ -6,7 +6,10 @@ const { open, sleep } = require('./lib.js');
   const press = async n => { const q = await ev(n => { const i = btns.length - 1 - [...btns].reverse().findIndex(b => b.fn.toString().includes(n)); const q = btns[i]; return q && { x: (q.x + q.w / 2) * US / DPR, y: (q.y + q.h / 2) * US / DPR } }, n); if (!q) return false; await p.mouse.move(q.x, q.y); await p.mouse.down(); await sleep(40); await p.mouse.up(); await sleep(120); return true };
   // first visit: nothing but a way in, one click anywhere starts building 1
   ok('first visit has no menus', await ev(() => fresh() && btns.length === 4), await ev(() => btns.length));
+  const d1 = await ev(() => { const s = () => JSON.stringify([SV.ms, SV.sm, SV.mt, SV.un, SV.st]), a = s(); for (let i = 0; i < 30 * 120; i++) step(1 / 120); return { kills: run.kills, same: a === s(), drops: PK.length, subs: SUBS.length, banner: !!BN, hp: P.hp === P.mhp, state } });
+  ok('the title plays by itself and leaves the save alone', d1.kills > 8 && d1.same && !d1.drops && !d1.subs && !d1.banner && d1.hp && d1.state === 'title', d1);
   await p.mouse.move(200, 300); await p.mouse.down(); await sleep(40); await p.mouse.up(); await sleep(100); ok('one click starts', await ev(() => state === 'stairs' && run.f === 8 && SGI === 0), await ev(() => state)); await go();
+  ok('the run starts fresh: one gun, no kills', await ev(() => !onT() && Object.keys(P.own).join() === 'pistol' && run.kills === 0 && P.g === 'pistol'), await ev(() => [Object.keys(P.own), run.kills]));
   ok('first floor guide', await ev(() => tutOn() && TUT.s === 0)); await p.keyboard.down('KeyD'); await sleep(700); await p.keyboard.up('KeyD'); ok('guide moves on after walking', await ev(() => TUT.s >= 1), await ev(() => TUT.s));
   ok('a zombie in sight at the start', await ev(() => Z.some(z => !z.dead && Math.abs(z.x - (CX0 + 118)) < 40)));
   ok('missions of the first run', await ev(() => SV.ms.map(m => m.k).join() === 'kill,gun,room'));

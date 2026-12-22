@@ -233,7 +233,7 @@ function lightOn(z){
  if(!P.dead&&P.fo>.3){const dx=z.x-P.x,dy=zy-(P.y-16),d=Math.hypot(dx,dy);if(d<flR()&&(dx*Math.cos(P.a)+dy*Math.sin(P.a))/d>.9)return true}
  return false}
 function hitZ(z,d,head,kb,hx,hy,q){
- if(z.dead||state!=='play'&&state!=='stairs')return;
+ if(z.dead||state!=='play'&&state!=='stairs'&&!onT())return;
  const cs=bloodOf(z);
  if(z.type==='king'&&!z.lit){z.flash=0;if(!q&&T-(z.imT||0)>.12){z.imT=T;S.imm(z);PT.push({x:hx,y:hy,vx:rnd(-30,30),vy:rnd(-50,-10),life:.4,c:'#8a84a8',s:2,g:60});if(Math.random()<.3)pop(z.x,z.y-z.h-6,'IMMUNE IN THE DARK','#a8a0c8')}return}
  if(z.fi>0){z.fi=0;z.al=1}if(z.slp){z.slp=0;z.st='chase';z.stun=.35;d*=2;pop(z.x,z.y-z.h-6,'ASLEEP X2','#ffd0ea')}
@@ -253,13 +253,14 @@ function killZ(z,head,kb){
  if(z.dead)return;
  z.dead=true;run.kills++;mis('kill');dropSm(z);cur.zk=(cur.zk||0)+1;if(head){run.heads++;mis('head');pop(z.x,z.y-z.h-6,'HEADSHOT','#ff6a4a');hitstop=.035}
  run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(run.cb===5)mis('combo');if(head&&run.nz)run.nz=Math.max(0,run.nz-.05);if(z.onK)z.onK(z);
- if(run.cb>=3&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));pop(P.x,P.y-40,'X'+run.cb+' +$'+b,'#ffb84a')}
+ if(run.cb>=3&&!onT()&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));pop(P.x,P.y-40,'X'+run.cb+' +$'+b,'#ffb84a')}
  const dir=sgn(kb||-z.face),cs=bloodOf(z);S.zdie(z);
  if(z.br==='bloat'){burst(z);return}
  goo(z.x,z.y-z.h*.6,head?14:9,dir,cs);pool(z.x+dir*8,40,16,cs);
  const an=GR[z.g].an,a=an.dieF&&(dir===z.face||Math.random()<.25)?'dieF':'die';
  if(z.y<FY-4&&z.st==='ceil')z.y=FY;
  CP.push({at:zAt(z.g,z.v,z.pl),g:z.g,an:a,t:0,d:z.t.boss?1.2:.62,x:z.x,y:z.y,oy:z.oy,fl:z.face<0,vx:kb?clamp(kb/z.t.m*.5,-60,60):0,cs});
+ if(onT()){if(CP.length>14)CP.shift();return}
  const v=Math.round(z.t.cash*(z.cm==null?1:z.cm)*(1+depth(cur.f)*.03)*(1+P.pk.greed*.5)),n=v<1?0:Math.min(6,Math.max(1,Math.ceil(v/4)));
  for(let i=0;i<n;i++)drop('cash',z.x,z.y-z.h*.6,{v:Math.max(1,Math.round(v/n))});
  if(Math.random()<.035)drop(Math.random()<.6?'ammo':'med',z.x,z.y-12);

@@ -92,7 +92,7 @@ function drawFx(){
  if(muzzle>0)light(P.mx,P.my,14,G().ty==='flame'?70:135,[1,.76,.42],(G().ty==='flame'?1.4:4.4)*Math.min(1,muzzle/.03),{k:.8,sh:.75,ip:1,dk:0,wr:.12});
  for(const l of LX){const k=1-l.t/l.d;light(l.x,l.y,16,l.r,l.c||[1,.62,.26],(l.i||7)*k*k,{k:.7,sh:.7,dk:0,wr:.2});haze(1,l.x,l.y,l.r*.5,l.c||[1,.5,.2],1.3*k*k,[0,0,0],{dk:0})}}
 function drawLight(){// flashlight: comes out of the gun, casts big shadows on the wall
- if(P.dead||P.x<-500||state==='title')return;const fo=P.fo*(P.rl>0?.75:1),dark=cur.dz&&!room&&P.x>cur.dz.x0&&P.x<cur.dz.x1&&cur.dz.k>.4,ca=Math.cos(P.a),sa=Math.sin(P.a),mx=P.x+ca*(G().mz-2),my=P.y-16+sa*(G().mz-2);
+ if(P.dead)return;const fo=P.fo*(P.rl>0?.75:1),dark=cur.dz&&!room&&P.x>cur.dz.x0&&P.x<cur.dz.x1&&cur.dz.k>.4,ca=Math.cos(P.a),sa=Math.sin(P.a),mx=P.x+ca*(G().mz-2),my=P.y-16+sa*(G().mz-2);
  if(fo>.02){const r=flR();light(mx,my,11.5,r,[1,.95,.84],4.3*fo,{dx:ca,dy:sa,co:.86,ci:.995,k:.92,sh:.8,ip:1,dk:.42,wr:.34});light(mx,my,11.5,r*.5,[1,.95,.84],1.1*fo,{dx:ca,dy:sa,co:.6,ci:.96,ip:1,dk:.5,wr:.3});haze(2,mx,my,r*.8,[1,.95,.82],.2*fo,[ca,sa,.86],{dk:.35})}}
 const flR=()=>cur.dz&&!room&&cur.dz.k>.4&&P.x>cur.dz.x0-10&&P.x<cur.dz.x1+10?120:205;
 // ---- riding the elevator: the cabin hangs in an open shaft and the storeys slide past ----
@@ -142,18 +142,18 @@ function drawWorld(){
  for(const q of CP)drawCorpse(q);
  for(const p of PK)drawPK(p);
  const zs=Z.filter(z=>!z.dead).sort((a,b)=>a.oy-b.oy);for(const z of zs)if(z.oy<=0)drawZ(z);
- if(state!=='title')drawP();
+ drawP();
  for(const z of zs)if(z.oy>0)drawZ(z);
  drawFx();drawLight();
  // scene mood
  const dark=SGI===1&&!cur.pwA&&cur.type!=='shop',m=room?lerp(.23,.98,Math.min(1,room.la)):dark?.2:cur.type==='shop'?1.25:1,bl=1-cur.bo*.86,k=m*bl+flash*.22,pw=cur.pwA||0;
  const mm=!room&&SGI===1&&cur.type!=='shop'?lerp(.2,1,pw)*bl+flash*.22:k;
- GX.amb=c.amb.map(v=>v*1.05*mm);GX.amb2=c.amb.map(v=>v*.55*mm);GX.pl=P.dead||state==='title'?[0,0,1,0]:[P.x*RS-OX,(P.y-16)*RS,64,room||dark?.17:.12];
+ GX.amb=c.amb.map(v=>v*1.05*mm);GX.amb2=c.amb.map(v=>v*.55*mm);GX.pl=P.dead?[0,0,1,0]:[P.x*RS-OX,(P.y-16)*RS,64,room||dark?.17:.12];
  const d=room?null:cur.dz;if(d){DK.x0=d.x0*RS-OX;DK.x1=d.x1*RS-OX;DK.s=34;DK.k=d.k*.985}else{DK.x0=0;DK.x1=0;DK.s=1;DK.k=0}
  GX.gloss=c.gloss;GX.tint=c.tint;GX.exp=1.15;
  const ga=!room&&cur.gas;if(ga&&ga.k>0){const x=ga.x*RS-OX;GX.gas=cur.er?[-400,x,46,ga.k]:[x,GW+400,46,ga.k]}else GX.gas=[0,0,1,0];
  if(room&&room.gasK>0)GX.gas=[-400,GW+400,46,room.gasK];
  const ev=cur.ev;if(!room&&cur.type==='fire'&&ev.t>2.2&&!ev.out){const x=ev.x*RS-OX,a=cur.er?-200:x,b=cur.er?x:GW+200;GX.fire=[a,b,x,1];const dir=cur.er?-1:1;for(let i=0;i<7;i++){const q=ev.x+dir*(6+i*52);light(q,FY-18-Math.sin(T*9+i)*4,16,i?74:120,[1,.42,.1],(i?1.5:3.2)*(.85+.15*Math.sin(T*17+i*2)),{k:i?0:.5,sh:.6,dk:0,wr:.2})}}else GX.fire=[0,0,0,0];
- GX.hurt=hurtFx*.55;{const q=state==='title'?0:P.dead?1:1-P.hp/P.mhp;GX.low=q>.4?(q-.4)*1.05+(q>.72?.09*Math.sin(T*6):0):0}GX.ab=Math.max(hurtFx*.8,shakeA*.06);GX.sat=P.dead?.35:1.04;
+ GX.hurt=hurtFx*.55;{const q=P.dead?1:1-P.hp/P.mhp;GX.low=q>.4?(q-.4)*1.05+(q>.72?.09*Math.sin(T*6):0):0}GX.ab=Math.max(hurtFx*.8,shakeA*.06);GX.sat=P.dead?.35:1.04;
  glDraw();
 }

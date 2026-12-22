@@ -36,13 +36,14 @@ function snd(n,q,o){
  if(!AC||SV.mute||adOn||AC.state!=='running')return 0;const l=AU.b[n];if(!l||!l.length)return 0;o=o||{};
  const m=MIXT[n]||MIXT._,t=AC.currentTime+(o.dl||0),k=AU.q[n]||(AU.q[n]={t:-9,c:0,i:-1});if(!o.dl&&t-k.t<m[2]||k.c>=m[3]+(o.dl?3:0)||AU.n>36)return 0;k.t=t;
  let i=Math.random()*l.length|0,v=m[0]*(o.v||1)*rnd(.9,1.1),pan=o.pan||0,fr=o.lp||0;if(l.length>1&&i===k.i)i=(i+1)%l.length;k.i=i;
- const x=q==null?null:typeof q==='number'?q:q.x;if(x!=null&&P&&P.x>-9000){const d=x-P.x,a=Math.abs(d);pan=clamp(d/135,-.8,.8);v*=a<50?1:Math.max(.14,1-(a-50)/250);if(a>150&&!fr)fr=Math.max(1600,9500-(a-150)*45)}
+ const x=q==null?null:typeof q==='number'?q:q.x;if(x!=null&&P){const d=x-P.x,a=Math.abs(d);pan=clamp(d/135,-.8,.8);v*=a<50?1:Math.max(.14,1-(a-50)/250);if(a>150&&!fr)fr=Math.max(1600,9500-(a-150)*45)}
+ if(!o.ui&&onT()){v*=.28;fr=Math.min(fr||1300,1300)}// the title: a fight somewhere behind the wall
  if(v<.006)return 0;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=sbuf(n,i);s.playbackRate.value=(o.r||1)*(1+(Math.random()*2-1)*m[1]);g.gain.value=v;s.connect(g);let e=g;
  if(fr){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=fr;e.connect(f);e=f}
  if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;e.connect(p);e=p}
  e.connect(o.ui?AU.ui:AU.sfx);k.c++;AU.n++;s.onended=()=>{k.c--;AU.n--;e.disconnect()};s.start(t);return 1}
 // big sounds push the music down for a moment
-function duck(v=.35,h=.3){if(!AC||!AU.dk)return;const g=AU.dk.gain,t=AC.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,.015);g.setTargetAtTime(1,t+h,.45)}
+function duck(v=.35,h=.3){if(!AC||!AU.dk||onT())return;const g=AU.dk.gain,t=AC.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,.015);g.setTargetAtTime(1,t+h,.45)}
 // ---- who sounds like what ----
 const ZV={walk:['groan',1],haz:['groan',.84],spit:['gurg',1.12],bloat:['gurg',.74],shld:['groan',.9],run:['snarl',1],gold:['snarl',1.3],cling:['snarl',1.16],scream:['snarl',1.22],crawl:['gurg',1],brute:['brute',1],stalk:['brute',.88],boss:['brute',.82],zero:['brute',.92],king:['shade',.62],bteddy:['grr',.7],teddy:['grr',1],doll:['giggle',1,.6],pupp:['giggle',.8,.6],rat:['squeak',1],ghost:['wail',1.12,.6],shade:['shade',1],queen:['gurg',.58],egg:['squish',1],heart:['hbeat',1],tent:['squish',.8]};
 const FEET=['st0','st1','st2','st1','st3'],SOFT=new Set(['heart','egg','tent','queen']),CLOTH=new Set(['teddy','bteddy']),PLAST=new Set(['doll','pupp','mann']),AIRY=new Set(['shade','ghost','king']);

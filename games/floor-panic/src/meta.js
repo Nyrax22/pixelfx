@@ -21,7 +21,7 @@ const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1
 function addSm(n,x,y){if(hotB()===SGI)n*=2;run.sm=(run.sm|0)+n;if(x!=null){pop(x,y,'+'+n+' SAMPLE'+(n>1?'S':''),'#9af06a');S.vial()}}
 function bankSm(){const n=run.sm|0;run.smS=(run.smS|0)+n;run.sm=0;SV.sm=(SV.sm|0)+n}
 // every so many kills one of them leaves a sample; the nasty ones count for more
-function dropSm(z){run.vk=(run.vk|0)+(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);if(run.vk>=12){run.vk-=12;drop('vial',z.x,z.y-z.h*.6)}}
+function dropSm(z){if(onT())return;run.vk=(run.vk|0)+(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);if(run.vk>=12){run.vk-=12;drop('vial',z.x,z.y-z.h*.6)}}
 // ---- missions: three at a time, paid at once ----
 const MIS={
  kill:[[25,60,120,250,500],[8,12,18,28,40],n=>'KILL '+n+' ZOMBIES'],
@@ -38,7 +38,7 @@ const MIS={
 };
 function newMis(){const have=SV.ms=(SV.ms||[]).filter(m=>!m.done&&MIS[m.k]),mt=SV.mt||(SV.mt={}),pool=!SV.runs&&!have.length?['kill','gun','room']:shuffle(Object.keys(MIS));
  for(const k of pool){if(have.length>=3)break;if(have.some(m=>m.k===k)||SV.lk===k)continue;const M=MIS[k],i=Math.min(mt[k]|0,M[0].length-1);have.push({k,n:M[0][i],r:M[1][i],p:0})}save()}
-function mis(k,n=1){if(SV.ms)for(const m of SV.ms)if(m.k===k&&!m.done){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n){m.done=1;SV.lk=k;SV.sm=(SV.sm|0)+m.r;run.smM=(run.smM|0)+m.r;SV.mt[k]=(SV.mt[k]|0)+1;TOA.push({t:0,b:MIS[k][2](m.n),r:m.r});S.toast();save()}}}
+function mis(k,n=1){if(SV.ms&&!onT())for(const m of SV.ms)if(m.k===k&&!m.done){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n){m.done=1;SV.lk=k;SV.sm=(SV.sm|0)+m.r;run.smM=(run.smM|0)+m.r;SV.mt[k]=(SV.mt[k]|0)+1;TOA.push({t:0,b:MIS[k][2](m.n),r:m.r});S.toast();save()}}}
 const TOA=[];
 function updToast(dt){if(TOA.length&&(TOA[0].t+=dt)>3.6)TOA.shift()}
 function drawToast(){const q=TOA[0];if(!q)return;const w=Math.max(116,tw(q.b)+54),h=24,k=Math.min(1,q.t*5,(3.6-q.t)*4),up=touchUI&&!PORT,x=Math.round(PORT?UW/2-w/2:up?6:UW-w-26),y=Math.round(up?sT+14-(1-k)*8:sB-h-5+(1-k)*10);bx.globalAlpha=k;
