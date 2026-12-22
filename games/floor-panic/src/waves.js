@@ -29,7 +29,7 @@ function updNoise(dt){
  const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.02:.16));if(run.nz<.45)run.nzW=0;
  if(full&&!P.dead&&(room||cur.type!=='shop')){if(cur.type==='quiet'&&!cur.ev.up&&!room)wakeAll();else if(run.hdC<=0)horde()}
  if(run.hq.length&&aliveN()<11+depth(cur.f)*.35){run.hqT-=dt;if(run.hqT<=0){run.hqT=rnd(.2,.5);const q=run.hq.shift();sideSpawn(q[0],q[1],{hd:1,cm:1/(1+(cur.hn||1))})}}
- if(cur.hd&&!room&&!run.hq.length&&!Z.some(z=>!z.dead&&z.hd)&&!cur.doors.some(d=>d.pend)){cur.hd=0;banner('THEY ARE GONE','KEEP IT QUIET','#7ae08a',1)}}
+ if(cur.hd&&!room&&!run.hq.length&&!Z.some(z=>!z.dead&&z.hd)&&!cur.doors.some(d=>d.pend)){cur.hd=0;mis('horde');banner('THEY ARE GONE','KEEP IT QUIET','#7ae08a',1)}}
 function horde(k=1){const d=depth(cur.f),n=Math.min(18,Math.round((5+d*.55)*k*(room?.6:1)*(1+.35*Math.min(3,cur.hn||0))));run.nz=.3;run.hdC=9;cur.hn=(cur.hn||0)+1;if(!room)cur.hd=1;for(let i=0;i<n;i++)run.hq.push([hType(),Math.random()<.55?P.face:-P.face]);run.hqT=.9;S.horde();shake(9);banner('THEY HEARD YOU','A HORDE IS COMING. THE EXIT IS BLOCKED.','#ff4a3a',1)}
 // comes running in from just outside the picture, or through a door on that side
 function sideSpawn(type,side,o){
@@ -172,7 +172,7 @@ function updEvt(dt,fl,ev,ty,d,u){
   if(ev.st==='on'){
    if(ev.br>0){ev.br-=dt;if(ev.br<=0){ev.w++;const n=Math.round(3.5+d*.3+ev.w*(1.2+d*.08));ev.q=[];for(let i=0;i<n;i++)ev.q.push([waveType(ev.w),Math.random()<.5?1:-1]);ev.t=.3;S.horde();banner('WAVE '+ev.w+' / '+ev.n,ev.w===ev.n?'THE LAST ONE':'','#ff6a4a',1)}}
    else{ev.t-=dt;if(ev.q.length&&ev.t<=0&&aliveN()<6+d*.3){ev.t=rnd(.3,.8);const q=ev.q.shift();sideSpawn(q[0],q[1],{cm:.7})}
-    if(!ev.q.length&&!aliveN()&&!fl.doors.some(q=>q.pend)){if(ev.w>=ev.n){ev.st='done';S.win();banner('HORDE BEATEN','THE EXIT IS OPEN','#7ae08a',1);big(P.x);reward(P.x,26+d*2,true,true)}else{ev.br=4.2;S.pick();banner('WAVE CLEARED','GRAB THE SUPPLIES','#7ae08a',1);supply(P.x+P.face*24,['ammo',ev.w%2?'cash':'med',Math.random()<.5?'flare':'ammo'])}}}}
+    if(!ev.q.length&&!aliveN()&&!fl.doors.some(q=>q.pend)){if(ev.w>=ev.n){ev.st='done';mis('horde');S.win();banner('HORDE BEATEN','THE EXIT IS OPEN','#7ae08a',1);big(P.x);reward(P.x,26+d*2,true,true)}else{ev.br=4.2;S.pick();banner('WAVE CLEARED','GRAB THE SUPPLIES','#7ae08a',1);supply(P.x+P.face*24,['ammo',ev.w%2?'cash':'med',Math.random()<.5?'flare':'ammo'])}}}}
  }else if(ty==='chase'){
   if(!ev.st&&past(150)){ev.st='on';ev.on2=1;const x=fl.er?CX0+10:CX1-10,z=mkZ('stalk',x,false);z.st='roar';z.tm=1.1;z.face=fl.er?1:-1;ev.bz=z;z.sp=55+Math.min(12,d*.5);S.smash();S.roar();shake(13);smoke(x,FY-24,18,'#6e665c',.6);chips(x,FY-20,22,z.face);banner('RUN!','IT CANNOT BE KILLED','#ff4a3a',1);say('SHOOTING ONLY SLOWS IT DOWN. RUN FOR THE STAIRS!')}
  }else if(ty==='quiet'){if(!ev.said&&past(60)){ev.said=1;say('THEY ARE ALL ASLEEP. DONT STEP ON THEM.','NO SHOOTING. JUMP OVER THE BODIES.')}}

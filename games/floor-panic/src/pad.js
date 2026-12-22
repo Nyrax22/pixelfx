@@ -55,7 +55,7 @@ function drawPad(){
  const row=(n,y,v,a,b)=>{T7(n,x+7,y+6,WHT2);const r=x+w-7,vw=v===null?44:34;btn(r-22,y,22,18,'+',b);btn(r-22-vw-22,y,22,18,'-',a);if(v===null){for(let j=0;j<4;j++)R(r-22-vw+4+j*9,y+4,7,10,SV.pad.o>PADO[j]-.01?GLD:'#3a3d45')}else T7(v,r-22-vw/2,y+6,GLD,1)};
  row(i?PADN[i]+' SIZE':'ALL SIZES',y+19,Math.round(k*100)+'%',()=>padSize(-1),()=>padSize(1));
  const oi=PADO.findIndex(v=>v>SV.pad.o-.01);row('OPACITY',y+40,null,()=>{SV.pad.o=PADO[Math.max(0,oi-1)];save()},()=>{SV.pad.o=PADO[Math.min(3,oi+1)];save()});
- const bw=(w-14-8)/3;btn(x+7,y+h-29,bw,22,SV.pad.lh?'RIGHT HAND':'LEFT HAND',padFlip);btn(x+7+bw+4,y+h-29,bw,22,'RESET',()=>{SV.pad=newPad();PADS.id=null;save()});btn(x+7+bw*2+8,y+h-29,bw,22,'DONE',closePad,{pri:1});
+ const bw=(w-14-8)/3;btn(x+7,y+h-29,bw,22,'FLIP SIDES',padFlip);btn(x+7+bw+4,y+h-29,bw,22,'RESET',()=>{SV.pad=newPad();PADS.id=null;save()});btn(x+7+bw*2+8,y+h-29,bw,22,'DONE',closePad,{pri:1});
  if(kp.Escape||kp.Enter)closePad()}
 const PADO=[.3,.5,.7,.9];
 // ---- settings ----

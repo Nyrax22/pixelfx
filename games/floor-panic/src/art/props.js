@@ -108,10 +108,16 @@ def('i_sil',({CX,CP,G,BX,CY})=>{const r={rot:RZ(90)};CY(.3,2.4,0,1.5,3.5,'#34373
 def('i_mod',({CX,CP,G,BX,CY})=>{CP([-3.6,2.4,0],[1.8,2.4,0],1.5,1.5,'#b9862f');G(.2);CP([1.8,2.4,0],[4.2,2.4,0],1.42,.35,'#a8552c');G();CY(-4,2.4,0,1.75,.4,'#8a6424',.15,{rot:RZ(90)})},{pitch:10});
 def('i_perk',({BX,G,CY})=>{BX(-3.6,3.6,0,5,-2,2,mil,.4);G();BX(-3.8,3.8,3.4,4.1,-2.1,2.1,'#363b27',.1);CY(0,2,2,1.2,.2,'*#e0b040',.05,{rot:RX(90)})},{pitch:16,yaw:14});
 def('i_key',({TO,CP,G})=>{TO(-2.2,3,0,1.3,.45,'#c0963e',{rot:RX(90)});CP([-.9,3,0],[3.8,3,0],.42,.42,'#c0963e');CP([3.4,3,0],[3.4,1.6,0],.36,.36,'#c0963e');CP([2.2,3,0],[2.2,1.8,0],.36,.36,'#c0963e')},{pitch:8});
+// blood sample: a glass tube with something glowing in it. Also the pictures for the lab
+def('i_vial',({CY,G,TO})=>{CY(0,3.4,0,1.55,3.3,'#b7cfc6',.5);G(.1);CY(0,2.7,.25,1.5,2.3,'*#6fe03c',.4);CY(-.75,3.2,1.2,.28,2.4,'*#d8ffb8',.1);G();CY(0,7.0,0,1.75,.75,'#7a5a3c',.3);TO(0,6.1,0,1.65,.25,'#d9d2c0')},{pitch:6,yaw:10,rot:-12});
+def('i_shield',({B,G,CP,SP,CX})=>{G(.5);B(0,5.6,0,3.3,2.2,.7,'#4f6f9c',.8);CP([0,5.4,0],[0,1.4,0],3.2,.5,'#4f6f9c');G(.3);B(0,5.6,.55,2.5,1.5,.5,'#7f9fcc',.6);CP([0,5.2,.5],[0,2.6,.5],2.4,.4,'#7f9fcc');G(.2);SP(0,5,2.3,1.35,1.35,1,'*#7ae04a');for(let i=0;i<8;i++){const a=i*Math.PI/4;CP([Math.cos(a)*1.2,5+Math.sin(a)*1.2,2.5],[Math.cos(a)*2.0,5+Math.sin(a)*2.0,2.5],.2,.32,'*#a8f070')}},{pitch:2,yaw:-10});
+def('i_mag',({BX,G,CY,CP})=>{BX(-1.7,1.7,0,6.2,-1.1,1.1,'#454b56',.35);G();for(let i=0;i<4;i++)BX(-1.8,1.8,.7+i*1.35,1.15+i*1.35,-1.2,1.2,'#2c3038',.1);for(const x of [-.75,.75])CP([x,6.3,0],[x,8.3,0],.62,.3,'#d09a3a');G(.3);CP([3.6,1.5,0],[3.6,6.4,0],.5,.5,'*#8ae0a0');CP([3.6,7.6,0],[2.4,5.7,0],.2,.62,'*#8ae0a0');CP([3.6,7.6,0],[4.8,5.7,0],.2,.62,'*#8ae0a0')},{pitch:6,yaw:12});
+def('i_bag',({B,BX,G,CP,CY,SP})=>{G(.5);B(0,3.2,0,3.4,3.1,1.8,'#6d5636',1.2);G();B(0,5.4,.3,3.3,1.2,1.9,'#836a44',.9);BX(-1.6,1.6,1.1,3.4,1.6,2.5,'#58452b',.5);for(const x of [-2,2])BX(x-.35,x+.35,1.2,6,1.7,2.3,'#4a3a25',.15);CP([-1,6.7,0],[1,6.7,0],.4,.4,'#4a3a25');G(.2);CY(3.4,1.1,1.6,1.1,.3,'#e8c45e',.1,{rot:null});CY(4.1,.6,2.6,1.1,.3,'#d1a03a',.1)},{pitch:12,yaw:14});
+def('i_life',({SP,CP,G,BX})=>{G(.9);SP(-1.55,5.6,0,1.95,1.95,1.2,'#c22a2a');SP(1.55,5.6,0,1.95,1.95,1.2,'#c22a2a');CP([-1.3,4.9,0],[0,1.2,0],1.75,.35,'#c22a2a');CP([1.3,4.9,0],[0,1.2,0],1.75,.35,'#c22a2a');G(.15);const L=[[-3.4,4.2],[-1.6,4.2],[-.7,6.2],[.5,2.4],[1.3,4.2],[3.4,4.2]];for(let i=0;i<5;i++)CP([L[i][0],L[i][1],1.6],[L[i+1][0],L[i+1][1],1.6],.32,.32,'*#fff0e0')},{pitch:2,yaw:-8});
 for(const g of ['pistol','smg','magnum','shotgun','ar','rifle','flamer','lmg','launcher']){PROPS['g_'+g]={gun:g};PROPS['b_'+g]={gun:g,sc:4,w:230,h:120,oy:70}}// b_: the big picture used in menus
 // large versions of the pickups for the shop, the item buttons and the HUD
-for(const [n,s] of [['med',6],['ammo',6],['vest',5],['mod',6],['sil',6],['perk',6],['torch',4],['cash',5]])PROPS['b_'+n]={...PROPS['i_'+n],sc:s,w:170,h:150,oy:130};
-for(const [n,s] of [['med',4],['torch',2.6],['ammo',4]])PROPS['m_'+n]={...PROPS['i_'+n],sc:s,w:120,h:110,oy:96};
+for(const [n,s] of [['med',6],['ammo',6],['vest',5],['mod',6],['sil',6],['perk',6],['torch',4],['cash',5],['vial',5],['shield',5.4],['mag',5],['bag',5.4],['life',5.6]])PROPS['b_'+n]={...PROPS['i_'+n],sc:s,w:170,h:150,oy:130};
+for(const [n,s] of [['med',4],['torch',2.6],['ammo',4],['vial',2.6]])PROPS['m_'+n]={...PROPS['i_'+n],sc:s,w:120,h:110,oy:96};
 const {M}=H;
 function makeGun(g){const P=require('./player.js').PAL,m=new Model();GUN.draw(m,g,new Fr([0,0,0],RX(6)));const pal=[];for(let i=1;i<32;i++)pal.push(P[i]||'#888888');return{m,pal}}
 // ---------------- the three buildings ----------------

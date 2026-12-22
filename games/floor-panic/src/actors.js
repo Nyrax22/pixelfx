@@ -1,5 +1,6 @@
 // ================= guns, player, the dead =================
 Object.assign(S,{
+ vial(){tone(880,.08,'sine',.1,1320);tone(1320,.16,'sine',.08,1760,.07)},
  glass(){noise(.28,.4,5200,1.2,'highpass');for(let i=0;i<5;i++)tone(2200+Math.random()*2600,.06,'triangle',.035,0,i*.035)},
  crack(){noise(.1,.4,3400,2,'bandpass');tone(880,.08,'square',.06,240)},
  spit(){noise(.22,.28,900,3,'bandpass',300);tone(190,.16,'sawtooth',.06,80)},
@@ -84,11 +85,11 @@ function mkP(){return{x:CX0+14,y:FY,vx:0,vy:0,kx:0,face:1,hp:100,mhp:100,onG:tru
  pk:{dmg:0,rof:0,rel:0,mag:0,hp:0,spd:0,dj:0,ls:0,greed:0,crit:0,pierce:0,regen:0}}}
 const G=()=>GUNS[P.g];
 const magOf=id=>Math.round(GUNS[id].mag*(1+P.pk.mag*.4));
-const dmgMul=()=>1+P.pk.dmg*.25+P.dmgUp*.15;
+const dmgMul=()=>1+P.pk.dmg*.25+P.dmgUp*.15+lab('dmg')*.04;
 // hp counts down inside, the screen shows it as infection counting up: at 100% you turn into one of them
 const infOf=h=>clamp(Math.round((1-h/P.mhp)*100),0,100),infP=()=>P.hp>0?Math.min(99,infOf(P.hp)):100;
 function heal(n){const a=infP(),h=Math.min(n,P.mhp-P.hp);P.hp+=h;P.fv=0;if(h>0){pop(P.x,P.y-32,'INFECTION -'+Math.max(1,a-infP())+'%','#7ae08a');S.heal()}}
-function useMed(){if(state!=='play'||P.dead||TRN)return;if(P.med<=0){S.deny();pop(P.x,P.y-32,'NO CURE LEFT','#ff6a5a');return}if(P.hp>=P.mhp){S.deny();pop(P.x,P.y-32,'NOT INFECTED','#a8aeb6');return}P.med--;heal(45)}
+function useMed(){if(state!=='play'||P.dead||TRN)return;if(P.med<=0){S.deny();pop(P.x,P.y-32,'NO CURE LEFT','#ff6a5a');return}if(P.hp>=P.mhp){S.deny();pop(P.x,P.y-32,'NOT INFECTED','#a8aeb6');return}P.med--;if(!SV.hc){SV.hc=1;save()}heal(45+lab('cure')*5)}
 const MEDX=3;// how many cures fit in the pocket
 function addMed(){if(P.hp<P.mhp*.55)heal(35);else if(P.med<MEDX){P.med++;pop(P.x,P.y-32,'+1 CURE','#8ae0a0');S.pick()}else heal(35)}
 function refill(fr){for(const id in P.own){if(GUNS[id].inf)continue;const o=P.own[id];o.r=Math.min(GUNS[id].max,o.r+Math.ceil(GUNS[id].max*fr))}}
@@ -96,7 +97,7 @@ function giveGun(id,q){if(P.own[id]){refill(.35);pop(P.x,P.y-32,'AMMO','#d8c070'
 let newG=null;// the card that introduces a gun you just got
 function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();P.nm=1.6}
 function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();P.nm=1.6}}
-function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a')}else S.empty();return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3);S.rel()}
+function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a')}else S.empty();return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3)*(1-lab('rel')*.06);S.rel()}
 function finishReload(){const gd=G(),o=P.own[P.g],need=magOf(P.g)-o.m;if(gd.inf)o.m+=need;else{const t=Math.min(need,o.r);o.m+=t;o.r-=t}S.reld()}
 function shoot(){
  const gd=G(),o=P.own[P.g];
@@ -145,7 +146,7 @@ function ray(x,y,a,len,dm,pr,kb,skip=0){
 const inDark=x=>!room&&cur.dz&&cur.dz.k>.4&&x>cur.dz.x0&&x<cur.dz.x1&&!FLA.some(f=>Math.abs(f.x-x)<flareR(f));
 function hurtP(d,dir,ar){
  if(P.inv>0||P.dead||state!=='play')return;
- const nip=d<4;P.hp-=d*.85;P.fv+=d*.27;P.inv=nip?.3:.55;P.hf=.14;P.hurtT=0;S.hurt();vib(nip?15:45);hurtFx=nip?.5:1;if(nip)shake(1.5);else{P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;shake(4);run.cb=0}
+ const nip=d<4;d*=1-lab('imm')*.05;cur.bit=1;P.hp-=d*.85;P.fv+=d*.27;P.inv=nip?.3:.55;P.hf=.14;P.hurtT=0;S.hurt();vib(nip?15:45);hurtFx=nip?.5:1;if(nip)shake(1.5);else{P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;shake(4);run.cb=0}
  goo(P.x,P.y-16,3,dir,ar||BLC);
  if(P.hp<=0)die();
 }
@@ -176,7 +177,7 @@ function updP(dt){
   P.x=clamp(P.x,minX,maxX);
   if(open&&P.onG&&(cur.er?P.x>CX1+3:P.x<CX0-3)){startStairs();return}}
  for(const z of Z){if(z.dead||z.st==='down'||z.st==='ceil'||z.st==='lurk'||z.al<.4||z.type==='king'&&!z.lit||z.t.nb&&!(z.type==='rat'&&P.vy>0))continue;const hw=(z.t.w+8)/2,d=P.x-z.x;if(Math.abs(d)>=hw)continue;const top=z.y-z.h;
-  if(P.vy>95&&P.y<=top+5&&P.y>=top-8&&!z.t.boss&&!(P.stK>2)){P.stK=(P.stK||0)+1;P.vy=-195+P.stK*20;P.dju=false;z.stun=.6;z.flash=.08;z.hp-=z.type==='rat'?99:dmgMul();S.thud();dust(P.x,P.y,3);pop(z.x,top-6,z.type==='rat'?'SQUASHED':'STOMP','#cfe8ff');if(z.hp<=0)killZ(z,false,0);continue}
+  if(P.vy>95&&P.y<=top+5&&P.y>=top-8&&!z.t.boss&&!(P.stK>2)){P.stK=(P.stK||0)+1;P.vy=-195+P.stK*20;P.dju=false;z.stun=.6;z.flash=.08;z.hp-=z.type==='rat'?99:dmgMul();S.thud();dust(P.x,P.y,3);pop(z.x,top-6,z.type==='rat'?'SQUASHED':'STOMP','#cfe8ff');if(z.hp<=0){mis('stomp');killZ(z,false,0)}continue}
   if(P.y>top+z.h*.3)P.x=clamp(z.x+(d<0?-hw:hw),W0+5-(room?0:8),W1-5+(room?0:8))}
  // feet: the cycle advances with the ground actually covered, so they never skate
  const moved=P.x-ox,sp=Math.abs(moved)/dt;
@@ -270,8 +271,8 @@ function hitZ(z,d,head,kb,hx,hy,q){
 }
 function killZ(z,head,kb){
  if(z.dead)return;
- z.dead=true;run.kills++;cur.zk=(cur.zk||0)+1;if(head){run.heads++;pop(z.x,z.y-z.h-6,'HEADSHOT','#ff6a4a');hitstop=.035}
- run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(head&&run.nz)run.nz=Math.max(0,run.nz-.05);if(z.onK)z.onK(z);
+ z.dead=true;run.kills++;mis('kill');dropSm(z);cur.zk=(cur.zk||0)+1;if(head){run.heads++;mis('head');pop(z.x,z.y-z.h-6,'HEADSHOT','#ff6a4a');hitstop=.035}
+ run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(run.cb===5)mis('combo');if(head&&run.nz)run.nz=Math.max(0,run.nz-.05);if(z.onK)z.onK(z);
  if(run.cb>=3&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));pop(P.x,P.y-40,'X'+run.cb+' +$'+b,'#ffb84a')}
  const dir=sgn(kb||-z.face),cs=bloodOf(z);S.zdie();
  if(z.br==='bloat'){burst(z);return}
@@ -297,7 +298,7 @@ function updZ(dt){
   z.it+=dt;z.flash-=dt;z.stun-=dt;z.cool-=dt;if(z.fi>0){z.fi-=dt;z.al=clamp(1-z.fi/z.fi0,.05,1);if(z.fi<=0)z.al=1}if(z.atk>0)z.atk-=dt;z.mv=0;
   z.x+=z.kv*dt;z.kv*=Math.pow(.003,dt);z.ln+=(clamp(-z.face*z.kv/420,-.12,.18)-(z.type==='run'?.05*Math.min(1,Math.abs(z.vx)/60):0)-z.ln)*Math.min(1,dt*12);
   if(z.y<FY&&z.st!=='ceil'){z.vy+=640*dt;z.y+=z.vy*dt;if(z.y>=FY){z.y=FY;z.vy=0;dust(z.x,FY,5);S.land();if(z.st==='drop'){z.st='chase';z.stun=.22;z.oy=rnd(-1,2);if(Math.abs(P.x-z.x)<13&&P.y>FY-24)hurtP(z.dm,sgn(P.x-z.x))}}if(z.st==='drop')z.tm=clamp((z.y-CEIL-20)/(FY-CEIL-20),0,.99);continue}
-  if(z.burn>0){z.burn-=dt;z.hp-=5*dt;if(Math.random()<dt*14)PT.push({x:z.x+rnd(-4,4),y:z.y-rnd(4,z.h),vx:rnd(-10,10),vy:rnd(-50,-20),life:.5,c:pick(['#ffb040','#ff6a1a','#ffe08a']),s:2,add:1});if(z.hp<=0){killZ(z,false,0);continue}}
+  if(z.burn>0){z.burn-=dt;z.hp-=5*dt;if(Math.random()<dt*14)PT.push({x:z.x+rnd(-4,4),y:z.y-rnd(4,z.h),vx:rnd(-10,10),vy:rnd(-50,-20),life:.5,c:pick(['#ffb040','#ff6a1a','#ffe08a']),s:2,add:1});if(z.hp<=0){mis('burn');killZ(z,false,0);continue}}
   const dx=P.x-z.x,adx=Math.abs(dx),reach=t.reach+5+t.w/2,vOK=!P.dead&&P.y>z.y-z.h-6;
   if(z.st==='down'){if(!P.dead&&adx<(z.wr||24)&&P.onG){if(z.qs)stepOn(z);else wake(z)}continue}
   if(z.slp){halt(z,dt);if(Math.random()<dt*.5)PU.length<6&&adx<130&&pop(z.x+rnd(-3,3),z.y-z.h-4,'Z','#b8a8d8');continue}
@@ -453,8 +454,9 @@ function updPK(dt){
 }
 const ECO=[.62,.6,.55,.47,.42];// what a note on the floor is worth: tuned so that every trader is a choice, not a clearance sale
 function collect(p){
- if(p.k==='cash'){const v=Math.max(1,Math.round(p.v*ECO[SGI]));run.cash+=v;run.earned+=v;S.cash();run.cg=(run.cgT>0?run.cg:0)+v;run.cgT=1.1}
+ if(p.k==='cash'){const v=Math.max(1,Math.round(p.v*ECO[SGI]*(1+lab('loot')*.08)));run.cash+=v;run.earned+=v;S.cash();run.cg=(run.cgT>0?run.cg:0)+v;run.cgT=1.1}
  else if(p.k==='med')addMed();
+ else if(p.k==='vial')addSm(p.n||1,P.x,P.y-30);
  else if(p.k==='ammo'){if(GO.some(id=>P.own[id]&&!GUNS[id].inf)){refill(.3);pop(P.x,P.y-30,'AMMO','#d8c070')}else{run.cash+=10;pop(P.x,P.y-30,'+$10','#f0c848')}S.pick()}
  else if(p.k==='gun')giveGun(p.g);
  else if(p.k==='perk')openPerk();

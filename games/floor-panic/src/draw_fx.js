@@ -60,7 +60,7 @@ function drawRoom(rm){
  for(const it of rm.inter)if(it.k!=='exit')drawInter(it);
  const b=rm.bear;if(b&&!b.out){const j=b.go>0?Math.sin(T*64)*1.2:0;shadow(b.x,16);putProp('bear'+(b.go>0?3:b.k),b.x+j,FY-1,P.x<b.x);if(b.p>0||b.go>0)light(b.x,FY-12,10,30,[1,.2,.1],.5+(b.go>0?1.6:0),{dk:0})}else if(b)putProp('bear',b.x,FY-1);
  if(rm.tvG&&rm.tvG.s===1){const X=sX(rm.tvG.x),Y=sY(DBY-18);glowOn();for(let i=0;i<14;i++)eR(X-13+Math.random()*24,Y-8+Math.random()*16,3,1,'#cfe0ff',.7);glowOff()}}
-const PKN={cash:'i_cash',med:'i_med',ammo:'i_ammo',perk:'i_perk',flare:'i_torch',vest:'i_vest',mod:'i_mod'},PKL={cash:[[.5,1,.5],.35],med:[[1,.45,.4],.6],ammo:[[1,.8,.4],.5],perk:[[1,.8,.3],1.2],flare:[[1,.6,.22],1.1],gun:[[1,.85,.5],.9]};
+const PKN={cash:'i_cash',med:'i_med',ammo:'i_ammo',perk:'i_perk',flare:'i_torch',vest:'i_vest',mod:'i_mod',vial:'i_vial'},PKL={vial:[[.55,1,.3],1],cash:[[.5,1,.5],.35],med:[[1,.45,.4],.6],ammo:[[1,.8,.4],.5],perk:[[1,.8,.3],1.2],flare:[[1,.6,.22],1.1],gun:[[1,.85,.5],.9]};
 function drawPK(p){const n=p.k==='gun'?'g_'+p.g:p.k==='cash'&&p.v<6?'i_coin':PKN[p.k],r=p.vy===0&&p.y>=FY-.5,b=r&&p.k!=='cash'?Math.sin(T*3+p.x)*1.2-1:0;if(r)shadow(p.x,9,.6,FY+p.oy);putProp(n,p.x,p.y+b+p.oy);const l=PKL[p.k];light(p.x,p.y-5,12,p.k==='perk'?44:24,l[0],l[1],{wr:.5,dk:0})}
 function drawCorpse(c){const [at,key]=c.at,f=frIn(c.g,c.an,c.t/c.d);if(c.t<c.d)shadow(c.x,18,.7);put(at,key,f,sX(c.x),sY(c.y+c.oy),c.fl)}
 const CI={};function disc(c,x,y,r,col,a){r=Math.round(r);if(r<1||a<=0)return;let k=CI[r];if(!k){k=[];for(let j=-r;j<=r;j++)k.push(Math.round(Math.sqrt(Math.max(0,r*r+r*.8-j*j))));CI[r]=k}c.globalAlpha=a;c.fillStyle=col;x=Math.round(x);y=Math.round(y);for(let j=0;j<k.length;j++)c.fillRect(x-k[j],y-r+j,k[j]*2+1,1);c.globalAlpha=1}

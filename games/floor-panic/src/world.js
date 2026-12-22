@@ -64,7 +64,7 @@ const DOORC={MAPLE:[108,70,45],MAPLEB:[96,74,52],ROYAL:[88,52,34],ROYALB:[70,46,
 // the five buildings: each has its own dead, its own trick and its own boss. gm: which sprite plays a common type there
 const STG=[
  {n:'MAPLE HOUSE',tag:'KNOCK KNOCK',fl:8,col:'#e8a850',ob:'NEIGHBOURS',ds:'EVERY DOOR HIDES SOMETHING.',ds2:'SAVE THE NEIGHBOURS. THEY PAY IT BACK.',
-  shops:[6,3],ev:[7,5,4,2],evs:['perk','lock','surv','gamble','fire','wave','quiet','chase','arm'],first:['wave','quiet','arm','surv'],boss:'boss',bn:'THE SUPER',par:560,base:1,cash:30,
+  shops:[7,4],ev:[6,5,3,2],evs:['perk','lock','surv','gamble','fire','wave','quiet','chase','arm'],first:['wave','quiet','arm','surv'],boss:'boss',bn:'THE SUPER',par:560,base:1,cash:30,
   mob:u=>({walk:9-u*5,run:1.5+u*4,crawl:u<.1?0:2+u*2.4,brute:u<.4?0:u*2,shld:u<.2?0:.8+u*1.4,rat:u<.25?0:1.2}),
   th:[{n:'MAPLE',from:5,pt:'stripe',props:['plant','deadplant','trash','boxes','shoes','umb','bike','bear','radiator'],walls:['board','ext','paint','poster','paint'],win:1,room:'HOME'},
    {n:'MAPLEB',from:2,pt:'stripe',props:['deadplant','trash','boxes','shoes','bike','radiator','umb','trash'],walls:['board','ext','paint','clock','poster'],win:1,room:'HOME'},
@@ -210,7 +210,7 @@ const SURM=[
 function bagPick(b,fill,Rr){if(!b.length)b.push(...shuffle(fill(),Rr));return b.pop()}
 function mkSur(fl,k,Rr,dir,d){
  const far=x=>(fl.er?x-CX0:CX1-x)>170,ok=x=>x>CX0+60&&x<CX1-60;
- if(k==='winz'){const w=fl.wins.filter(w=>!w.bd&&far(w.x+w.w/2)&&ok(w.x+w.w/2));if(!w.length)return null;const q=w[Rr()*w.length|0];return{k,x:q.x+q.w/2,w:q}}
+ if(k==='winz'){const w=fl.wins.filter(w=>!w.bd&&far(w.x+w.w/2)&&ok(w.x+w.w/2));if(!w.length)return null;const q=SGI===0&&fl.type==='start'?w.reduce((a,b)=>(a.x-b.x)*dir<0?a:b):w[Rr()*w.length|0];return{k,x:q.x+q.w/2,w:q}}
  if(k==='doorz'){const w=fl.doors.filter(q=>!q.bd&&!q.rm&&far(q.x+11));if(!w.length)return null;const q=w[Rr()*w.length|0];return{k,x:q.x+11,d:q}}
  if(k==='elevz')return d<.1?null:{k,x:fl.elx+dir*(150+Rr()*120),good:Rr()<.3};
  const xs=[];for(let x=CX0+200;x<CX1-80;x+=40)if(far(x)&&!fl.doors.some(q=>Math.abs(q.x+11-x)<34)&&!fl.wins.some(w=>x>w.x-24&&x<w.x+w.w+24)&&!fl.inter.some(i=>Math.abs(i.x-x)<44))xs.push(x);

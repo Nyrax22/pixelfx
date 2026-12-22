@@ -143,7 +143,7 @@ function enterRoom(it){
   unstash(rm.st);rm.st=null;it.d.vis=1;
   if(first){for(const x of rm.lurk)lurker(x,rng(rm.sd+(x|0)),depth(cur.f));for(const [ty,x,m] of rm.mk){const z=mkZ(ty,x,false);z.wan=0;if(m===2){z.st='down';z.wr=20}}}
   P.x=rm.dc;P.y=FY;P.vx=P.kx=P.vy=0;P.onG=true;P.mv=0;near=null;rm.la=rm.lamp.on?1:0;snapCam();SUBS.length=0;subCur=null;if(BN&&!BN.small)BN=null;
-  if(first){run.rooms++;const m={lurk:['ITS PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['BODIES EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?'],altar:['WHAT IS THAT THING...'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DONT LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['IS SOMEONE... CRYING?'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
+  if(first){run.rooms++;mis('room');const m={lurk:['ITS PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['BODIES EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?'],altar:['WHAT IS THAT THING...'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DONT LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['IS SOMEONE... CRYING?'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
  }))return;
  S.door();
 }

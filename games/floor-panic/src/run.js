@@ -27,7 +27,8 @@ function newRun(si,keep){
  const o=keep===2?KIT&&KIT.si===si?JSON.parse(KIT.s):null:keep&&P&&run?{own:P.own,pk:P.pk,vest:P.vest,sil:P.sil,dmgUp:P.dmgUp,mhp:P.mhp,fl:Math.max(3,P.fl),med:Math.max(1,P.med),g:P.g,cash:run.cash}:null;if(keep!==2)KIT=o?{si,s:JSON.stringify(o)}:null;
  mkRun(si);P=mkP();
  if(o){run.cash=o.cash;delete o.cash;Object.assign(P,o);P.hp=P.mhp;refill(.5);for(const g in P.own)P.own[g].m=magOf(g)}
- else{run.cash=SG.cash;P.fl=[2,5,3,3,3][si];P.med=si?2:1}// one pistol and some money: everything else is bought on the way down
+ else{run.cash=SG.cash;P.fl=[2,5,3,3,3][si];P.med=si?2:1}
+ run.cash+=lab('cash')*20;P.fl=Math.min(8,P.fl+lab('fire'));if(tutOn())startTut();// one pistol and some money: everything else is bought on the way down
  run.kit=!!o;enterFloor(TOP);
  ST={ph:1,s:80,fade:1};updStairs(0);snapCam();setState('stairs');
 }
@@ -46,14 +47,16 @@ function enterFloor(f,how){
  if(cur.gas&&!cur.gas.off&&cur.vis){Object.assign(cur.gas,{x:cur.er?CX0-60:CX1+60,t:0,wait:9,on:0,k:0})}
  for(let i=0;i<24;i++)updLamps(.05);
  if(cur.vis){unstash(cur.st);cur.st=null;floorIntro(cur,1)}else{cur.vis=1;spawnFloor(cur);floorIntro(cur)}
- if(f<run.deep)run.deep=f;
+ if(f<run.deep){run.deep=f;addSm(1);mis('floor')}
  const sv=SV.st[SGI];if(!sv.best||f<sv.best){sv.best=f;save()}
+ if(!how&&!cur.svd){cur.svd=1;saveRun()}
  if(how==='elev'){P.x=cur.elx;P.y=FY;P.vx=P.vy=P.kx=0;P.onG=true;P.face=cur.er?1:-1;cur.elT=1.1;cur.eo=1;snapCam()}
 }
 function spawnFloor(fl){
  const d=depth(fl.f),u=deepU(fl.f),ty=fl.type;fl.zk=0;fl.res=0;if(ty==='shop')return;
  const mul={start:SGI>1?.6:.8,normal:1.05,perk:.9,lock:.4,surv:.5,fire:.7,gamble:.6,elite:.6,hunt:.35,nest:.45,wave:.25,quiet:0,chase:.5,arm:.45,statue:0,hatch:.35,boss:SGI===1||SGI===4?0:.3}[ty];
  const n=Math.round((5+d*.55)*(mul==null?1:mul)),eIn=fl.er?CX0:CX1,dir=fl.er?1:-1,span=CX1-CX0,at=()=>eIn+dir*(150+Math.random()*(span-190));
+ if(ty==='start'&&SGI===0&&tutOn()){const z=mkZ('walk',eIn+dir*118,false);z.wan=0;z.face=dir}// the first one stands in plain sight with its back to you
  for(let i=0;i<n;i++){const t=ty==='start'&&SGI===0?'walk':ty==='boss'&&SGI===3?'doll':ztype(),z=mkZ(t,at(),false);if(SGI!==1&&(t==='walk'||t==='run')&&Math.random()<.1+u*.2&&ty!=='start'&&!(fl.lul>0)){z.st='down';z.wan=0;z.oy=rnd(0,4)}}
  const R2=rng(fl.sd+7),nc=ty==='fire'?7:ty==='chase'?6:ty==='quiet'?5:2,L=(k,x,o)=>PK.push({k,x,y:FY,vx:0,vy:0,t:1,oy:R2()*3-1,...o});
  for(let i=0;i<nc;i++)L('cash',CX0+80+R2()*(span-160),{v:(6+(R2()*7|0))*(nc>4?2:1)});
@@ -151,18 +154,19 @@ function useFuse(it){it.used=1;S.power();shake(3);const d=depth(cur.f);pay(it.x,
  else{cur.dz.off=1;banner('LIGHTS ON','NOWHERE LEFT TO HIDE','#ffe9a0',1);for(const z of Z)if(!z.dead&&z.st==='lurk')reveal(z)}}
 function vendBuy(it){const p=vendP();if(run.cash<p){S.deny();pop(it.x,FY-40,'NOT ENOUGH CASH','#ff6a5a');return}run.cash-=p;it.left--;S.buy();if(it.left<=0)it.used=1;drop(it.left%2?'med':pick(['ammo','flare']),it.x,FY-10,{vx:P.x>it.x?24:-24,vy:-60})}
 const vendP=()=>14+Math.round(depth(cur.f)*1.2);
-function bossDown(z){cur.ev.done=true;ts=.25;slowT=1.3;shake(12);S.roar();banner('EXIT OPEN',SG.bn+' IS DEAD','#7ae08a');say('GET OUT. NOW.');for(const q of Z)if(q!==z&&!q.dead){q.stun=9;q.burn=3}if(SGI===1)cur.pw=1}
+function bossDown(z){mis('boss');addSm(10,z.x,z.y-z.h-14);cur.ev.done=true;ts=.25;slowT=1.3;shake(12);S.roar();banner('EXIT OPEN',SG.bn+' IS DEAD','#7ae08a');say('GET OUT. NOW.');for(const q of Z)if(q!==z&&!q.dead){q.stun=9;q.burn=3}if(SGI===1)cur.pw=1}
 // 100% infected: you fall, twitch, and get up again as one of them
-function die(){if(P.dead)return;P.dead=true;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();pool(P.x,60,20);SUBS.length=0;subCur=null}
+function die(){if(P.dead)return;if(lab('life')&&!run.lifeU){run.lifeU=1;P.hp=Math.round(P.mhp*.4);P.fv=0;P.inv=2.5;S.heal();shake(6);banner('SECOND CHANCE','YOU FIGHT IT OFF. ONCE.','#7ae08a',1);for(const z of Z)if(!z.dead&&!z.t.boss&&Math.abs(z.x-P.x)<90){z.kv+=sgn(z.x-P.x)*150/z.t.m;z.stun=1.2}return}P.dead=true;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();pool(P.x,60,20);SUBS.length=0;subCur=null}
 async function revive(){if(run.revived)return;state='busy';const ok=await rewarded();if(ok){run.revived=true;P.dead=false;P.hp=Math.round(P.mhp*.7);P.fv=0;P.inv=2.5;P.vy=0;P.y=FY;if(cur.gas&&!cur.gas.off&&!room)cur.gas.x+=(cur.er?-1:1)*160;for(const z of Z)if(!z.dead&&Math.abs(z.x-P.x)<110){z.kv+=sgn(z.x-P.x)*170/z.t.m;z.stun=1.3}S.heal();ts=1;setState('play')}else setState('dead')}
-async function retry(){state='busy';const s=SGI;await commercial();newRun(s,2)}
-async function nextStage(){state='busy';const s=SGI+1;await commercial();newRun(s,1)}
-const STARN=()=>['ESCAPED','ALL '+SG.ob+' '+run.obj+'/'+run.objT,'NO REVIVE UNDER '+Math.floor(SG.par/60)+':00'];
-function win(){run.won=true;for(const z of Z)z.dead=true;const sv=SV.st[SGI],a=[1,run.obj>=run.objT?1:0,!run.revived&&run.t<SG.par?1:0];run.stars=a;run.first=!sv.win;
- sv.win=(sv.win||0)+1;sv.best=1;if(!sv.fast||run.t<sv.fast)sv.fast=Math.round(run.t);sv.star=(sv.star|0)|a[0]|a[1]<<1|a[2]<<2;SV.un=Math.max(SV.un,Math.min(NBLD,SGI+2));save();S.win();setState('win')}
+async function retry(){state='busy';const s=SGI,c=!run.won&&SV.st[s].c;await commercial();newMis();c?loadRun(s,c,1):newRun(s,2)}
+async function nextStage(){state='busy';const s=SGI+1;await commercial();newMis();SV.last=s;newRun(s,1)}
+const STARN=()=>['ESCAPED','ALL '+SG.ob+' '+run.obj+'/'+run.objT,'NO DEATH UNDER '+Math.floor(SG.par/60)+':'+String(SG.par%60).padStart(2,'0')];
+function win(){run.won=true;for(const z of Z)z.dead=true;const sv=SV.st[SGI],a=[1,run.obj>=run.objT?1:0,!run.revived&&!run.dn&&run.t<SG.par?1:0];run.stars=a;run.first=!sv.win;
+ sv.win=(sv.win||0)+1;sv.best=1;if(!sv.fast||run.t<sv.fast)sv.fast=Math.round(run.t);sv.star=(sv.star|0)|a[0]|a[1]<<1|a[2]<<2;SV.un=Math.max(SV.un,Math.min(NBLD,SGI+2));endRun(1);S.win();setState('win')}
 // ---- stairs: run down out of the strip, fade, come down into the next one ----
 function startStairs(){
  if(cur.f===1){win();return}
+ if(!cur.bit&&cur.zk>0&&!cur.cln){cur.cln=1;mis('clean')}
  ST={ph:0,s:P.x>MID?P.x-CX1:CX0-P.x,o:cur.er?1:-1,fade:0,from:cur.f};P.rl=0;
  if(cur.type==='shop'){state='busy';commercial().then(()=>setState('stairs'))}else setState('stairs');
 }
@@ -174,8 +178,9 @@ function updStairs(dt){
   if(ST.s<=-14){P.y=FY;P.vx=P.face*78;ST=null;setState('play');return}}
  P.a=P.face>0?.12:Math.PI-.12}
 const NEARR={mbox:18,rack:26,phone:16,room:12,exit:14,elev:16,search:16,chest:18,safe:18,altar:18,nb:22,dealer:24,fuse:16,valve:18,brk:18,vend:17};
+const elevN=()=>{let n=0;for(const F of FLR.values())if(F.vis)n++;return n>1};// is there another floor to ride to
 function findNear(){near=null;if(state!=='play'||P.dead||TRN||!P.onG)return;let bd=1e9;
- for(const it of room?room.inter:cur.inter){if(it.used||it.gone)continue;if(it.k==='elev'&&run.deep===TOP)continue;if(it.k==='brk'&&(it.t>0||it.cd>0))continue;if(it.k==='safe'&&it.on)continue;if((it.k==='valve'||it.k==='mbox')&&it.trn>0||it.k==='mbox'&&it.cd>0||it.k==='phone'&&!it.rg||it.k==='jack')continue;
+ for(const it of room?room.inter:cur.inter){if(it.used||it.gone)continue;if(it.k==='elev'&&!elevN())continue;if(it.k==='brk'&&(it.t>0||it.cd>0))continue;if(it.k==='safe'&&it.on)continue;if((it.k==='valve'||it.k==='mbox')&&it.trn>0||it.k==='mbox'&&it.cd>0||it.k==='phone'&&!it.rg||it.k==='jack')continue;
   const d=Math.abs(P.x-it.x);if(d<(NEARR[it.k]||22)&&d<bd){bd=d;near=it}}}
 function doInteract(){if(!near||state!=='play'||TRN)return;const it=near;
  switch(it.k){case 'shop':openShop('shop');break;case 'dealer':openShop('dealer');break;case 'crate':it.used=1;S.thud();openPerk();break;case 'box':openGamble(it);break;
@@ -208,7 +213,7 @@ function buy(it){if(it.own||it.dis||run.cash<it.p){S.deny();return}run.cash-=it.
  else if(it.id==='perk'){near2.pk=1;openPerk()}
  else if(it.id==='vest'){P.vest++;P.mhp+=25;P.hp+=25}
  else if(it.id==='mod')P.dmgUp++;else if(it.id==='sil')P.sil=1;
- else giveGun(it.id)}
+ else{giveGun(it.id);mis('gun')}}
 function openShop(k){shopK=k||'shop';near2=near||{};shopTab=0;shopT=1;setState('shop');S.pick()}
 function closeUI(){shopT=0;setState('play')}
 // ---- the gun bag: what you own, what it does, what is still missing ----
@@ -271,7 +276,7 @@ function resume(){setState(pState||'play')}
 function showTitle(si){
  selS=si==null?clamp(SV.last|0,0,NBLD-1):si;mkRun(selS);run.plan[TOP]='normal';P=mkP();P.x=-9999;setBounds();
  cur=getFloor(TOP);Z.length=PK.length=CP.length=FLA.length=0;clearFx();cur.sur=[];cur.pw=SGI===1?0:1;
- const c=[['walk','brute','run','walk','crawl'],['shade','cling','shade','walk','shade'],['haz','bloat','spit','haz','spit'],['walk','teddy','doll','walk','doll'],['walk','egg','walk','heart','walk']][SGI];
+ hurtFx=0;TOA.length=0;if(SV.runs)newMis();const c=[['walk','brute','run','walk','crawl'],['shade','cling','shade','walk','shade'],['haz','bloat','spit','haz','spit'],['walk','teddy','doll','walk','doll'],['walk','egg','walk','heart','walk']][SGI];
  c.forEach((k,i)=>{const z=mkZ(k,CX0+110+i*140+rnd(-26,26),false);z.hx0=z.x;z.slp=0;z.wan=['shade','egg','heart','doll','teddy'].includes(k)?0:rnd(5,9)});cur.lul=0;
  for(let i=0;i<24;i++)updLamps(.05);setState('title');
 }

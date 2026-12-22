@@ -11,26 +11,27 @@ function frameKeys(){
  if((state==='play'||state==='stairs')&&(kp.Escape||kp.KeyP)){pause();delete kp.Escape;delete kp.KeyP}
  if(kp.KeyM)toggleMute();
  jPress=false}
+const onT=()=>!P||P.x<-9000;// the title, or a menu opened from it
 function camT(){
- let tx;if(state==='title')tx=CX0+(Math.sin(T*.06)*.5+.5)*Math.max(0,CX1-CX0-VW);
+ let tx;if(onT())tx=CX0+(Math.sin(T*.06)*.5+.5)*Math.max(0,CX1-CX0-VW);
  else tx=P.x+(useMouse&&!touchUI?clamp((mouse.x*US-DW/2)/DW,-.5,.5)*(mouse.in?86:0):P.face*30)-VW/2;
  const lo=room?room.x0-10:-4,hi=room?room.x1+10-VW:BW+4-VW;return hi<lo?(room?(room.x0+room.x1-VW)/2:(BW-VW)/2):clamp(tx,lo,hi)}
 function snapCam(){cam.x=camT()}
 function updCam(dt){
- cam.x+=(camT()-cam.x)*Math.min(1,dt*(state==='title'?2:5.5));
+ cam.x+=(camT()-cam.x)*Math.min(1,dt*(onT()?2:5.5));
  // small camera moves: closer indoors, closer still when something big wakes up or you go down
- const b=cur&&!room&&cur.ev.boss,rb=b&&!b.dead&&b.st==='roar'&&b.t.boss&&!b.zz,zt=state==='title'?1:P.dead?1.3:rb?1.22:room&&!touchUI?1.1:1;
+ const b=cur&&!room&&cur.ev.boss,rb=b&&!b.dead&&b.st==='roar'&&b.t.boss&&!b.zz,zt=onT()?1:P.dead?1.3:rb?1.22:room&&!touchUI?1.1:1;
  if(b&&b.t.boss&&b.st!=='idle'&&b.st!=='roar')b.zz=1;
  ZM+=(zt-ZM)*Math.min(1,dt*(P.dead?1.6:3.4));const m=VW/2*(1-1/ZM),c=cam.x+VW/2,fx=clamp((rb?b.x:P.x)-c,-m,m)*RS;FXc+=(fx-FXc)*Math.min(1,dt*6)}
 function step(dt){
- T+=dt;if(state!=='pause'){updWeather(dt);updText(dt);music(dt)}
+ T+=dt;if(state!=='pause'){updWeather(dt);updText(dt);music(dt);if(state==='play')updToast(dt)}
  if(!cur)return;
- if(state==='title'){updZ(dt);updLamps(dt);updFX(dt);updCam(dt);return}
+ if(state==='title'||onT()&&state!=='busy'){updZ(dt);updLamps(dt);updFX(dt);updCam(dt);return}
  if(TRN){if(state!=='pause')updTrans(dt);muzzle-=dt;if(rideOn()){P.it+=dt;updFX(dt)}if(room)updRoomLamp(dt);return}
  if(state==='play'){
   if(hitstop>0){hitstop-=dt;return}
   run.t+=dt;updP(dt);
-  if(state==='play'){updZ(dt);updNoise(dt);updLull(dt);updSlp(dt);updWRN(dt);if(room){updRoom(dt);updRoom2(dt)}else{updPhones(dt);updDoors(dt);updEvent(dt);updElevDoor(dt);updInter(dt);updSur(dt);updTanks(dt)}updPK(dt);updFLA(dt);updGRN(dt);updFM(dt);updACD(dt);findNear()}
+  if(state==='play'){updTut(dt);updZ(dt);updNoise(dt);updLull(dt);updSlp(dt);updWRN(dt);if(room){updRoom(dt);updRoom2(dt)}else{updPhones(dt);updDoors(dt);updEvent(dt);updElevDoor(dt);updInter(dt);updSur(dt);updTanks(dt)}updPK(dt);updFLA(dt);updGRN(dt);updFM(dt);updACD(dt);findNear()}
   updFX(dt);if(!room)updLamps(dt);
   if(P.nm>0)P.nm-=dt;if(newG&&(newG.t+=dt)>4.2)newG=null;
   if(P.hp<P.mhp*.3&&!P.dead){beatT-=dt;if(beatT<=0){beatT=.85;S.beat()}}
@@ -42,7 +43,7 @@ function step(dt){
 function updRoomLamp(dt){room.la+=((room.lamp&&room.lamp.on?1:0)-room.la)*Math.min(1,dt*12)}
 function render(){
  GX.zoom=ZM;GX.fx=FXc;GX.py=0;
- if(state==='title')GX.py=PORT?0:((bigT()?36:27)*US+SH/2*WS)-STY;
+ if(onT())GX.py=PORT?0:((bigT()?36:27)*US+SH/2*WS)-STY;
  if(shakeA>0){GX.fx+=rnd(-shakeA,shakeA)*.8;GX.py+=rnd(-shakeA,shakeA)*.5*WS/2}
  GX.fade=Math.max(transA(),ST?ST.fade:0);
  drawWorld();drawOverlay()}
@@ -53,7 +54,7 @@ function loop(now){
  requestAnimationFrame(loop);
  const rdt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
  if(slowT>0){slowT-=rdt;if(slowT<=0)ts=1}
- if(P&&P.dead&&state==='play'){deadT-=rdt;if(deadT<2&&(kp.Enter||kp.Space||skipD))deadT=0;if(deadT<=0){ts=1;setState('dead')}}
+ if(P&&P.dead&&state==='play'){deadT-=rdt;if(deadT<2&&(kp.Enter||kp.Space||skipD))deadT=0;if(deadT<=0){ts=1;endRun(0);setState('dead')}}
  frameKeys();
  acc+=rdt*ts;let n=0;
  while(acc>=STEP&&n<24){step(STEP);acc-=STEP;n++}
@@ -64,5 +65,5 @@ function loop(now){
 if(/[?&]all\b/.test(location.search))SV.un=NBLD;
 if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)touchUI=true;
 propAtlas();glInit();
-addEventListener('resize',resize);resize();showTitle();snapCam();
+addEventListener('resize',resize);resize();showTitle();snapCam();if(SV.day&&giftOK())openMeta('gift');
 requestAnimationFrame(loop);
