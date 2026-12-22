@@ -86,7 +86,7 @@ const LINES=[
 function floorIntro(fl,re){
  const ty=fl.type,nm=fl.f===TOP?SG.n:ty==='shop'?'SAFE ROOM':EVN[ty]||'';
  banner(fl.f+'F',re?'YOU HAVE BEEN HERE':nm,ty==='shop'?'#7ae08a':'#e8e6df');if(re)return;
- const Lm=LINES[SGI][ty]||{perk:['A MILITARY SUPPLY CACHE. OPEN IT.'],lock:['A SECURITY PANEL IS BLINKING RED...'],surv:['SOMEONE IS SCREAMING FOR HELP.'],fire:['THIS FLOOR IS ON FIRE! RUN FOR THE STAIRS!'],sup:['SOMETHING CRASHED THROUGH THE CEILING.','A SUPPLY DROP! ITS BEACON IS STILL RUNNING.'],elite:['SOMETHING SCREAMS. IT CALLS THE OTHERS.','KILL IT FAST.'],hunt:['THEY ARE EVERYWHERE. DONT LOOK AWAY.','THE FUSE BOX WILL BURN THEM.'],nest:['FAT ONES. SLEEPING. DONT LET THEM GET CLOSE.'],wave:['TOO QUIET. I DONT LIKE THIS.'],arm:['A GUN RACK. TAKING ONE WILL SET OFF THE ALARM.'],statue:['SHOP DUMMIES. WHY ARE THEY ALL FACING ME?'],hatch:['EGGS EVERYWHERE. SHOOT THEM FROM FAR AWAY.']}[ty];
+ const Lm=LINES[SGI][ty]||{perk:['A MILITARY SUPPLY CACHE. OPEN IT.'],lock:['A SECURITY PANEL IS BLINKING RED...'],surv:['SOMEONE IS SCREAMING FOR HELP.'],fire:['THIS FLOOR IS ON FIRE! RUN FOR THE STAIRS!'],sup:['SOMETHING CRASHED THROUGH THE CEILING.','A SUPPLY DROP! ITS BEACON IS STILL RUNNING.'],elite:['SOMETHING SCREAMS. IT CALLS THE OTHERS.','KILL IT FAST.'],hunt:['THEY ARE EVERYWHERE. DON\'T LOOK AWAY.','THE FUSE BOX WILL BURN THEM.'],nest:['FAT ONES. SLEEPING. DON\'T LET THEM GET CLOSE.'],wave:['TOO QUIET. I DON\'T LIKE THIS.'],arm:['A GUN RACK. TAKING ONE WILL SET OFF THE ALARM.'],statue:['SHOP DUMMIES. WHY ARE THEY ALL FACING ME?'],hatch:['EGGS EVERYWHERE. SHOOT THEM FROM FAR AWAY.']}[ty];
  if(Lm)say(...Lm);
  if(ty==='normal'&&SGI===0&&fl.f===TOP-1)say('SOME OF THEM ARE ONLY LYING DOWN.');
 }
@@ -243,9 +243,9 @@ function takeSup(q){if(q.got||SUPD.n<1)return;q.got=1;SUPD.n--;
  S.buy(q.k==='gun'?1:0);if(SUPD.n<1){const s=SUPD;s.it.used=1;s.it.bl=9;cur.ev.al=1.5;setState('play');if(s.pk)openPerk()}}
 async function supAd(){if(SUPD.it.ad)return;state='busy';const ok=await rewarded();setState('sup');if(ok){SUPD.it.ad=1;SUPD.n=2}}
 function updText(dt){
- if(BN){BN.t+=dt;if(BN.t>(BN.small?2.2:2.8))BN=null}
+ if(BN){BN.t+=dt;if(BN.t>(BN.small?2.2:2.5))BN=null}
  if(run){run.cbT-=dt;run.cgT-=dt}
- if(!subCur&&SUBS.length&&!(BN&&!BN.small&&BN.t<1.9))subCur={s:SUBS.shift(),t:0,n:0};
+ if(!subCur&&SUBS.length&&!(BN&&!BN.small&&BN.t<2.3))subCur={s:SUBS.shift(),t:0,n:0};
  if(subCur){subCur.t+=dt;const n=Math.min(subCur.s.length,Math.floor(subCur.t*34));if(n>subCur.n){subCur.n=n;if(n%2)S.tick()}if(subCur.t>subCur.s.length/34+(SUBS.length?1.7:2.3))subCur=null}
 }
 function updLamps(dt){

@@ -16,8 +16,8 @@ const G={
 // gun colours borrow slots of the survivor palette that nothing else uses
 const TEAL=M.slime,CHROME=M.white,ORANGE=M.blood,OLIVE=M.brow;
 const DR={
- // short dark block with a light steel slide
- pistol(g){g.G();g.B(1.7,.8,0,2.75,.72,.62,.18,M.gun2);g.B(1.5,.0,0,2.2,.36,.5,.12,M.black);g.B(-.3,-1.15,0,.72,1.35,.56,.2,M.black,RZ(-12));g.B(4.2,1.0,0,.4,.24,.26,.05,M.black);g.B(-.9,1.62,0,.22,.22,.32,.05,M.black);g.C([1.5,-.35,0],[1.1,-1.15,0],.2,.2,M.black)},
+ // short and square: a bright steel slide on a black frame, light blue grip plate
+ pistol(g){g.G();g.B(1.75,.86,0,2.85,.72,.62,.16,CHROME);for(let i=0;i<3;i++)g.B(-.55+i*.5,.9,.62,.11,.5,.12,.03,M.gun);g.B(2.1,1.0,.6,.62,.24,.14,.04,M.gun);g.B(1.5,.02,0,2.3,.38,.5,.12,M.black);g.B(-.35,-1.2,0,.78,1.4,.56,.2,M.black,RZ(-12));g.B(-.38,-1.25,.52,.42,.85,.14,.08,M.bone,RZ(-12));g.B(4.45,.95,0,.3,.26,.28,.05,M.black);g.B(-.75,1.66,0,.24,.22,.34,.05,M.black);g.B(4.1,1.66,0,.2,.2,.2,.05,ORANGE);g.C([1.7,-.35,0],[1.25,-1.2,0],.2,.2,M.black);g.C([1.2,-1.2,0],[.4,-1.1,0],.18,.18,M.black)},
  // polished revolver: long barrel, fat drum, curved wooden grip
  magnum(g){g.G();g.C([1.4,.95,0],[7.4,.95,0],.62,.62,CHROME);g.B(4.6,.25,0,2.7,.36,.36,.1,M.metal);g.Y(.9,.45,0,1.35,1.12,.2,M.metal,RZ(90));for(const q of [-.75,0,.75])g.B(.9,.45+q,1.15,.9,.16,.25,.05,M.gun);g.B(-.75,.85,0,.95,.72,.5,.15,CHROME);g.B(-1.7,1.5,0,.5,.24,.24,.05,M.gun);g.G(.2);g.C([-.7,-.1,0],[-1.7,-2.2,0],.62,.85,M.wood);g.G();g.B(7.0,1.72,0,.42,.3,.18,.05,M.red);g.C([.5,-.75,0],[.0,-1.5,0],.18,.18,M.metal)},
  // stubby teal box, very long straight magazine, wire stock, fat silencer

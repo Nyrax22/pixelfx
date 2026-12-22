@@ -77,7 +77,7 @@ const STG=[
   th:[{n:'ROYAL',from:6,pt:'damask',props:['cart','vase','ice','bench','tray','plant','deadplant'],walls:['paint','paint','ext','clock'],win:1,room:'SUITE'},
    {n:'ROYALB',from:2,pt:'damask',props:['vase','cart','bench','deadplant','tray','trash'],walls:['paint','clock','paint','ext'],win:2,room:'SUITE'},
    {n:'LOBBYB',from:1,pt:'marble',props:['vase','bench'],walls:['paint','ext'],win:2,room:'SUITE'}]},
- {n:'BLOCK 13',tag:'QUARANTINE',fl:12,col:'#9ac43c',ob:'VALVES',ds:'POISON GAS IS SINKING. DONT STOP.',ds2:'SHUT THE VALVES. SHOOT THE RED TANKS.',
+ {n:'BLOCK 13',tag:'QUARANTINE',fl:12,col:'#9ac43c',ob:'VALVES',ds:'POISON GAS IS SINKING. DON\'T STOP.',ds2:'SHUT THE VALVES. SHOOT THE RED TANKS.',
   shops:[9,6,2],ev:[11,10,8,7,5,4,3],evs:['perk','nest','lock','sup','fire','surv','wave','quiet','chase','arm'],first:['nest'],boss:'zero',bn:'PATIENT ZERO',par:840,base:7,cash:220,
   mob:u=>({haz:6-u*2,spit:2+u*3,bloat:u<.08?0:1.5+u*3,crawl:1.6,run:.8+u*1.5,brute:u<.35?0:u*2,shld:1+u,rat:1}),
   th:[{n:'BLOCK',from:7,pt:'tile',props:['bed','wheel','iv','bin','cart2','chairfall','hazb','sheet','trash'],walls:['medcab','board','ext','clock','poster'],win:1,room:'WARD'},

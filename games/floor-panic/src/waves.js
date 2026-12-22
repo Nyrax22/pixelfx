@@ -158,7 +158,7 @@ function updEvt(dt,fl,ev,ty,d,u){
     if(!ev.q.length&&!aliveN()&&!fl.doors.some(q=>q.pend)){if(ev.w>=ev.n){ev.st='done';mis('horde');S.win();banner('HORDE BEATEN','THE EXIT IS OPEN','#7ae08a',1);big(P.x);reward(P.x,26+d*2,true,true)}else{ev.br=4.2;S.pick();banner('WAVE CLEARED','GRAB THE SUPPLIES','#7ae08a',1);supply(P.x+P.face*24,['ammo',ev.w%2?'cash':'med',Math.random()<.5?'flare':'ammo'])}}}}
  }else if(ty==='chase'){
   if(!ev.st&&past(150)){ev.st='on';ev.on2=1;const x=fl.er?CX0+10:CX1-10,z=mkZ('stalk',x,false);z.st='roar';z.tm=1.1;z.face=fl.er?1:-1;ev.bz=z;z.sp=55+Math.min(12,d*.5);S.smash(z);S.roar(z);shake(13);smoke(x,FY-24,18,'#6e665c',.6);chips(x,FY-20,22,z.face);banner('RUN!','IT CANNOT BE KILLED','#ff4a3a',1);say('SHOOTING ONLY SLOWS IT DOWN. RUN FOR THE STAIRS!')}
- }else if(ty==='quiet'){if(!ev.said&&past(60)){ev.said=1;say('THEY ARE ALL ASLEEP. DONT STEP ON THEM.','NO SHOOTING. JUMP OVER THEM.')}}
+ }else if(ty==='quiet'){if(!ev.said&&past(60)){ev.said=1;say('THEY ARE ALL ASLEEP. DON\'T STEP ON THEM.','NO SHOOTING. JUMP OVER THEM.')}}
  else if(ty==='arm'&&ev.on)return;
  // the nest: the core holds the exit shut
  if(fl.hts&&fl.hts.length&&!fl.htD&&!Z.some(z=>!z.dead&&z.type==='heart')&&!room){fl.htD=1;S.smash();S.win();shake(7);banner('THE CORE WENT DARK','THE EXIT IS OPENING','#7ae08a',1)}
@@ -179,7 +179,7 @@ const SUR2={
 function answer(it){it.used=1;it.rg=0;S.click();const q=Math.random(),d=depth(cur.f);
  if(q<.38){say('"...HE IS RIGHT BEHIND YOU."');it.cb=.9;it.cf=()=>{S.wail();if(SGI===1||SGI===3){const z=mkZ('ghost',P.x-P.face*62,false);z.st='roar';z.tm=.8}else{sideSpawn('run',-P.face);sideSpawn('run',-P.face)}}}
  else if(q<.72){say('"LOOK UP. I LEFT IT FOR YOU."');it.cb=.9;it.cf=()=>{supply(it.x,['ammo','med','flare','cash']);pay(it.x,18+d*2)}}
- else{say('"DONT GO DOWN. SHE IS WAITING."');it.cb=.7;it.cf=()=>{pay(it.x,14+d*1.5)}}}
+ else{say('"DON\'T GO DOWN. SHE IS WAITING."');it.cb=.7;it.cf=()=>{pay(it.x,14+d*1.5)}}}
 function updPhones(dt){for(const it of cur.inter){if(it.cb>0&&(it.cb-=dt)<=0)it.cf();if(it.k!=='phone'||!it.rg)continue;it.rt-=dt;it.pt-=dt;if(it.pt<=0){it.pt=1.7;S.phone(it);alertZ(it.x,170)}
   if(it.rt<=0){it.rg=0;it.used=1;say('IT STOPPED RINGING. THEY ARE COMING.');for(let i=0;i<3;i++)sideSpawn(hType(),i%2?1:-1)}}}
 // ---- rooms ----

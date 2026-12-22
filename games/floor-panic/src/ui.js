@@ -56,7 +56,7 @@ function gadget(){// one line per building: the thing you have to look after
  const m=Math.round((cur.er?P.x-g.x:g.x-P.x)/8);return m<0?[Math.sin(T*14)>0?'GAS : GET OUT!':'','#ff5a4a']:['GAS : '+m+' M',m<9?'#ffab3a':'#b8d44a']}
 function objective(){const ev=cur.ev;
  if(room){const e=room.ev;if(e.k==='trap')return['SURVIVE',RED];if(e.k==='rw'&&e.st===1)return['WAVE '+Math.max(1,e.w)+' / '+e.n+'  DOOR LOCKED',RED];
-  if(room.bear&&!room.bear.done&&room.bear.p>0)return['DONT LOOK AWAY FROM IT','#ff8a6a'];if(room.shut)return['THE DOOR IS LOCKED',RED];
+  if(room.bear&&!room.bear.done&&room.bear.p>0)return['DON\'T LOOK AWAY FROM IT','#ff8a6a'];if(room.shut)return['THE DOOR IS LOCKED',RED];
   if(room.k==='safe'&&room.inter.some(i=>i.k==='safe'&&i.on&&!i.used))return['CRACKING '+Math.round(room.inter.find(i=>i.k==='safe').p*100)+'%',GLD];if(e.air!=null)return e.air>0?['AIR '+Math.ceil(e.air)+' S','#b8d44a']:['NO AIR!',RED];return['HOME '+room.d.num,GRY]}
  if(cur.hd)return['HORDE! THE EXIT IS BLOCKED',Math.sin(T*10)>0?'#ff6a5a':RED];
  if(locked())return[(cur.type==='arm'?'ALARM  ':'LOCKDOWN  ')+Math.min(ev.k,ev.n)+' / '+ev.n,RED];
@@ -144,7 +144,7 @@ function drawNewGun(){if(!newG||state!=='play'||P.dead)return;const g=newG.id,t=
  T7('NEW GUN',x+w-5,y+5,GRNC,2);S2.slice(0,2).forEach((s,i)=>{const yy=y+17+i*11;text(bx,s[0],x+106,yy,GRY,1);T7(String(s[1]),x+w-5,yy-1,WHT2,2);statBar(x+106,yy+6,w-111,s[2],s[3],3)});
  GUNS[g].tr.forEach((s,i)=>text(bx,'+ '+s,x+106,y+42+i*8,'#c8e08a',1));bx.globalAlpha=1}
 function drawBanner(){
- if(!BN)return;const t=BN.t,D=BN.small?2.2:2.8,a=t<.18?t/.18:t>D-.5?Math.max(0,(D-t)/.5):1;bx.globalAlpha=a;const cx=UW/2,dn=newG?.24:0;
+ if(!BN)return;const t=BN.t,D=BN.small?2.2:2.5,a=t<.18?t/.18:t>D-.35?Math.max(0,(D-t)/.35):1;bx.globalAlpha=a;const cx=UW/2,dn=newG?.24:0;
  if(BN.small){const y=Math.round(uY(SH*(.17+dn)));T7(BN.big,cx,y,BN.col,1,UW>=300?2:1);if(BN.sub)T7(BN.sub,cx,y+(UW>=300?18:11),'#d8d5cc',1)}
  else{const y=Math.round(uY(SH*(.23+dn))),k=UW<230?3:4;T7(BN.big,cx,y,BN.col,1,k);const w=Math.round(Math.min(1,t*2.2)*Math.max(60,tw7(BN.sub)+20));R(cx-w/2,y+7*k+4,w,1,'rgba(236,233,224,.5)');if(BN.sub)T7(BN.sub.slice(0,Math.floor(t*40)),cx,y+7*k+8,'#c8c6be',1)}
  bx.globalAlpha=1}
@@ -155,7 +155,8 @@ function drawSub(){
   // upright phone: on the black strip under the picture, so the words hide nobody
   y=low?Math.round(sB+Math.min(6,(free-L.length*10+3)/2)):Math.round(Math.max(BN&&BN.small&&BN.t<2.1?uY(SH*.17)+(UW>=300?30:22):side,Math.min(uY(P.y-(P.nm>0?56:46)),pY)-L.length*10));
  L.forEach((l,i)=>{const q=l.slice(0,Math.max(0,n));n-=l.length+1;if(!q)return;const x=Math.round(cx-tw7(l)/2);for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]])T7(q,x+a,y+i*10+b,'#000',0,1,null);T7(q,x,y+i*10,v?'#ffe9a8':'#fff',0,1,null)})}
-function drawPops(){for(const p of PU){const a=p.t>.7?Math.max(0,(1-p.t)/.3):1;bx.globalAlpha=a;T7(p.s,uX(p.x),uY(p.y)-p.t*12,p.c,1)}bx.globalAlpha=1}
+// floating words: one that would cover another starts a line higher
+function drawPops(){for(const p of PU){const x=uX(p.x);if(p.o==null){p.w=tw7(p.s);p.o=0;for(let i=0;i<8;i++){const y=uY(p.y)-p.o;if(!PU.some(q=>q!==p&&q.o!=null&&Math.abs(uX(q.x)-x)<(q.w+p.w)/2+3&&Math.abs(uY(q.y)-q.t*12-q.o-y)<9))break;p.o+=9}}bx.globalAlpha=p.t>.7?Math.max(0,(1-p.t)/.3):1;T7(p.s,x,uY(p.y)-p.t*12-p.o,p.c,1)}bx.globalAlpha=1}
 // ================= menus =================
 const card=(x,y,w,h,hov,c)=>{panel(x,y,w,h);if(hov){R(x+1,y+1,w-2,h-2,'rgba(255,255,255,.06)');R(x,y,w,1,c);R(x,y+h-1,w,1,c);R(x,y,1,h,c);R(x+w-1,y,1,h,c)}};
 function cardGrid(items,cw,ch,top,draw,mc=99,gp=5){

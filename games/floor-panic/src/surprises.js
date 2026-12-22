@@ -143,7 +143,7 @@ function enterRoom(it){
   unstash(rm.st);rm.st=null;it.d.vis=1;
   if(first){for(const x of rm.lurk)lurker(x,rng(rm.sd+(x|0)),depth(cur.f));for(const [ty,x,m] of rm.mk){const z=mkZ(ty,x,false);z.wan=0;if(m===2){z.st='down';z.wr=20}}}
   P.x=rm.dc;P.y=FY;P.vx=P.kx=P.vy=0;P.onG=true;P.mv=0;near=null;rm.la=rm.lamp.on?1:0;snapCam();SUBS.length=0;subCur=null;if(BN&&!BN.small)BN=null;
-  if(first){run.rooms++;mis('room');const m={lurk:['ITS PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['THEY ARE LYING EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?'],altar:['GLOWING SPORES... BREATHING THEM IN CHANGES YOU.'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DONT LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['THERE IS A TUNE COMING FROM THAT CRIB.'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
+  if(first){run.rooms++;mis('room');const m={lurk:['IT\'S PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['THEY ARE LYING EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?'],altar:['GLOWING SPORES... BREATHING THEM IN CHANGES YOU.'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DON\'T LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['THERE IS A TUNE COMING FROM THAT CRIB.'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
  }))return;
  S.door();
 }
@@ -175,7 +175,7 @@ function openChest(it){
 function talkNb(it){
  if(it.bit){it.st='talk';it.bt=1.3;say('"PLEASE... I FEEL SO COLD..."');return}
  it.used=1;it.st='talk';it.go=2.6;const d=depth(cur.f);
- if(room.k==='nb'){run.obj++;run.nb.push(it.nm);say(it.nm+': "YOU SAVED ME! I WONT FORGET THIS."');banner('NEIGHBOUR SAVED',it.nm+' IS SAFE','#7ae08a',1)}else say('"TAKE THIS. I DONT NEED IT ANYMORE."');
+ if(room.k==='nb'){run.obj++;run.nb.push(it.nm);say(it.nm+': "YOU SAVED ME! I WON\'T FORGET THIS."');banner('NEIGHBOUR SAVED',it.nm+' IS SAFE','#7ae08a',1)}else say('"TAKE THIS. I DON\'T NEED IT ANYMORE."');
  S.perk();pay(it.x,12+d*1.5,{l:['ammo',Math.random()<.45&&'med',Math.random()<.5&&'flare']});if(Math.random()<.14){const g=newGun();if(g)drop('gun',it.x,FY-20,{g,vx:0,vy:-165})}
 }
 function useAltar(it){if(P.hp<=P.mhp*.36){S.deny();say('I AM TOO INFECTED ALREADY.');return}it.used=1;P.hp-=P.mhp*.35;hurtFx=1;S.shade();S.roar();puff(it.x,FY-24,14,1,SPO,1);puff(it.x,FY-24,14,-1,SPO,1);S.cough();openPerk()}
@@ -187,7 +187,7 @@ function updRoom(dt){
  if(rm.sc>0){rm.sc+=dt;if(rm.sc<.05)S.ring();if(rm.sc>.55&&rm.lamp.on){rm.lamp.on=false;S.pdown();for(const g of rm.glow)if(g.k==='tv')g.on=0}if(rm.sc>1.5&&!rm.sc2){rm.sc2=1;S.ambush();roomSpawn('run',rm.x0+12);roomSpawn('run',rm.x1-12);if(depth(cur.f)>7)roomSpawn()}if(rm.sc>3.2){rm.sc=0;rm.lamp.on=true}}
  if(ev.k==='trap'){ev.t-=dt;if(ev.t<=0&&ev.sp<ev.n&&aliveN()<5+depth(cur.f)*.2){ev.t=rnd(.5,1);ev.sp++;roomSpawn()}
   if(ev.sp>=ev.n&&!aliveN()){ev.k='done';rm.shut=0;rm.lamp.on=true;S.win();say('THE DOOR IS OPEN AGAIN.');big(ev.x)}}
- if(ev.air!=null){ev.air-=dt;rm.gasK=Math.min(.9,.42+rm.t*.035);if(ev.air<=0&&!P.dead){P.burnT-=dt;if(P.burnT<=0){P.burnT=.5;burnP(4);if(!ev.w){ev.w=1;say('I CANT BREATHE!')}}}}
+ if(ev.air!=null){ev.air-=dt;rm.gasK=Math.min(.9,.42+rm.t*.035);if(ev.air<=0&&!P.dead){P.burnT-=dt;if(P.burnT<=0){P.burnT=.5;burnP(4);if(!ev.w){ev.w=1;say('I CAN\'T BREATHE!')}}}}
  for(const it of rm.inter){
   if(it.bt>0){it.bt-=dt;if(it.bt<=0){it.gone=it.used=1;S.ambush(it);const z=mkZ('run',it.x,true);z.stun=.25;shake(5)}}
   if(it.go>0&&(it.go-=dt)<=0){it.gone=1;S.door(it);dust(it.x,FY,6)}

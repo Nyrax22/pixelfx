@@ -42,7 +42,9 @@ void main(){vec2 p=v;if(p.y<0.||p.y>${GH}.){gl_FragColor=vec4(0,0,0,1);return;}
  vec2 s=gl_FragCoord.xy*W.xy;float sx=smoothstep(0.,W.z,s.x)*smoothstep(0.,W.z,1.-s.x);c*=sx*sx*.96+.04*sx;
  c*=smoothstep(0.,5.,p.y)*(1.-smoothstep(${GH-15}.,${GH-1}.,p.y));
  vec2 vg=vec2((s.x-.5)*1.5,(p.y/${GH}.-.5)*.9);c*=1.-dot(vg,vg)*.42;
- float ed=smoothstep(.15,.75,length(vec2((s.x-.5)*1.7,(p.y/${GH}.-.5)*1.05)));c=mix(c,mix(vec3(c.r*.6+.21,c.g*.72+.25,c.b*.25+.02),vec3(c.r*.7+.36,c.g*.55+.13,c.b*.25),W.w),ed*min(1.,X.y));float ev=smoothstep(.2,.8,length(vec2((s.x-.5)*1.75,(p.y/${GH}.-.5)*1.1))+.07*sin(p.x*.11+sin(p.y*.17+T*.7)*2.)+.05*sin(p.y*.23-p.x*.07));c=mix(c,vec3(c.r*.45+.05,c.g*.72+.15,c.b*.3+.02),ev*min(1.,X.z));
+ // the flash of a bite and the green of the infection are a soft ring inside the picture: they fade out before its border
+ float wn=smoothstep(0.,30.,p.y)*(1.-smoothstep(${GH-38}.,${GH-5}.,p.y))*smoothstep(0.,.09,s.x)*smoothstep(0.,.09,1.-s.x);
+ float ed=wn*smoothstep(.15,.75,length(vec2((s.x-.5)*1.7,(p.y/${GH}.-.5)*1.05)));c=mix(c,mix(vec3(c.r*.6+.21,c.g*.72+.25,c.b*.25+.02),vec3(c.r*.7+.36,c.g*.55+.13,c.b*.25),W.w),ed*min(1.,X.y));float ev=wn*smoothstep(.2,.8,length(vec2((s.x-.5)*1.75,(p.y/${GH}.-.5)*1.1))+.07*sin(p.x*.11+sin(p.y*.17+T*.7)*2.)+.05*sin(p.y*.23-p.x*.07));c=mix(c,vec3(c.r*.45+.05,c.g*.72+.15,c.b*.3+.02),ev*min(1.,X.z));
  c+=(h2(gl_FragCoord.xy+fract(T)*61.)-.5)*(.012+.035*(1.-lu)*lu*2.);
  gl_FragColor=vec4(c*Y.x,1.);}`;
 function glInit(){
