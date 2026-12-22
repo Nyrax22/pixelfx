@@ -84,7 +84,7 @@ export const WILD = [
   [['soldierBlack', 3.5, 1], ['soldier', 2, 1], ['craneInk', 2.5, 1], ['skMage', 1.6, 1], ['wraith', 2, 1], ['golemRock', 0.8, 1], ['slimeGold', 0.3, 1]],
 ];
 // Night raids: [kind, cost, from day]
-export const RAID = [['slime', 1, 1], ['crane', 1, 1], ['wolf', 1.3, 2], ['frog', 1.3, 3], ['skeleton', 1.2, 3], ['soldier', 1.7, 4], ['skRogue', 1.6, 5], ['craneBlue', 1.4, 5], ['wraith', 1.8, 6], ['golem', 4, 6], ['skWarrior', 2.4, 7], ['slimeRed', 1.3, 8], ['wolfGrey', 1.8, 9], ['skMage', 2.2, 9], ['craneInk', 1.7, 11], ['wolfIce', 1.8, 12], ['soldierBlack', 2.4, 13], ['golemRock', 4.4, 14]];
+export const RAID = [['slime', 1, 1], ['crane', 1, 1], ['wolf', 1.3, 2], ['frog', 1.3, 3], ['skeleton', 1.2, 3], ['soldier', 1.7, 4], ['skRogue', 2, 5], ['craneBlue', 1.4, 5], ['wraith', 1.8, 6], ['golem', 4, 6], ['skWarrior', 2.4, 7], ['slimeRed', 1.3, 8], ['wolfGrey', 1.8, 9], ['skMage', 2.2, 9], ['craneInk', 1.7, 11], ['wolfIce', 1.8, 12], ['soldierBlack', 2.4, 13], ['golemRock', 4.4, 14]];
 // The big ones that come on boss nights.
 export const CHIEFS = [['slime', ['왕방울', 'King Blob']], ['wolf', ['붉은 갈기', 'Redmane']], ['golem', ['걸어 다니는 상자', 'The Walking Crate']], ['skWarrior', ['뼈 장군', 'General of Bones']], ['frog', ['천 번 접힌 개구리', 'The Thousand-fold Frog']], ['wolfIce', ['겨울 이빨', 'Wintertooth']], ['soldierBlack', ['검은 근위대장', 'Captain of the Black Guard']], ['golemRock', ['산을 진 골렘', 'The Mountain-bearer']]];
 // What the fallen leave: [material or food, chance, least, most]

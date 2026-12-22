@@ -18,7 +18,7 @@ import { settings, saveSlot } from './core/save.js';
 import { clamp, damp, TAU } from './core/math.js';
 import { HEROES } from './data/heroes.js';
 import { lvGain } from './data/enemies.js';
-import { RARITY, rollItem, itemName, BASES, UNIQ, itemPower } from './data/items.js';
+import { RARITY, rollItem, itemName, BASES, UNIQ, itemPower, rollUniq, uniqOf } from './data/items.js';
 import { powerFold, powerKill } from './combat/powers.js';
 import { heroStats, xpNeed, MAXLV, BAG } from './rpg/state.js';
 import { THEMES } from './data/themes.js';
@@ -71,6 +71,9 @@ export class Game {
   }
   give(it, quiet) { const S = this.S; if (S.inv.length >= BAG) { const w = S.inv.filter((q) => !q.lock).sort((a, b) => itemPower(a) - itemPower(b))[0]; if (w) { S.inv.splice(S.inv.indexOf(w), 1); this.addGold(20 + w.l * 4); this.toast(['가방이 가득 차 약한 장비를 팔았습니다.', 'Bag full: sold your weakest piece.']); } } it.n = 1; S.inv.push(it); if (it.r >= 3) S.st.epic = (S.st.epic || 0) + 1; if (!quiet) { this.ui.item(it); this.sfx(it.r >= 3 ? 'rare' : 'item'); } if (it.q) { (S.uq ||= {})[it.q] = (S.uq[it.q] || 0) + 1; this.found?.('uniq', it.q); this.save?.(); } this.track('item', 1, it); return it; }
 
+  // The piece of gear that only this chief, guardian or king has. The first time it is sure to fall.
+  relic(by, x, z, lv, p = 0.35) { const S = this.S, id = uniqOf(by); if (!id || (S.uq?.[id] && Math.random() > p)) return; this.drop(x, z, { item: rollUniq(id, lv, [HEROES[S.hero].weapon, ...this.classes()]) }); this.sfx('rare', { x, z }); }
+
   /* ---- time ---- */
   stop(s) { this.stopT = Math.min(0.16, Math.max(this.stopT, s)); }
   slow(k, s) { this.slowK = k; this.slowT = Math.max(this.slowT, s); }
@@ -102,7 +105,7 @@ export class Game {
   // Seen again: by striking, or by standing up.
   reveal() { if (!this.hid) return; this.hid = false; this.doll?.tear(); this.ui.hidden?.(false); }
   tryFold() {
-    const h = this.hero, S = this.S; if (this.locked || h.state === 'dead') return false; if (this.foldCd > 0) { if (S.flags.fold) { this.sfx('deny'); this.ui.inkLow?.(); } return false; } if (!S.flags.fold) return false; if (this.flatLock > 0 || this.dimLock > 0) { this.sfx('deny'); this.toast(this.dimLock > 0 ? ['왕명 때문에 접거나 펼칠 수 없습니다!', 'The decree holds the page still!'] : ['높이가 없어 펼칠 수 없습니다!', 'There is no height left to unfold into!']); return false; }
+    const h = this.hero, S = this.S; if (this.locked || h.state === 'dead') return false; if (this.foldCd > 0) { if (S.flags.fold) { this.sfx('deny'); this.ui.inkLow?.(); } return false; } if (!S.flags.fold) return false; if (this.flatLock > 0 || this.dimLock > 0) { this.sfx('deny'); this.toast(this.dimLock > 0 ? ['왕명 때문에 접거나 펼칠 수 없습니다!', 'The decree holds the page still!'] : this.flatMsg || ['높이가 없어 펼칠 수 없습니다!', 'There is no height left to unfold into!']); return false; }
     if (!this.flat) { if (this.ink < 12) { this.sfx('deny'); this.ui.inkLow?.(); return false; } if (this.noFold) { this.sfx('deny'); this.toast(this.noFold); return false; } this.ink -= 4; this.setFlat(true); return true; }
     const s = this.level.unfoldSpot(h.x, h.z, 1.15); if (!s) { this.sfx('deny'); this.toast(['여기서는 펼칠 수 없습니다. 땅 위로 가세요.', 'No room to unfold here. Get over solid ground.']); this.e.addKick(0.12, 0, 1); return false; } h.x = s.x; h.z = s.z; this.setFlat(false); return true;
   }
@@ -159,7 +162,7 @@ export class Game {
   npc(id) { return this.npcs.find((n) => n.id === id); }
 
   /* ---- loading a map ---- */
-  clearMap() { this.hid = false; this.foldCd = 0; if (this.doll) { this.doll.remove(); this.doll = null; } if (this.isle && !this.isle.keep) this.isle.leave(); if (this.gp) { this.gp.remove(); this.gp = null; } this.runner.clear(); this.combat.clear(); this.parts.clear(); this.decals.clear(); for (const l of [this.enemies, this.things, this.npcs]) { for (const o of l) if (!o.gone) o.remove(); l.length = 0; } for (const m of [...this.extra]) this.unmesh(m); this.lights = []; this.tokens = 0; this.boss = null; this.ui.boss?.(null); this.sw = {}; this.camAt = null; this.noFold = null; this.flatLock = this.dimLock = 0; this.zoomT = 0; this.stopT = this.slowT = 0; this.level?.dispose(); this.level = null; }
+  clearMap() { this.hid = false; this.foldCd = 0; if (this.doll) { this.doll.remove(); this.doll = null; } if (this.isle && !this.isle.keep) this.isle.leave(); if (this.gp) { this.gp.remove(); this.gp = null; } this.runner.clear(); this.combat.clear(); this.parts.clear(); this.decals.clear(); for (const l of [this.enemies, this.things, this.npcs]) { for (const o of l) if (!o.gone) o.remove(); l.length = 0; } for (const m of [...this.extra]) this.unmesh(m); this.lights = []; this.tokens = 0; this.boss = null; this.ui.boss?.(null); this.sw = {}; this.camAt = null; this.noFold = this.flatMsg = null; this.flatLock = this.dimLock = 0; this.zoomT = 0; this.stopT = this.slowT = 0; this.level?.dispose(); this.level = null; }
   // level: already built (the island is loaded step by step behind a cover).
   loadMap(map, at, level) {
     if (!level) this.clearMap(); const th = THEMES[map.theme]; this.level = level || new Level(map, th, this.e); this.map = map; if (this.flat) { this.flat = false; this.ui.flat(false); this.audio?.fold(false); } this.e.setFlat(false); this.parts.ambient(AMB[th.amb] || null); this.setParty(); const p = typeof at === 'string' ? map.marks[at] : at; const h = this.hero, q = p || map.marks.start || { x: map.ww / 2, z: map.wh / 2 }; for (const id in this.heroes) { const a = this.heroes[id]; a.x = q.x; a.z = q.z; a.air = a.vair = 0; a.kx = a.kz = a.vx = a.vz = a.pt = 0; a.gy = 99; this.level.ground(a, true); a.end(); a.clip = null; } if (q.yaw !== undefined) h.yaw = h.yawTo = q.yaw; this.safe = { x: q.x, z: q.z };

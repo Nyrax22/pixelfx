@@ -1,5 +1,5 @@
 // The book menu (party, bag, quests, map, bestiary, settings), the shop, the smith and travelling.
-import { UI } from './ui.js';
+import { UI, itPic } from './ui.js';
 import { h, svg, fmt } from './dom.js';
 import { icon } from './icons.js';
 import { t, lang } from '../core/i18n.js';
@@ -18,7 +18,6 @@ import * as pic from '../gfx/portrait.js';
 const I = (n) => svg(icon(n)), SLOT = { w: ['무기', 'Weapon'], a: ['방어구', 'Armour'], c: ['장신구', 'Charm'] };
 export const SKCOST = [1, 1, 2, 2, 3], SKNEED = { s1: 1, s2: 2, ult: 4, tr: 3 };
 const pct = (v) => Math.round(v * 1000) / 10 + '%', hex = (c) => '#' + c.toString(16).padStart(6, '0');
-const itPic = (it) => { const b = BASES[it.b]; if (b.k === 'w') return h('i', { style: `background-image:url(${pic.thing(b.m)})` }); const s = I(b.ic); s.style.color = b.c; return s; };
 const MAIN_ = { ATK: ['공격력', 'Attack'], DEF: ['방어력', 'Defence'], HP: ['체력', 'HP'] };
 const statRow = (k, v) => [t(MAIN_[k] || STATS[k].n), MAIN_[k] ? fmt(v) : (STATS[k].p ? (Math.round(v * 10) / 10) + '%' : fmt(v))];
 
@@ -77,7 +76,7 @@ Object.assign(UI.prototype, {
 
   /* ---- bestiary and achievements ---- */
   pg_beast(L, R) {
-    const g = this.g, S = g.S, A = { ...ENEMIES, ...BOSSES }, ach = this.btab === 'ach'; L.append(h('div.seg', [[0, ['적', 'Foes']], ['ach', ['업적', 'Feats']]].map(([k, n]) => h('div.btn' + ((k === 'ach') === ach ? '.sel' : ''), { onclick: () => { this.btab = k; g.sfx('uiMove'); this.page('beast'); } }, t(n)))));
+    const g = this.g, S = g.S, A = { ...ENEMIES, ...BOSSES }, ach = this.btab === 'ach'; L.append(h('div.seg', [[0, ['적', 'Foes']], ['uq', ['고유 장비', 'Treasures']], ['ach', ['업적', 'Feats']]].map(([k, n]) => h('div.btn' + (k === (this.btab || 0) ? '.sel' : ''), { onclick: () => { this.btab = k; g.sfx('uiMove'); this.page('beast'); } }, t(n))))); if (this.btab === 'uq') { this.uniqs(L, R); return; }
     if (ach) { const l = g.quests.achs(), half = Math.ceil(l.length / 2), row = (a) => h('div.li', { style: 'display:flex' + (a.done ? '' : ';opacity:.8') }, I(a.done ? 'medal' : 'lock'), h('div', { style: 'flex:1' }, t(a.n), h('small', t(a.d)), h('div.bar', { style: 'height:calc(var(--u)*1.3)' }, h('i', { style: `width:${Math.min(100, (a.v / a.max) * 100)}%` }))), h('span.r', `${fmt(Math.min(a.v, a.max))}/${fmt(a.max)}`)); L.append(h('div.scr', l.slice(0, half).map(row))); R.append(h('div.sub', t(['업적을 이룰 때마다 잉크 결정을 얻습니다.', 'Each feat rewards ink crystals.'])), h('div.scr', l.slice(half).map(row))); return; }
     const ids = Object.keys(A), cur = ids.includes(this.bsel) ? this.bsel : ids.find((i) => S.beast[i]); L.append(h('div.scr', h('div.grid', ids.map((i) => { const k = S.beast[i]; return h('div.btn.cell' + (i === cur ? '.sel' : '') + (k ? '' : '.off'), { onclick: () => { this.bsel = i; g.sfx('uiMove'); this.page('beast'); } }, k ? h('i', { style: `background-image:url(${pic.face(i)})` }) : '?'); })))); if (!cur) { R.append(h('div.empty', t(['쓰러뜨린 적이 여기에 기록됩니다.', 'Foes you defeat are recorded here.']))); return; }
     const e = A[cur], W = { '2D': ['2D에서 약함', 'Weak in 2D'], '3D': ['3D에서 약함', 'Weak in 3D'] }[e.weak]; R.append(h('div.h', t(e.name), h('small', t(['처치 {n}', 'Defeated {n}'], { n: S.beast[cur] || 0 }))), h('div.bodyp', { style: `background-image:url(${pic.body(cur, [], 400, 400)});max-height:55%` }), h('div.rowb', W ? h('span.pill', { style: `background:${e.weak === '2D' ? '#2f86b8' : '#d0742a'}` }, t(W)) : null, e.fly ? h('span.pill', t(['비행', 'Flying'])) : null, e.shield ? h('span.pill', t(['방패', 'Shield'])) : null, e.resist ? h('span.pill', t(e.resist === 'fire' ? ['불에 강함', 'Resists fire'] : ['얼음에 강함', 'Resists ice'])) : null), h('div.txt', t(e.info || ['', ''])));

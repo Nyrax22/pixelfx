@@ -24,6 +24,7 @@ import { BOSSES } from './actors/boss.js';
 import './survival/run.js';
 import { START_W } from './ui/isle.js';
 import './ui/jobs.js';
+import './ui/night.js';
 import { loadArt } from './ui/map.js';
 import * as DATA from './survival/data.js';
 import { VERSES, rollVerses } from './survival/verses.js';

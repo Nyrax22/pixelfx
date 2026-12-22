@@ -5,6 +5,7 @@ export const HINTS = {
   craft: { ic: 'pick', b: 'craft', n: ['도구 만들기', 'Making Tools'], t: ['바위를 쳐서 돌을 모은 뒤, 작업대 곁에서 {craft}을 누르세요.', 'Break rocks for stone, then press {craft} beside the workbench.'] },
   fire: { ic: 'fire', b: 'craft', n: ['밤이 오기 전에', 'Before Dark'], t: ['불빛 안에는 적이 생기지 않고 체력도 찹니다. {craft}으로 모닥불을 피우세요.', 'Nothing appears within firelight, and it heals you. Light a campfire with {craft}.'] },
   chest: { ic: 'gem', n: ['글귀', 'Verses'], t: ['상자에는 글귀가 있습니다. 글귀는 겹칠수록 강해지고 이번 모험이 끝날 때까지 남습니다.', 'Chests hold verses. They stack, and stay with you until the run ends.'] },
+  forecast: { ic: 'moon', n: ['밤 예보', 'Night Forecast'], t: ['몬스터는 밤마다 강해집니다. 오른쪽 위 날짜를 누르면 오늘 밤과 앞으로 올 밤을 볼 수 있습니다. 많이 쓰러뜨릴수록 새벽 전리품이 좋아집니다.', 'Foes grow stronger every night. Touch the day at the top right to see tonight and the nights to come. The more you beat, the better the spoils at dawn.'] },
   night: { ic: 'moon', n: ['첫 밤', 'The First Night'], t: ['해가 지면 적이 몰려옵니다. 울타리를 두르고 불 곁에서 싸우면 한결 쉽습니다.', 'Foes swarm after sunset. A fence and a fire make it much easier.'] },
   totem: { ic: 'skull', n: ['싸움 말뚝', 'Battle Totems'], t: ['말뚝을 깨우면 적이 나타납니다. 모두 이기면 글귀 셋 가운데 하나를 고릅니다.', 'Wake a totem and foes appear. Beat them all to choose one of three verses.'] },
   guard: { ic: 'crown', n: ['다섯 수호자', 'Five Guardians'], t: ['지도의 붉은 표식마다 수호자가 있습니다. 찢긴 표지 다섯 장을 모으면 왕좌가 열립니다.', 'A guardian waits at every red mark on the map. Five torn pieces open the throne.'] },
