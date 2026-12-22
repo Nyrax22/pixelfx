@@ -42,7 +42,7 @@ window.BOT=async function(si,o={}){
   if(i%sl===0){
    const quiet=!room&&cur.type==='quiet'&&!cur.ev.up,vis=Z.filter(z=>!z.dead&&!z.qs&&!z.slp&&!(z.fk&&z.st==='idle')&&z.st!=='lurk'&&z.al>.12&&Math.abs(z.x-P.x)<200&&!(z.st==='down'&&Math.abs(z.x-P.x)>90)&&!inDark(z.x)||(!z.dead&&!z.qs&&!z.slp&&!(z.fk&&z.st==='idle')&&z.st!=='lurk'&&Math.abs(z.x-P.x)<60));
    const rank=z=>Math.abs(z.x-P.x)*(z.type==='egg'?1.4:z.type==='heart'?(z.st==='open'?.5:3):z.type==='stalk'?2:z.type==='gold'?.8:z.st==='idle'||z.st==='down'?1.6:1);
-   vis.sort((a,b)=>rank(a)-rank(b));const near1=vis[0];
+   vis.sort((a,b)=>rank(a)-rank(b));const near1=tgt&&!tgt.dead&&vis.includes(tgt)&&rank(tgt)<rank(vis[0])*1.4+8?tgt:vis[0];
    if(near1!==tgt){tgt=near1;react=tgt?(.13+Math.random()*.13)*(.5+skill*.75)*(o.slow?1.7:1):0;ex=g()*3*skill;ey=g()*4*skill}
    if(Math.random()<.12*sl/6){ex=g()*3.4*skill;ey=g()*4.5*skill}
    const cmd=[],boss=!room&&cur.type==='boss'&&!cur.ev.done,open=canExit(),dir=cur.er?1:-1,st=run.t-fl.t;

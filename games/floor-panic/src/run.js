@@ -22,8 +22,9 @@ const GAMB=[{k:'jack',w:8,ic:'cash',n:'JACKPOT! +$90'},{k:'cash',w:18,ic:'cash',
 const objFloor=f=>{const t=run.plan[f];return f>1&&t!=='shop'&&t!=='boss'&&(t!=='fire'||SGI===1)};
 function mkRun(si){setStage(si);const r=run={seed:(Math.random()*1e9)>>>0,si,f:TOP,deep:TOP,t:0,kills:0,heads:0,cash:0,earned:0,revived:false,spT:5,sbag:[],hbag:[],obj:0,objT:0,nb:[],cb:0,cbT:0,cg:0,cgT:0,rooms:0,nz:0,nzT:0,nzW:0,hdC:0,hq:[],hqT:0};r.plan=makePlan();for(let f=2;f<=TOP;f++)if(objFloor(f))r.objT++;
  FLR.clear();FLU=[];ST=null;uiP=null;gam=null;ts=1;slowT=0;TRN=null;RIDE=null;room=null;cur=null;shopTab=0;BN=null;SUBS.length=0;subCur=null}
+let KIT=null;// what you carried into this building: trying again gives it back
 function newRun(si,keep){
- const o=keep&&P&&run?{own:P.own,pk:P.pk,vest:P.vest,sil:P.sil,dmgUp:P.dmgUp,mhp:P.mhp,fl:Math.max(3,P.fl),med:Math.max(1,P.med),g:P.g,cash:run.cash}:null;
+ const o=keep===2?KIT&&KIT.si===si?JSON.parse(KIT.s):null:keep&&P&&run?{own:P.own,pk:P.pk,vest:P.vest,sil:P.sil,dmgUp:P.dmgUp,mhp:P.mhp,fl:Math.max(3,P.fl),med:Math.max(1,P.med),g:P.g,cash:run.cash}:null;if(keep!==2)KIT=o?{si,s:JSON.stringify(o)}:null;
  mkRun(si);P=mkP();
  if(o){run.cash=o.cash;delete o.cash;Object.assign(P,o);P.hp=P.mhp;refill(.5);for(const g in P.own)P.own[g].m=magOf(g)}
  else{run.cash=SG.cash;P.fl=[2,5,3,3,3][si];P.med=si?2:1}// one pistol and some money: everything else is bought on the way down
@@ -56,7 +57,7 @@ function spawnFloor(fl){
  for(let i=0;i<n;i++){const t=ty==='start'&&SGI===0?'walk':ty==='boss'&&SGI===3?'doll':ztype(),z=mkZ(t,at(),false);if(SGI!==1&&(t==='walk'||t==='run')&&Math.random()<.1+u*.2&&ty!=='start'&&!(fl.lul>0)){z.st='down';z.wan=0;z.oy=rnd(0,4)}}
  const R2=rng(fl.sd+7),nc=ty==='fire'?7:ty==='chase'?6:ty==='quiet'?5:2,L=(k,x,o)=>PK.push({k,x,y:FY,vx:0,vy:0,t:1,oy:R2()*3-1,...o});
  for(let i=0;i<nc;i++)L('cash',CX0+80+R2()*(span-160),{v:(6+(R2()*7|0))*(nc>4?2:1)});
- if(R2()<.4)L('ammo',CX0+100+R2()*(span-200));if(R2()<.3)L('med',CX0+100+R2()*(span-200));if(R2()<(SGI===1?.6:.25))L('flare',CX0+100+R2()*(span-200));
+ if(R2()<.4)L('ammo',CX0+100+R2()*(span-200));if(R2()<.2)L('med',CX0+100+R2()*(span-200));if(R2()<(SGI===1?.6:.25))L('flare',CX0+100+R2()*(span-200));
  if(ty==='elite')fl.ev.boss=mkZ('scream',eIn+dir*span*.72,false);
  if(ty==='hunt'){const m=5+Math.round(u*4);for(let i=0;i<m;i++)mkZ('shade',eIn+dir*(190+i*(span-260)/m),false)}
  if(ty==='nest'){for(let i=0;i<4;i++){const z=mkZ('bloat',MID+(i-1.5)*62+rnd(-10,10),false);z.wan=0}for(let i=0;i<2;i++)mkZ('spit',at(),false)}
@@ -154,7 +155,7 @@ function bossDown(z){cur.ev.done=true;ts=.25;slowT=1.3;shake(12);S.roar();banner
 // 100% infected: you fall, twitch, and get up again as one of them
 function die(){if(P.dead)return;P.dead=true;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();pool(P.x,60,20);SUBS.length=0;subCur=null}
 async function revive(){if(run.revived)return;state='busy';const ok=await rewarded();if(ok){run.revived=true;P.dead=false;P.hp=Math.round(P.mhp*.7);P.fv=0;P.inv=2.5;P.vy=0;P.y=FY;if(cur.gas&&!cur.gas.off&&!room)cur.gas.x+=(cur.er?-1:1)*160;for(const z of Z)if(!z.dead&&Math.abs(z.x-P.x)<110){z.kv+=sgn(z.x-P.x)*170/z.t.m;z.stun=1.3}S.heal();ts=1;setState('play')}else setState('dead')}
-async function retry(){state='busy';const s=SGI;await commercial();newRun(s)}
+async function retry(){state='busy';const s=SGI;await commercial();newRun(s,2)}
 async function nextStage(){state='busy';const s=SGI+1;await commercial();newRun(s,1)}
 const STARN=()=>['ESCAPED','ALL '+SG.ob+' '+run.obj+'/'+run.objT,'NO REVIVE UNDER '+Math.floor(SG.par/60)+':00'];
 function win(){run.won=true;for(const z of Z)z.dead=true;const sv=SV.st[SGI],a=[1,run.obj>=run.objT?1:0,!run.revived&&run.t<SG.par?1:0];run.stars=a;run.first=!sv.win;
@@ -192,7 +193,7 @@ function shopItems(){
  if(shopTab===0)return GO.slice(1).map(g=>({id:g,gun:g,n:GUNS[g].n,d:GUNS[g].ds,p:GUNS[g].price,own:!!P.own[g]}));
  if(shopTab===1)return GO.slice(1).filter(g=>P.own[g]).map(g=>{const gd=GUNS[g],pk=Math.ceil(gd.max*.5);return{id:'am',g,am:g,pk,n:gd.n,d:'+'+pk+' ROUNDS',p:gd.ap,dis:P.own[g].r>=gd.max}});
  return[
-  {id:'med',n:'CURE KIT',d:'INFECTION -45%',ic:'b_med',cnt:P.med+' / 4',p:40,dis:P.med>=4},
+  {id:'med',n:'CURE KIT',d:'INFECTION -45%',ic:'b_med',cnt:P.med+' / '+MEDX,p:40,dis:P.med>=MEDX},
   {id:'flare',n:'TORCH X2',d:'LIGHTS AND BURNS',ic:'b_torch',cnt:P.fl+' / 6',p:30,dis:P.fl>=6},
   {id:'vest',n:'VEST',d:'BITES HURT LESS',ic:'b_vest',cnt:'LV '+P.vest,p:90+P.vest*45},
   {id:'mod',n:'GUN MOD',d:'+15% DAMAGE',ic:'b_mod',cnt:'LV '+P.dmgUp,p:80+P.dmgUp*55},
@@ -228,7 +229,7 @@ async function freeSpin(){if(!gam.it.free||gam.spin>0||gam.after>0)return;state=
 function gambleResult(){
  const tot=GAMB.reduce((s,g)=>s+g.w,0);let q=Math.random()*tot,r=GAMB[0];for(const g of GAMB){q-=g.w;if(q<=0){r=g;break}}
  gam.res=r;gam.ic=r.ic;
- if(r.k==='jack'){run.cash+=90;S.win()}else if(r.k==='cash'){run.cash+=40;S.cash()}else if(r.k==='med'){P.med=Math.min(4,P.med+1);S.heal()}else if(r.k==='ammo'){refill(.5);S.pick()}
+ if(r.k==='jack'){run.cash+=90;S.win()}else if(r.k==='cash'){run.cash+=40;S.cash()}else if(r.k==='med'){P.med=Math.min(MEDX,P.med+1);S.heal()}else if(r.k==='ammo'){refill(.5);S.pick()}
  else if(r.k==='perk'){gam.after=.8;gam.perk=1;S.perk()}
  else if(r.k==='gun'){const g=newGun();if(g){giveGun(g);gam.res={...r,n:GUNS[g].n+'!',ic:g};gam.ic=g}else{refill(.6);gam.res={...r,n:'AMMO REFILL',ic:'ammo'};gam.ic='ammo'}}
  else if(r.k==='dud')S.deny();else{S.roar();gam.after=.8;gam.zed=1}

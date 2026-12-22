@@ -123,7 +123,7 @@ function genRoom(rm){
  rm.lamp={x:rm.x0+rm.w*(.4+Rr()*.2),on:!dark};rm.la=0;rm.lt=1;
  if(rm.pal[1]!=='tile')rm.rug=rm.x0+rm.w*(.3+Rr()*.4);
  if(Rr()<.4&&k!=='dealer'){const s=pk(k==='altar'?['PAY IN BLOOD']:k==='down'?['THEY ARE SLEEPING','SHHH']:k==='trap'?['DONT TOUCH IT','ITS A TRAP']:k==='mimic'?['IT HIDES INSIDE']:['HELP','WHY','HIDE','SORRY','DONT OPEN']),w=(s.length*8)/RS;for(let t=0;t<10;t++){const x=rm.x0+14+Rr()*(rm.w-28-w);if(clr(x+w/2,w/2+3)){rm.msg={s,x,y:22+Rr()*12};break}}}
- if(Rr()<.4)put('ammo');if(Rr()<.25)put('med');if(start||Rr()<.35)put('flare');
+ if(Rr()<.4)put('ammo');if(Rr()<.14)put('med');if(start||Rr()<(SGI===1?.35:.2))put('flare');
  // who is home?
  const hide=n=>{for(let i=0;i<n;i++){let x=at();if(Math.abs(x-rm.dc)<56)x=rm.dc+side*(56+Rr()*50);rm.lurk.push(clamp(x,rm.x0+14,rm.x1-14))}};
  rm.mk=[];
@@ -153,15 +153,15 @@ function exitRoom(){
  S.door();
 }
 const flareHint=()=>P.fl>0?(touchUI?'TAP THE TORCH TO LIGHT IT UP.':'PRESS F TO THROW A TORCH.'):'NO TORCHES. THE TRADER SELLS THEM.';
-function pay(x,c,o={}){const n=Math.min(9,Math.ceil(c/6)),y=o.y||FY-20;for(let i=0;i<n;i++)drop('cash',x,y,{vx:rnd(-80,80),vy:rnd(-200,-110),v:Math.max(1,Math.round(c/n))});for(const k of o.l||[])drop(k,x+rnd(-8,8),y,{vx:rnd(-55,55),vy:-150})}
+function pay(x,c,o={}){const n=Math.min(9,Math.ceil(c/6)),y=o.y||FY-20;for(let i=0;i<n;i++)drop('cash',x,y,{vx:rnd(-80,80),vy:rnd(-200,-110),v:Math.max(1,Math.round(c/n))});for(const k of o.l||[])if(k)drop(k,x+rnd(-8,8),y,{vx:rnd(-55,55),vy:-150})}
 const newGun=()=>{const un=GO.filter(g=>!P.own[g]&&GUNS[g].price<150+depth(cur.f)*22);return un.length?pick(un.slice(-4)):null};
 function big(x){// what the good boxes hold
- const d=depth(cur.f),q=Math.random(),g=q<.18?newGun():null;S.win();if(g)drop('gun',x,FY-20,{g,vx:rnd(-20,20),vy:-165});else if(q<.7)drop('perk',x,FY-20,{vx:0,vy:-165});else pay(x,36+d*2.5);pay(x,12+d*1.5,{l:[pick(['ammo','med']),'flare']})}
+ const d=depth(cur.f),q=Math.random(),g=q<.18?newGun():null;S.win();if(g)drop('gun',x,FY-20,{g,vx:rnd(-20,20),vy:-165});else if(q<.7)drop('perk',x,FY-20,{vx:0,vy:-165});else pay(x,36+d*2.5);pay(x,12+d*1.5,{l:[Math.random()<.65?'ammo':'med',Math.random()<.5&&'flare']})}
 function search(it){
  it.used=1;S.open();const x=it.x,d=depth(cur.f),rm=room;
  if(it.jk){S.boing();if(it.boo){S.ambush();shake(7);hurtFx=Math.max(hurtFx,.5);pop(x,FY-46,'BOO!','#ff4a3a');P.kx=sgn(P.x-x)*150;for(let i=0;i<2;i++){const z=mkZ('doll',x+rnd(-6,6),true);z.cool=.5+i*.2}return}big(x);return}
  if(it.mim||Math.random()<(rm&&rm.k==='loot'?.06:.1)){const z=mkZ(it.mim?(SGI===1?'cling':'run'):Math.random()<.65?'run':'walk',x,true);if(z.st==='ceil'){z.st='chase';z.y=FY}z.kv=sgn(P.x-x)*70;S.ambush();shake(5);hurtFx=Math.max(hurtFx,.35);pop(x,FY-46,'!!','#ff4a3a');if(it.mim)pay(x,10+d*2);return}
- pay(x,Math.round((6+Math.random()*10)*(1+d*.05)*(it.rich?2.2:1)),{l:[Math.random()<.42&&'flare',Math.random()<.35&&'ammo',Math.random()<.28&&'med',it.rich&&pick(['ammo','med'])].filter(Boolean)});
+ pay(x,Math.round((6+Math.random()*10)*(1+d*.05)*(it.rich?2.2:1)),{l:[Math.random()<(SGI===1?.4:.24)&&'flare',Math.random()<.35&&'ammo',Math.random()<.15&&'med',it.rich&&(Math.random()<.65?'ammo':'med')]});
  if(Math.random()<(it.rich?.12:.02)){const g=newGun();if(g)drop('gun',x,FY-20,{g,vx:rnd(-30,30),vy:-160})}
  if(it.sc)scare(rm,x);
 }
@@ -175,7 +175,7 @@ function talkNb(it){
  if(it.bit){it.st='talk';it.bt=1.3;say('"PLEASE... I FEEL SO COLD..."');return}
  it.used=1;it.st='talk';it.go=2.6;const d=depth(cur.f);
  if(room.k==='nb'){run.obj++;run.nb.push(it.nm);say(it.nm+': "YOU SAVED ME! I WONT FORGET THIS."');banner('NEIGHBOUR SAVED',it.nm+' IS SAFE','#7ae08a',1)}else say('"TAKE THIS. I DONT NEED IT ANYMORE."');
- S.perk();pay(it.x,12+d*1.5,{l:['ammo','med','flare']});if(Math.random()<.14){const g=newGun();if(g)drop('gun',it.x,FY-20,{g,vx:0,vy:-165})}
+ S.perk();pay(it.x,12+d*1.5,{l:['ammo',Math.random()<.45&&'med',Math.random()<.5&&'flare']});if(Math.random()<.14){const g=newGun();if(g)drop('gun',it.x,FY-20,{g,vx:0,vy:-165})}
 }
 function useAltar(it){if(P.hp<=P.mhp*.36){S.deny();say('I AM TOO INFECTED ALREADY.');return}it.used=1;P.hp-=P.mhp*.35;hurtFx=1;S.shade();S.roar();goo(it.x,FY-20,20,1);goo(it.x,FY-20,20,-1);openPerk()}
 function updRoom(dt){

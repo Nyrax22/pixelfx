@@ -87,7 +87,7 @@ Object.assign(BR,{
   z.oy=-2.5;z.x=z.hx0;z.bt=(z.bt||0)-dt;
   if(z.bt<=0){z.bt=clamp(.5+.9*z.hp/z.mhp,.5,1.4);if(adx<230)S.hbeat();z.pu=.18}z.pu=Math.max(0,(z.pu||0)-dt);
   if(z.st==='idle'){z.ot=(z.ot==null?1.2:z.ot)-dt;if(z.ot<=0&&adx<210&&!P.dead){z.st='open';z.tm=z.tw=2.6;S.squish();if(!run.htH){run.htH=1;say('THAT IS WHAT KEEPS THE EXIT SHUT.','SHOOT IT WHILE IT IS OPEN.')}
-    if(Z.filter(q=>!q.dead&&q.ch===z).length<3){const n=1+(Math.random()<deepU(cur.f)*.6?1:0);for(let i=0;i<n;i++){const q=mkZ('rat',z.x+rnd(-8,8),true,{ch:z,cm:.4});q.y=FY-24;q.vy=-60;q.kv=sgn(dx)*rnd(30,80)}}}}
+    if(Z.filter(q=>!q.dead&&q.ch===z).length<2){const n=1+(Math.random()<deepU(cur.f)*.6?1:0);for(let i=0;i<n;i++){const q=mkZ('rat',z.x+rnd(-8,8),true,{ch:z,cm:.4});q.y=FY-24;q.vy=-60;q.kv=sgn(dx)*rnd(30,80)}}}}
   else{z.st='open';z.tm-=dt;if(z.tm<=0){z.st='idle';z.ot=rnd(1.3,2)}}
   return true},
  gold(z,dt,dx,adx){

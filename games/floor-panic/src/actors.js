@@ -37,14 +37,14 @@ const ZT={
  run:{w:10,h:21,hh:7,hp:4,sp:66,dmg:7,cash:6,reach:9,wind:.26,cool:.7,m:.8,sd:34,gt:.25},
  brute:{w:16,h:24.5,hh:7,hp:28,sp:16,dmg:22,cash:14,reach:13,wind:.55,cool:1.3,m:3,sd:19,gt:1},
  crawl:{w:19,h:11,hh:9,hp:5,sp:32,dmg:8,cash:6,reach:7,wind:.3,cool:.9,m:.8,sd:15,gt:1.2},
- spit:{w:10,h:21,hh:6.5,hp:7,sp:17,dmg:7,cash:9,reach:9,wind:.4,cool:1,m:1,sd:17,gt:.6,br:'spit',cs:'G'},
+ spit:{w:10,h:21,hh:6.5,hp:7,sp:17,dmg:6,cash:9,reach:9,wind:.4,cool:1,m:1,sd:17,gt:.6,br:'spit',cs:'G'},
  bloat:{w:17,h:23.5,hh:6,hp:15,sp:17,dmg:24,cash:12,reach:12,wind:.75,cool:1,m:2.2,sd:15,gt:.7,br:'bloat',cs:'G'},
  cling:{w:15,h:17,hh:7,hp:6,sp:50,dmg:9,cash:9,reach:9,wind:.24,cool:.7,m:.8,sd:24,gt:.5,br:'cling'},
  shade:{w:9,h:27,hh:7,hp:8,sp:92,dmg:13,cash:12,reach:9,wind:.1,cool:.8,m:1,sd:44,gt:0,br:'shade',cs:'K'},
  haz:{w:11,h:23.5,hh:7.5,hp:9,sp:21,dmg:12,cash:10,reach:9,wind:.42,cool:1,m:1.6,sd:17,gt:.7,arm:1},
  // carries a torn-off door: shots from the front only chip it. Aim for the head, get behind it, or wait for the swing
  shld:{w:12,h:23.5,hh:5.2,hp:8,sp:19,dmg:12,cash:9,reach:10,wind:.6,cool:1.1,m:2.4,sd:17,gt:.7,dr:26},
- rat:{w:8,h:6,hh:0,hp:1.2,sp:84,dmg:3,cash:1,reach:3,wind:.16,cool:.9,m:.3,sd:12,gt:.1,nb:1},
+ rat:{w:8,h:6,hh:0,hp:1.2,sp:78,dmg:2.6,cash:1,reach:3,wind:.2,cool:1.25,m:.3,sd:12,gt:.1,nb:1},
  ghost:{w:11,h:29,hh:7,hp:9,sp:34,dmg:14,cash:14,reach:9,wind:.3,cool:1,m:1,sd:30,gt:0,br:'ghost',cs:'K',nb:1},
  doll:{w:8,h:18.5,hh:6.5,hp:4.5,sp:68,dmg:8,cash:6,reach:8,wind:.22,cool:.7,m:.6,sd:24,gt:.25,cs:'S'},
  teddy:{w:16,h:22,hh:5.4,hp:26,sp:22,dmg:20,cash:14,reach:12,wind:.55,cool:1.2,m:2.8,sd:19,gt:.9,cs:'S'},
@@ -89,7 +89,8 @@ const dmgMul=()=>1+P.pk.dmg*.25+P.dmgUp*.15;
 const infOf=h=>clamp(Math.round((1-h/P.mhp)*100),0,100),infP=()=>P.hp>0?Math.min(99,infOf(P.hp)):100;
 function heal(n){const a=infP(),h=Math.min(n,P.mhp-P.hp);P.hp+=h;P.fv=0;if(h>0){pop(P.x,P.y-32,'INFECTION -'+Math.max(1,a-infP())+'%','#7ae08a');S.heal()}}
 function useMed(){if(state!=='play'||P.dead||TRN)return;if(P.med<=0){S.deny();pop(P.x,P.y-32,'NO CURE LEFT','#ff6a5a');return}if(P.hp>=P.mhp){S.deny();pop(P.x,P.y-32,'NOT INFECTED','#a8aeb6');return}P.med--;heal(45)}
-function addMed(){if(P.hp<P.mhp*.55)heal(35);else if(P.med<4){P.med++;pop(P.x,P.y-32,'+1 CURE','#8ae0a0');S.pick()}else heal(35)}
+const MEDX=3;// how many cures fit in the pocket
+function addMed(){if(P.hp<P.mhp*.55)heal(35);else if(P.med<MEDX){P.med++;pop(P.x,P.y-32,'+1 CURE','#8ae0a0');S.pick()}else heal(35)}
 function refill(fr){for(const id in P.own){if(GUNS[id].inf)continue;const o=P.own[id];o.r=Math.min(GUNS[id].max,o.r+Math.ceil(GUNS[id].max*fr))}}
 function giveGun(id,q){if(P.own[id]){refill(.35);pop(P.x,P.y-32,'AMMO','#d8c070');S.pick();return}P.own[id]={m:magOf(id),r:Math.round(GUNS[id].max*.4)};if(q)return;P.g=id;P.rl=0;S.swap();newG={id,t:0}}
 let newG=null;// the card that introduces a gun you just got
@@ -144,7 +145,7 @@ function ray(x,y,a,len,dm,pr,kb,skip=0){
 const inDark=x=>!room&&cur.dz&&cur.dz.k>.4&&x>cur.dz.x0&&x<cur.dz.x1&&!FLA.some(f=>Math.abs(f.x-x)<flareR(f));
 function hurtP(d,dir,ar){
  if(P.inv>0||P.dead||state!=='play')return;
- P.hp-=d*.85;P.fv+=d*.27;P.inv=.55;P.hf=.14;P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;P.hurtT=0;shake(4);S.hurt();hurtFx=1;run.cb=0;
+ const nip=d<4;P.hp-=d*.85;P.fv+=d*.27;P.inv=nip?.3:.55;P.hf=.14;P.hurtT=0;S.hurt();hurtFx=nip?.5:1;if(nip)shake(1.5);else{P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;shake(4);run.cb=0}
  goo(P.x,P.y-16,3,dir,ar||BLC);
  if(P.hp<=0)die();
 }
@@ -211,6 +212,7 @@ function mkZ(type,x,awake,o){
  const t=ZT[type],d=depth(cur.f),hm=1+Math.min(d,8)*.06+Math.max(0,d-8)*.04;
  const z={type,g:SG.gm&&SG.gm[type]||GMX(type),t,dr:t.dr?t.dr*(1+d*.045):0,br:t.br||'mel',x:clamp(x,W0+8,W1-8),y:FY,vy:0,oy:rnd(-1.5,2.6),h:t.h,v:Math.random()*12|0,kv:0,vx:0,hp:t.hp*hm,mhp:t.hp*hm,face:Math.random()<.5?-1:1,st:'idle',tm:0,tw:1,cool:rnd(.2,.6),stun:0,flash:0,atk:0,atm:.28,
   it:rnd(0,5),ph:Math.random(),mv:0,sp:t.sp*rnd(.85,1.15)*(1+d*.012),dm:t.dmg*(1+d*.03),burn:0,tg:null,wan:Math.random()<.5?rnd(4,9):0,wd:Math.random()<.5?-1:1,ln:0,arm:t.arm||0,fz:0,al:1};
+ if(type==='rat')z.hp=z.mhp=t.hp;// one bullet or one boot, however deep you are
  if(type==='scream'){z.sc=2;z.hp=z.mhp=t.hp+d*1.2}
  if(t.boss){z.ct=4;z.oy=0;z.hp=z.mhp=t.hp*(1+P.pk.dmg*.15+P.dmgUp*.1+Math.min(5,GO.filter(g=>P.own[g]).length)*.12);z.wan=0}
  if(type==='gold'){z.pl='gold';z.wan=0}if(type==='ghost'){z.al=0;z.wan=0;z.oy=1}if(type==='stalk'){z.wan=0;z.oy=0;z.hp=z.mhp=9999}if(t.br==='tent'){z.st='rise';z.tm=z.tw=.5;z.wan=0;z.life=rnd(5,8)}if(t.sp===0)z.wan=0;
@@ -429,7 +431,7 @@ function updACD(dt){
   if(!P.dead&&Math.abs(a.x-P.x)<8&&a.y>P.y-28&&a.y<P.y+2&&P.inv<=0){hurtP(a.dm,sgn(a.vx),GRC);puddle(a.x,8,2.5);ACD.splice(i,1);continue}
   if(a.y>=FY){puddle(a.x,12,3.6);ACD.splice(i,1);continue}
   if(a.x<W0-2||a.x>W1+2||a.t>3)ACD.splice(i,1)}
- for(let i=APL.length-1;i>=0;i--){const a=APL[i];a.t+=dt;if(a.t>a.l){APL.splice(i,1);continue}if(!P.dead&&P.onG&&Math.abs(P.x-a.x)<a.r+1&&a.t>.15&&state==='play'){P.burnT-=dt;if(P.burnT<=0){P.burnT=.4;burnP(3);S.acid()}}}
+ for(let i=APL.length-1;i>=0;i--){const a=APL[i];a.t+=dt;if(a.t>a.l){APL.splice(i,1);continue}if(!P.dead&&P.onG&&Math.abs(P.x-a.x)<a.r+1&&a.t>.15&&state==='play'){P.burnT-=dt;if(P.burnT<=0){P.burnT=.4;burnP(2);S.acid()}}}
 }
 // a bloater pops: hurts everything around it, the dead included
 function burst(z){const x=z.x,y=z.y-z.h*.5;S.burst();shake(6);LX.push({x,y,r:90,t:0,d:.3,c:[.6,1,.25],i:4});
@@ -449,14 +451,14 @@ function updPK(dt){
   if(!P.dead&&p.t>.25&&Math.abs(dx)<9&&Math.abs(dy)<18){PK.splice(i,1);collect(p)}
  }
 }
-const ECO=.62;// what a note on the floor is worth: tuned so that every trader is a choice, not a clearance sale
+const ECO=[.62,.6,.55,.47,.42];// what a note on the floor is worth: tuned so that every trader is a choice, not a clearance sale
 function collect(p){
- if(p.k==='cash'){const v=Math.max(1,Math.round(p.v*ECO));run.cash+=v;run.earned+=v;S.cash();run.cg=(run.cgT>0?run.cg:0)+v;run.cgT=1.1}
+ if(p.k==='cash'){const v=Math.max(1,Math.round(p.v*ECO[SGI]));run.cash+=v;run.earned+=v;S.cash();run.cg=(run.cgT>0?run.cg:0)+v;run.cgT=1.1}
  else if(p.k==='med')addMed();
  else if(p.k==='ammo'){if(GO.some(id=>P.own[id]&&!GUNS[id].inf)){refill(.3);pop(P.x,P.y-30,'AMMO','#d8c070')}else{run.cash+=10;pop(P.x,P.y-30,'+$10','#f0c848')}S.pick()}
  else if(p.k==='gun')giveGun(p.g);
  else if(p.k==='perk')openPerk();
- else if(p.k==='flare'){if(P.fl<6){P.fl++;pop(P.x,P.y-30,'+1 TORCH','#ffa04a')}else{run.cash+=5;pop(P.x,P.y-30,'+$5','#f0c848')}S.pick()}
+ else if(p.k==='flare'){if(P.fl<5){P.fl++;pop(P.x,P.y-30,'+1 TORCH','#ffa04a')}else{run.cash+=5;pop(P.x,P.y-30,'+$5','#f0c848')}S.pick()}
 }
 function updFX(dt){
  for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.life-=dt;if(p.life<=0){PT.splice(i,1);continue}
