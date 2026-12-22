@@ -12,9 +12,9 @@ export const HEROES = {
       { clip: '1H_Melee_Attack_Jump_Chop', strike: 0.7, sp: 1.7, hit: 0.25, next: 0.52, end: 0.66, m: 2.1, range: 3.1, arc: 2.0, lunge: 6.5, kb: 10, heavy: 1, slash: { from: -0.5, to: 0.5, roll: 1.45, r1: 3.1 } },
     ],
     skills: {
-      s1: { name: ['회오리 베기', 'Whirl Cut'], desc: ['몸을 돌리며 주위의 적을 연속으로 벱니다. 도는 동안 움직일 수 있습니다.', 'Spin and cut everything around you. You can move while spinning.'], cd: 7, icon: 'whirl' },
-      s2: { name: ['방패 돌진', 'Shield Rush'], desc: ['방패를 앞세워 돌진해 적을 밀치고 기절시킵니다.', 'Rush behind your shield, shoving and stunning enemies.'], cd: 9, icon: 'shield' },
-      ult: { name: ['차원 가르기', 'Dimension Cut'], desc: ['세계를 접었다 펴며 일직선을 가릅니다. 차원 방벽을 무시합니다.', 'Cut a line through both dimensions at once. Ignores dimension barriers.'], icon: 'dimcut' },
+      s1: { name: ['회오리 베기', 'Whirl Cut'], desc: ['몸을 돌리며 주위의 적을 연속으로 벱니다. 도는 동안 움직일 수 있습니다.', 'Spin and cut everything around you. You can move while spinning.'], cd: 7, icon: 'spin', lab: ['회오리', 'Whirl'] },
+      s2: { name: ['방패 돌진', 'Shield Rush'], desc: ['방패를 앞세워 돌진해 적을 밀치고 기절시킵니다.', 'Rush behind your shield, shoving and stunning enemies.'], cd: 9, icon: 'rush', lab: ['방패 돌진', 'Rush'] },
+      ult: { name: ['차원 가르기', 'Dimension Cut'], desc: ['세계를 접었다 펴며 일직선을 가릅니다. 차원 방벽을 무시합니다.', 'Cut a line through both dimensions at once. Ignores dimension barriers.'], icon: 'slash' },
     },
   },
   sera: {
@@ -26,8 +26,8 @@ export const HEROES = {
       { clip: '2H_Ranged_Shoot', strike: 0.1, sp: 1.2, hit: 0.1, next: 0.42, end: 0.56, m: 0.72, shot: 3, spread: 0.2, kb: 4, heavy: 1 },
     ],
     skills: {
-      s1: { name: ['연막 뒤집기', 'Smoke Flip'], desc: ['뒤로 뛰며 연막을 터뜨립니다. 안에 있는 적은 느려지고 당신을 놓칩니다.', 'Leap back and burst smoke. Enemies inside slow down and lose track of you.'], cd: 8, icon: 'smoke' },
-      s2: { name: ['부채 사격', 'Fan Shot'], desc: ['부채꼴로 화살 일곱 발을 쏩니다. 적을 꿰뚫습니다.', 'Loose seven piercing bolts in a fan.'], cd: 7, icon: 'fan' },
+      s1: { name: ['연막 뒤집기', 'Smoke Flip'], desc: ['뒤로 뛰며 연막을 터뜨립니다. 안에 있는 적은 느려지고 당신을 놓칩니다.', 'Leap back and burst smoke. Enemies inside slow down and lose track of you.'], cd: 8, icon: 'flip', lab: ['연막 도약', 'Smoke'] },
+      s2: { name: ['부채 사격', 'Fan Shot'], desc: ['부채꼴로 화살 일곱 발을 쏩니다. 적을 꿰뚫습니다.', 'Loose seven piercing bolts in a fan.'], cd: 7, icon: 'volley', lab: ['부채 사격', 'Fan Shot'] },
       ult: { name: ['화살비', 'Arrow Rain'], desc: ['넓은 곳에 화살을 비처럼 쏟아붓습니다.', 'Bury a wide area in falling arrows.'], icon: 'rain' },
     },
   },
@@ -40,8 +40,8 @@ export const HEROES = {
       { clip: 'Spellcast_Shoot', strike: 0.2, sp: 1.2, hit: 0.17, next: 0.5, end: 0.62, m: 1.9, orb: 1, big: 1, kb: 7, heavy: 1 },
     ],
     skills: {
-      s1: { name: ['불꽃 활자', 'Burning Type'], desc: ['불타는 활자를 던져 폭발시킵니다. 맞은 적은 화상을 입습니다.', 'Hurl a burning letter block that explodes and leaves enemies burning.'], cd: 5, icon: 'fire' },
-      s2: { name: ['서리 여백', 'Frost Margin'], desc: ['주위를 하얀 여백으로 바꿔 적을 얼립니다.', 'Turn the space around you into a frozen white margin.'], cd: 11, icon: 'frost' },
+      s1: { name: ['불꽃 활자', 'Burning Type'], desc: ['불타는 활자를 던져 폭발시킵니다. 맞은 적은 화상을 입습니다.', 'Hurl a burning letter block that explodes and leaves enemies burning.'], cd: 5, icon: 'fire', lab: ['불꽃', 'Fire'] },
+      s2: { name: ['서리 여백', 'Frost Margin'], desc: ['주위를 하얀 여백으로 바꿔 적을 얼립니다.', 'Turn the space around you into a frozen white margin.'], cd: 11, icon: 'frost', lab: ['얼리기', 'Freeze'] },
       ult: { name: ['활자 유성', 'Falling Letters'], desc: ['거대한 금속 활자를 하늘에서 떨어뜨립니다.', 'Bring giant metal type down from the sky.'], icon: 'meteor' },
     },
   },
@@ -54,9 +54,9 @@ export const HEROES = {
       { clip: '2H_Melee_Attack_Chop', strike: 0.78, sp: 1.7, hit: 0.28, next: 0.6, end: 0.76, m: 2.5, range: 3.3, arc: 1.9, lunge: 6, kb: 13, heavy: 1, slam: 1, slash: { from: -0.6, to: 0.6, roll: 1.45, r1: 3.4 } },
     ],
     skills: {
-      s1: { name: ['지면 강타', 'Ground Slam'], desc: ['뛰어올라 땅을 내리찍습니다. 주위의 적이 떠오릅니다.', 'Leap and hammer the ground, throwing nearby enemies into the air.'], cd: 7, icon: 'slam' },
-      s2: { name: ['산의 분노', 'Mountain Rage'], desc: ['8초 동안 공격력이 오르고 때릴 때마다 체력을 회복합니다.', 'For 8 seconds hit harder and heal with every blow.'], cd: 16, icon: 'rage' },
-      ult: { name: ['폭풍 도끼', 'Axe Storm'], desc: ['3초 동안 도끼를 휘두르며 돌진합니다.', 'Spin through the field with your axe for 3 seconds.'], icon: 'storm' },
+      s1: { name: ['지면 강타', 'Ground Slam'], desc: ['뛰어올라 땅을 내리찍습니다. 주위의 적이 떠오릅니다.', 'Leap and hammer the ground, throwing nearby enemies into the air.'], cd: 7, icon: 'quake', lab: ['내리찍기', 'Slam'] },
+      s2: { name: ['산의 분노', 'Mountain Rage'], desc: ['8초 동안 공격력이 오르고 때릴 때마다 체력을 회복합니다.', 'For 8 seconds hit harder and heal with every blow.'], cd: 16, icon: 'anger', lab: ['분노', 'Rage'] },
+      ult: { name: ['폭풍 도끼', 'Axe Storm'], desc: ['3초 동안 도끼를 휘두르며 돌진합니다.', 'Spin through the field with your axe for 3 seconds.'], icon: 'axes' },
     },
   },
 };

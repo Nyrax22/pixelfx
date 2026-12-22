@@ -31,7 +31,7 @@ export class Ally {
   decide(far) {
     const g = this.g, h = this.h, L = g.hero, I = this.I, dim = g.flat ? '2D' : '3D', o = this.order, hunt = o?.k === 'hunt'; let b = null, bs = 1e9;
     if (o || far < 19) for (const e of g.enemies) {
-      if (e.dead || e.untouchable || e.asleep || (this.skipT > 0 && e === this.skip)) continue; const d = h.distTo(e) - e.r, dl = o ? Math.hypot(e.x - o.x, e.z - o.z) : L.distTo(e) - e.r; if (dl > (hunt ? 32 : o ? 22 : 16) || (!e.aggro && e !== L.target && !(hunt && !e.d.big))) continue; if (o && !hunt && d > 13) continue; if (!h.def.ranged && e.fly && !g.flat && !e.diving && e.air > 1.6) continue;
+      if (e.dead || e.untouchable || e.asleep || (g.hid && !e.sees) || (this.skipT > 0 && e === this.skip)) continue; const d = h.distTo(e) - e.r, dl = o ? Math.hypot(e.x - o.x, e.z - o.z) : L.distTo(e) - e.r; if (dl > (hunt ? 32 : o ? 22 : 16) || (!e.aggro && e !== L.target && !(hunt && !e.d.big))) continue; if (o && !hunt && d > 13) continue; if (!h.def.ranged && e.fly && !g.flat && !e.diving && e.air > 1.6) continue;
       let s = d + dl * 0.4 - (e === L.target ? 3.5 : 0) - (e === this.foe ? 1.5 : 0) - (e.tgt === h ? 1 : 0); if (e.barrier && e.barrier.hp > 0 && e.barrier.dim !== dim) s += 7; if (!g.level.los(h.x, h.z, e.x, e.z, g.flat, h.gy)) s += 8; if (s < bs) { bs = s; b = e; }
     }
     if (b && !this.foe && (b.boss || b.chief)) this.say('boss', 0.7); else if (b && b !== this.foe && b.elite) this.say('elite', 0.5); this.foe = b;

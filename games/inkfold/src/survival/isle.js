@@ -34,7 +34,7 @@ export function newRun(slot, { diff = 1, hero = 'rian', seed, meta: M } = {}) {
 const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]; // things picked up in a row climb a pentatonic scale
 export class Isle {
   constructor(g, S) {
-    this.g = g; this.S = S; this.sv = S.sv; this.fly = []; this.fall = []; this.wild = new Map(); this.mobs = new Set(); this.plan = null; this.tgt = null; this.tT = 0; this.wT = 1; this.nT = 0; this.sT = 45; this.waves = []; this.chief = null; this.eatT = 0; this.heal = 0; this.healT = 0; this.hits = 0; this.orb = 0; this.orbHit = new Map(); this.near = new Set(); this.built = new Map(); this.warm = false; this.fxT = 0; this.pages = []; this.planes = []; this.auto = null; const G = this.sv.gid || OLD[this.sv.goal]; if (this.sv.goal || G !== 'wood') this.sv.goal = G ? goalAt(G) : GOALS.length;
+    this.g = g; this.S = S; this.sv = S.sv; this.fly = []; this.fall = []; this.wild = new Map(); this.mobs = new Set(); this.plan = null; this.tgt = null; this.tT = 0; this.wT = 1; this.nT = 0; this.sT = 45; this.waves = []; this.chief = null; this.eatT = 0; this.heal = 0; this.healT = 0; this.hits = 0; this.orb = 0; this.orbHit = new Map(); this.near = new Set(); this.built = new Map(); this.warm = false; this.fxT = 0; this.pages = []; this.planes = []; this.auto = null; if (this.sv.gid) this.sv.goal = goalAt(this.sv.gid); else if (!this.sv.gen) this.sv.goal = goalAt(OLD[this.sv.goal]);
     this.fog = new Uint8Array(48 * 48); if (this.sv.fog) for (let i = 0; i < this.fog.length; i++) this.fog[i] = (parseInt(this.sv.fog[i >> 2] || '0', 16) >> (i & 3)) & 1; this.real = g.quests; this.quests = this.stub(); g.isle = this; g.quests = this.quests; g.boon = (s) => this.boon(s);
   }
   get rule() { return RULES[this.S.diff ?? 1]; }
