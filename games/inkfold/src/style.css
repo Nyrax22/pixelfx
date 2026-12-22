@@ -220,3 +220,7 @@ kbd{display:none;font:calc(var(--u)*2.4)/1 Jua,sans-serif;background:#fffaf0;col
 .mapv.live{display:block;touch-action:none;cursor:grab}.mapv.live canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
 .btn.sm_{min-height:calc(var(--u)*8);padding:.2em .9em .3em;font-size:calc(var(--u)*3.3)}.tipx{margin-left:auto}
 .cell .tg{position:absolute;left:0;top:0;font-size:calc(var(--u)*2.7);line-height:1.35;color:#fff;padding:0 .45em;border-radius:calc(var(--u)*1) 0 calc(var(--u)*1) 0;text-decoration:none}
+/* portrait: the top row only has room for the hero and the map, the rest moves below */
+.tall .purse{right:0;top:calc(var(--u)*31)}.tall .toasts{top:calc(var(--st) + var(--u)*48)}.tall .boss{top:calc(var(--st) + var(--u)*50);width:92vw}.tall .boss.on~.toasts{top:calc(var(--st) + var(--u)*68)}
+.tall .tabs{right:calc(var(--u)*13);gap:calc(var(--u)*.6)}.tall .tab{flex:1 1 0;min-width:0;max-width:calc(var(--u)*17);padding-left:.1em;padding-right:.1em;font-size:calc(var(--u)*3.3)}
+.tall .btn.vb{display:grid;grid-template-columns:calc(var(--u)*15) 1fr;column-gap:calc(var(--u)*3);row-gap:calc(var(--u)*.7);justify-items:start;text-align:left;padding:calc(var(--u)*3) calc(var(--u)*4)}.tall .vb>.ic{grid-row:1/5;grid-column:1;place-self:center}.tall .vb>em{position:static;transform:none}.tall .vb>:not(.ic){grid-column:2}.tall .vb small{margin:0}
