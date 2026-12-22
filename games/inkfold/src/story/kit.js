@@ -15,6 +15,12 @@ export const say = (m, x, z, r, lines, o = {}) => m.ent('trig', x, z, { r, need:
 export const pick = (m, quest, q, n, x, z, qf) => m.ent('drop', x, z, { id: q + n, q, qf, fix: 1, a: 0, if: (g) => g.S.quests[quest]?.st === 1 && !g.S.flags[q + n], onTake: (g) => { g.S.flags[q + n] = 1; } });
 // A brass seal that puts the boxes around it back where they started.
 export const reset = (m, x, z, r = 12) => m.ent('sign', x, z, { id: 'reset' + Math.round(x), model: 'plate', s: 0.55, flat: 1, verb: ['상자 되돌리기', 'Reset crates'], useR: 1.6, use: (g, q) => { g.sfx('plate', q); for (const b of g.things) if (b.isBlock && Math.hypot(b.x - q.x, b.z - q.z) < r * 2) b.home(); g.level.navBlock2 = g.level.navBlock3 = null; } });
+// A gate that fills a corridor `w` tiles wide: walls (or boulders) close the gaps beside it.
+export function door(m, x, z, o = {}) {
+  const w = o.w ?? 4, s = o.s ?? 1, r = o.r || 0, side = o.side || 'wall_half', dx = Math.cos(r), dz = -Math.sin(r), half = 1.04 * s; m.ent('gate', x, z, { ...o, s, w: undefined, side: undefined });
+  if (side === 'rock') { for (let d = half + 0.36; d < w / 2 + 0.5; d += 0.62) for (const q of [1, -1]) m.prop(m.r.pick(['rock_d', 'rock_b']), x + dx * d * q, z + dz * d * q, { r: m.r() * 6, s: m.r.range(1, 1.25), sy: 1.7, col: 0.85, tint: o.tint }); return m; }
+  const n = Math.max(0, Math.round(w / 2 - s)); for (let i = 0; i < n; i++) { const a = -(w / 2) + i, b = w / 2 - 1 - i; for (const q of [a, b]) m.prop(side, x + dx * q, z + dz * q, { r }); } return m;
+}
 // Loot tables for chests: gold and a chance of gear fit for the place.
 export const loot = (lv, r, o = {}) => ({ gold: Math.round((30 + lv * 14) * (1 + r * 0.6)), item: gear(lv, r, o.k ? { k: o.k } : {}), ...o });
 
@@ -55,4 +61,14 @@ export class Dungeon extends GameMap {
     for (let x = 0; x <= this.w; x += 2) for (let z = 0; z < this.h; z += 2) for (const s of [1, -1]) { const f = !solid(x + 0.3 * s, z + 1), b = solid(x - 0.3 * s, z + 1); if (f && b && !skip(x, z + 1)) this.prop('wall', x - 0.12 * s, z + 1, { r: Math.PI / 2, tint: o.tint }); } return this;
   }
   hAt(x, z) { const k = at(this, x, z); return k < 0 ? 0 : Math.max(0, this.lv[k]) * 2; }
+}
+
+// A cave: round rooms cut out of rock, with boulders heaped along the walls.
+export function crust(m, o = {}) {
+  const big = o.big || ['rock_b', 'rock_d', 'rock_a'], low = o.low || ['rock_c', 'rock_e'], r = m.r, floor = (x, z) => { const k = at(m, x, z); return k >= 0 && m.lv[k] >= 0; }, rock = (x, z) => { const k = at(m, x, z); return k < 0 || (m.lv[k] === VOID && !m.pit?.[k]); }, put = [];
+  for (let z = -1.4; z < m.h + 1.4; z += 0.8) for (let x = -1.4; x < m.w + 1.4; x += 0.8) {
+    const px = x + r.range(-0.22, 0.22), pz = z + r.range(-0.22, 0.22); if (!rock(px, pz)) continue; let near = 9, south = false; for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; for (let d = 0.4; d < 2.3; d += 0.35) if (!rock(px + Math.cos(a) * d, pz + Math.sin(a) * d)) { if (d < near) { near = d; south = Math.sin(a) > 0.2; } break; } } if (near > 2.2) continue;
+    const face = south && floor(px, pz + near + 0.6), s = face ? r.range(1.5, 2.3) * (near > 1.1 ? 1.25 : 1) : near < 0.7 ? r.range(0.7, 1) : r.range(1, 1.5), gap = s * 0.72; if (put.some((q) => (q[0] - px) ** 2 + (q[1] - pz) ** 2 < (gap * 0.62 + q[2] * 0.62) ** 2)) continue; put.push([px, pz, gap]);
+    m.prop(r() < (o.ice ?? 0) && face ? 'ice_spike' : r.pick(face ? big : low), px, pz, { r: r() * TAU, s, sy: face ? r.range(1.2, 1.9) : 0.9, col: 0, y: -1.1, tint: o.tint });
+  } return m;
 }

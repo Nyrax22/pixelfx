@@ -16,7 +16,7 @@ export const COL = {
   home_a: { box: 0.86, shade: 1.5 }, home_a_red: { box: 0.86, shade: 1.5 }, home_a_yellow: { box: 0.86, shade: 1.5 }, home_b: { box: 0.86, shade: 1.7 }, home_b_green: { box: 0.86, shade: 1.7 }, home_b_red: { box: 0.86, shade: 1.7 }, blacksmith: { box: 0.88, shade: 1.8 }, tavern: { box: 0.88, shade: 1.9 }, market: { box: 0.86, shade: 1.6 }, church: { box: 0.86, shade: 1.8 }, well: { a: 0.85, shade: 0.8 }, windmill: { a: 0.7, shade: 1.5 }, watermill: { box: 0.85, shade: 1.6 }, castle: { box: 0.9, shade: 2.6 }, tower_a: { a: 0.85, shade: 1.3 }, tower_b: { a: 0.85, shade: 1.3 }, barracks: { box: 0.88, shade: 1.8 }, archery: { box: 0.85, shade: 1.6 }, lumbermill: { box: 0.85, shade: 1.6 }, mine: { box: 0.85, shade: 1.6 }, ruin: { box: 0.8, shade: 1.5 }, scaffold: { box: 0.85, shade: 1.3 }, crypt: { box: 0.92, shade: 2 }, tent: { box: 0.8, shade: 1 },
 };
 const AUTO = /^(barrel|box|crate|keg|chest|column|pillar|statue|obelisk|gravestone|grave|coffin|altar|shrine|lantern|post|pumpkin|sack|wheelbarrow|target|weaponrack|bench|table|chair|stool|stall|shelves|trunk|bed|ribcage|stone_pillar|fence_pillar|crates|boxes|bucket|lumber|sign|rubble|candles|dead)/;
-const WALL = /^(wall|barrier|fence|iron_fence|castle_wall|arch)/;
+const WALL = /^(wall|barrier|fence|iron_fence|castle_wall|arch|pgate|bookgate)/;
 const v3 = new THREE.Vector3();
 
 export function colliderFor(p, y) {

@@ -1,5 +1,5 @@
 // The Buried Library: a reading room with two wings, a sealed stair and the librarian at the bottom.
-import { Dungeon, gear, L, F, say, loot, reset } from './kit.js';
+import { Dungeon, door, gear, L, F, say, loot, reset } from './kit.js';
 import { SC } from './scenes.js';
 
 export function crypt() {
@@ -21,13 +21,13 @@ export function crypt() {
   for (const [x, z, c, r] of [[38, 21, 0xffb060, 16], [38, 5, 0xffa050, 12], [12, 21, 0xffa050, 13], [65, 16, 0xffa050, 12], [65, 28.6, 0x9a7aff, 12], [12, 39, 0xffa050, 13], [65, 40, 0xffa050, 13], [38, 40, 0xffb060, 15], [10, 5, 0x7ad8ff, 11], [67, 5, 0x7ad8ff, 11], [10, 59, 0x7ad8ff, 12], [67, 59, 0x7ad8ff, 12], [38, 62, 0xb07aff, 18]]) m.light(x, z, c, r);
   m.mark('start', 38, 5.4); m.mark('fromBoss', 38, 48);
   // west wing: two boxes, two plates
-  m.ent('plate', 7, 17, { id: 'p1', sw: 'p1' }); m.ent('plate', 17, 17, { id: 'p2', sw: 'p2' }); m.ent('block', 10, 22, { id: 'b1' }); m.ent('block', 14, 24, { id: 'b2' }); for (const [x, z] of [[9, 19], [8, 23], [12, 20], [15, 21], [12, 25], [17, 23]]) m.prop('pillar', x, z, { s: 0.62 }); m.ent('gate', 12, 29.6, { id: 'gw', sw: ['p1', 'p2'], s: 1 }); reset(m, 12, 17.4); m.ent('trig', 12, 22, { r: 3.4, run: (g) => g.hint('block') });
+  m.ent('plate', 7, 17, { id: 'p1', sw: 'p1' }); m.ent('plate', 17, 17, { id: 'p2', sw: 'p2' }); m.ent('block', 10, 22, { id: 'b1' }); m.ent('block', 14, 24, { id: 'b2' }); for (const [x, z] of [[9, 19], [8, 23], [12, 20], [15, 21], [12, 25], [17, 23]]) m.prop('pillar', x, z, { s: 0.62 }); door(m, 12, 29.6, { id: 'gw', sw: ['p1', 'p2'] }); reset(m, 12, 17.4); m.ent('trig', 12, 22, { r: 3.4, run: (g) => g.hint('block') });
   // lower west: guards on the gallery, crystal behind them
-  m.ent('crystal', 12, 33.4, { id: 'cA', sw: 'A' }); m.ent('gate', 23, 40, { id: 'gA', sw: 'A', r: Math.PI / 2 });
+  m.ent('crystal', 12, 33.4, { id: 'cA', sw: 'A' }); door(m, 23, 40, { id: 'gA', sw: ['A', 'B'], r: Math.PI / 2 });
   // lower east
-  m.ent('arena', 65, 40, { id: 'stacks', sw: 'stacks', r: 4.4, waves: [[{ k: 'skMage', n: 2 }, { k: 'skeleton', n: 2 }], [{ k: 'skWarrior', n: 1 }, { k: 'skRogue', n: 2 }]] }); m.ent('crystal', 71.6, 43.6, { id: 'cB', sw: 'B', dim: '2D' }); m.ent('gate', 53, 40, { id: 'gB', sw: 'B', r: Math.PI / 2 });
+  m.ent('arena', 65, 40, { id: 'stacks', sw: 'stacks', r: 4.4, waves: [[{ k: 'skMage', n: 2 }, { k: 'skeleton', n: 2 }], [{ k: 'skWarrior', n: 1 }, { k: 'skRogue', n: 2 }]] }); m.ent('crystal', 71.6, 43.6, { id: 'cB', sw: 'B', dim: '2D' }); door(m, 53, 40, { id: 'gB', sw: ['A', 'B'], r: Math.PI / 2 });
   // the seal above the last stair: both seals turned from the two wings
-  m.ent('gate', 38, 30.6, { id: 'mid', sw: ['A', 'B'] }); m.ent('crystal', 29.6, 41, { id: 't1', sw: 't1', dim: '2D', timer: 9 }); m.ent('crystal', 46.4, 41, { id: 't2', sw: 't2', dim: '3D', timer: 9 }); m.ent('gate', 38, 47.6, { id: 'seal', sw: ['t1', 't2'] });
+  door(m, 38, 30.6, { id: 'mid', sw: ['A', 'B'] }); m.ent('crystal', 29.6, 41, { id: 't1', sw: 't1', dim: '2D', timer: 9 }); m.ent('crystal', 46.4, 41, { id: 't2', sw: 't2', dim: '3D', timer: 9 }); door(m, 38, 47.6, { id: 'seal', sw: ['t1', 't2'] });
   // people and signs
   m.ent('mark', 35.6, 16.4, { name0: 'hall', id: 'mark' }); m.ent('mark', 35.6, 35.8, { name0: 'deep', id: 'mark2' });
   m.ent('sign', 41.2, 18.4, { text: ['서고 안내. 서쪽: 무거운 책. 동쪽: 떨어진 바닥. 아래: 사서 (면회 불가)', 'Library guide. West: heavy volumes. East: fallen floor. Below: the librarian (no visitors).'] }); m.ent('sign', 41, 39, { text: ['두 등을 함께 켜야 문이 열립니다. 파란 등은 접힌 쪽에서, 주황 등은 펼친 쪽에서. 서두르세요.', 'Both lights must burn together to open the door. Blue from the folded side, orange from the open side. Be quick.'] });

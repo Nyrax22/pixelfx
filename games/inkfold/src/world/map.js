@@ -45,6 +45,8 @@ export class GameMap {
   inkRing(x, z, r, width = 0.62) { const p = []; for (let i = 0; i <= 32; i++) p.push([x + Math.cos((i / 32) * Math.PI * 2) * r, z + Math.sin((i / 32) * Math.PI * 2) * r]); return this.ink(p, width, false); }
   // A hole: cannot be walked in 3D, but the page is whole again in 2D.
   hole(x, z, w, h) { this.pit ||= new Uint8Array(this.cw * this.ch); return this.each(x, z, x + w, z + h, (k, tx, tz) => { if (tx >= x && tx < x + w && tz >= z && tz < z + h) { this.lv[k] = VOID; this.pit[k] = 1; } }); }
+  chasm(cx, cz, rx, rz, o = {}) { this.pit ||= new Uint8Array(this.cw * this.ch); const was = this.lv.slice(); this.blob(cx, cz, rx, rz, VOID, o); for (let k = 0; k < was.length; k++) if (was[k] !== VOID && this.lv[k] === VOID) this.pit[k] = 1; return this; }
+  rift(pts, width) { this.pit ||= new Uint8Array(this.cw * this.ch); const was = this.lv.slice(); this.river(pts, width, VOID); for (let k = 0; k < was.length; k++) if (was[k] !== VOID && this.lv[k] === VOID) this.pit[k] = 1; return this; }
   // Stairs: a rectangle of tiles that climbs one level towards `dir`.
   ramp(x, z, w, h, dir, from = 0) { const id = this.ramps.push({ x, z, w, h, dir, from }); this.each(x, z, x + w, z + h, (k, tx, tz) => { if (tx >= x && tx < x + w && tz >= z && tz < z + h) { this.lv[k] = from; this.rampId[k] = id; } }); return this; }
   // A plank deck over water or a pit: walkable at level `lv`.
