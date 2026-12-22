@@ -201,7 +201,7 @@ export class Isle {
     if (this.chief?.dead) this.chief = null;
   }
   wave(b) {
-    const g = this.g, h = g.hero, day = this.sv.day + (this.sv.vol - 1) * 12, lv = this.raidLv(), I = this; this.level.updateFlow(h.x, h.z, false, 36); const l = RAID.filter((q) => q[2] <= day && q[2] > day - 16), out = []; let left = b; for (let i = 0; i < 40 && left > 0.6 && out.length + this.mobs.size < 12; i++) { const q = l[Math.floor(R() * l.length)]; if (q[1] > left + 0.6) continue; left -= q[1]; out.push(q[0]); } if (day === 1 && !this.waves.length) out.push('+slime'); const up = 1 + Math.max(0, left) * 0.03; // the first night ends with something that has to be folded g.sfx('gust'); g.audio?.fight?.(true);
+    const g = this.g, h = g.hero, day = this.sv.day + (this.sv.vol - 1) * 12, lv = this.raidLv(), I = this; this.level.updateFlow(h.x, h.z, false, 36); const l = RAID.filter((q) => q[2] <= day && q[2] > day - 16), out = []; let left = b; for (let i = 0; i < 40 && left > 0.6 && out.length + this.mobs.size < 12; i++) { const q = l[Math.floor(R() * l.length)]; if (q[1] > left + 0.6) continue; left -= q[1]; out.push(q[0]); } if (day === 1 && !this.waves.length) out.push('+slime'); /* the first night ends with something that has to be folded */ const up = 1 + Math.max(0, left) * 0.03; g.sfx('gust'); g.audio?.fight?.(true);
     const dirs = day > 1 && out.length > 4 ? 2 : 1, camp = []; g.run_((function* () {
       for (let i = 0; i < out.length; i++) {
         let k = out[i], c = camp[i % dirs]; const star = k[0] === '+'; if (star) k = k.slice(1); if (!c) { c = I.spot(17, 22); if (c) camp[i % dirs] = c; } let s = c && I.beside(c, i); if (!s) { k = 'crane'; s = I.spot(16, 22, true); if (!s) continue; } if (g.isle !== I || !I.night) return;
