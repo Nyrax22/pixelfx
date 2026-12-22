@@ -1,0 +1,67 @@
+// ================= loop =================
+const STEP=1/120;let last=performance.now(),acc=0,ZM=1,FXc=0,PYc=0;
+function frameKeys(){
+ if(state==='play'&&P&&!P.dead&&!TRN){
+  if(kp.KeyW||kp.ArrowUp||kp.Space||jPress)P.jb=.13;
+  if((kp.KeyJ||kp.KeyX)&&!touchUI)useMouse=false;
+  if(kp.KeyR)reload();if(kp.KeyQ)swapGun(1);if(kp.KeyF)throwFlare();if(kp.KeyC)useMed();
+  for(let i=0;i<9;i++)if(kp['Digit'+(i+1)])setGun(GO[i]);
+  if(kp.KeyE){doInteract();delete kp.KeyE}
+ }
+ if((state==='play'||state==='stairs')&&(kp.Escape||kp.KeyP)){pause();delete kp.Escape;delete kp.KeyP}
+ if(kp.KeyM)toggleMute();
+ jPress=false}
+function camT(){
+ let tx;if(state==='title')tx=CX0+(Math.sin(T*.06)*.5+.5)*Math.max(0,CX1-CX0-VW);
+ else tx=P.x+(useMouse&&!touchUI?clamp((mouse.x*US-DW/2)/DW,-.5,.5)*(mouse.in?86:0):P.face*30)-VW/2;
+ const lo=room?room.x0-10:-4,hi=room?room.x1+10-VW:BW+4-VW;return hi<lo?(room?(room.x0+room.x1-VW)/2:(BW-VW)/2):clamp(tx,lo,hi)}
+function snapCam(){cam.x=camT()}
+function updCam(dt){
+ cam.x+=(camT()-cam.x)*Math.min(1,dt*(state==='title'?2:5.5));
+ // small camera moves: closer indoors, closer still when something big wakes up or you go down
+ const b=cur&&!room&&cur.ev.boss,rb=b&&!b.dead&&b.st==='roar'&&b.t.boss&&!b.zz,zt=state==='title'?1:P.dead?1.3:rb?1.22:room&&!touchUI?1.1:1;
+ if(b&&b.t.boss&&b.st!=='idle'&&b.st!=='roar')b.zz=1;
+ ZM+=(zt-ZM)*Math.min(1,dt*(P.dead?1.6:3.4));const m=VW/2*(1-1/ZM),c=cam.x+VW/2,fx=clamp((rb?b.x:P.x)-c,-m,m)*RS;FXc+=(fx-FXc)*Math.min(1,dt*6)}
+function step(dt){
+ T+=dt;if(state!=='pause'){updWeather(dt);updText(dt);music(dt)}
+ if(!cur)return;
+ if(state==='title'){updZ(dt);updLamps(dt);updFX(dt);updCam(dt);return}
+ if(TRN){if(state!=='pause')updTrans(dt);muzzle-=dt;if(rideOn()){P.it+=dt;updFX(dt)}if(room)updRoomLamp(dt);return}
+ if(state==='play'){
+  if(hitstop>0){hitstop-=dt;return}
+  run.t+=dt;updP(dt);
+  if(state==='play'){updZ(dt);if(room)updRoom(dt);else{updDoors(dt);updEvent(dt);updElevDoor(dt);updInter(dt);updSur(dt);updTanks(dt)}updPK(dt);updFLA(dt);updGRN(dt);updFM(dt);updACD(dt);findNear()}
+  updFX(dt);if(!room)updLamps(dt);
+  if(P.hp<P.mhp*.3&&!P.dead){beatT-=dt;if(beatT<=0){beatT=.85;S.beat()}}
+ }else if(state==='stairs'){updStairs(dt);updFX(dt);updLamps(dt)}
+ else if(state==='gamble')updGamble(dt);
+ if(state==='shop')shopT+=dt;
+ muzzle-=dt;hurtFx=Math.max(0,hurtFx-dt*2.2);
+ updCam(dt)}
+function updRoomLamp(dt){room.la+=((room.lamp&&room.lamp.on?1:0)-room.la)*Math.min(1,dt*12)}
+function render(){
+ GX.zoom=ZM;GX.fx=FXc;GX.py=0;
+ if(state==='title')GX.py=PORT?0:((UW>=400?36:27)*US+SH/2*WS)-STY;
+ if(shakeA>0){GX.fx+=rnd(-shakeA,shakeA)*.8;GX.py+=rnd(-shakeA,shakeA)*.5*WS/2}
+ GX.fade=Math.max(transA(),ST?ST.fade:0);
+ drawWorld();drawOverlay()}
+// drop the render scale when the machine cannot keep up
+let pfN=0,pfS=0;
+function perf(rdt){if(document.hidden||rdt>.09)return;pfS+=rdt;if(++pfN<100)return;const a=pfS/pfN;pfN=pfS=0;if(a>.024&&QF>.45){QF*=.8;resize()}}
+function loop(now){
+ requestAnimationFrame(loop);
+ const rdt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
+ if(slowT>0){slowT-=rdt;if(slowT<=0)ts=1}
+ if(P&&P.dead&&state==='play'){deadT-=rdt;if(deadT<=0){ts=1;setState('dead')}}
+ frameKeys();
+ acc+=rdt*ts;let n=0;
+ while(acc>=STEP&&n<24){step(STEP);acc-=STEP;n++}
+ if(n>=24)acc=0;
+ shakeA=Math.max(0,shakeA-rdt*20);perf(rdt);
+ render();
+ for(const k in kp)delete kp[k]}
+if(/[?&]all\b/.test(location.search))SV.un=3;
+if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)touchUI=true;
+propAtlas();glInit();
+addEventListener('resize',resize);resize();showTitle();snapCam();
+requestAnimationFrame(loop);
