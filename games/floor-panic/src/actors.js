@@ -208,7 +208,7 @@ function mkZ(type,x,awake,o){
  if(type==='gold'){z.pl='gold';z.wan=0}if(type==='ghost'){z.al=0;z.wan=0;z.oy=1}if(type==='stalk'){z.wan=0;z.oy=0;z.hp=z.mhp=9999}if(t.br==='tent'){z.st='rise';z.tm=z.tw=.5;z.wan=0;z.life=rnd(5,8)}if(t.sp===0)z.wan=0;
  if(t.br==='cling'&&!awake){z.st='ceil';z.y=CEIL+(z.g==='pupp'?34:20);z.oy=0}
  if(type==='shade')z.wan=0;
- if(o)Object.assign(z,o);
+ if(o)Object.assign(z,o);if(z.hs&&type!=='rat')z.hp=z.mhp=z.hp*z.hs;// one of a crowd falls faster
  if(awake)wake(z);
  Z.push(z);return z;
 }

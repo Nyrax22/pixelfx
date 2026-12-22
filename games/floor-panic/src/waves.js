@@ -153,8 +153,8 @@ function updEvt(dt,fl,ev,ty,d,u){
  if(ty==='wave'){
   if(ev.st==='wait'&&past(190)){ev.st='on';ev.w=0;ev.n=u>.6?4:3;ev.br=2.4;ev.q=[];S.alarm();S.horde();shake(6);banner('THE HORDE',ev.n+' WAVES. NO WAY OUT.','#ff4a3a',1);for(const z of Z)if(z.st==='idle'||z.st==='down')wake(z)}
   if(ev.st==='on'){
-   if(ev.br>0){if(ev.br>2.2&&ev.br-dt<=2.2)S.rsr();ev.br-=dt;if(ev.br<=0){ev.w++;const n=Math.round(3.5+d*.3+ev.w*(1.2+d*.08));ev.q=[];for(let i=0;i<n;i++)ev.q.push([waveType(ev.w),Math.random()<.5?1:-1]);ev.t=.3;S.horde();banner('WAVE '+ev.w+' / '+ev.n,ev.w===ev.n?'THE LAST ONE':'','#ff6a4a',1)}}
-   else{ev.t-=dt;if(ev.q.length&&ev.t<=0&&aliveN()<6+d*.3){ev.t=rnd(.3,.8);const q=ev.q.shift();sideSpawn(q[0],q[1],{cm:.7})}
+   if(ev.br>0){if(ev.br>2.2&&ev.br-dt<=2.2)S.rsr();ev.br-=dt;if(ev.br<=0){ev.w++;const n=Math.round((3.5+d*.3+ev.w*(1.2+d*.08))*1.45);ev.q=[];for(let i=0;i<n;i++)ev.q.push([waveType(ev.w),Math.random()<.5?1:-1]);ev.t=.3;S.horde();banner('WAVE '+ev.w+' / '+ev.n,ev.w===ev.n?'THE LAST ONE':'','#ff6a4a',1)}}
+   else{ev.t-=dt;if(ev.q.length&&ev.t<=0&&aliveN()<8+d*.3){ev.t=rnd(.2,.6);const q=ev.q.shift();sideSpawn(q[0],q[1],{hs:.65,cm:.48})}
     if(!ev.q.length&&!aliveN()&&!fl.doors.some(q=>q.pend)){if(ev.w>=ev.n){ev.st='done';mis('horde');S.win();banner('HORDE BEATEN','THE EXIT IS OPEN','#7ae08a',1);big(P.x);reward(P.x,26+d*2,true,true)}else{ev.br=4.2;S.pick();banner('WAVE CLEARED','GRAB THE SUPPLIES','#7ae08a',1);supply(P.x+P.face*24,['ammo',ev.w%2?'cash':'med',Math.random()<.5?'flare':'ammo'])}}}}
  }else if(ty==='chase'){
   if(!ev.st&&past(150)){ev.st='on';ev.on2=1;const x=fl.er?CX0+10:CX1-10,z=mkZ('stalk',x,false);z.st='roar';z.tm=1.1;z.face=fl.er?1:-1;ev.bz=z;z.sp=55+Math.min(12,d*.5);S.smash(z);S.roar(z);shake(13);smoke(x,FY-24,18,'#6e665c',.6);chips(x,FY-20,22,z.face);banner('RUN!','IT CANNOT BE KILLED','#ff4a3a',1);say('SHOOTING ONLY SLOWS IT DOWN. RUN FOR THE STAIRS!')}

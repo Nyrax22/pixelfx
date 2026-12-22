@@ -15,14 +15,14 @@ function rushGen(fl,Rr){if(!RSF.has(fl.type))return;const f1=fl.type==='start'&&
 // one push on the very first floor, then two, three far down
 const rushN=(d,f1)=>f1?1:d<12?2:3,NEXTW=['HERE COME THE OTHERS','THAT WAS ONLY THE FIRST','THEY ARE NOT DONE'];
 function rushQ(r,d,f1){
- const n=f1?6:Math.round((6+d*.45)*(r.k==='pack'?1.7:r.k==='vents'?.85:1)*(r.wn>2||SGI===4?[.45,.5,.6]:[.62,.8])[r.wv-1]),q=[];
- for(let i=0;i<n;i++)q.push([r.k==='pack'?(SGI===3&&i%3===2?'doll':i%5===4?'crawl':'rat'):f1?(i===5?'run':'walk'):r.k==='dark'?(SGI===3?'doll':i%3?'run':'walk'):hType(),r.k==='pack'?(i<n/2?1:-1):Math.random()<.5?1:-1]);
+ const n=f1?9:Math.round((6+d*.45)*(r.k==='pack'?2:r.k==='vents'?1.25:1.6)*(r.wn>2||SGI===4?[.45,.5,.6]:[.62,.8])[r.wv-1]),q=[];
+ for(let i=0;i<n;i++)q.push([r.k==='pack'?(SGI===3&&i%3===2?'doll':i%5===4?'crawl':'rat'):f1?(i>6?'run':'walk'):r.k==='dark'?(SGI===3?'doll':i%3?'run':'walk'):hType(),r.k==='pack'?(i<n/2?1:-1):Math.random()<.5?1:-1]);
  return q}
 // a door flies out of its frame
 const burstDoor=q=>{const x=q.x+11;q.brk=1;q.ot=0;q.op=0;S.smash(x);shake(6);dust(x,FY,12);chips(x,FY-20,14,sgn(P.x-x))};
 const shutDoors=()=>cur.doors.filter(q=>!q.bd&&!q.rm&&!q.brk&&q.ot<=0&&!q.pend);
 function rushSpawn(r,ty,side){
- const o={ru:1,cm:r.wn>1?.55:.7};
+ const o={ru:1,hs:.6,cm:r.wn>1?.36:.45};// a crowd: many, but each of them falls fast
  if(r.k==='knock'){const ds=shutDoors().filter(q=>Math.abs(q.x+11-P.x)>16&&Math.abs(q.x+11-P.x)<VW*.8);
   if(ds.length&&DOORT.has(ty)){const q=pick(ds);if((r.bk|0)<2&&Math.random()<.5){r.bk=(r.bk|0)+1;burstDoor(q);const z=mkZ(ty,q.x+11,true,o);z.kv=sgn(P.x-z.x)*80;z.cool=.5}else{q.ot=1.5;q.pend=ty;q.po=o;S.door(q)}return}}
  if(r.k==='vents'){(cur.vn||(cur.vn=[])).push({x:clamp(P.x+P.vx*.5+rnd(-1,1)*(Math.random()<.4?12:80),CX0+14,CX1-14),t:.95,ty,o});return}
@@ -42,7 +42,7 @@ function updRush(dt){
  if(r.br>0){r.br-=dt;if(r.br<=0){S.horde();shake(9);r.et=0}return}// a breath between two pushes
  r.t+=dt;
  if(r.k==='siren'){alarmT-=dt;if(alarmT<=0){alarmT=2.6;S.alarm(null,{v:.5})}for(const z of Z)if(!z.dead&&!z.sr&&!z.t.boss){z.sr=1;if(r.t<12)z.sp*=1.32}}
- r.et-=dt;if(r.q.length&&r.et<=0&&aliveN()<(f1?5:r.k==='pack'?11:7+d*.28)){r.et=r.k==='pack'?rnd(.1,.3):rnd(.35,.8);const q=r.q.shift();rushSpawn(r,q[0],q[1])}
+ r.et-=dt;if(r.q.length&&r.et<=0&&aliveN()<(f1?6:r.k==='pack'?12:9+d*.3)){r.et=r.k==='pack'?rnd(.1,.3):f1?rnd(.35,.8):rnd(.18,.5);const q=r.q.shift();rushSpawn(r,q[0],q[1])}
  r.left=r.q.length+Z.filter(z=>!z.dead&&z.ru).length+fl.doors.filter(q=>q.pend).length+(fl.vn?fl.vn.length:0);
  if(r.left&&!(r.t>40&&r.left<=2))return;if(r.wv>=r.wn)return rushEnd(r,d);
  r.wv++;r.t=0;r.bk=0;r.br=1.9;r.q=rushQ(r,d,f1);r.left=r.q.length;for(const z of Z)z.ru=0;S.rsr();S.hbeat();shake(4);banner('WAVE '+r.wv+' / '+r.wn,pick(NEXTW),'#ff6a4a',1);if(Math.random()<.6)supply(P.x+rnd(-20,20),['ammo'])}
@@ -61,15 +61,15 @@ function updPu(dt){
   if(p.t>0)return;
   if(room){// they find you at home, too
    if(room.shut)return;if(!p.rn){p.rn=1;p.rt=1.2;S.horde();shake(8);say('THEY FOUND ME! OUT OF HERE!')}p.rt-=dt;if(p.rt<=0&&aliveN()<4+d*.1){p.rt=rnd(1.3,2.1);S.bar(room.dc);const z=roomSpawn(hType(),room.dc);z.cm=.25}return}
-  p.st=1;p.n=Math.round((fl.type==='start'&&SGI===0?8:13)+d*.7);p.et=.2;S.smash(x);S.horde();shake(11);smoke(x,FY-24,16,'#6e665c',.6);chips(x,FY-20,20,dir);banner('THEY BROKE THROUGH','RUN FOR THE STAIRS!','#ff4a3a',1);return}
+  p.st=1;p.n=Math.round((fl.type==='start'&&SGI===0?11:18)+d*.9);p.et=.2;S.smash(x);S.horde();shake(11);smoke(x,FY-24,16,'#6e665c',.6);chips(x,FY-20,20,dir);banner('THEY BROKE THROUGH','RUN FOR THE STAIRS!','#ff4a3a',1);return}
  if(room)return;p.et-=dt;
- if(p.n>0&&p.et<=0&&aliveN()<8+d*.25){p.et=rnd(.35,.8);p.n--;const z=mkZ(hType(),x,true,{cm:.25,cool:.8,fi:.4,fi0:.4});z.sp*=1.1}
+ if(p.n>0&&p.et<=0&&aliveN()<9+d*.3){p.et=rnd(.2,.55);p.n--;const z=mkZ(hType(),x,true,{hs:.6,cm:.18,cool:.8,fi:.4,fi0:.4});z.sp*=1.1}
  if(p.n<=0&&!aliveN()){p.st=2;mis('horde');S.win();banner('NOBODY LEFT BEHIND YOU','','#7ae08a',1);reward(P.x,18+d*2,true,true)}}
 // ---- the last stand: the boss is down, but the gate takes its time ----
 function lastStand(){const ev=cur.ev;ev.ls=ev.l0=[12,15,16,17,18][SGI];ev.lt=1.4;ev.tk=99;alarmT=0;supply(P.x,['med','ammo','ammo'])}
 function updLast(dt){
  const ev=cur.ev;if(!(ev.ls>0)||P.dead)return;const d=depth(1);ev.ls-=dt;ev.lt-=dt;alarmT-=dt;if(alarmT<=0){alarmT=2.8;S.alarm(null,{v:.4})}
- if(ev.lt<=0&&aliveN()<5+d*.17&&ev.ls>1.2){ev.lt=rnd(.45,.95);sideSpawn(hType(),Math.random()<.75?1:-1,{cm:.3})}
+ if(ev.lt<=0&&aliveN()<7+d*.18&&ev.ls>1.2){ev.lt=rnd(.3,.7);sideSpawn(hType(),Math.random()<.75?1:-1,{hs:.6,cm:.2})}
  const s=Math.ceil(ev.ls);if(s!==ev.tk){ev.tk=s;if(s<=5&&s>0)tick7()}
  if(ev.ls<=0){ev.ls=0;ev.done=true;S.power();S.win();shake(6);banner('GO! GO! GO!','THE GATE IS OPEN','#7ae08a')}}
 // ---- the floor that falls apart: keep ahead of the edge, jump the gaps. Falling hurts, but you land one storey further down ----
