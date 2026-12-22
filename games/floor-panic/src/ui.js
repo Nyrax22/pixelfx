@@ -46,7 +46,7 @@ function gadget(){// one line per building: the thing you have to look after
  const o='  '+run.obj+' / '+run.objT;
  if(SGI===0)return['SAVED :'+o,GRNC];
  if(SGI===1)return cur.type==='shop'?['POWER : SAFE',GRNC]:cur.pw?['POWER : ON'+o,GLD]:['POWER : OFF'+o,'#7f96d8'];
- if(SGI===3){if(cur.type==='shop')return['MUSIC BOXES :'+o,'#ffb0dc'];if(cur.type==='boss')return['BOXES READY : '+cur.inter.filter(i=>i.k==='mbox'&&!(i.cd>0)).length+' / 3','#ffb0dc'];const l=cur.lul||0;return l>0?['LULLABY : '+Math.ceil(l)+' S'+o,l<6?(Math.sin(T*12)>0?'#ff6a9a':'#ffd0ea'):'#ffb0dc']:['TOYS ARE AWAKE'+o,'#ff6a9a']}
+ if(SGI===3){if(cur.type==='shop')return['MUSIC BOXES :'+o,'#ffb0dc'];if(cur.type==='boss')return['BOXES READY : '+cur.inter.filter(i=>i.k==='mbox'&&!(i.cd>0)).length+' / 3','#ffb0dc'];const l=cur.lul||0;return l>0?['LULLABY : '+Math.ceil(l)+' SEC'+o,l<6?(Math.sin(T*12)>0?'#ff6a9a':'#ffd0ea'):'#ffb0dc']:['TOYS ARE AWAKE'+o,'#ff6a9a']}
  if(SGI===4){const n=cur.hts?Z.filter(z=>!z.dead&&z.type==='heart').length:0;return n?['HEARTS '+n+'   EGGS '+run.obj+' / '+run.objT,'#ff8a6a']:['EGG CLUTCHES :'+o,'#ffb08a']}
  const g=cur.gas;if(!g||g.off)return['AIR : CLEAN'+o,GRNC];
  if(!g.on)return['GAS IN '+Math.max(0,Math.ceil(g.wait-g.t))+' S','#b8d44a'];
@@ -78,12 +78,16 @@ function noiseBar(x,y,w,h){const q=run.nz,n=Math.floor(w/4),on=Math.round(n*q),h
 const speaker=(x,y,c)=>{R(x,y+2,2,3,c);R(x+2,y+1,1,5,c);R(x+3,y,1,7,c);R(x+5,y+2,1,3,c);R(x+7,y+1,1,5,c)};
 
 function drawHUD(){
- const NARW=!PORT&&UW<400,cx=touchUI&&NARW?(102+UW-122)/2:UW/2,ev=cur.ev,al=aliveN(),tot=(cur.zk||0)+al+(cur.res||0),tch=touchUI;
+ const NARW=!PORT&&UW<400,ev=cur.ev,al=aliveN(),tot=(cur.zk||0)+al+(cur.res||0),tch=touchUI;
  // top centre
- const rd=state==='ride'&&RIDE,s=rd?rd.to>rd.from?'GOING UP':'GOING DOWN':run.f+'F'+(room?'':cur.type==='shop'?'  SAFE ROOM':cur.type==='boss'?'  '+(ev.done?'LOBBY':SG.bn):'  ZOMBIES : '+(al+(cur.res||0))+' / '+tot);
+ const rd=state==='ride'&&RIDE,zn=[al+(cur.res||0),tot],side=tch&&!PORT,x0=side?tw7('INFECTION '+infP()+'%')+23:4,x1=side?UW-(NARW?126:136+tw7('$ '+run.cash)):UW-4;
+ let s=rd?rd.to>rd.from?'GOING UP':'GOING DOWN':run.f+'F'+(room?'':cur.type==='shop'?'  SAFE ROOM':cur.type==='boss'?'  '+(ev.done?'LOBBY':SG.bn):'  ZOMBIES : '+zn.join(' / '));
+ // between the bars and the money on a phone: shorter words when it gets tight
+ if(tw7(s)>x1-x0&&s.includes('ZOMBIES'))for(const q of[run.f+'F  ZOMBIES '+zn.join('/'),run.f+'F  '+zn.join(' / ')]){s=q;if(tw7(q)<=x1-x0)break}
+ const cx=side?Math.round(Math.max(x0+tw7(s)/2,Math.min(UW/2,x1-tw7(s)/2))):UW/2;
  const ty=PORT?8:tch?5:Math.max(5,sT-26);T7(s,cx,ty,rd?GRY:cur.type==='shop'||cur.clr?GRNC:RED,1);
  const b=room?null:ev.boss;let oy=ty+11;
- if(!rd&&b&&!b.dead&&b.st!=='idle'){const w=Math.round(clamp(UW*.4,100,170)),x=Math.round(cx-w/2),y=ty+10;R(x-1,y-1,w+2,5,'#2a0c0a');R(x,y,w,3,'#160504');R(x,y,Math.round(w*Math.max(0,b.hp)/b.mhp),3,b.type==='king'&&!b.lit||bossShut(b)?'#7a6a80':RED);oy+=6}
+ if(!rd&&b&&!b.dead&&b.st!=='idle'){const w=Math.round(Math.min(clamp(UW*.4,100,170),x1-x0)),x=Math.round(side?clamp(cx-w/2,x0,x1-w):cx-w/2),y=ty+(PORT?9:10);R(x-1,y-1,w+2,5,'#2a0c0a');R(x,y,w,3,'#160504');R(x,y,Math.round(w*Math.max(0,b.hp)/b.mhp),3,b.type==='king'&&!b.lit||bossShut(b)?'#7a6a80':RED);oy+=PORT?3:6}
  if(!rd&&(oy<sT-4||PORT||tch)){const o=objective();if(o)text(bx,o[0],cx,oy,o[1],1,1,'#000')}
  const g=gadget(),q=infP(),ic=infC(),hs='INFECTION '+q+'%',o=P.own[P.g],mg=magOf(P.g),gx=P.rl>0;
  if(!tch){
@@ -144,7 +148,9 @@ function drawBanner(){
 // thoughts and voices float above your head
 function drawSub(){
  if(!subCur||state==='title')return;const s=subCur.s,v=s.includes('"'),sd=touchUI?8:52,W=Math.min(UW-sd*2,250),L=wrap7(s,W);let n=subCur.n;const w=Math.max(...L.map(l=>tw7(l)));
- const cx=clamp(uX(P.x),w/2+sd,UW-w/2-sd),pY=near&&state==='play'&&!TRN&&Math.abs(uX(near.x)-cx)<w/2+30?uY(FY-(HGT[near.k]||40))-16:1e9,y=Math.round(Math.max(BN&&BN.small&&BN.t<2.1?uY(SH*.17)+(UW>=300?30:22):sT+2,Math.min(uY(P.y-(P.nm>0?56:46)),pY)-L.length*10));
+ const free=touchUI&&PORT&&TC.length?Math.min(...TC.map(c=>c.y))-3-sB:0,low=free>=L.length*10-1,cx=low?UW/2:clamp(uX(P.x),w/2+sd,UW-w/2-sd),pY=near&&state==='play'&&!TRN&&Math.abs(uX(near.x)-cx)<w/2+30?uY(FY-(HGT[near.k]||40))-16:1e9,side=touchUI&&!PORT?Math.max(34,Math.round(sT)+3)+9:sT+2,
+  // upright phone: on the black strip under the picture, so the words hide nobody
+  y=low?Math.round(sB+Math.min(6,(free-L.length*10+3)/2)):Math.round(Math.max(BN&&BN.small&&BN.t<2.1?uY(SH*.17)+(UW>=300?30:22):side,Math.min(uY(P.y-(P.nm>0?56:46)),pY)-L.length*10));
  L.forEach((l,i)=>{const q=l.slice(0,Math.max(0,n));n-=l.length+1;if(!q)return;const x=Math.round(cx-tw7(l)/2);for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]])T7(q,x+a,y+i*10+b,'#000',0,1,null);T7(q,x,y+i*10,v?'#ffe9a8':'#fff',0,1,null)})}
 function drawPops(){for(const p of PU){const a=p.t>.7?Math.max(0,(1-p.t)/.3):1;bx.globalAlpha=a;T7(p.s,uX(p.x),uY(p.y)-p.t*12,p.c,1)}bx.globalAlpha=1}
 // ================= menus =================
@@ -179,7 +185,7 @@ function drawShop(){
  if(!dl){const mL=UW-14-tw7('$ '+Math.max(999,run.cash),2),t2=PORT?Math.floor((UW-16)/3):Math.min(74,Math.floor((mL-(UW>=400?86:50)-8)/3)),x0=PORT?6:Math.round(Math.min(UW/2-(t2*3+8)/2,mL-t2*3-8));TABS.forEach((t,i)=>{const x=x0+i*(t2+(PORT?2:4)),y=PORT?21:4,on=i===shopTab,hov=!touchUI&&inR(mouse,{x,y,w:t2,h:17});btns.push({x,y,w:t2,h:17,fn:()=>{shopTab=i},dis:false});R(x,y,t2,17,'#000');R(x+1,y+1,t2-2,15,on?'#7a2a58':hov?'#2c2f36':'#1c1e23');if(on)R(x+1,y+14,t2-2,2,'#ff8ac8');T7(t,x+t2/2,y+5,on?'#fff':'#a8adb6',1)})}
  const av=UH-hd-ft;
  if(!items.length){T7('YOU ONLY OWN THE PISTOL.',UW/2,hd+av*.35,WHT2,1);T7('IT NEVER RUNS DRY.',UW/2,hd+av*.35+13,GRY,1)}
- else if(gun){const cols=PORT?2:4,rows=PORT?4:2,cw=Math.min(112,Math.floor((UW-8)/cols)-gp3),ch=Math.min(112,Math.floor(av/rows)-gp3);
+ else if(gun){const cols=PORT?2:4,rows=PORT?Math.max(2,Math.ceil(items.length/2)):2,cw=Math.min(112,Math.floor((UW-8)/cols)-gp3),ch=Math.min(112,Math.floor(av/rows)-gp3);
   cardGrid(items,cw,ch,hd+Math.max(0,(av-Math.ceil(items.length/cols)*(ch+gp3))/2),(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>buy(it),dis:false});gunCard(it,x,y,cw,ch,i,(a,b,c,d,hov)=>priceTag(it,a,b,c,d,hov))},cols,gp3)}
  else{const cols=PORT?1:dl?2:3,rows=Math.ceil(items.length/cols),cw=Math.min(PORT?230:150,Math.floor((UW-8)/cols)-5),ch=Math.min(88,Math.floor(av/rows)-5);
   cardGrid(items,cw,ch,hd+Math.max(0,(av-rows*(ch+5))/2),(it,x,y,i)=>{btns.push({x,y,w:cw,h:ch,fn:()=>buy(it),dis:false});if(it.gun){gunCard(it,x,y,cw,ch,i,(a,b,c,d,hov)=>priceTag(it,a,b,c,d,hov));const s=it.d,w=tw(s)+6;R(x+cw-w-4,y+4,w,9,'#c8321e');text(bx,s,x+cw-w-1,y+6,'#fff',1)}else wideCard(it,x,y,cw,ch,i)},cols)}
@@ -244,7 +250,7 @@ function drawDead(){
 function drawWin(){
  dim(.74);const nx=SGI<NBLD-1,two=!PORT,w1=two?Math.round(UW*.53)-14:UW-16,x1=8,x2=two?Math.round(UW*.53)+4:Math.round(UW/2-80),w2=two?UW-x2-8:160;
  let y=PORT?Math.max(10,Math.round(UH/2-176)):Math.max(5,Math.round(UH/2-90));T7(UW<240?'ESCAPED!':'YOU MADE IT OUT!',UW/2,y,GRNC,1,2);y+=19;T7(SG.n+' CLEARED IN '+mmss(run.t),UW/2,y,WHT2,1);y+=15;const y1=y;
- const N=STARN(),sw=w1/3;run.stars.forEach((s,i)=>{const cx=Math.round(x1+sw*(i+.5));star(cx-10,y,s,3);wrap(N[i],Math.floor((sw-2)/4)).slice(0,3).forEach((l,j)=>text(bx,l,cx,y+25+j*7,s?'#ffe27a':'#8a8e96',1,1,'#000'))});y+=48;
+ const N=STARN(),sw=w1/3;run.stars.forEach((s,i)=>{const cx=Math.round(x1+sw*(i+.5));star(cx-10,y,s,3);wrap(N[i],Math.floor((sw-(PORT?9:2))/4)).slice(0,3).forEach((l,j)=>text(bx,l,cx,y+25+j*7,s?'#ffe27a':'#8a8e96',1,1,'#000'))});y+=48;
  drawSamples(x1,y,w1,1);y+=36;drawMis(x1+2,y,w1-2);y+=54;let b=two?y1:y+2;
  if(nx){if(run.first){text(bx,'UNLOCKED: '+STG[SGI+1].n,x2+w2/2,b,GLD,1,1,'#000');b+=10}btn(x2,b,w2,28,'NEXT BUILDING',nextStage,{pri:1,k:w2>=168?2:1});b+=33}
  else{T7('YOU SURVIVED ALL FIVE',x2+w2/2,b,GLD,1);b+=14}
@@ -267,20 +273,22 @@ const lock=(x,y)=>{R(x+1,y,5,1,'#c8ccd4');R(x,y+1,1,4,'#c8ccd4');R(x+6,y+1,1,4,'
 function play1(i){initAudio();newMis();SV.last=i;save();newRun(i)}
 const topIcons=()=>{btns.push({x:UW-48,y:0,w:23,h:22,fn:openOpt,dis:false});gear(UW-37,4,'#c8ccd2');btns.push({x:UW-24,y:0,w:24,h:22,fn:toggleMute,dis:false});R(UW-16,7,2,4,'#c8ccd2');R(UW-14,5,2,8,'#c8ccd2');if(SV.mute){R(UW-10,7,1,1,RED);R(UW-9,8,1,2,RED);R(UW-8,7,1,1,RED);R(UW-10,10,1,1,RED);R(UW-8,10,1,1,RED)}else{R(UW-10,7,1,4,'#c8ccd2');R(UW-8,5,1,8,'#c8ccd2')}};
 const bigT=()=>UW>=400&&UH>=215;// room for the large logo
+// an upright phone with browser bars has little height: there the title's picture moves up and the card with the button gets flat
+const shortT=()=>PORT&&UH<sB+182,titleY=()=>!PORT?bigT()?36:27:shortT()?Math.round(67+Math.max(-8,(UH-192-(sB-sT))/2)):sT;
 function drawTitle(){
- const cx=UW/2,k=bigT()?4:3,jit=Math.random()<.03?1:0,w1=tw7('FLOOR',k),w2=tw7('PANIC',k),gp2=8,x0=Math.round(cx-(w1+w2+gp2)/2),ty=PORT?26:bigT()?5:3;
+ const cx=UW/2,k=bigT()?4:3,jit=Math.random()<.03?1:0,w1=tw7('FLOOR',k),w2=tw7('PANIC',k),gp2=8,x0=Math.round(cx-(w1+w2+gp2)/2),sh=shortT(),P2=PORT&&!sh,ty=sh?20:PORT?26:bigT()?5:3;
  T7('FLOOR',x0+jit,ty,WHT2,0,k,'#2a2a2e');T7('PANIC',x0+w1+gp2,ty,RED,0,k,'#3a0a08');if(fresh()){drawFirst();topIcons();return}drawTitleSide();
- const s=STG[selS],op=selS<SV.un,sv=SV.st[selS],pw=PORT?UW-10:Math.min(190,Math.round(UW*.45)),tw1=PORT?UW-10:UW-14-pw,cw=Math.min(54,Math.floor((tw1+4)/NBLD)-4),bh=UH-Math.round((bigT()?36:27)+SH*WS/US)-6,ch=PORT?60:Math.max(54,Math.min(60,bh)),y0=PORT?Math.round(sB+12):UH-ch-5,tx=PORT?Math.round(cx-(NBLD*(cw+4)-4)/2):5;
+ const s=STG[selS],op=selS<SV.un,sv=SV.st[selS],pw=PORT?UW-10:Math.min(190,Math.round(UW*.45)),tw1=PORT?UW-10:UW-14-pw,cw=Math.min(54,Math.floor((tw1+4)/NBLD)-4),bh=UH-Math.round((bigT()?36:27)+SH*WS/US)-6,ch=sh?54:PORT?60:Math.max(54,Math.min(60,bh)),y0=sh?UH-125:PORT?Math.round(sB+12):UH-ch-5,tx=PORT?Math.round(cx-(NBLD*(cw+4)-4)/2):5;
  STG.forEach((q,i)=>{const x=tx+i*(cw+4),y=y0,o=i<SV.un,on=i===selS,hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch}),st=SV.st[i];btns.push({x,y,w:cw,h:ch,fn:()=>{if(on){if(o)SV.st[i].r?contRun(i):play1(i);else S.deny()}else showTitle(i)},dis:false});
   tray(x,y,cw,ch,on?'#3a3f4a':'#22252b',on?'#1a1c21':'#101114');const bc=on?q.col:hov?'#a8adb6':'#3a3d45';R(x,y,cw,1,bc);R(x,y+ch-1,cw,1,bc);R(x,y,1,ch,bc);R(x+cw-1,y,1,ch,bc);if(on){R(x+1,y+1,cw-2,1,bc);R(x+1,y+ch-2,cw-2,1,bc)}
   bx.globalAlpha=o?1:.38;bx.drawImage(facade(i),Math.round(x+cw/2-15),y+3);bx.globalAlpha=1;if(!o)lock(Math.round(x+cw/2)-3,y+18);else if(i===hotB()){R(x+cw-20,y+2,18,10,'#000');R(x+cw-19,y+3,16,8,'#24401a');text(bx,'X2',x+cw-17,y+5,'#c8f8a0',1);pic('i_vial',x+cw-6,y+7,.5)}
   if(o)for(let z=0;z<3;z++){const on2=(st.star|0)>>z&1;R(x+cw/2-7+z*5,y+ch-7,3,3,on2?'#ffd24a':'#3f424a')}else T7(String(i+1),x+cw/2,y+ch-10,'#7a7e86',1)});
  // the chosen building
- const px=PORT?5:UW-5-pw,py=PORT?y0+ch+5:y0,ph=PORT?100:ch;R(px,py,pw,ph,'#000');R(px+1,py+1,pw-2,ph-2,'#131519');R(px,py,pw,1,s.col);R(px,py+ph-1,pw,1,s.col);R(px,py,1,ph,s.col);R(px+pw-1,py,1,ph,s.col);
- T7(s.n,px+6,py+5,s.col);T7(s.fl+' FLOORS',px+pw-6,py+5,GRY,2);const tl=wrap(op?sv.r&&!PORT?'SAVED ON '+sv.r.f+'F   KILLS '+(sv.r.r.kills|0)+'   $'+(sv.r.r.cash|0):s.ds:'CLEAR '+STG[selS-1].n+' TO UNLOCK THIS ONE.',Math.floor((pw-12)/4));(PORT&&op?tl.concat(wrap(s.ds2,Math.floor((pw-12)/4))):tl).slice(0,PORT?4:2).forEach((l,i)=>text(bx,l,px+6,py+16+i*8,'#c8c6be',1));
- const by=py+ph-(PORT?31:27),bw=PORT?pw-12:Math.min(96,pw*.52|0),bx0=px+pw-bw-6;if(!sv.r||!op)for(let q=0;q<3;q++)star(px+(PORT?pw/2-34:6)+q*(PORT?24:14),by-(PORT?22:-1)+(PORT?0:4),(sv.star|0)>>q&1,PORT?2:1.7|0||1);if(!PORT&&!sv.r){const t=sv.win?'BEST '+mmss(sv.fast):sv.best?'BEST '+sv.best+'F':'';text(bx,t,px+6,by+15,GRY,1)}
- if(op&&sv.r){btn(bx0,by,bw,PORT?26:22,PORT?'CONTINUE':'CONTINUE '+sv.r.f+'F',()=>contRun(selS),{pri:1,k:PORT?2:1});btn(px+6,PORT?by-22:by,PORT?bw:Math.max(40,pw-bw-18),PORT?17:22,'NEW RUN',()=>play1(selS))}
- else btn(bx0,by,bw,PORT?26:22,op?'PLAY':'LOCKED',()=>op?play1(selS):S.deny(),{pri:op,dis:!op,k:op?2:1});
+ const px=PORT?5:UW-5-pw,py=PORT?y0+ch+5:y0,ph=P2?100:sh?62:ch;R(px,py,pw,ph,'#000');R(px+1,py+1,pw-2,ph-2,'#131519');R(px,py,pw,1,s.col);R(px,py+ph-1,pw,1,s.col);R(px,py,1,ph,s.col);R(px+pw-1,py,1,ph,s.col);
+ T7(s.n,px+6,py+5,s.col);T7(s.fl+' FLOORS',px+pw-6,py+5,GRY,2);const tl=wrap(op?sv.r&&!P2?'SAVED ON '+sv.r.f+'F   KILLS '+(sv.r.r.kills|0)+'   $'+(sv.r.r.cash|0):s.ds:'CLEAR '+STG[selS-1].n+' TO UNLOCK THIS ONE.',Math.floor((pw-12)/4));(P2&&op?tl.concat(wrap(s.ds2,Math.floor((pw-12)/4))):tl).slice(0,P2?4:2).forEach((l,i)=>text(bx,l,px+6,py+16+i*8,'#c8c6be',1));
+ const by=py+ph-(P2?31:27),bw=P2?pw-12:Math.min(96,pw*.52|0),bx0=px+pw-bw-6;if(!sv.r||!op)for(let q=0;q<3;q++)star(px+(P2?pw/2-34:6)+q*(P2?24:14),by-(P2?22:-1)+(P2?0:4),(sv.star|0)>>q&1,P2?2:1.7|0||1);if(!P2&&!sv.r){const t=sv.win?'BEST '+mmss(sv.fast):sv.best?'BEST '+sv.best+'F':'';text(bx,t,px+6,by+15,GRY,1)}
+ if(op&&sv.r){btn(bx0,by,bw,P2?26:22,P2?'CONTINUE':'CONTINUE '+sv.r.f+'F',()=>contRun(selS),{pri:1,k:P2?2:1});btn(px+6,P2?by-22:by,P2?bw:Math.max(40,pw-bw-18),P2?17:22,'NEW RUN',()=>play1(selS))}
+ else btn(bx0,by,bw,P2?26:22,op?'PLAY':'LOCKED',()=>op?play1(selS):S.deny(),{pri:op,dis:!op,k:op?2:1});
  topIcons();
  if((kp.Enter||kp.Space)&&op)sv.r?contRun(selS):play1(selS);
  else if((kp.ArrowRight||kp.KeyD)&&selS<NBLD-1)showTitle(selS+1);else if((kp.ArrowLeft||kp.KeyA)&&selS>0)showTitle(selS-1)}

@@ -15,7 +15,9 @@ async function open(o = {}) {
   const t0 = Date.now(); await p.goto(URL + (o.q == null ? '?all=1' : o.q));
   await p.waitForFunction(() => typeof state !== 'undefined' && state === 'title', null, { timeout: 60000 }).catch(e => errs.push('no title'));
   const ms = Date.now() - t0;
-  const shot = async n => { await p.screenshot({ path: OUT + n + '.png' }) };
+  // FAST=1 (run.sh): nobody looks at the pictures, so draw them coarsely and do not save them
+  if (process.env.FAST) await p.evaluate(() => { QF = .3; resize() }).catch(() => 0);
+  const shot = async n => { if (!process.env.FAST) await p.screenshot({ path: OUT + n + '.png' }) };
   const ev = (f, a) => p.evaluate(f, a).catch(e => { errs.push('eval: ' + String(e).slice(0, 400)); return null });
   // buttons are drawn, so they are found by the words on them
   const lb = (s, first) => ev(([s, first]) => { const a = btns.filter(q => !q.dis && q.lb && String(q.lb).startsWith(s)), q = first ? a[0] : a[a.length - 1]; return q ? { x: (q.x + q.w / 2) * US / DPR, y: (q.y + q.h / 2) * US / DPR } : null }, [s, first]);

@@ -55,7 +55,7 @@ function drawLab(){
   btns.push({x,y,w:cw,h:ch,fn:()=>labBuy(u),dis:false,q:1});card(x,y,cw,ch,hov,'#9af06a');tray(x+3,y+3,cw-6,ph,f?'#8ad06a':mx?'#466050':'#5a6476',f?'#3a6a2a':mx?'#22342a':'#2a2f38');const pf0=pf(u.ic),k=Math.min(1,(ph-3)/pf0.h);pic(u.ic,x+cw/2,y+3+ph/2,k);
   for(let i=0;i<u.max;i++)R(Math.round(x+cw/2-u.max*4)+i*8+1,y+ph+4,6,3,i<l?'#9af06a':'#3a3d46');T7(u.n,x+cw/2,y+ph+9,WHT2,1);
   wrap(u.d(Math.min(u.max,l+1)),Math.floor((cw-6)/4)).slice(0,Math.max(1,Math.floor((ch-ph-34)/7))).forEach((s,i)=>text(bx,s,x+cw/2,y+ph+19+i*7,'#c0c4cc',1,1));
-  const yy=y+ch-15;R(x+3,yy,cw-6,13,'#000');R(x+4,yy+1,cw-8,11,mx?'#1f3a24':can?(hov?'#3f8f42':'#2c6b30'):'#2a2023');if(mx)T7('MAX',x+cw/2,yy+3,'#8ae0a0',1);else{const s=String(p),w=tw7(s)+11;pic('i_vial',x+cw/2-w/2+4,yy+6,.75);T7(s,x+cw/2-w/2+11,yy+3,can?'#fff':'#d89a90')}},cols,g);
+  const lo=ch<62?2:0,yy=y+ch-15+lo;R(x+3,yy,cw-6,13-lo,'#000');R(x+4,yy+1,cw-8,11-lo,mx?'#1f3a24':can?(hov?'#3f8f42':'#2c6b30'):'#2a2023');if(mx)T7('MAX',x+cw/2,yy+3-(lo>>1),'#8ae0a0',1);else{const s=String(p),w=tw7(s)+11;pic('i_vial',x+cw/2-w/2+4,yy+6,.75);T7(s,x+cw/2-w/2+11,yy+3-(lo>>1),can?'#fff':'#d89a90')}},cols,g);
  btn(UW/2-55,UH-20,110,17,'BACK',closeMeta,{pri:1});if(kp.Escape||kp.Enter)closeMeta()}
 // ---- one gift a day. Missing a day costs nothing, the next one simply waits ----
 const GIFT=[10,12,15,18,22,26,60],giftOK=()=>SV.runs>0&&(!SV.day||SV.day.d!==today()),giftI=()=>((SV.day&&SV.day.n)|0)%7;
@@ -86,7 +86,7 @@ function drawSamples(x,y,w,x2){const n=(run.smS|0)+(run.smM|0),bw=x2?58:Math.min
  let q=x+w-bw-4;btn(q,y+5,bw,20,'LAB',()=>openMeta('lab'),{grn:1});if(labCan())dotR(q+bw-1,y+5);if(x2&&!run.x2){q-=bw+3;btn(q,y+5,bw,20,'X2 (AD)',doubleSm,{gold:1})}}
 // ---- the title: doors to the lab, the gift and the missions, once there is something to spend ----
 const GICO={gift:['.rr.rr.','..rrr..','yyyryyy','YYYrYYY','YYYrYYY','YYYrYYY'],list:['wwwwwww','wGwdddw','wwwwwww','wGwdddw','wwwwwww','wdwdddw','wwwwwww']};Object.assign(ICO,GICO);
-function drawTitleSide(){const w=PORT?Math.floor((UW-16)/3)-2:62,h=24;smTag(6,PORT?2:5);let x=PORT?8:5,y=PORT?Math.round(sT-h-4):(bigT()?36:27)+5;
+function drawTitleSide(){const w=PORT?Math.floor((UW-16)/3)-2:62,h=24;smTag(6,PORT?2:5);let x=PORT?8:5,y=shortT()?44:PORT?Math.round(sT-h-4):(bigT()?36:27)+5;
  for(const [n,ic,f,d] of [['LAB',0,()=>openMeta('lab'),labCan()],['GIFT','gift',()=>openMeta('gift'),giftOK()],['TASKS','list',()=>openMeta('mis'),(SV.ms||[]).some(m=>m.done)]]){
   const hov=!touchUI&&inR(mouse,{x,y,w,h});btns.push({x,y,w,h,fn:f,dis:false});R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,hov?'#343a46':'rgba(28,31,38,.94)');R(x+1,y+1,w-2,1,'rgba(255,255,255,.25)');if(ic)icon(bx,ic,x+5,y+(h>>1)-6,2);else pic('m_vial',x+12,y+(h>>1),1);T7(n,x+(w+20)/2+1,y+(h>>1)-3,WHT2,1);if(d)dotR(x+w-3,y+3);if(PORT)x+=w+3;else y+=h+3}}
 const fresh=()=>!SV.runs&&!SV.st.some(s=>s.r||s.best);
@@ -97,7 +97,7 @@ const tutOn=()=>!SV.tut&&SGI===0&&run&&run.f===TOP&&!run.kit;
 const TUT={s:0,t:0,x:null};
 function startTut(){TUT.s=0;TUT.t=0;TUT.x=null}
 // what goes through your head while you are turning
-function updInf(){const q=infP();if(q>=50&&!run.i5){run.i5=1;say(pick(['MY SKIN IS TURNING GREY.','MY HANDS FEEL COLD.','THE BITE IS BURNING.']))}if(q>=75&&!run.i7){run.i7=1;say(P.med>0?'I AM TURNING. I NEED A CURE. NOW.':'I AM TURNING. I HAVE TO FIND A CURE.')}if(q<30)run.i5=run.i7=0}
+function updInf(){if(P.dead)return;const q=infP();if(q>=50&&!run.i5){run.i5=1;say(pick(['MY SKIN IS TURNING GREY.','MY HANDS FEEL COLD.','THE BITE IS BURNING.']))}if(q>=75&&!run.i7){run.i7=1;say(P.med>0?'I AM TURNING. I NEED A CURE. NOW.':'I AM TURNING. I HAVE TO FIND A CURE.')}if(q<30)run.i5=run.i7=0}
 function updTut(dt){updInf();if(!tutOn()||room)return;TUT.t+=dt;if(TUT.x==null&&P.onG)TUT.x=P.x;
  if(TUT.s===0&&TUT.x!=null&&(Math.abs(P.x-TUT.x)>34||run.kills>0)){TUT.s=1;TUT.t=0}else if(TUT.s===1&&run.kills>0){TUT.s=2;TUT.t=0}}
 function hand(x,y){const m=['..11....','.1221...','.1221...','.1221111','11222212','12222221','.1222221','..122221','..111111'];for(let j=0;j<9;j++)for(let i=0;i<8;i++){const c=m[j][i];if(c!=='.')R(x+i*2,y+j*2,2,2,c==='1'?'#000':'#fff')}}

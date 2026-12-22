@@ -156,7 +156,7 @@ function vendBuy(it){const p=vendP();if(run.cash<p){S.deny();pop(it.x,FY-40,'NOT
 const vendP=()=>14+Math.round(depth(cur.f)*1.2);
 function bossDown(z){mis('boss');addSm(10,z.x,z.y-z.h-14);cur.ev.done=true;ts=.25;slowT=1.3;shake(12);S.roar();banner('EXIT OPEN',SG.bn+' IS DEAD','#7ae08a');say('GET OUT. NOW.');for(const q of Z)if(q!==z&&!q.dead){q.stun=9;q.burn=3}if(SGI===1)cur.pw=1}
 // 100% infected: you fall, twitch, and get up again as one of them
-function die(){if(P.dead)return;if(lab('life')&&!run.lifeU){run.lifeU=1;P.hp=Math.round(P.mhp*.4);P.fv=0;P.inv=2.5;S.heal();shake(6);banner('SECOND CHANCE','YOU FIGHT IT OFF. ONCE.','#7ae08a',1);for(const z of Z)if(!z.dead&&!z.t.boss&&Math.abs(z.x-P.x)<90){z.kv+=sgn(z.x-P.x)*150/z.t.m;z.stun=1.2}return}P.dead=true;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();pool(P.x,60,20);SUBS.length=0;subCur=null}
+function die(){if(P.dead)return;if(lab('life')&&!run.lifeU){run.lifeU=1;P.hp=Math.round(P.mhp*.4);P.fv=0;P.inv=2.5;S.heal();shake(6);banner('SECOND CHANCE','YOU FIGHT IT OFF. ONCE.','#7ae08a',1);for(const z of Z)if(!z.dead&&!z.t.boss&&Math.abs(z.x-P.x)<90){z.kv+=sgn(z.x-P.x)*150/z.t.m;z.stun=1.2}return}P.dead=true;SUBS.length=0;subCur=null;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();pool(P.x,60,20);SUBS.length=0;subCur=null}
 async function revive(){if(run.revived)return;state='busy';const ok=await rewarded();if(ok){run.revived=true;P.dead=false;P.hp=Math.round(P.mhp*.7);P.fv=0;P.inv=2.5;P.vy=0;P.y=FY;if(cur.gas&&!cur.gas.off&&!room)cur.gas.x+=(cur.er?-1:1)*160;for(const z of Z)if(!z.dead&&Math.abs(z.x-P.x)<110){z.kv+=sgn(z.x-P.x)*170/z.t.m;z.stun=1.3}S.heal();ts=1;setState('play')}else setState('dead')}
 async function retry(){state='busy';const s=SGI,c=!run.won&&SV.st[s].c;await commercial();newMis();c?loadRun(s,c,1):newRun(s,2)}
 async function nextStage(){state='busy';const s=SGI+1;await commercial();newMis();SV.last=s;newRun(s,1)}
@@ -269,5 +269,7 @@ function showTitle(si){
  cur=getFloor(TOP);Z.length=PK.length=CP.length=FLA.length=0;clearFx();cur.sur=[];cur.pw=SGI===1?0:1;
  hurtFx=0;TOA.length=0;if(SV.runs)newMis();const c=[['walk','brute','run','walk','crawl'],['shade','cling','shade','walk','shade'],['haz','bloat','spit','haz','spit'],['walk','teddy','doll','walk','doll'],['walk','egg','walk','heart','walk']][SGI];
  c.forEach((k,i)=>{const z=mkZ(k,CX0+110+i*140+rnd(-26,26),false);z.hx0=z.x;z.slp=0;z.wan=['shade','egg','heart','doll','teddy'].includes(k)?0:rnd(5,9)});cur.lul=0;
+ // the house without power: torches on the floor, or the first thing you see is a black screen
+ if(SGI===1)for(let i=0;i<5;i++)FLA.push({x:CX0+60+i*142+rnd(-14,14),y:FY-1,vx:0,vy:0,t:1+i,life:1e9,land:1,rest:1});
  for(let i=0;i<24;i++)updLamps(.05);setState('title');
 }

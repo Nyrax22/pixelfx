@@ -1,12 +1,18 @@
 // ================= settings, and the phone buttons: where they sit, how they look, and the screen where you arrange them =================
-// SV.pad: o = how solid they are, lh = left-handed, l and p = landscape and portrait: {s: size of all, ID: [dx, dy, size]}, dx and dy as a share of the screen
+// SV.pad: o = how solid they are, lh = left-handed, l = sideways, p = upright, c = upright with little room under the picture (browser bars, tablets):
+// {s: size of all, ID: [dx, dy, size]}, dx and dy as a share of the screen
 const PADN={L:'LEFT',R:'RIGHT',F:'FIRE',J:'JUMP',T:'TORCH',M:'CURE',W:'NEXT GUN',E:'USE'},PADS={id:null,ox:0,oy:0,pid:null,back:'pause',spot:null,optB:'pause'};
-const newPad=()=>({o:.9,lh:0,l:{s:1},p:{s:1}}),padQ=()=>{const q=SV.pad||(SV.pad=newPad());return q[PORT?'p':'l']};
+const newPad=()=>({o:.9,lh:0,l:{s:1},p:{s:1},c:{s:1}}),padK=()=>!PORT?'l':Math.min((UH-sB-8)/208,UW/190)<.85?'c':'p',padQ=()=>{const q=SV.pad||(SV.pad=newPad()),k=padK();return q[k]||(q[k]={s:1})};
 const padTop=()=>PORT?74:29;// the bar with the infection and the gun stays free
 const vib=ms=>{if(touchUI&&SV.vb!==0&&!adOn&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}};
 function touchLayout(){
  const q=padQ(),D=[],add=(id,x,y,w,h,o)=>D.push({id,x,y,w,h,...o}),cs=2.15/(US/DPR);
- if(PORT){const s=Math.min(1,cs,(UH-sB-8)/208,UW/190)*q.s,b=UH-9,m=5,f=80*s;
+ if(padK()==='c'){// two rows over the whole width: the big four at the thumbs, the four small ones above them
+  const rm=UH-sB-7,k=Math.min(UW/195,cs*1.35)*q.s,b=UH-3,m=4,g=3;let w=42*k,j=32*k,f=60*k,hb=60*k,ht=34*k;const v=Math.min(1,(UW-2*m-g-8)/(w*2+j+f));w*=v;j*=v;f*=v;
+  const e=(rm-4)/(hb+ht),n=e>1?clamp((rm-24)/(hb+ht),1,1.2):e;hb*=n;ht*=n;f=Math.min(f,hb);const xj=UW-m-f-4-j,t=b-hb-4-ht,rw=(UW-m-xj-g)/2;
+  add('L',m,b-hb,w,hb);add('R',m+w+g,b-hb,w,hb);add('J',xj,b-hb,j,hb);add('F',UW-m-f,b-hb/2-f/2,f,f);
+  add('T',m,t,w,ht);add('M',m+w+g,t,w,ht);add('E',xj,t,rw,ht);add('W',xj+rw+g,t,rw,ht)}
+ else if(PORT){const s=Math.min(1,cs,(UH-sB-8)/208,UW/190)*q.s,b=UH-9,m=5,f=80*s;
   add('L',m,b-62*s,50*s,62*s);add('R',m+53*s,b-62*s,50*s,62*s);add('F',UW-m-f,b-f,f,f);add('J',UW-m-f,b-f-56*s,f,50*s);add('W',UW-m-f,b-f-102*s,f,41*s);
   add('T',m,b-111*s,50*s,44*s);add('M',m+53*s,b-111*s,50*s,44*s);add('E',m,b-154*s,103*s,37*s)}
  else{const s=Math.min(1,cs,UW/422)*q.s,b=UH-3,m=5,f=78*s,a=57*s,g=3,jw=55*s,x1=m+2*a+g,x2=UW-m-f-6-jw;
@@ -45,7 +51,7 @@ function padDown(p,pid){let b=null,bd=1e9;for(const c of TC){if(p.x<c.x-3||p.x>c
 function padMove(p){const q=padQ(),c=TC.find(c=>c.id===PADS.id);if(!c)return;const o=q[c.id]||(q[c.id]=[0,0,1]),x=clamp(p.x-PADS.ox,c.w/2+1,UW-c.w/2-1),y=clamp(p.y-PADS.oy,padTop()+c.h/2,UH-c.h/2-1);
  if(!PADS.mv&&Math.hypot(x-c.x-c.w/2,y-c.y-c.h/2)<3)return;PADS.mv=1;o[0]=(x-c.x0)/UW;o[1]=(y-c.y0)/UH}
 function padSize(d){const q=padQ(),i=PADS.id,f=v=>Math.round(clamp(v+d*.1,.6,1.6)*10)/10;if(i){const o=q[i]||(q[i]=[0,0,1]);o[2]=f(o[2])}else q.s=clamp(f(q.s),.7,1.4);save()}
-function padFlip(){SV.pad.lh=SV.pad.lh?0:1;for(const k of 'lp')for(const i in PADN)if(SV.pad[k][i])SV.pad[k][i][0]*=-1;save()}
+function padFlip(){SV.pad.lh=SV.pad.lh?0:1;for(const k of 'lpc')for(const i in PADN)if(SV.pad[k]&&SV.pad[k][i])SV.pad[k][i][0]*=-1;save()}
 function drawPad(){
  dim(.5);drawTouch(1);if(PADS.pid!=null&&PADS.mv)return;const q=padQ(),i=PADS.id,k=i?(q[i]||[0,0,1])[2]:q.s,w=PORT?UW-8:204,h=94;
  // the panel looks for the emptiest place

@@ -43,7 +43,7 @@ function step(dt){
 function updRoomLamp(dt){room.la+=((room.lamp&&room.lamp.on?1:0)-room.la)*Math.min(1,dt*12)}
 function render(){
  GX.zoom=ZM;GX.fx=FXc;GX.py=0;
- if(onT())GX.py=PORT?0:((bigT()?36:27)*US+SH/2*WS)-STY;
+ if(onT())GX.py=titleY()*US+SH/2*WS-STY;
  if(shakeA>0){GX.fx+=rnd(-shakeA,shakeA)*.8;GX.py+=rnd(-shakeA,shakeA)*.5*WS/2}
  GX.fade=Math.max(transA(),ST?ST.fade:0);
  drawWorld();drawOverlay()}

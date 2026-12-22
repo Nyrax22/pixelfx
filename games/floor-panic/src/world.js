@@ -18,7 +18,9 @@ cv.addEventListener('pointerdown',e=>{
  const p=toB(e);if(P&&P.dead&&state==='play')skipD=1;
  if(e.pointerType==='touch')setTouch(true);
  else if(e.pointerType==='mouse'){mouse.x=p.x;mouse.y=p.y;mouse.in=true;setTouch(false);useMouse=true}
- for(let i=btns.length-1;i>=0;i--){const b=btns[i];if(inR(p,b)){if(!b.dis){if(!b.q)S.click();b.fn()}return}}
+ const press=b=>{if(!b.dis){if(!b.q)S.click();b.fn()}};for(let i=btns.length-1;i>=0;i--)if(inR(p,btns[i])){press(btns[i]);return}
+ // a thumb is not a mouse: in the menus a near miss goes to the nearest button
+ if(e.pointerType==='touch'&&state!=='play'&&state!=='pad'){let b=null,bd=7;for(const q of btns){const d=Math.hypot(Math.max(q.x-p.x,0,p.x-q.x-q.w),Math.max(q.y-p.y,0,p.y-q.y-q.h));if(d<bd&&!q.dis){bd=d;b=q}}if(b){press(b);return}}
  if(state==='pad'){padDown(p,e.pointerId);return}
  const c=ctrlAt(p);
  if(c){ptr.set(e.pointerId,c);ctrl[c]=1;vib(6);if(c==='F'){stk.on=1;stk.ox=p.x;stk.oy=p.y;stk.dx=stk.dy=0}else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();return}
