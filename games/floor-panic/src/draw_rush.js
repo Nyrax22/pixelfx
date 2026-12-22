@@ -1,14 +1,26 @@
 // ================= drawing: the holes of the falling floor, the rubble, the boiler, hands through doors, and the marks at the edge of the picture =================
 // a hole: black, with joists across it and broken boards along the rim
-function drawPit(xa,xb,la,lb){
+function drawPit(xa,xb){
  const X0=Math.max(-40,sX(xa)),X1=Math.min(GW+40,sX(xb)),y0=WB+7;if(X1-X0<2)return;
- for(let y=y0,i=0;y<GH;y+=3,i++){const a=la?Math.round(hsh(i*3.7+xa)*10):0,b=lb?Math.round(hsh(i*5.1+(la?xb:3))*10):0,h=Math.min(3,GH-y),w=X1-X0+a+b;aR(X0-a,y,w,h,i<2?'#150e0b':'#050406');nR(X0-a,y,w,h,0);
-  if(la&&i%2)aR(X0-a-2,y,4,2,i%4===1?'#a87c54':'#6e4c34');if(lb&&i%2)aR(X1+b-2,y,4,2,i%4===1?'#a87c54':'#6e4c34')}
+ for(let y=y0,i=0;y<GH;y+=3,i++){const a=Math.round(hsh(i*3.7+xa)*10),b=Math.round(hsh(i*5.1+xb)*10),h=Math.min(3,GH-y),w=X1-X0+a+b;aR(X0-a,y,w,h,i<2?'#150e0b':'#050406');nR(X0-a,y,w,h,0);
+  if(i%2){const c=i%4===1?'#a87c54':'#6e4c34';aR(X0-a-2,y,4,2,c);aR(X1+b-2,y,4,2,c)}}
  for(const y of [y0+9,y0+19])if(y<GH-3){aR(X0,y,X1-X0,3,'#2a1d16');aR(X0,y,X1-X0,1,'#4a3426')}
  aR(X0,y0-1,X1-X0,1,'#5a4434');eR(X0,GH-5,X1-X0,5,'#ff8a3a',.16);
  // the lamps of the storey below shine up through the broken rim
- for(let y=y0+1,i=0;y<GH-3;y+=3,i++){if(la)eR(X0-(i%2?3:1),y,2,2,'#ffa04a',.55);if(lb)eR(X1-(i%2?0:1),y,2,2,'#ffa04a',.55)}
+ for(let y=y0+1,i=0;y<GH-3;y+=3,i++){eR(X0-(i%2?3:1),y,2,2,'#ffa04a',.55);eR(X1-(i%2?0:1),y,2,2,'#ffa04a',.55)}
  light(clamp((xa+xb)/2,cam.x+20,cam.x+VW-20),FY+9,10,58,[1,.52,.22],1.15,{dk:0,wr:.25})}
+// behind you the storey is gone: wall, doors and floor end in a torn edge, and every row of it breaks off in bites of its own
+function drawGone(x,s){
+ const X=sX(x);if(s>0?X<-24:X>GW+24)return;const B=WB+7,H=5;
+ for(let y=0,i=0;y<GH;y+=H,i++){
+  const a=hsh(i*3.7+1),b=hsh(i*5.3+2),low=y>=B-2,w=low?3:7+a*9,o=b*30,u=Math.floor((x*s-(low?0:(1-y/B)*9)+o)/w)*w-o,e=Math.round(sX(u*s)),x0=s>0?0:e,W=s>0?e:GW-e;if(W<=0)continue;
+  aR(x0,y,W,H,'#050406');nR(x0,y,W,H,0);eR(x0,y,W,H,'#000');
+  if(y>GH-46)eR(x0,y,W,H,'#ff7a2a',.05+.17*(y-GH+46)/46);
+  const c=low?['#a87c54','#6e4c34']:y>B*.6?['#8a5a38','#4e3220']:i%3?['#b9aa90','#7d7060']:['#9a5a42','#5e3428'],n=2+Math.round(b*3);// broken boards, wood, plaster and brick
+  aR(s>0?e:e-n,y,n,H-1,c[0]);aR(s>0?e:e-n,y+H-1,n,1,c[1]);
+  if(i%5===2||low&&i%2){const l=Math.round(5+a*(low?9:14));aR(s>0?e-l:e,y+1,l,2,c[1]);aR(s>0?e-l:e,y+1,l,1,c[0])}
+  if(i%4===1&&!low){const l=Math.round(7+b*16);aR(s>0?e+n:e-n-l,y+2,l,1,'#0a0705',.85);aR(s>0?e+n+l:e-n-l,y+2,1,4,'#0a0705',.85)}}
+ light(clamp(x-s*5,cam.x-10,cam.x+VW+10),FY-6,18,104,[1,.55,.24],2.1+.4*Math.sin(T*11),{dk:0,wr:.25});haze(1,x-s*8,FY-20,46,[1,.5,.2],.5,[0,0,0],{dk:0})}
 const crackL=(x,s,n)=>{for(let i=0;i<n;i++){const a=hsh(i*2.3+Math.floor(x/9)),X=sX(x+s*(5+i*8)),y=WB+9+Math.round(a*(GH-WB-14)),w=6+Math.round((1-i/n)*12);aR(X,y,w,1,'#0a0705',.85);aR(X+(a<.5?w:0),y+1,1,3,'#0a0705',.8);aR(X,y+1,w,1,'#8a6a4c',.35)}};
 // concrete and beams fill the doorway to the stairs
 function drawRubble(x,s){const X=sX(x);if(X<-110||X>GW+110)return;const y0=sY(9),y1=sY(DBY)+18;
@@ -20,8 +32,8 @@ const elevSign=(fl,ok)=>fl.type!=='lift'||fl.ev.st==='done'?ok?fl.f+'F':'--':fl.
 // behind the people: what the floor itself is doing
 function drawRace(fl){
  const ev=fl.ev,ty=fl.type,s=fl.er?1:-1;
- if(ty==='fall'){for(const q of ev.ps)drawPit(q.x,q.x+q.w,1,1);
-  if(ev.go){if(s>0)drawPit(CX0-20,ev.x,0,1);else drawPit(ev.x,CX1+20,1,0);crackL(ev.x,s,7)}else crackL((s>0?CX0:CX1)+s*(20+ev.t*30),s,9)}
+ if(ty==='fall'){for(const q of ev.ps)drawPit(q.x,q.x+q.w);
+  if(ev.go){drawGone(ev.x,s);crackL(ev.x,s,7)}else crackL((s>0?CX0:CX1)+s*(20+ev.t*30),s,9)}
  else if(ty==='lift')drawRubble(fl.er?CX1:CX0,s);
  else if(ty==='boil'){const h=ev.st==='on'?1-ev.t/ev.t0:ev.st==='wait'?.12:0,dead=ev.st==='blown',j=h>.5?Math.sin(T*70)*(h-.5)*2.6:0;shadow(MID,56);putProp(dead?'boiler_x':'boiler',MID+j,DBY+2,0,{gl:ev.st==='ok'?.15:.6+h*.4});
   if(!dead){const p=.75+.25*Math.sin(T*(5+h*14));light(MID,FY-22,15,60+h*70,ev.st==='ok'?[.5,.9,.6]:[1,.42-h*.2,.12],(ev.st==='ok'?.5:.8+h*2.6)*p,{dk:0,wr:.3});if(h>.25){glowOn();for(let i=0;i<5;i++)eR(sX(MID)+rnd(-34,34),sY(FY-rnd(8,46)),rnd(1,3),1,'#ff9a4a',h);glowOff()}}}
@@ -41,8 +53,8 @@ function mark(x,s,c,h=72){const X=uX(x),b=Math.round(Math.sin(T*6)*1.5);
  const y=Math.round(uY(FY-h))+b;T7(s,Math.round(X),y-11,c,1);triD(Math.round(X),y-2,4,c)}
 function drawMarks(){const ev=cur.ev,ty=cur.type,q=Math.sin(T*9)>0;
  if(ty==='lift'){if(ev.st==='wait'){const i=cur.inter.find(i=>i.k==='sw');if(i&&near!==i)mark(i.x,'SWITCH',q?'#fff':'#ffd24a',56)}else if((ev.st==='on'||ev.st==='here')&&!(near&&near.k==='elev'))mark(cur.elx,'LIFT',ev.st==='here'?(q?'#fff':GRNC):'#ffab3a',42)}
- else if(ty==='fall'){const s=cur.er?1:-1;let a=null,b=1e9;for(const p of ev.ps){const k=(p.x+p.w/2-P.x)*s;if(k>-4&&k<b){a=p;b=k}}if(a&&b<150)mark(a.x+a.w/2,'JUMP',q?'#fff':'#ffab3a',38)}
- else if(ty==='boil'&&ev.st==='on'){for(const i of cur.inter)if(i.k==='bv'&&!i.used&&i!==near&&!(i.trn>0))mark(i.x,'VALVE',q?'#ffd27a':'#ff8a5a',50)}
+ else if(ty==='fall'){const s=cur.er?1:-1;let a=null,b=1e9;for(const p of ev.ps){const k=(p.x+p.w/2-P.x)*s;if(k>-4&&k<b){a=p;b=k}}if(a&&b<150&&P.onG)mark(a.x+a.w/2,'JUMP',q?'#fff':'#ffab3a',38)}
+ else if(ty==='boil'&&ev.st==='on'){const L=cur.inter.filter(i=>i.k==='bv'&&!i.used&&i!==near&&!(i.trn>0)),see=i=>uX(i.x)>=10&&uX(i.x)<=UW-10;for(const i of L)if(see(i)||!L.some(j=>j!==i&&(j.x>P.x)===(i.x>P.x)&&(see(j)||Math.abs(j.x-P.x)<Math.abs(i.x-P.x))))mark(i.x,'VALVE',q?'#ffd27a':'#ff8a5a',50)}
  else if(ty==='stamp'&&ev.w&&!P.hid){let a=null;for(const i of cur.inter)if(i.k==='nook'&&(!a||Math.abs(i.x-P.x)<Math.abs(a.x-P.x)))a=i;if(a&&a!==near)mark(a.x,'HIDE',q?'#fff':GRNC,42)}}
 // how many are on their way to you just outside the picture
 function drawThreat(){let a=0,b=0;const ev=cur.ev;for(const z of Z){if(z.dead||z.slp||z.fk||z.qs||z.t.boss||['idle','lurk','down','ceil'].includes(z.st)||STILL.has(z.type)&&z.type!=='stalk')continue;const X=uX(z.x);if(X<-3)a++;else if(X>UW+3)b++}
@@ -59,5 +71,5 @@ function drawGrab(){const g=P.gb;if(!g)return;const x=Math.round(uX(P.x)),y=Math
  R(x-w/2,y-15,w,34,'rgba(0,0,0,.72)');T7(s,x,y-12,g.t<.8?'#ff5a4a':'#fff',1);
  for(const d of [-1,1]){const on=grabOn(d);triH(x+d*(on?31:28),y+5,8,d,on?'#fff':'#ff8a5a');if(!touchUI)key(d<0?'A':'D',x+d*13-6,y-1,on?'#fff':'#8a8d94')}
  R(x-15,y+13,30,4,'#000');R(x-14,y+14,Math.round(28*Math.min(1,g.n/7)),2,GRNC)}
-const drawAdr=()=>{if(!(P.ad>0))return;const x=Math.round(uX(P.x)),y=Math.round(uY(P.y-42));R(x-11,y,22,3,'#000');R(x-10,y+1,Math.round(20*P.ad/5),1,Math.sin(T*16)>0?'#ffe9a0':'#ffb02a')};
+const drawAdr=()=>{if(!(P.ad>0))return;const x=Math.round(uX(P.x)),y=Math.round(uY(P.y+5));R(x-11,y,22,3,'#000');R(x-10,y+1,Math.round(20*P.ad/5),1,Math.sin(T*16)>0?'#ffe9a0':'#ffb02a')};
 function drawRushHud(){if(state!=='play'||P.dead||TRN||onT())return;if(!room){drawThreat();drawMarks()}drawChase();drawGrab();drawAdr()}

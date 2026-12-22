@@ -80,8 +80,10 @@ function addMed(){if(P.hp<P.mhp*.55)heal(35);else if(P.med<MEDX){P.med++;pop(P.x
 function refill(fr){for(const id in P.own){if(GUNS[id].inf)continue;const o=P.own[id];o.r=Math.min(GUNS[id].max,o.r+Math.ceil(GUNS[id].max*fr))}}
 function giveGun(id,q){if(P.own[id]){refill(.35);pop(P.x,P.y-32,'AMMO','#d8c070');S.pick();return}P.own[id]={m:magOf(id),r:Math.round(GUNS[id].max*.4)};if(q)return;P.g=id;P.rl=0;S.swap();newG={id,t:0}}
 let newG=null;// the card that introduces a gun you just got
-function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();P.nm=1.6}
-function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();P.nm=1.6}}
+// the name of the gun in your hands, for a moment: it takes the place of an older streak word
+function nameG(){P.nm=1.6;for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i,1)}
+function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();nameG()}
+function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
 function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a')}else S.empty();return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3)*(1-lab('rel')*.06);S.rel()}
 function finishReload(){const gd=G(),o=P.own[P.g],need=magOf(P.g)-o.m;if(gd.inf)o.m+=need;else{const t=Math.min(need,o.r);o.m+=t;o.r-=t}S.reld()}
 function shoot(){
@@ -260,7 +262,7 @@ function killZ(z,head,kb){
  if(z.dead)return;
  z.dead=true;run.kills++;mis('kill');dropSm(z);cur.zk=(cur.zk||0)+1;if(head){run.heads++;mis('head');pop(z.x,z.y-z.h-6,'HEADSHOT','#ff6a4a');hitstop=.035}
  run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(run.cb===5)mis('combo');if(!onT())rushKill();if(head&&run.nz)run.nz=Math.max(0,run.nz-.05);if(z.onK)z.onK(z);
- if(run.cb>=3&&!onT()&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i,1);pop(P.x,P.y-40,'X'+run.cb+' +$'+b,'#ffb84a');PU[PU.length-1].cb=1}
+ if(run.cb>=3&&!onT()&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i,1);pop(P.x,P.y-(P.nm>0?55:40),'X'+run.cb+' +$'+b,'#ffb84a');PU[PU.length-1].cb=1}
  const dir=sgn(kb||-z.face),cs=spoOf(z);S.zdie(z);
  if(z.br==='bloat'){burst(z);return}
  puff(z.x,z.y-z.h*.6,head?11:7,dir,cs,1);

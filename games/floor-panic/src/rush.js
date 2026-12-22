@@ -12,15 +12,17 @@ const thrill=()=>{const p=cur.pu,low=p&&!p.st&&p.on&&p.t<10;if(room)return room.
 const RUSHT={knock:['KNOCK KNOCK','THEY ARE BEHIND EVERY DOOR'],dark:['LIGHTS OUT','SOMETHING IS RUNNING THIS WAY'],vents:['ABOVE YOU','WATCH THE SHADOWS ON THE FLOOR'],siren:['THE SIREN','IT DRIVES THEM WILD'],pack:['LISTEN...','HUNDREDS OF LITTLE FEET']};
 function rushGen(fl,Rr){if(!RSF.has(fl.type))return;const f1=fl.type==='start'&&SGI===0;
  fl.rs={k:f1?'knock':bagPick(run.rbag||(run.rbag=[]),()=>Object.keys(RUSHT).filter(k=>k!=='dark'||SGI!==1),Rr),at:f1?250:290+(Rr()*140|0),st:0,w:0,left:0}}
+// one push on the very first floor, then two, three far down
+const rushN=(d,f1)=>f1?1:d<12?2:3,NEXTW=['HERE COME THE OTHERS','THAT WAS ONLY THE FIRST','THEY ARE NOT DONE'];
 function rushQ(r,d,f1){
- const n=f1?4:Math.round((6+d*.45)*(r.k==='pack'?1.7:r.k==='vents'?.85:1)),q=[];
- for(let i=0;i<n;i++)q.push([r.k==='pack'?(SGI===3&&i%3===2?'doll':i%5===4?'crawl':'rat'):f1?(i===3?'run':'walk'):r.k==='dark'?(SGI===3?'doll':i%3?'run':'walk'):hType(),r.k==='pack'?(i<n/2?1:-1):Math.random()<.5?1:-1]);
+ const n=f1?6:Math.round((6+d*.45)*(r.k==='pack'?1.7:r.k==='vents'?.85:1)*(r.wn>2||SGI===4?[.45,.5,.6]:[.62,.8])[r.wv-1]),q=[];
+ for(let i=0;i<n;i++)q.push([r.k==='pack'?(SGI===3&&i%3===2?'doll':i%5===4?'crawl':'rat'):f1?(i===5?'run':'walk'):r.k==='dark'?(SGI===3?'doll':i%3?'run':'walk'):hType(),r.k==='pack'?(i<n/2?1:-1):Math.random()<.5?1:-1]);
  return q}
 // a door flies out of its frame
 const burstDoor=q=>{const x=q.x+11;q.brk=1;q.ot=0;q.op=0;S.smash(x);shake(6);dust(x,FY,12);chips(x,FY-20,14,sgn(P.x-x))};
 const shutDoors=()=>cur.doors.filter(q=>!q.bd&&!q.rm&&!q.brk&&q.ot<=0&&!q.pend);
 function rushSpawn(r,ty,side){
- const o={ru:1,cm:.7};
+ const o={ru:1,cm:r.wn>1?.55:.7};
  if(r.k==='knock'){const ds=shutDoors().filter(q=>Math.abs(q.x+11-P.x)>16&&Math.abs(q.x+11-P.x)<VW*.8);
   if(ds.length&&DOORT.has(ty)){const q=pick(ds);if((r.bk|0)<2&&Math.random()<.5){r.bk=(r.bk|0)+1;burstDoor(q);const z=mkZ(ty,q.x+11,true,o);z.kv=sgn(P.x-z.x)*80;z.cool=.5}else{q.ot=1.5;q.pend=ty;q.po=o;S.door(q)}return}}
  if(r.k==='vents'){(cur.vn||(cur.vn=[])).push({x:clamp(P.x+P.vx*.5+rnd(-1,1)*(Math.random()<.4?12:80),CX0+14,CX1-14),t:.95,ty,o});return}
@@ -32,16 +34,18 @@ function updRush(dt){
  const fl=cur,r=fl.rs;if(!r||r.st>2||P.dead)return;const d=depth(fl.f),f1=fl.type==='start'&&SGI===0;
  if(!r.st){// not yet: some way down the corridor, or when you take too long
   if(fl.hd||evBusy()||tutOn()&&TUT.s<2||fl.lul>6)return;r.w+=dt;if(!past(r.at)&&r.w<50)return;
-  r.st=1;r.tm=2.4;r.t=0;r.q=rushQ(r,d,f1);r.left=r.q.length;S.rsr();shake(4);banner(...RUSHT[r.k],'#ff6a4a',1);r.ds=fl.doors.filter(q=>!q.bd&&!q.rm&&!q.brk);r.ls=fl.lamps.filter(l=>l.on&&!l.dz).sort((a,b)=>Math.abs(b.x-P.x)-Math.abs(a.x-P.x));r.gap=2/(r.ls.length||1);
+  r.st=1;r.tm=2.4;r.t=0;r.wv=1;r.wn=rushN(d,f1);r.br=0;r.q=rushQ(r,d,f1);r.left=r.q.length;S.rsr();shake(4);banner(...RUSHT[r.k],'#ff6a4a',1);r.ds=fl.doors.filter(q=>!q.bd&&!q.rm&&!q.brk);r.ls=fl.lamps.filter(l=>l.on&&!l.dz).sort((a,b)=>Math.abs(b.x-P.x)-Math.abs(a.x-P.x));r.gap=2/(r.ls.length||1);
   if(r.k==='siren'){alarmT=0;for(const z of Z)if(!z.dead&&!z.qs&&!z.slp&&z.st==='idle')wake(z)}return}
  if(r.st===1){r.tm-=dt;r.kt=(r.kt||0)-dt;
   if(r.kt<=0){if(r.k==='knock'&&r.ds.length){r.kt=.27;const q=pick(r.ds);q.kn=.3;S.knock(q);shake(1.2)}else if(r.k==='dark'&&r.ls.length){r.kt=r.gap;const l=r.ls.shift();l.rx=1;S.zap(l)}else if(r.k==='vents'){r.kt=.42;S.bar(P.x);dust(P.x+rnd(-90,90),CEIL+6,4);shake(1.5)}else if(r.k==='pack'){r.kt=.2;S.squeak(P.x+r.q[0][1]*150)}else if(r.k==='siren'){r.kt=1.1;S.alarm(null,{v:.6})}else r.kt=9}
   if(r.tm<=0){r.st=2;r.et=0;if(r.k==='dark')fl.rdk=1;S.horde();shake(8)}return}
+ if(r.br>0){r.br-=dt;if(r.br<=0){S.horde();shake(9);r.et=0}return}// a breath between two pushes
  r.t+=dt;
  if(r.k==='siren'){alarmT-=dt;if(alarmT<=0){alarmT=2.6;S.alarm(null,{v:.5})}for(const z of Z)if(!z.dead&&!z.sr&&!z.t.boss){z.sr=1;if(r.t<12)z.sp*=1.32}}
- r.et-=dt;if(r.q.length&&r.et<=0&&aliveN()<(f1?4:r.k==='pack'?10:7+d*.28)){r.et=r.k==='pack'?rnd(.1,.3):rnd(.35,.8);const q=r.q.shift();rushSpawn(r,q[0],q[1])}
+ r.et-=dt;if(r.q.length&&r.et<=0&&aliveN()<(f1?5:r.k==='pack'?11:7+d*.28)){r.et=r.k==='pack'?rnd(.1,.3):rnd(.35,.8);const q=r.q.shift();rushSpawn(r,q[0],q[1])}
  r.left=r.q.length+Z.filter(z=>!z.dead&&z.ru).length+fl.doors.filter(q=>q.pend).length+(fl.vn?fl.vn.length:0);
- if(!r.left||r.t>40&&r.left<=2)rushEnd(r,d)}
+ if(r.left&&!(r.t>40&&r.left<=2))return;if(r.wv>=r.wn)return rushEnd(r,d);
+ r.wv++;r.t=0;r.bk=0;r.br=1.9;r.q=rushQ(r,d,f1);r.left=r.q.length;for(const z of Z)z.ru=0;S.rsr();S.hbeat();shake(4);banner('WAVE '+r.wv+' / '+r.wn,pick(NEXTW),'#ff6a4a',1);if(Math.random()<.6)supply(P.x+rnd(-20,20),['ammo'])}
 function rushEnd(r,d){r.st=3;cur.rdk=0;for(const l of cur.lamps)l.rx=0;if(r.k==='dark')S.power();cur.vn=null;for(const z of Z)z.ru=0;
  const p=cur.pu&&cur.pu.on&&!cur.pu.st?cur.pu:null;if(p)p.t+=12;mis('horde');S.win();banner('YOU HELD THEM OFF',p?'+12 SECONDS':'','#7ae08a',1);reward(P.x,12+Math.round(d*1.6),true,Math.random()<.5)}
 // ---- the pursuit: the horde comes down the stairs behind you. Leave in time, or fight all of them ----
@@ -79,15 +83,17 @@ function fallDown(){
 function landFall(){const d=P.fd;P.fd=0;P.inv=0;infect(d,1);P.inv=1.2;P.ld=.3;shake(9);S.thud(P.x);dust(P.x,FY,14);pop(P.x,P.y-40,'OUCH','#ff8a6a');if(cur.type!=='shop')alertZ(P.x,170);if(!run.flH){run.flH=1;say('WELL. THAT WAS FASTER THAN THE STAIRS.')}}
 function fallZ(z,dt){z.vy+=640*dt;z.y+=z.vy*dt;z.x+=z.vx*dt*.4;if(z.y<FY+36)return;z.dead=true;run.kills++;mis('kill');cur.zk=(cur.zk||0)+1;if(Math.abs(z.x-P.x)<VW*.7)pop(z.x,FY-12,'FELL','#ffd27a')}
 // ---- what each of the four floors does ----
+const edgeG=()=>clamp(VW*.26,44,76);// how far behind you the floor breaks while you run
 const RACE={
  fall(dt,fl,ev,d){
   const s=fl.er?1:-1;ev.t+=dt;ev.ct=(ev.ct||0)-dt;
-  if(!ev.go){if(ev.ct<=0){ev.ct=.4;S.crack(P.x-s*40);shake(1.5+ev.t);dust(P.x+rnd(-60,60),CEIL+6,3)}if(ev.t>2.2){ev.go=1;S.smash(ev.x);S.boom(ev.x);shake(11);banner('RUN!','THE FLOOR IS FALLING','#ff4a3a',1)}return}
-  // the edge hurries when you are far ahead, so it is never out of mind
-  const stop=fl.er?CX1-15:CX0+15,gap=(P.x-ev.x)*s,v=clamp(40+Math.min(6,d*.3)+(gap-60)*.4,24,90);ev.x+=s*v*dt;if((ev.x-stop)*s>0)ev.x=stop;const mvg=(ev.x-stop)*s<0;
+  if(!ev.go){if(ev.ct<=0){ev.ct=.4;S.crack(P.x-s*40);shake(1.5+ev.t);dust(P.x+rnd(-60,60),CEIL+6,3)}if(ev.t>2.2){ev.go=1;const x0=P.x-s*(edgeG()+22);if((x0-ev.x)*s>0)ev.x=x0;S.smash(ev.x);S.boom(ev.x);shake(11);banner('RUN!','THE FLOOR IS FALLING','#ff4a3a',1)}return}
+  // the edge keeps pace with you, always just inside the picture; stop, and it creeps closer
+  const stop=fl.er?CX1-15:CX0+15,gap=(P.x-ev.x)*s,v=clamp(24+Math.min(8,d*.35)+Math.max(0,P.vx*s)*.62+(gap-edgeG())*.9,20,135);ev.x+=s*v*dt;if((ev.x-stop)*s>0)ev.x=stop;const mvg=(ev.x-stop)*s<0;
   if(mvg){if(ev.ct<=0){ev.ct=rnd(.18,.34);S.crunch(ev.x);if(Math.random()<.22)S.smash(ev.x);shake(gap<90?2.6:1.2)}
-   if(Math.random()<dt*46)PT.push({x:ev.x-s*rnd(0,14),y:FY-rnd(-6,8),vx:rnd(-24,24),vy:rnd(-70,20),life:rnd(.5,1),c:pick(['#6e4a30','#8a6040','#4a3020','#8a7c68']),s:ri(2,5),g:480});
-   if(Math.random()<dt*9)smoke(ev.x-s*rnd(4,30),FY-rnd(0,16),1,'#5a5048',.4)}
+   for(let k=dt*95;Math.random()<k;k--){const y=rnd(CEIL+2,FY+6),w=y>FY-34;PT.push({x:ev.x-s*rnd(0,10),y,vx:rnd(-34,26)*s,vy:rnd(-60,30),life:rnd(.5,1.1),c:pick(w?['#6e4a30','#8a6040','#4a3020','#a87c54']:['#b9aa90','#8a7c68','#9a5a42','#6a5e50']),s:Math.random()<.12?ri(6,9):ri(2,5),g:480})}
+   if(Math.random()<dt*20)smoke(ev.x-s*rnd(-6,26),rnd(CEIL+14,FY),1,'#7a6c5c',.34)}
+  for(const l of fl.lamps)if(l.on&&(l.x-ev.x)*s<6){l.on=false;S.zap(l);for(let i=0;i<9;i++)PT.push({x:l.x+rnd(-4,4),y:CEIL+8,vx:rnd(-50,50),vy:rnd(-10,60),life:rnd(.3,.6),c:'#ffe08a',s:2,add:1,g:260})}
   for(let i=PK.length-1;i>=0;i--)if(PK[i].y>=FY-1&&pitAt(PK[i].x))PK.splice(i,1);
   for(let i=CP.length-1;i>=0;i--)if(pitAt(CP[i].x)&&CP[i].t>.3)CP.splice(i,1);
   for(let i=FLA.length-1;i>=0;i--)if(FLA[i].land&&pitAt(FLA[i].x))FLA.splice(i,1)},
@@ -176,14 +182,14 @@ function heldP(dt,mv){
  if(P.hid){if(!mv)P.hr=1;if(!P.onG||P.hr&&(mv||P.jb>0))P.hid=0;else{P.vx=0;P.jb=0;P.x+=(P.hx-P.x)*Math.min(1,dt*14);return 0}}
  return mv}
 // six in a row and your blood is up: faster feet, faster gun, faster hands
-function rushKill(){if(run.cb<6||P.dead)return;if(!(P.ad>0)){S.perk();shake(3);pop(P.x,P.y-52,'ADRENALINE!','#ffd24a')}P.ad=5}
+function rushKill(){if(run.cb<6||P.dead)return;if(!(P.ad>0)){S.perk();shake(3);pop(P.x,P.y-(P.nm>0?66:52),'ADRENALINE!','#ffd24a')}P.ad=5}
 // ---- the line under the storey number ----
 function objRush(){
  const ev=cur.ev,r=cur.rs,q=Math.sin(T*10)>0,ty=cur.type;
  if(P.gb)return[touchUI?'TAP LEFT AND RIGHT':'PRESS LEFT AND RIGHT',q?'#fff':RED];
  if(ev.ls>0)return['THE GATE OPENS IN '+Math.ceil(ev.ls),q?'#ffe9a0':'#ffab3a'];
  if(r&&r.st===1)return['THEY ARE COMING',q?'#ffab3a':RED];
- if(r&&r.st===2)return['HOLD THEM OFF   '+r.left+' LEFT',RED];
+ if(r&&r.st===2)return[(r.wn>1?'WAVE '+r.wv+' / '+r.wn:'HOLD THEM OFF')+'   '+r.left+' LEFT',r.br>0&&q?'#ffab3a':RED];
  if(breached())return['RUN! THEY ARE BEHIND YOU',q?'#ff6a5a':RED];
  if(ty==='fall'&&!ev.dn)return[ev.go?'RUN! JUMP THE GAPS':'THE FLOOR IS CRACKING',q?'#ffab3a':RED];
  if(ty==='lift')return ev.st==='wait'?['FIND THE SWITCH FOR THE LIFT','#ffe9a0']:ev.st==='on'?['THE LIFT COMES IN '+Math.ceil(ev.t),'#ffab3a']:ev.st==='here'?['GET IN THE LIFT!',q?'#fff':GRNC]:['THE STAIRS ARE BURIED',GRY];

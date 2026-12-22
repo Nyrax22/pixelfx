@@ -23,7 +23,7 @@ window.BOT=async function(si,o={}){
   if(t==='stamp'&&!e.dn&&(e.w===1||e.w===2)){if(P.hid)return{hid:1};const n=nr('nook');if(n&&(e.w===1||Math.abs(n.x-P.x)<26))return{g:n.x,use:n,run:1}}
   return null};
  for(let i=0;i<(o.max||1500)*120;i++){
-  if(i%2400===0)await new Promise(r=>setTimeout(r,0));
+  if(i%2400===0)await new Promise(r=>setTimeout(r,0));if(o.cb&&i%o.every===0)await o.cb(i);// pictures on the way
   if(state==='busy'||state==='ride'&&TRN&&TRN.wait){await new Promise(r=>setTimeout(r,2));continue}
   if(state==='perk'){C('perk');choosePerk(uiP[Math.random()*uiP.length|0]);continue}
   if(state==='rack'){C('rack');takeRack(rackL[rackL.length-1]);continue}

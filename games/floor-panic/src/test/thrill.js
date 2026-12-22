@@ -33,8 +33,8 @@ const { open } = require('./lib.js');
     at('perk'); gone(); cur.pu && (cur.pu.t = 60); const r = cur.rs; r.k = k; P.x = from(r.at + 5); S1(.1, safe); const o = [], c0 = run.cash;
     o.push([k + ' starts and shuts the ways out', r.st === 1 && !canExit() && !elevOK() && evBusy(), [r.st, canExit(), elevOK()]]);
     const warn = till(() => r.st === 2, 5, safe); o.push([k + ' warns for over two seconds', warn > 1.8 && warn < 3.2, warn.toFixed(1)]);
-    let most = 0, tot = 0; const seen = new Set(), t = till(() => r.st === 3, 60, () => { safe(); const a = Z.filter(z => !z.dead); most = Math.max(most, a.length); for (const z of a) { if (!seen.has(z)) { seen.add(z); z._b = run.t } else if (run.t - z._b > 2.2 && !z.t.boss) z.dead = true } });
-    o.push([k + ' ends once they are beaten and opens the way', r.st === 3 && canExit() && t < 45 && most > 3 && seen.size >= 6, { s: Math.round(t), most, all: seen.size }]);
+    let most = 0, tot = 0; const seen = new Set(), t = till(() => r.st === 3, 90, () => { safe(); const a = Z.filter(z => !z.dead); most = Math.max(most, a.length); for (const z of a) { if (!seen.has(z)) { seen.add(z); z._b = run.t } else if (run.t - z._b > 2.2 && !z.t.boss) z.dead = true } });
+    o.push([k + ' comes in several pushes, ends once they are beaten and opens the way', r.st === 3 && canExit() && t < 70 && most > 3 && seen.size >= 7 && r.wn >= 2 && r.wv === r.wn, { s: Math.round(t), most, all: seen.size, pushes: r.wv }]);
     o.push([k + ' pays and puts the lights back', (PK.length > 0 || run.cash > c0) && !cur.rdk && !cur.lamps.some(l => l.rx)]); return o }, k);
   await run1('pursuit', () => {
     const o = [], fl = at('perk'); if (SGI === 2) return [['no clock where the gas hunts you', !fl.pu]];

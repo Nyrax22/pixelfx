@@ -83,7 +83,7 @@ Object.assign(BR,{
   if(z.st==='roar'){z.tm-=dt;z.al=1;if(z.tm<=0)z.st='chase';return true}
   z.sl=Math.max(0,(z.sl||0)-dt*.2);if(z.atk>0){halt(z,dt);return true}
   if(z.st==='wind'){halt(z,dt);z.tm-=dt;if(z.tm<=0){z.st='chase';slam(z,dx,adx,4)}return true}
-  z.face=sgn(dx);const q=z.ph;if(adx>reach-4)go(z,z.face,(1-z.sl)*(adx>VW*.5?1.35:1),dt);else{halt(z,dt);if(z.cool<=0&&vOK){z.st='wind';z.tm=z.tw=z.t.wind}}
+  z.face=sgn(dx);const q=z.ph;if(adx>reach-4)go(z,z.face,(1-z.sl)*(adx>VW*.42?1.4:1),dt);else{halt(z,dt);if(z.cool<=0&&vOK){z.st='wind';z.tm=z.tw=z.t.wind}}
   if(Math.floor(q*2)!==Math.floor(z.ph*2)){shake(Math.max(1,5-adx/40));S.thud(z)}
   return true},
  bteddy(z,dt,dx,adx){return updButtons(z,dt,dx,adx)},queen(z,dt,dx,adx){return updQueen(z,dt,dx,adx)},

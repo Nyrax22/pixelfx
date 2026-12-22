@@ -192,7 +192,8 @@ function genFloor(f){
   if(S4){fix('mbox');fl.lul=f===TOP?22:17}
   // the floor of the nest has a core in the wall; the way out stays grown shut until it stops
   if(S5&&type!=='fire'&&type!=='chase'){fl.hts=[];const n=1+(u>.45&&Rr()<.6?1:0);for(let i=0;i<n;i++){const m=fl.er?CX1-(i?330:110)-Rr()*90:CX0+(i?330:110)+Rr()*90,x=spot(m,230);if(x!=null&&!fl.hts.some(q=>Math.abs(q-x)<90)){fl.hts.push(x);fl.props=fl.props.filter(p=>Math.abs(p.x-x)>34)}}
-   const e=spot(fl.er?CX0+300+Rr()*160:CX1-300-Rr()*160,260);if(e!=null&&!fl.hts.some(q=>Math.abs(q-e)<60)){fl.egx=e;fl.obj='egg';fl.props=fl.props.filter(p=>Math.abs(p.x-e)>40)}}
+   const m0=fl.er?CX0+300+Rr()*160:CX1-300-Rr()*160;let e=null;for(const k of [0,60,-60,120,-120,180,-180,240,-240,300,-300]){const q=spot(m0+k,40);if(q!=null&&!fl.hts.some(h=>Math.abs(h-q)<60)){e=q;break}}
+   if(e!=null){fl.egx=e;fl.obj='egg';fl.props=fl.props.filter(p=>Math.abs(p.x-e)>40)}}
  }
  if(S4&&f===1)for(const [i,x] of [[0,CX0+150],[1,MID+4],[2,CX1-170]])fl.inter.push({x,k:'mbox',i,cd:0});
  if(S2&&f===1){fl.pw=0;for(const [i,x] of [[0,CX0+150],[1,MID+4],[2,CX1-170]])fl.inter.push({x,k:'brk',i,t:0,cd:0})}

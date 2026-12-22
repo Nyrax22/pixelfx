@@ -14,7 +14,7 @@ function frameKeys(){
 const onT=()=>!P||!!P.ttl;// the title, or a menu opened from it
 function camT(){
  let tx;if(onT()){if(!P)return cam.x;tx=P.x+P.ttl.d*VW*.09-VW/2}
- else tx=P.x+(useMouse&&!touchUI?clamp((mouse.x*US-DW/2)/DW,-.5,.5)*(mouse.in?86:0):P.face*30)-VW/2;
+ else tx=P.x+(useMouse&&!touchUI?clamp((mouse.x*US-DW/2)/DW,-.5,.5)*(mouse.in?86:0):P.face*((cur.type==='fall'||cur.type==='chase'&&cur.ev.st==='on')&&!room?Math.min(30,VW*.06):30))-VW/2;// with something at your heels you want to see it
  const lo=room?room.x0-10:-4,hi=room?room.x1+10-VW:BW+4-VW;return hi<lo?(room?(room.x0+room.x1-VW)/2:(BW-VW)/2):clamp(tx,lo,hi)}
 function snapCam(){cam.x=camT()}
 function updCam(dt){

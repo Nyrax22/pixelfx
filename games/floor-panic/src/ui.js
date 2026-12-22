@@ -141,7 +141,7 @@ function drawAim(){if(state!=='play'||P.dead||TRN||useMouse&&!touchUI)return;con
 // names over guns lying around and over your head after a swap
 function drawLabels(){if(state!=='play'||P.dead)return;
  for(const p of PK)if(p.k==='gun'&&Math.abs(p.x-P.x)<90){const x=uX(p.x),y=uY(p.y-22)+Math.round(Math.sin(T*4));T7(GUNS[p.g].n,x,y-8,GLD,1);text(bx,'DAMAGE '+(GUNS[p.g].ty==='flame'?'BURNS':gDmg(p.g)+(GUNS[p.g].pel>1?' X '+GUNS[p.g].pel:'')),x,y+2,WHT2,1,1,'#000')}
- if(P.nm>0&&!newG){bx.globalAlpha=Math.min(1,P.nm*2.5);T7(G().n,uX(P.x),uY(P.y-45),GLD,1);bx.globalAlpha=1}}
+ if(P.nm>0&&!newG){bx.globalAlpha=Math.min(1,P.nm*2.5);T7(G().n,uX(P.x),uY(FY-45),GLD,1);bx.globalAlpha=1}}
 // a card for every gun you get: name, damage and what is special about it
 function drawNewGun(){if(!newG||state!=='play'||P.dead)return;const g=newG.id,t=newG.t,a=t<.15?t/.15:t>3.7?Math.max(0,(4.2-t)/.5):1,w=Math.min(212,UW-12),h=62,x=Math.round((UW-w)/2),y=Math.round(sT+(PORT?6:4)-(1-Math.min(1,t/.15))*8),S2=gStat(g);bx.globalAlpha=a;
  R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'rgba(16,18,22,.95)');R(x+1,y+1,w-2,1,GLD);tray(x+4,y+5,96,36);pic('b_'+g,x+52,y+23);T7(GUNS[g].n,x+52,y+46,GLD,1);
