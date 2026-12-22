@@ -67,7 +67,7 @@ let cur=null,run=null,P=null,room=null,state='boot',T=0;
 const Z=[],PK=[],PT=[],TR=[],CP=[],PU=[],FLA=[],GRN=[],FM=[],LX=[],ACD=[],APL=[],BM=[];
 let muzzle=0,hurtFx=0,hitstop=0,ts=1,flash=0,shakeA=0,groanT=3,frzT=0;
 const cam={x:0};
-const shake=a=>{shakeA=Math.max(shakeA,a)};
+const shake=a=>{if(SV.sk!==0)shakeA=Math.max(shakeA,a)};
 const pop=(x,y,s,c='#fff')=>{PU.push({x,y,s,c,t:0});if(PU.length>14)PU.shift()};
 const dust=(x,y,n)=>{for(let i=0;i<n;i++)PT.push({x:x+rnd(-4,4),y:y-1,vx:rnd(-26,26),vy:rnd(-24,-5),life:rnd(.3,.55),c:'#8a7f72',a:.4,s:ri(1,3),g:30})};
 const sparks=(x,y,n)=>{for(let i=0;i<n;i++)PT.push({x,y,vx:rnd(-80,80),vy:rnd(-120,20),life:rnd(.12,.3),c:'#ffd27a',s:1,g:300,add:1})};
@@ -145,7 +145,7 @@ function ray(x,y,a,len,dm,pr,kb,skip=0){
 const inDark=x=>!room&&cur.dz&&cur.dz.k>.4&&x>cur.dz.x0&&x<cur.dz.x1&&!FLA.some(f=>Math.abs(f.x-x)<flareR(f));
 function hurtP(d,dir,ar){
  if(P.inv>0||P.dead||state!=='play')return;
- const nip=d<4;P.hp-=d*.85;P.fv+=d*.27;P.inv=nip?.3:.55;P.hf=.14;P.hurtT=0;S.hurt();hurtFx=nip?.5:1;if(nip)shake(1.5);else{P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;shake(4);run.cb=0}
+ const nip=d<4;P.hp-=d*.85;P.fv+=d*.27;P.inv=nip?.3:.55;P.hf=.14;P.hurtT=0;S.hurt();vib(nip?15:45);hurtFx=nip?.5:1;if(nip)shake(1.5);else{P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;shake(4);run.cb=0}
  goo(P.x,P.y-16,3,dir,ar||BLC);
  if(P.hp<=0)die();
 }

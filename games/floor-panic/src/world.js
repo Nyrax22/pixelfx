@@ -19,17 +19,19 @@ cv.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch')setTouch(true);
  else if(e.pointerType==='mouse'){mouse.x=p.x;mouse.y=p.y;mouse.in=true;setTouch(false);useMouse=true}
  for(let i=btns.length-1;i>=0;i--){const b=btns[i];if(inR(p,b)){if(!b.dis){if(!b.q)S.click();b.fn()}return}}
+ if(state==='pad'){padDown(p,e.pointerId);return}
  const c=ctrlAt(p);
- if(c){ptr.set(e.pointerId,c);ctrl[c]=1;if(c==='F'){stk.on=1;stk.ox=p.x;stk.oy=p.y;stk.dx=stk.dy=0}else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();return}
+ if(c){ptr.set(e.pointerId,c);ctrl[c]=1;vib(6);if(c==='F'){stk.on=1;stk.ox=p.x;stk.oy=p.y;stk.dx=stk.dy=0}else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();return}
  if(e.pointerType==='touch'&&state==='play'&&p.y>sT&&p.y<sB){ptr.set(e.pointerId,'A');tap.on=1;tap.x=p.x;tap.y=p.y;return}
  if(e.pointerType==='mouse'&&e.button===0)mouse.down=true;
  if(e.pointerType==='mouse'&&e.button===2)throwFlare();
 });
 cv.addEventListener('pointermove',e=>{const p=toB(e);if(e.pointerType==='mouse'){if(!touchUI&&mouse.sn&&Math.hypot(p.x-mouse.x,p.y-mouse.y)>.7)useMouse=true;mouse.sn=1;mouse.x=p.x;mouse.y=p.y;mouse.in=true}
+ if(state==='pad'){if(PADS.pid===e.pointerId)padMove(p);return}
  const c=ptr.get(e.pointerId);if(c==='A'){tap.x=p.x;tap.y=p.y}
  if(c==='F'){let x=p.x-stk.ox,y=p.y-stk.oy;const l=Math.hypot(x,y);if(l>36){x*=36/l;y*=36/l;stk.ox=p.x-x;stk.oy=p.y-y}stk.dx=x;stk.dy=y}
  if(c==='L'||c==='R'){const n=ctrlAt(p);if((n==='L'||n==='R')&&n!==c){ctrl[c]=0;ctrl[n]=1;ptr.set(e.pointerId,n)}}});
-function pUp(e){const c=ptr.get(e.pointerId);if(c){if(c==='F')stk.on=0;if(c==='A')tap.on=0;else ctrl[c]=0;ptr.delete(e.pointerId)}if(e.pointerType==='mouse'&&e.button===0)mouse.down=false}
+function pUp(e){if(PADS.pid===e.pointerId){PADS.pid=null;PADS.mv=0;save()}const c=ptr.get(e.pointerId);if(c){if(c==='F')stk.on=0;if(c==='A')tap.on=0;else ctrl[c]=0;ptr.delete(e.pointerId)}if(e.pointerType==='mouse'&&e.button===0)mouse.down=false}
 addEventListener('pointerup',pUp);addEventListener('pointercancel',pUp);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')mouse.in=false});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(state==='play')swapGun(e.deltaY>0?1:-1)},{passive:false});

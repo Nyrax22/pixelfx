@@ -19,7 +19,7 @@ function picC(n,m){const k=n+'|'+m;let c=PICS.get(k);if(c)return c;const f=pf(n)
  q.drawImage(PAT.A[0],f.x,f.y,f.w,f.h,1,1,f.w,f.h);q.globalCompositeOperation='source-in';q.fillStyle=m===1?'#565c68':m===2?'#fff':'#0a0b0d';q.fillRect(0,0,w,h);
  if(m!==1){for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(s,a,b);g.drawImage(PAT.A[0],f.x,f.y,f.w,f.h,1,1,f.w,f.h)}else g.drawImage(s,0,0);
  PICS.set(k,c);return c}
-function pic(n,cx,cy,k=1,m=0,a=1){const c=picC(n,m),w=Math.round(c.width*k),h=Math.round(c.height*k);if(a<1)bx.globalAlpha=a;bx.drawImage(c,Math.round(cx-w/2),Math.round(cy-h/2),w,h);if(a<1)bx.globalAlpha=1;return w}
+function pic(n,cx,cy,k=1,m=0,a=1){const c=picC(n,m),w=Math.round(c.width*k),h=Math.round(c.height*k),q=bx.globalAlpha;if(a<1)bx.globalAlpha=q*a;bx.drawImage(c,Math.round(cx-w/2),Math.round(cy-h/2),w,h);if(a<1)bx.globalAlpha=q;return w}
 // a lit tray behind a picture
 function tray(x,y,w,h,c='#4a515d',d='#2a2f37'){x=Math.round(x);y=Math.round(y);R(x,y,w,h,'#08090b');for(let i=0;i<h-2;i+=2)R(x+1,y+1+i,w-2,Math.min(2,h-2-i),mixC(c,d,i/(h-2)));R(x+1,y+1,w-2,1,'rgba(255,255,255,.18)')}
 const MXC=new Map();
@@ -124,30 +124,6 @@ function drawPrompt(){
  if(touchUI){for(let i=0;i<5;i++){R(x-5+i,y-6+i+b,11-i*2,1,'#000');if(i<4)R(x-4+i,y-6+i+b,9-i*2,1,bad?'#ff6a5a':GLD)}if(bad)T7(lab,x,y+1,'#ff6a5a',1);return}
  key('E',x-5,y-13+b,bad?'#ff6a5a':'#fff');T7(lab,x,y+1,bad?'#ff6a5a':WHT2,1)}
 
-// ---- phone buttons: big, pictures instead of words, sized by the finger and not by the screen ----
-function touchLayout(){
- const add=(id,x,y,w,h,o)=>TC.push({id,x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h),...o});TC=[];const cs=2.15/(US/DPR);
- if(PORT){const s=Math.min(1,cs,(UH-sB-8)/208,UW/190),b=UH-10,m=5,f=80*s;
-  add('L',m,b-62*s,50*s,62*s);add('R',m+53*s,b-62*s,50*s,62*s);add('F',UW-m-f,b-f,f,f,{rd:1});add('J',UW-m-f,b-f-56*s,f,50*s);add('W',UW-m-f,b-f-102*s,f,41*s);
-  add('T',m,b-111*s,50*s,44*s);add('M',m+53*s,b-111*s,50*s,44*s);if(near)add('E',m,b-154*s,103*s,37*s,{lab:1})}
- else{const s=Math.min(1,cs,UW/422),b=UH-5,m=7,f=78*s,jw=54*s,x1=m+122*s,x2=UW-m-f-7*s-jw;
-  add('L',m,b-56*s,58*s,56*s);add('R',m+62*s,b-56*s,58*s,56*s);add('F',UW-m-f,b-f,f,f,{rd:1});add('J',x2,b-54*s,jw,54*s);
-  const av=x2-x1-10,w=Math.min(50,(av-6)/3),h=Math.min(42,Math.max(30,42*s)),x=x1+5+(av-w*3-6)/2;['T','M','W'].forEach((id,i)=>add(id,x+i*(w+3),b-h,w,h));
-  if(near)add('E',x2+jw-100*s,b-54*s-36*s,100*s,31*s,{lab:1})}}
-function drawTouch(){
- touchLayout();
- for(const c of TC){const on=ctrl[c.id],mx=c.x+(c.w>>1),my=c.y+(c.h>>1),col=on?'#ffe08a':'#fff',ln=on?'#ffe08a':'rgba(236,233,224,.75)',big=c.h>=36,tag=(s,c2=col)=>text(bx,s,mx,c.y+c.h-9,c2,1,1,'#000');
-  if(c.id==='F'){const r=c.w>>1;pxC(mx,my,r,on?'rgba(200,60,34,.62)':'rgba(140,26,20,.5)',on?'#ffd08a':'#ff7a66');const kx=mx+clamp(on?stk.dx*.6:0,-r*.45,r*.45),ky=my+clamp(on?stk.dy*.6:0,-r*.45,r*.45);
-   pxC(kx,ky,Math.round(r*.5),on?'#e2503a':'rgba(214,62,44,.85)','#ffc0a8');const k=Math.round(kx),l=Math.round(ky)-2;R(k-8,l,5,1,'#fff');R(k+4,l,5,1,'#fff');R(k,l-8,1,5,'#fff');R(k,l+4,1,5,'#fff');text(bx,'FIRE',k+1,l+Math.round(r*.5)-6,'#fff',1,1,'#000');
-   for(const d of [-1,1])for(let i=0;i<4;i++)R(mx-3+i,my+d*(r-5)+(d<0?3-i:i-3),7-i*2,1,'rgba(255,220,200,.75)');continue}
-  rbox(c.x,c.y,c.w,c.h,on?'rgba(255,190,80,.4)':c.lab?'rgba(120,84,14,.78)':'rgba(30,33,40,.62)',c.lab?GLD:ln);
-  if(c.id==='L'||c.id==='R'){const d=c.id==='L'?-1:1,n=Math.round(Math.min(c.w,c.h)*.3);for(const [e,k] of [[1,'#000'],[0,col]])for(let i=0;i<n;i++)R(Math.round(mx+d*(n/2-i))+(d<0?0:-1)+e,my-i+e,1,i*2+1,k)}
-  else if(c.id==='J'){const n=Math.round(Math.min(c.w,c.h)*.24),t=my-n-1;for(let i=0;i<n;i++)R(mx-i,t+i,i*2+1,1,col);R(mx-(n>>1)+1,t+n,(n>>1)*2-1,Math.round(n*.55),col);tag('JUMP')}
-  else if(c.id==='W'){const k=c.w>=48?1:c.w>=36?.75:.6;R(c.x+3,c.y+3,c.w-6,c.h-14,'rgba(122,132,150,.55)');pic('g_'+P.g,mx,c.y+3+(c.h-14)/2,k);tag(big&&c.w>=38?'NEXT GUN':'GUN')}
-  else if(c.id==='T'){const tx=Math.min(c.x+c.w*.72,c.x+c.w-13);pic('i_torch',Math.max(c.x+9,Math.min(c.x+c.w*.3,tx-16)),my-1,c.h>=38&&c.w>=42?1:.8,0,P.fl?1:.35);T7('X'+P.fl,tx,my-9,P.fl?col:'#ff6a5a',1);text(bx,'FIRE',tx,my+4,P.fl?'#ffb060':'#8a7a6a',1,1,'#000')}
-  else if(c.id==='M'){pic('m_med',mx,my-6,c.w>=38&&c.h>=38?1:.75,0,P.med?1:.35);T7('X'+P.med,mx,c.y+c.h-10,P.med?col:'#ff6a5a',1)}
-  else if(near)T7(near.k==='altar'?'+35%: PERK':near.k==='vend'?'BUY $'+vendP():LAB[near.k]||'USE',mx,my-3,'#fff',1)}
-}
 // nothing aims for you: a dotted line shows where the barrel points
 function drawAim(){if(state!=='play'||P.dead||TRN||useMouse&&!touchUI)return;const c=Math.cos(P.a),s=Math.sin(P.a),r=Math.min(130,G().rng||130),hot=ctrl.F||tap.on||keys.KeyJ||keys.KeyX;
  for(let d=20;d<r;d+=7){const x=P.x+c*d,y=P.y-16+s*d;if(y>FY+2||y<CEIL)break;bx.globalAlpha=(hot?.85:.42)*(1-d/r*.75);R(uX(x),uY(y),1,1,'#ffe9b0')}bx.globalAlpha=1}
@@ -272,8 +248,8 @@ function drawWin(){
  btn(UW/2-76,y,74,18,'REPLAY',retry,{pri:!nx});btn(UW/2+2,y,74,18,'BUILDINGS',()=>showTitle(Math.min(NBLD-1,SGI+1)));if(kp.Enter)nx?nextStage():retry()}
 function toggleMute(){SV.mute=SV.mute?0:1;setVol();save()}
 function drawPause(){
- dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);btn(UW/2-62,top+22,124,21,'RESUME',resume,{pri:1});btn(UW/2-62,top+47,124,18,SV.mute?'SOUND : OFF':'SOUND : ON',toggleMute);btn(UW/2-62,top+69,124,18,'QUIT',()=>showTitle(SGI));
- if(!touchUI){text(bx,'A/D MOVE   W JUMP   MOUSE AIM AND SHOOT   R RELOAD   E USE',UW/2,UH-21,'#9aa0aa',1,1,'#000');text(bx,'B GUN BAG   Q NEXT GUN   F THROW TORCH   C CURE',UW/2,UH-12,'#9aa0aa',1,1,'#000')}else T7('DRAG THE RED PAD TO AIM',UW/2,UH-14,'#b0b5be',1);if(kp.Escape||kp.KeyP||kp.Enter)resume()}
+ dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);btn(UW/2-62,top+22,124,21,'RESUME',resume,{pri:1});let y=top+47;for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['QUIT',()=>showTitle(SGI)]])if(n){btn(UW/2-62,y,124,19,n,f,o);y+=23}
+ if(!touchUI){text(bx,'A/D MOVE   W JUMP   MOUSE AIM AND SHOOT   R RELOAD   E USE',UW/2,UH-21,'#9aa0aa',1,1,'#000');text(bx,'B GUN BAG   Q NEXT GUN   F THROW TORCH   C CURE',UW/2,UH-12,'#9aa0aa',1,1,'#000')}if(kp.Escape||kp.KeyP||kp.Enter)resume()}
 // ---- title: pick a building ----
 const FAC=[];
 function facade(i){if(FAC[i])return FAC[i];const w=30,h=44,c=mk(w,h),g=c.getContext('2d'),R2=rng(50+i),r=(x,y,a,b,q)=>{g.fillStyle=q;g.fillRect(Math.round(x),Math.round(y),a,b)};
@@ -299,7 +275,7 @@ function drawTitle(){
  T7(s.n,px+6,py+5,s.col);T7(s.fl+' FLOORS',px+pw-6,py+5,GRY,2);const tl=wrap(op?s.ds:'CLEAR '+STG[selS-1].n+' TO UNLOCK THIS ONE.',Math.floor((pw-12)/4));(PORT&&op?tl.concat(wrap(s.ds2,Math.floor((pw-12)/4))):tl).slice(0,PORT?4:2).forEach((l,i)=>text(bx,l,px+6,py+16+i*8,'#c8c6be',1));
  const by=py+ph-(PORT?31:27),bw=PORT?pw-12:Math.min(96,pw*.52|0),bx0=px+pw-bw-6;for(let q=0;q<3;q++)star(px+(PORT?pw/2-34:6)+q*(PORT?24:14),by-(PORT?22:-1)+(PORT?0:4),(sv.star|0)>>q&1,PORT?2:1.7|0||1);if(!PORT){const t=sv.win?'BEST '+mmss(sv.fast):sv.best?'BEST '+sv.best+'F':'';text(bx,t,px+6,by+15,GRY,1)}
  btn(bx0,by,bw,PORT?26:22,op?'PLAY':'LOCKED',()=>op?play1(selS):S.deny(),{pri:op,dis:!op,k:op?2:1});
- btns.push({x:UW-24,y:0,w:24,h:22,fn:toggleMute,dis:false});R(UW-16,7,2,4,'#c8ccd2');R(UW-14,5,2,8,'#c8ccd2');if(SV.mute){R(UW-10,7,1,1,RED);R(UW-9,8,1,2,RED);R(UW-8,7,1,1,RED);R(UW-10,10,1,1,RED);R(UW-8,10,1,1,RED)}else{R(UW-10,7,1,4,'#c8ccd2');R(UW-8,5,1,8,'#c8ccd2')}
+ btns.push({x:UW-48,y:0,w:23,h:22,fn:openOpt,dis:false});gear(UW-37,4,'#c8ccd2');btns.push({x:UW-24,y:0,w:24,h:22,fn:toggleMute,dis:false});R(UW-16,7,2,4,'#c8ccd2');R(UW-14,5,2,8,'#c8ccd2');if(SV.mute){R(UW-10,7,1,1,RED);R(UW-9,8,1,2,RED);R(UW-8,7,1,1,RED);R(UW-10,10,1,1,RED);R(UW-8,10,1,1,RED)}else{R(UW-10,7,1,4,'#c8ccd2');R(UW-8,5,1,8,'#c8ccd2')}
  if((kp.Enter||kp.Space)&&op)play1(selS);
  else if((kp.ArrowRight||kp.KeyD)&&selS<NBLD-1)showTitle(selS+1);else if((kp.ArrowLeft||kp.KeyA)&&selS>0)showTitle(selS-1)}
 function drawCross(){
@@ -313,5 +289,5 @@ function drawOverlay(){
  btns=[];bx.clearRect(0,0,UW,UH);sT=(STY-SH/2*WS)/US;sB=(STY+SH/2*WS)/US;
  if(state==='title'){TC=[];drawTitle();drawMenuCursor();return}
  if(PLAYS.has(state)){if(state!=='ride'){drawAim();drawLabels()}drawPops();if(state!=='ride'){drawPrompt();drawSub()}drawHUD();if(state!=='ride'){drawBanner();drawNewGun()}if(touchUI&&state==='play'&&!P.dead&&!TRN)drawTouch();else TC=[]}else TC=[];
- switch(state){case 'shop':drawShop();break;case 'bag':drawBag();break;case 'rack':drawRack();break;case 'perk':drawPerk();break;case 'gamble':drawGamble();break;case 'elev':drawElevUI();break;case 'dead':drawDead();break;case 'win':drawWin();break;case 'pause':drawPause();break;case 'busy':dim(.4);T7('...',UW/2,UH/2,WHT2,1);break}
+ switch(state){case 'shop':drawShop();break;case 'bag':drawBag();break;case 'rack':drawRack();break;case 'perk':drawPerk();break;case 'gamble':drawGamble();break;case 'elev':drawElevUI();break;case 'dead':drawDead();break;case 'win':drawWin();break;case 'pause':drawPause();break;case 'opt':drawOpt();break;case 'pad':drawPad();break;case 'busy':dim(.4);T7('...',UW/2,UH/2,WHT2,1);break}
  drawCross();drawMenuCursor()}
