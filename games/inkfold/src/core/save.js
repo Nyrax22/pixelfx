@@ -11,3 +11,6 @@ const DEF = { lang: null, music: 0.7, sfx: 0.9, haptic: true, shake: 1, quality:
 export const settings = { ...DEF };
 export const loadSettings = () => { try { Object.assign(settings, JSON.parse(get('set') || '{}')); } catch { /* defaults */ } if (!settings.lang) settings.lang = /^ko/i.test(navigator.language || 'ko') ? 'ko' : 'en'; return settings; };
 export const saveSettings = () => put('set', JSON.stringify(settings));
+// Anything else that is kept: the archive of the survival adventure.
+export const load = (k) => { for (const q of [k, k + 'b']) { try { const v = JSON.parse(get(q) || 'null'); if (v) return v; } catch { /* damaged: try the backup */ } } return null; };
+export const store = (k, v) => { const o = get(k); if (o) put(k + 'b', o); return put(k, JSON.stringify(v)); };

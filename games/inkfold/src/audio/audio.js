@@ -5,7 +5,8 @@ import { clamp } from '../core/math.js';
 import MUSIC from '../../assets/audio/music.json';
 import SFX from '../../assets/audio/sfx.json';
 const PRE = 0.1, ALOOP = 18, KEEP = 4;
-const AMB = { title: 'field', prologue: 'field', hub: 'field', meadow: 'field', grove: 'wood', grave: 'night', crypt: 'library', peak: 'wind', cave: 'cave', gate: 'castle', castle: 'castle', tower: 'library' };
+const ALIAS = { horn: 'arena', bell: 'chapter', chop: 'hit', mine: 'clank', rustle: 'step2', timber: 'gust', crumble: 'break', pluck: 'item', craft: 'anvil', stampit: 'levelup', zap: 'magicHit', place: 'thud' }; // until each has a sound of its own
+const AMB = { isle: 'field', title: 'field', prologue: 'field', hub: 'field', meadow: 'field', grove: 'wood', grave: 'night', crypt: 'library', peak: 'wind', cave: 'cave', gate: 'castle', castle: 'castle', tower: 'library' };
 const TUNED = new Set('perfect item heart gem rare chest bookmark levelup clear quest questDone ultReady skillup chapter decree potion swap down arena anvil'.split(' '));
 const OFTEN = { step: 90, step2: 90, hit: 24, coin: 45, spike: 40, splat: 40, uiMove: 40, crate: 40, shatter: 60, magicHit: 40, die: 40, slam: 60 };
 const vol = (v) => v ** 1.6;
@@ -54,7 +55,7 @@ export class Audio_ {
 
   /* ---- effects ---- */
   sfx(name, v = 1, pan = 0, rate) {
-    const c = this.ctx, b = this.sprite, l = SFX[name]; if (!c || !b || !l || c.state !== 'running' || settings.sfx <= 0) return; const now = performance.now(), k = now - (this.last[name] || -1e9); if (k < (OFTEN[name] || 18)) return; this.last[name] = now; if (this.live > 26 && v < 0.6) return;
+    if (!SFX[name] && ALIAS[name]) name = ALIAS[name]; const c = this.ctx, b = this.sprite, l = SFX[name]; if (!c || !b || !l || c.state !== 'running' || settings.sfx <= 0) return; const now = performance.now(), k = now - (this.last[name] || -1e9); if (k < (OFTEN[name] || 18)) return; this.last[name] = now; if (this.live > 26 && v < 0.6) return;
     const [at, len] = l[l.length > 1 ? (Math.random() * l.length) | 0 : 0], s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = rate || (TUNED.has(name) ? 1 : 0.95 + Math.random() * 0.1); a.gain.value = clamp(v, 0, 1.4); s.connect(a); const to = this.flat ? this.s2 : this.s3; if (pan && !this.flat && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; a.connect(p); p.connect(to); } else a.connect(to); this.live++; s.onended = () => { this.live--; a.disconnect(); }; s.start(0, this.off + at, len / s.playbackRate.value + 0.02); if (name === 'perfect') this.slow(0.8);
   }
   // Letters being set, one soft blip at a time; everyone has their own pitch.

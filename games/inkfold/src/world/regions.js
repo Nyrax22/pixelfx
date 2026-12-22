@@ -1,5 +1,6 @@
 // Names, levels and music of every place. The maps themselves are in src/story.
 export const REGIONS = {
+  isle: { name: ['잉크 섬', 'The Ink Isle'], sub: ['책 한 권이 통째로 펼쳐진 섬', 'A whole book lying open on the sea'], lv: 1, music: 'meadow', shards: 0 },
   prologue: { name: ['첫 장 언덕', 'First-Page Hill'], sub: ['이야기가 시작되는 곳', 'Where the story begins'], lv: 1, music: 'meadow', shards: 1, marks: { camp: ['언덕 위', 'Hilltop'] } },
   hub: { name: ['이음새 마을', 'Seam Village'], sub: ['책의 한가운데, 접히는 자리', 'The middle of the book, where it folds'], lv: 1, music: 'hub', shards: 1, marks: { plaza: ['우물 광장', 'Well plaza'] } },
   meadow: { name: ['바람 들판', 'Windy Meadow'], sub: ['바람이 책장을 넘기는 들', 'Where the wind turns pages'], lv: 3, music: 'meadow', shards: 3, marks: { gate: ['들판 어귀', 'Meadow gate'], hill: ['풍차 언덕', 'Windmill hill'] } },

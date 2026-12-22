@@ -1,5 +1,16 @@
 // One-time tips. {action} becomes the button name or key.
 export const HINTS = {
+  chop: { ic: 'axe', b: 'attack', n: ['나무 베기', 'Cutting Wood'], t: ['나무에 다가가 {attack}을 누르고 있으면 계속 벱니다. 나무, 돌, 풀숲 모두 캘 수 있습니다.', 'Walk up to a tree and hold {attack} to keep chopping. Trees, rocks and bushes all give something.'] },
+  build: { ic: 'hammer', b: 'craft', n: ['시설 세우기', 'Building'], t: ['{craft}을 누르고 작업대를 골라 세우세요. 작업대 곁에서 도구를 만들 수 있습니다.', 'Press {craft}, pick the workbench and place it. Tools are made beside it.'] },
+  craft: { ic: 'pick', b: 'craft', n: ['도구 만들기', 'Making Tools'], t: ['바위를 쳐서 돌을 모은 뒤, 작업대 곁에서 {craft}을 누르세요.', 'Break rocks for stone, then press {craft} beside the workbench.'] },
+  fire: { ic: 'fire', b: 'craft', n: ['밤이 오기 전에', 'Before Dark'], t: ['불빛 안에는 적이 생기지 않고 체력도 찹니다. {craft}으로 모닥불을 피우세요.', 'Nothing appears within firelight, and it heals you. Light a campfire with {craft}.'] },
+  chest: { ic: 'gem', n: ['글귀', 'Verses'], t: ['상자에는 글귀가 있습니다. 글귀는 겹칠수록 강해지고 이번 모험이 끝날 때까지 남습니다.', 'Chests hold verses. They stack, and stay with you until the run ends.'] },
+  night: { ic: 'moon', n: ['첫 밤', 'The First Night'], t: ['해가 지면 적이 몰려옵니다. 울타리를 두르고 불 곁에서 싸우면 한결 쉽습니다.', 'Foes swarm after sunset. A fence and a fire make it much easier.'] },
+  totem: { ic: 'skull', n: ['싸움 말뚝', 'Battle Totems'], t: ['말뚝을 깨우면 적이 나타납니다. 모두 이기면 글귀 셋 가운데 하나를 고릅니다.', 'Wake a totem and foes appear. Beat them all to choose one of three verses.'] },
+  guard: { ic: 'crown', n: ['다섯 수호자', 'Five Guardians'], t: ['지도의 붉은 표식마다 수호자가 있습니다. 찢긴 표지 다섯 장을 모으면 왕좌가 열립니다.', 'A guardian waits at every red mark on the map. Five torn pieces open the throne.'] },
+  king: { ic: 'crown', n: ['납작왕', 'The Flat King'], t: ['왕을 쓰러뜨리면 다음 권이 열립니다. 가진 것은 그대로 가져갑니다.', 'Beat the King to open the next volume. You keep everything you carry.'] },
+  hungry: { ic: 'meat', b: 'potion', n: ['배고픔', 'Hunger'], t: ['{eat}을 누르면 가진 음식을 먹습니다. 고기는 모닥불에 구우면 훨씬 든든합니다.', 'Press {eat} to eat what you carry. Meat is far better roasted at a campfire.'] },
+  ally: { ic: 'swap', n: ['동료', 'Companions'], t: ['{swap}을 누르면 동료와 교대합니다. 쓰러져도 동료가 이어서 싸웁니다.', 'Press {swap} to switch heroes. If one falls, the next fights on.'] },
   move: { ic: 'boot', n: ['움직이기', 'Moving'], t: ['화면 왼쪽을 밀면 걷습니다.', 'Slide your thumb on the left side to walk.'], k: ['WASD나 방향키로 걷습니다.', 'Walk with WASD or the arrow keys.'], p: ['왼쪽 스틱으로 걷습니다.', 'Walk with the left stick.'] },
   attack: { ic: 'sword', b: 'attack', n: ['공격', 'Attack'], t: ['{attack}을 계속 누르면 연속으로 벱니다.', 'Hold {attack} to chain your blows.'] },
   dodge: { ic: 'dodge', b: 'dodge', n: ['회피', 'Dodge'], t: ['붉은 표시가 차오르면 {dodge}으로 구르세요. 딱 맞춰 피하면 시간이 느려집니다.', 'When a red mark fills up, roll with {dodge}. Time slows if you cut it close.'] },

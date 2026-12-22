@@ -28,9 +28,9 @@ export class Combat {
   // o: m multiplier, kb knockback, kx kz direction, crit, heavy, brk break bonus, status {burn, freeze, stun, slow}, pierceBarrier, kind
   hit(src, e, o = {}) {
     const g = this.g; if (e.dead || e.untouchable) return 0; const hero = src.team === 'hero';
-    if (!hero) return g.hero.hurt(src, o);
+    if (!hero) return (e.hurt ? e : g.hero).hurt(src, o);
     const st = g.stats(src.id); let atk = st.atk * (src.rage > 0 ? 1.4 : 1); let crit = o.crit || Math.random() < st.crit + (g.flat ? st.crit2 : 0); if (src.focus > 0) { crit = true; if (!o.multi) src.focus = 0; }
-    const dim = g.flat ? '2D' : '3D', weak = e.weak && (e.weak === dim || e.weak === 'both'); let dmg = atk * (o.m ?? 1) * (0.93 + Math.random() * 0.14) * (70 / (70 + e.def)); if (crit) dmg *= 1.6 + (st.critDmg || 0); if (weak) dmg *= 1.5; if (e.broken > 0) dmg *= 1.35; if (g.flat) dmg *= 1 + (st.dmg2 || 0); else dmg *= 1 + (st.dmg3 || 0); if (o.elem && e.resist === o.elem) dmg *= 0.5;
+    const dim = g.flat ? '2D' : '3D', weak = e.weak && (e.weak === dim || e.weak === 'both'); let dmg = atk * (o.m ?? 1) * (0.93 + Math.random() * 0.14) * (70 / (70 + e.def)); if (crit) dmg *= 1.6 + (st.critDmg || 0); if (weak) dmg *= 1.5; if (e.broken > 0) dmg *= 1.35; if (g.flat) dmg *= 1 + (st.dmg2 || 0); else dmg *= 1 + (st.dmg3 || 0); if (st.last) dmg *= 1 + st.last * (1 - g.S.heroes[src.id].hp / st.hp); if (o.elem && e.resist === o.elem) dmg *= 0.5;
     const dx = o.kx ?? e.x - src.x, dz = o.kz ?? e.z - src.z, l = Math.hypot(dx, dz) || 1;
     if (e.barrier && e.barrier.hp > 0 && !o.pierceBarrier) { // elite barriers only crack in the other dimension
       if (e.barrier.dim !== dim) { g.over.pop(g.t(['무효', 'BLOCKED']), e.x, e.y + e.h + 0.3, e.z, { color: 0xb5bfc8, size: 15, split: false }); this.spark(e.x, e.y + e.h * 0.5, e.z, 0xb5bfc8, 5); g.sfx('clank', e); e.flash([0.6, 0.8, 1], 0.06); e.barrier.ping = 0.3; e.onBlocked?.(dim); return 0; }
@@ -40,7 +40,7 @@ export class Combat {
     e.flash(crit ? [1, 0.95, 0.6] : [1, 1, 1], 0.08); e.sq = Math.max(e.sq, 0.16); if (o.kb && !e.anchor) e.knock(dx, dz, (o.kb * (e.kbMul ?? 1)) / 1.6); this.impact(e.x - (dx / l) * e.r * 0.5, e.y + Math.min(e.h * 0.55, 1.4), e.z - (dz / l) * e.r * 0.5, dx / l, dz / l, src.def?.color ?? 0xffffff, crit || o.heavy);
     g.stop(o.stop ?? (o.heavy ? 0.075 : crit ? 0.06 : o.multi ? 0.012 : 0.035)); g.e.addKick(dx / l, dz / l, o.heavy ? 0.22 : 0.09); if (o.heavy || crit) g.e.addShake(o.heavy ? 0.42 : 0.3); g.sfx(o.sfx || (crit || o.heavy ? 'hitBig' : 'hit'), e);
     if (crit && st.pow.bleed) e.status?.('burn', 3); if (o.status) for (const k in o.status) e.status?.(k, o.status[k], src, dmg); this.addCombo(); g.gainUlt((o.multi ? 1.1 : 2.6) * (o.ult ? 0 : 1)); if (src.rage > 0) g.heal(src, dmg * 0.06, true); if (st.leech) g.heal(src, dmg * st.leech, true);
-    const brk = (o.brk ?? 1) * (o.heavy ? 2.2 : 1) * (weak ? 1.8 : 1) * (crit ? 1.3 : 1) * (o.multi ? 0.45 : 1); e.damaged(dmg, { ...o, crit, weak, brk, dx: dx / l, dz: dz / l, src }); return dmg;
+    const brk = (o.brk ?? 1) * (o.heavy ? 2.2 : 1) * (weak ? 1.8 : 1) * (crit ? 1.3 : 1) * (o.multi ? 0.45 : 1); e.damaged(dmg, { ...o, crit, weak, brk, dx: dx / l, dz: dz / l, src }); g.isle?.onHit(src, e, dmg, crit, o); return dmg;
   }
   addCombo() { this.combo++; this.comboT = 2.6; this.g.ui?.combo(this.combo); this.g.run.maxCombo = Math.max(this.g.run.maxCombo || 0, this.combo); }
 

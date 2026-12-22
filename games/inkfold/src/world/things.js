@@ -13,7 +13,7 @@ import { t } from '../core/i18n.js';
 import { LH } from './map.js';
 
 const R = Math.random;
-class Thing {
+export class Thing {
   constructor(g, o) { Object.assign(this, o); this.g = g; this.t = R() * 9; this.y = g.level.height(this.x, this.z); this.gone = false; this.parts = []; this.show = 1; }
   // Objects drawn in ink exist only in 2D, cut-out ones only in 3D.
   inDim() { return !this.dim || (this.dim === '2D') === this.g.flat; }
@@ -29,7 +29,7 @@ class Thing {
   label(txt, sc, dy = 2, color = 0xfff6dc, size = 15) { const g = this.g, v = g.tv.set(this.x, this.dy + dy, this.z), o = g.over.tmp; g.e.project(v, o); if (!o.behind) g.over.text(txt, o.x, o.y, size * sc, color); }
 }
 
-class Chest extends Thing {
+export class Chest extends Thing {
   constructor(g, o) { super(g, o); this.name = o.gold ? 'chest_gold' : 'chest'; this.open = !!g.S.flags[this.key]; const s = o.gold ? 1.1 : 0.95; this.body = this.add(this.name, { s }); this.lid = this.add(this.name + '.lid', { y: 0.5 * s, z: -0.565 * s, s }); this.solid(this.name, s, { h: 1 }); this.lidA = this.open ? 1 : 0; this.useR = 2; this.verb = ['열기', 'Open']; if (this.guard) this.off = !this.open && !g.sw[this.guard]; }
   canUse() { return !this.open && !(this.guard && !this.g.sw[this.guard]) && super.canUse(); }
   use() { const g = this.g; this.open = true; g.S.flags[this.key] = 1; g.S.st.chests++; g.track('chest', 1, this.key); g.sfx('chest', this); g.run_(this.spill()); }
@@ -38,7 +38,7 @@ class Chest extends Thing {
   draw() { const lock = this.guard && !this.g.sw[this.guard] && !this.open; this.show = lock ? 0 : damp(this.show, 1, 6, this.g.dt); if (this.c) this.c.off = lock || !this.inDim(); this.place(); if (!lock && !this.open) this.sketch(); this.lid.rotation.x = -1.9 * easeOutBack(clamp(this.lidA)) * (this.lidA > 0.01 ? 1 : 0); }
 }
 
-class Bookmark extends Thing {
+export class Bookmark extends Thing {
   constructor(g, o) { super(g, o); this.m = this.add('bookmark', { s: 1 }); this.c = g.level.addDyn({ x: this.x, z: this.z, r: 0.55, y: this.y, h: 3 }); this.useR = 2.2; this.verb = ['쉬기', 'Rest']; this.id = g.map.id + '/' + (o.name0 || 'mark'); this.lum = [1.1, 0.75, 0.4, 8]; }
   get lit() { return this.g.S.marks.includes(this.id); }
   use() { const g = this.g, first = !this.lit; if (first) g.S.marks.push(this.id); g.S.mark = this.id; g.S.map = g.map.id; g.restAll(); g.run_(this.glow(first)); g.save(); g.track('rest', 1, this.id); }
@@ -130,7 +130,7 @@ class Deco extends Thing {
 }
 
 // Seals the ground with ink thorns and sends waves of enemies until none are left.
-class Arena extends Thing {
+export class Arena extends Thing {
   constructor(g, o) { super(g, o); this.R = (o.r || 6) * 2; this.done = !!g.S.flags[this.key] && !this.again; this.on = false; this.th = []; if (this.done) g.sw[this.sw || this.key] = 1; }
   update(dt) { super.update(dt); const g = this.g; if (this.done || this.on || g.locked || g.flat || (this.need && !this.need(g))) return; if (Math.hypot(g.hero.x - this.x, g.hero.z - this.z) < this.R - 3) { this.on = true; g.run_(this.fight()); } }
   *fight() {
@@ -177,7 +177,7 @@ class Icicles extends Thing {
 }
 
 // People.
-class Npc extends Actor {
+export class Npc extends Actor {
   constructor(g, o) {
     const n = NPCS[o.id_], m = n.look ? makeCreature(n.look) : new CharModel(n.char); super(g, m, { x: o.x, z: o.z, yaw: o.r ?? 0, r: 0.5, s: (n.s || 1) * (o.s || 1) }); this.npc = true; this.o = o; this.n = n; this.id = o.id_; if (o.down) this.lean = -1.5; this.height = n.h || 2.2; this.yaw0 = this.yaw; if (n.gear) for (const k in n.gear) m.equip(k, n.gear[k][0], { grip: n.gear[k][1] }); if (n.tint) m.mat.uniforms.uTint.value.setRGB(...n.tint); if (n.hue) m.mat.uniforms.uHue.value.set(...n.hue); this.clip = o.clip || n.clip || 'Idle'; if (m.anim) m.anim.play(this.clip, { from: R() }); this.c = o.ghost ? null : g.level.addDyn({ x: this.x, z: this.z, r: 0.55, y: this.gy, h: 2, own: this }); this.useR = 2.1; this.verb = n.verb || ['말하기', 'Talk']; this.type = 'npc'; this.turn = 7; if (n.fly) this.air = n.fly;
   }
@@ -190,5 +190,6 @@ class Npc extends Actor {
   remove() { if (this.c) this.g.level?.removeDyn(this.c); super.remove(); }
 }
 const KINDS = { chest: Chest, mark: Bookmark, exit: Exit, sign: Sign, crate: Breakable, crystal: Crystal, plate: Plate, block: Block, gate: Gate, trig: Trigger, shard: Shard, drop: Drop, deco: Deco, arena: Arena, npc: Npc, bossgate: BossGate, wind: Wind, spikes: Spikes, icicles: Icicles };
+export const addKinds = (o) => Object.assign(KINDS, o);
 export function makeThing(g, o) { if (o.if && !o.if(g)) return null; const K = KINDS[o.type]; if (!K) throw new Error('unknown thing ' + o.type); const q = new K(g, o); return q.gone ? null : q; }
 void LH;
