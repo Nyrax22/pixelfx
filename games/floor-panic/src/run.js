@@ -18,8 +18,8 @@ const PERKS=[
  {id:'pierce',n:'PIERCING',d:'BULLETS PIERCE +1 ZOMBIE',ic:'k_pierce',max:2},
  {id:'regen',n:'ANTIBODIES',d:'INFECTION FADES OUT OF COMBAT',ic:'k_regen',max:2},
 ];
-const objFloor=f=>{const t=run.plan[f];return f>1&&t!=='shop'&&t!=='boss'&&(t!=='fire'||SGI===1)};
-function mkRun(si){setStage(si);const r=run={seed:(Math.random()*1e9)>>>0,si,f:TOP,deep:TOP,t:0,kills:0,heads:0,cash:0,earned:0,revived:false,spT:5,sbag:[],hbag:[],obj:0,objT:0,nb:[],cb:0,cbT:0,cg:0,cgT:0,rooms:0,nz:0,nzT:0,nzW:0,hdC:0,hq:[],hqT:0};r.plan=makePlan();for(let f=2;f<=TOP;f++)if(objFloor(f))r.objT++;
+const objFloor=f=>{const t=run.plan[f];return f>1&&t!=='shop'&&t!=='boss'&&!NOOBJ.has(t)&&(t!=='fire'||SGI===1)&&(t!=='chase'||SGI!==0&&SGI!==4)};// storeys with something to look after
+function mkRun(si){setStage(si);const r=run={seed:(Math.random()*1e9)>>>0,si,f:TOP,deep:TOP,t:0,kills:0,heads:0,cash:0,earned:0,revived:false,spT:5,sbag:[],hbag:[],rbag:[],obj:0,objT:0,nb:[],cb:0,cbT:0,cg:0,cgT:0,rooms:0,nz:0,nzT:0,nzW:0,hdC:0,hq:[],hqT:0};r.plan=makePlan();for(let f=2;f<=TOP;f++)if(objFloor(f))r.objT++;
  FLR.clear();FLU=[];ST=null;uiP=null;SUPD=null;ts=1;slowT=0;TRN=null;RIDE=null;room=null;cur=null;shopTab=0;BN=null;SUBS.length=0;subCur=null}
 let KIT=null;// what you carried into this building: trying again gives it back
 function newRun(si,keep){
@@ -34,7 +34,8 @@ function newRun(si,keep){
 // floors remember their zombies, loot and events, so the elevator can bring you back
 function enterFloor(f,how){
  if(cur&&FLR.get(cur.f)===cur&&cur.vis){
-  for(let i=Z.length-1;i>=0;i--)if(Z[i].type==='stalk'||Z[i].hd)Z.splice(i,1);if(cur.type==='chase'&&cur.ev.st)cur.ev.st='done';cur.hd=0;
+  for(let i=Z.length-1;i>=0;i--)if(Z[i].type==='stalk'||Z[i].hd||Z[i].hrd||Z[i].pf)Z.splice(i,1);if(cur.type==='chase'&&cur.ev.st)cur.ev.st='done';cur.hd=0;
+  if(cur.type==='fall'||cur.type==='stamp')cur.ev.dn=1;if(cur.pu)cur.pu.st=2;if(cur.rs&&cur.rs.st)cur.rs.st=3;cur.rdk=0;cur.vn=null;for(const l of cur.lamps)l.rx=0;
   if(room){room.st={};stash(room.st);room=null;setBounds();unstash(cur.st)}
   if(cur.type==='fire'&&cur.ev.t>0)cur.ev.out=1;
   for(const d of cur.doors){d.ot=0;d.op=0;d.pend=null}
@@ -42,22 +43,22 @@ function enterFloor(f,how){
  }
  cur=getFloor(f);run.f=f;room=null;setBounds();
  Z.length=PK.length=CP.length=FLA.length=0;clearFx();
- run.hq.length=0;run.nz=0;run.hdC=0;run.spT=4;near=null;SUBS.length=0;subCur=null;cur.boT=0;cur.bo=0;P.mv=0;
+ run.hq.length=0;run.nz=0;run.hdC=0;run.spT=4;P.gb=null;P.hid=P.fd=0;near=null;SUBS.length=0;subCur=null;cur.boT=0;cur.bo=0;P.mv=0;
  if(cur.gas&&!cur.gas.off&&cur.vis){Object.assign(cur.gas,{x:cur.er?CX0-60:CX1+60,t:0,wait:9,on:0,k:0})}
  for(let i=0;i<24;i++)updLamps(.05);
  if(cur.vis){unstash(cur.st);cur.st=null;floorIntro(cur,1)}else{cur.vis=1;spawnFloor(cur);floorIntro(cur)}
  if(f<run.deep){run.deep=f;addSm(1);mis('floor')}
  const sv=SV.st[SGI];if(!sv.best||f<sv.best){sv.best=f;save()}
- if(!how&&!cur.svd){cur.svd=1;saveRun()}
- if(how==='elev'){P.x=cur.elx;P.y=FY;P.vx=P.vy=P.kx=0;P.onG=true;P.face=cur.er?1:-1;cur.elT=1.1;cur.eo=1;snapCam()}
+ if(how!=='elev'&&!cur.svd){cur.svd=1;saveRun()}
+ if(how==='elev'||how==='lift'){P.x=cur.elx;P.y=FY;P.vx=P.vy=P.kx=0;P.onG=true;P.face=cur.er?1:-1;cur.elT=1.1;cur.eo=1;snapCam()}
 }
 function spawnFloor(fl){
  const d=depth(fl.f),u=deepU(fl.f),ty=fl.type;fl.zk=0;fl.res=0;if(ty==='shop')return;
- const mul={start:SGI>1?.6:.8,normal:1.05,perk:.9,lock:.4,surv:.5,fire:.7,sup:.6,elite:.6,hunt:.35,nest:.45,wave:.25,quiet:0,chase:.5,arm:.45,statue:0,hatch:.35,boss:SGI===1||SGI===4?0:.3}[ty];
+ const mul={start:SGI>1?.6:.8,normal:1.05,perk:.9,lock:.4,surv:.5,fire:.7,sup:.6,elite:.6,hunt:.35,nest:.45,wave:.25,quiet:0,chase:.5,arm:.45,statue:0,hatch:.35,boss:SGI===1||SGI===4?0:.3,fall:.55,lift:.5,boil:.35,stamp:0}[ty];
  const n=Math.round((5+d*.55)*(mul==null?1:mul)),eIn=fl.er?CX0:CX1,dir=fl.er?1:-1,span=CX1-CX0,at=()=>eIn+dir*(150+Math.random()*(span-190));
  if(ty==='start'&&SGI===0&&tutOn()){const z=mkZ('walk',eIn+dir*118,false);z.wan=0;z.face=dir}// the first one stands in plain sight with its back to you
  for(let i=0;i<n;i++){const t=ty==='start'&&SGI===0?'walk':ty==='boss'&&SGI===3?'doll':ztype(),z=mkZ(t,at(),false);if(SGI!==1&&(t==='walk'||t==='run')&&Math.random()<.1+u*.2&&ty!=='start'&&!(fl.lul>0)){z.st='down';z.wan=0;z.oy=rnd(0,4)}}
- const R2=rng(fl.sd+7),nc=ty==='fire'?7:ty==='chase'?6:ty==='quiet'?5:2,L=(k,x,o)=>PK.push({k,x,y:FY,vx:0,vy:0,t:1,oy:R2()*3-1,...o});
+ const R2=rng(fl.sd+7),nc=ty==='fire'?7:ty==='chase'||ty==='fall'||ty==='stamp'?6:ty==='quiet'?5:2,L=(k,x,o)=>PK.push({k,x,y:FY,vx:0,vy:0,t:1,oy:R2()*3-1,...o});
  for(let i=0;i<nc;i++)L('cash',CX0+80+R2()*(span-160),{v:(6+(R2()*7|0))*(nc>4?2:1)});
  if(R2()<.4)L('ammo',CX0+100+R2()*(span-200));if(R2()<.2)L('med',CX0+100+R2()*(span-200));if(R2()<(SGI===1?.6:.25))L('flare',CX0+100+R2()*(span-200));
  if(ty==='elite')fl.ev.boss=mkZ('scream',eIn+dir*span*.72,false);
@@ -74,7 +75,8 @@ function spawnFloor(fl){
  if(fl.lul>0){if(ty==='wave'||ty==='arm')fl.lul=0;else sleepAll()}
  const R3=rng(fl.sd+11);
  if(fl.dz){const w=fl.dz.x1-fl.dz.x0,m=1+(R3()<.55?1:0)+(u>.5?1:0);for(let i=0;i<m;i++)lurker(fl.dz.x0+14+((i+.1+R3()*.8)/m)*(w-28),R3,d)}
- fl.res=['boss','lock','surv','wave','quiet','chase','arm'].includes(ty)?0:Math.round((ty==='start'&&SGI===0?3:5+d*.6)*(ty==='fire'||ty==='start'&&SGI>1?.6:1));
+ fl.res=NOOBJ.has(ty)||['boss','lock','surv','wave','quiet','chase','arm'].includes(ty)?0:Math.round((ty==='start'&&SGI===0?3:5+d*.6)*(ty==='fire'||ty==='start'&&SGI>1?.6:1));
+ puInit(fl);
 }
 const LINES=[
  {start:['MAPLE HOUSE. EIGHT FLOORS DOWN TO THE STREET.','SOME DOORS ARE OPEN. PEOPLE MAY STILL BE ALIVE.'],shop:['A SAFE ROOM. SOMEBODY IS STILL SELLING THINGS.'],boss:['THE LOBBY. THE EXIT IS RIGHT THERE...']},
@@ -86,22 +88,23 @@ const LINES=[
 function floorIntro(fl,re){
  const ty=fl.type,nm=fl.f===TOP?SG.n:ty==='shop'?'SAFE ROOM':EVN[ty]||'';
  banner(fl.f+'F',re?'YOU HAVE BEEN HERE':nm,ty==='shop'?'#7ae08a':'#e8e6df');if(re)return;
- const Lm=LINES[SGI][ty]||{perk:['A MILITARY SUPPLY CACHE. OPEN IT.'],lock:['A SECURITY PANEL IS BLINKING RED...'],surv:['SOMEONE IS SCREAMING FOR HELP.'],fire:['THIS FLOOR IS ON FIRE! RUN FOR THE STAIRS!'],sup:['SOMETHING CRASHED THROUGH THE CEILING.','A SUPPLY DROP! ITS BEACON IS STILL RUNNING.'],elite:['SOMETHING SCREAMS. IT CALLS THE OTHERS.','KILL IT FAST.'],hunt:['THEY ARE EVERYWHERE. DON\'T LOOK AWAY.','THE FUSE BOX WILL BURN THEM.'],nest:['FAT ONES. SLEEPING. DON\'T LET THEM GET CLOSE.'],wave:['TOO QUIET. I DON\'T LIKE THIS.'],arm:['A GUN RACK. TAKING ONE WILL SET OFF THE ALARM.'],statue:['SHOP DUMMIES. WHY ARE THEY ALL FACING ME?'],hatch:['EGGS EVERYWHERE. SHOOT THEM FROM FAR AWAY.']}[ty];
+ const Lm=LINES[SGI][ty]||{perk:['A MILITARY SUPPLY CACHE. OPEN IT.'],lock:['A SECURITY PANEL IS BLINKING RED...'],surv:['SOMEONE IS SCREAMING FOR HELP.'],fire:['THIS FLOOR IS ON FIRE! RUN FOR THE STAIRS!'],sup:['SOMETHING CRASHED THROUGH THE CEILING.','A SUPPLY DROP! ITS BEACON IS STILL RUNNING.'],elite:['SOMETHING SCREAMS. IT CALLS THE OTHERS.','KILL IT FAST.'],hunt:['THEY ARE EVERYWHERE. DON\'T LOOK AWAY.','THE FUSE BOX WILL BURN THEM.'],nest:['FAT ONES. SLEEPING. DON\'T LET THEM GET CLOSE.'],wave:['TOO QUIET. I DON\'T LIKE THIS.'],arm:['A GUN RACK. TAKING ONE WILL SET OFF THE ALARM.'],statue:['SHOP DUMMIES. WHY ARE THEY ALL FACING ME?'],hatch:['EGGS EVERYWHERE. SHOOT THEM FROM FAR AWAY.'],fall:['THE FLOOR IS CRACKING. RUN! JUMP THE GAPS!'],lift:['THE STAIRS ARE BURIED. THE LIFT IS THE ONLY WAY.','THE SWITCH MUST BE AT THE OTHER END.'],boil:['THE BOILER IS ABOUT TO BLOW! SHUT THE THREE VALVES!'],stamp:['THE GROUND IS SHAKING...','HIDE IN A DOORWAY WHEN THEY COME.']}[ty];
  if(Lm)say(...Lm);
  if(ty==='normal'&&SGI===0&&fl.f===TOP-1)say('SOME OF THEM ARE ONLY LYING DOWN.');
 }
 function reward(x,cash,ammo,med){pay(x,cash,{l:[ammo&&'ammo',med&&'med'].filter(Boolean)})}
-function canExit(){const ev=cur.ev;if(cur.hd||locked()||cur.type==='wave'&&ev.st==='on'||cur.hts&&cur.hts.length&&!cur.htD)return false;if(cur.type==='boss'&&!ev.done)return false;return true}
+function canExit(){
+ const ev=cur.ev,ty=cur.type;if(cur.hd||rushOn()||locked()||ty==='wave'&&ev.st==='on'||ty==='lift'||ty==='boil'&&(ev.st==='wait'||ev.st==='on')||cur.hts&&cur.hts.length&&!cur.htD)return false;return ty!=='boss'||!!ev.done}
 function updEvent(dt){
  const fl=cur,ev=fl.ev,ty=fl.type,d=depth(fl.f),u=deepU(fl.f);
  const pace={start:2,normal:1,perk:1.3,sup:2.3,elite:1.6,fire:3,hunt:1.5,nest:1.6,statue:1.8,hatch:1.6}[ty];
  if(fl.dz&&!run.dzHint&&P.x>fl.dz.x0-120&&P.x<fl.dz.x1+120){run.dzHint=1;say('PITCH BLACK AHEAD. SOMETHING IS IN THERE...',flareHint())}
- {const sh=locked()||fl.hd||ty==='wave'&&ev.st==='on'?1:0;fl.sh=clamp((fl.sh||0)+(sh?dt*2.5:-dt*1.1),0,1);if(fl.mem==null)fl.mem=1;if(fl.htD)fl.mem=Math.max(0,fl.mem-dt*.9)}
+ {const sh=locked()||fl.hd||rushOn()||ty==='wave'&&ev.st==='on'||ty==='boil'&&ev.st==='on'?1:0;fl.sh=clamp((fl.sh||0)+(sh?dt*2.5:-dt*1.1),0,1);if(fl.mem==null)fl.mem=1;if(fl.htD)fl.mem=Math.max(0,fl.mem-dt*.9)}
  if(ev.al>0&&(ev.al-=dt)<=0){S.alarm();horde(.6)}
  // a limited number of latecomers; once they are gone the floor is clear
- updEvt(dt,fl,ev,ty,d,u);
- if(pace&&fl.res>0&&!P.dead&&!fl.hd&&!(fl.lul>0)){run.spT-=dt;if(run.spT<=0){run.spT=Math.max(1.5,4.8-d*.17)*pace*rnd(.7,1.2);if(aliveN()<4+d*.35){fl.res--;doorSpawn();if(fl.res>0&&Math.random()<.2+u*.25){fl.res--;doorSpawn()}}}}
- if(!fl.clr&&ty!=='boss'&&ty!=='shop'&&ty!=='wave'&&!fl.hd&&fl.zk>=4&&fl.res<=0&&!ev.on&&ev.st!=='on'&&!aliveN()){fl.clr=1;const c=8+Math.round(d*1.5);run.cash+=c;run.earned+=c;S.win();banner('FLOOR CLEAR','+$'+c,'#7ae08a',1)}
+ updEvt(dt,fl,ev,ty,d,u);updRush(dt);updVn(dt);if(ty==='boss')updLast(dt);
+ if(pace&&fl.res>0&&!P.dead&&!fl.hd&&!rushOn()&&!breached()&&!(fl.lul>0)){run.spT-=dt;if(run.spT<=0){run.spT=Math.max(1.5,4.8-d*.17)*pace*rnd(.7,1.2);if(aliveN()<4+d*.35){fl.res--;doorSpawn();if(fl.res>0&&Math.random()<.2+u*.25){fl.res--;doorSpawn()}}}}
+ if(!fl.clr&&ty!=='boss'&&ty!=='shop'&&ty!=='wave'&&!NOOBJ.has(ty)&&!fl.hd&&!(fl.rs&&fl.rs.st<3)&&!breached()&&fl.zk>=4&&fl.res<=0&&!ev.on&&ev.st!=='on'&&!aliveN()){fl.clr=1;const c=8+Math.round(d*1.5);run.cash+=c;run.earned+=c;const p=fl.pu&&fl.pu.on&&!fl.pu.st?fl.pu:null;if(p)p.t+=20;S.win();banner('FLOOR CLEAR','+$'+c+(p?'   +20 SECONDS':''),'#7ae08a',1)}
  if(ty==='lock'||ty==='arm'){
   if(ty==='lock'&&!ev.on&&!ev.done&&(fl.er?P.x>MID-20:P.x<MID+20)){ev.on=true;ev.n=Math.round((12+d*.7)*(SGI===2?.75:1));ev.k0=run.kills;ev.k=0;ev.sp=0;ev.t=.8;S.alarm();shake(6);banner('LOCKDOWN','KILL '+ev.n+' TO LIFT THE SHUTTERS','#ff4a3a',1)}
   if(ev.on){ev.sh=Math.min(1,(ev.sh||0)+dt*2.5);ev.k=run.kills-ev.k0;if(!cur.lul)cur.lul=0;ev.t-=dt;alarmT-=dt;if(alarmT<=0){alarmT=2.7;S.alarm(null,{v:.5})}
@@ -130,7 +133,7 @@ function updEvent(dt){
  }else if(ty==='elite'||ty==='boss'){
   const b=ev.boss;if(b&&!b.dead&&b.st==='idle'&&Math.abs(P.x-b.x)<(ty==='boss'?250:230))wake(b);
   if(ty==='boss'&&b&&b.st!=='idle'){if(!ev.said){ev.said=1;say(...[['THE BUILDING SUPER. HE GOT BITTEN TOO.'],['BULLETS GO RIGHT THROUGH IT!','PULL A BREAKER AND LURE IT INTO THE LIGHT.'],['PATIENT ZERO...','THE RED TANKS! SHOOT THEM NEXT TO IT.'],['BULLETS JUST HIT STUFFING.','WIND UP A MUSIC BOX! MAKE HIM SLEEP!'],['BULLETS BOUNCE OFF. WAIT UNTIL HER FLOWER OPENS.','WATCH THE FLOOR!']][SGI])}
-   if(!ev.done)bossHelp(dt,ev,d)}
+   if(!ev.done&&!b.dead)bossHelp(dt,ev,d)}
  }
  if((ty==='shop'||fl.tx)&&!ev.auto&&near&&near.k==='shop'&&P.onG){ev.auto=1;openShop('shop')}
  // building 3: the gas follows you down
@@ -149,15 +152,16 @@ function updInter(dt){for(const it of cur.inter){
  if(it.bl>0)it.bl-=dt;
  if(it.k==='brk'){if(it.t>0)it.t-=dt;else if(it.cd>0)it.cd-=dt}
  if(it.k==='mbox'){if(it.cd>0)it.cd-=dt;if(it.trn>0){if(Math.abs(P.x-it.x)>24){it.trn=0;continue}it.trn-=dt;if(Math.random()<dt*7)S.crank(it);if(it.trn<=0){if(cur.type==='boss')bossBox(it);else windBox(it)}}}
+ if(it.k==='bv'&&it.trn>0){shutTry(it,dt);continue}
  if(it.k==='valve'&&it.trn>0){if(Math.abs(P.x-it.x)>26){it.trn=0;continue}it.trn-=dt;if(Math.random()<dt*2.4)S.valve(it);if(it.trn<=0){it.used=1;cur.gas.off=1;run.obj++;const c=14+depth(cur.f);pay(it.x,c,{l:['ammo']});S.power();banner('VALVE SHUT','THE AIR IS CLEARING','#7ae08a',1)}}}}
 function useFuse(it){it.used=1;S.power();shake(3);const d=depth(cur.f);pay(it.x,12+d,{l:SGI===1?['ammo']:[]});
  if(SGI===1){cur.pw=1;run.obj++;banner('POWER RESTORED','THE LIGHT BURNS THEM','#ffe9a0',1)}
  else{cur.dz.off=1;banner('LIGHTS ON','NOWHERE LEFT TO HIDE','#ffe9a0',1);for(const z of Z)if(!z.dead&&z.st==='lurk')reveal(z)}}
 function vendBuy(it){const p=vendP();if(run.cash<p){S.deny();pop(it.x,FY-40,'NOT ENOUGH CASH','#ff6a5a');return}run.cash-=p;it.left--;S.buy();if(it.left<=0)it.used=1;drop(it.left%2?'med':pick(['ammo','flare']),it.x,FY-10,{vx:P.x>it.x?24:-24,vy:-60})}
 const vendP=()=>14+Math.round(depth(cur.f)*1.2);
-function bossDown(z){mis('boss');addSm(10,z.x,z.y-z.h-14);cur.ev.done=true;ts=.25;slowT=1.3;shake(12);S.roar();banner('EXIT OPEN',SG.bn+' IS DEAD','#7ae08a');say('GET OUT. NOW.');for(const q of Z)if(q!==z&&!q.dead){q.stun=9;q.burn=3}if(SGI===1)cur.pw=1}
+function bossDown(z){mis('boss');addSm(10,z.x,z.y-z.h-14);ts=.25;slowT=1.3;shake(12);S.roar();banner('HOLD ON!',SG.bn+' IS DEAD. THE GATE IS OPENING.','#ffab3a');say('THE GATE IS SLOW. AND THEY ALL HEARD THAT.');for(const q of Z)if(q!==z&&!q.dead){q.stun=9;q.burn=3}if(SGI===1)cur.pw=1;lastStand()}
 // 100% infected: you fall, twitch, and get up again as one of them
-function die(){if(P.dead)return;if(lab('life')&&!run.lifeU){run.lifeU=1;P.hp=Math.round(P.mhp*.4);P.fv=0;P.inv=2.5;S.heal();shake(6);banner('SECOND CHANCE','YOU FIGHT IT OFF. ONCE.','#7ae08a',1);for(const z of Z)if(!z.dead&&!z.t.boss&&Math.abs(z.x-P.x)<90){z.kv+=sgn(z.x-P.x)*150/z.t.m;z.stun=1.2}return}P.dead=true;SUBS.length=0;subCur=null;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();SUBS.length=0;subCur=null}
+function die(){if(P.dead)return;if(lab('life')&&!run.lifeU){run.lifeU=1;P.hp=Math.round(P.mhp*.4);P.fv=0;P.inv=2.5;S.heal();shake(6);banner('SECOND CHANCE','YOU FIGHT IT OFF. ONCE.','#7ae08a',1);for(const z of Z)if(!z.dead&&!z.t.boss&&Math.abs(z.x-P.x)<90){z.kv+=sgn(z.x-P.x)*150/z.t.m;z.stun=1.2}return}P.dead=true;P.gb=null;P.hid=0;SUBS.length=0;subCur=null;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();SUBS.length=0;subCur=null}
 async function revive(){if(run.revived)return;state='busy';const ok=await rewarded();if(ok){run.revived=true;P.dead=false;P.hp=Math.round(P.mhp*.7);P.fv=0;P.inv=2.5;P.vy=0;P.y=FY;if(cur.gas&&!cur.gas.off&&!room)cur.gas.x+=(cur.er?-1:1)*160;for(const z of Z)if(!z.dead&&Math.abs(z.x-P.x)<110){z.kv+=sgn(z.x-P.x)*170/z.t.m;z.stun=1.3}S.heal();ts=1;setState('play')}else setState('dead')}
 async function retry(){state='busy';const s=SGI,c=!run.won&&SV.st[s].c;await commercial();newMis();c?loadRun(s,c,1):newRun(s,2)}
 async function nextStage(){state='busy';const s=SGI+1;await commercial();newMis();SV.last=s;newRun(s,1)}
@@ -167,26 +171,27 @@ function win(){run.won=true;for(const z of Z)z.dead=true;const sv=SV.st[SGI],a=[
 // ---- stairs: run down out of the strip, fade, come down into the next one ----
 function startStairs(){
  if(cur.f===1){win();return}
+ leaveBonus();
  if(cur.type==='quiet'&&!cur.ev.up&&!cur.qb){cur.qb=1;const c=20+depth(cur.f)*2;run.cash+=c;run.earned+=c;addSm(3);S.win();pop(P.x,P.y-42,'NOT A SOUND! +$'+c,'#9ac0ff')}
  if(!cur.bit&&cur.zk>0&&!cur.cln){cur.cln=1;mis('clean')}
- ST={ph:0,s:P.x>MID?P.x-CX1:CX0-P.x,o:cur.er?1:-1,fade:0,from:cur.f};P.rl=0;
+ ST={ph:0,s:P.x>MID?P.x-CX1:CX0-P.x,o:cur.er?1:-1,fade:0,from:cur.f,to:belowF(cur.f)};P.rl=0;
  setState('stairs');
 }
 function updStairs(dt){
  const v=(ST.ph?86:80)*dt;P.onG=true;P.vy=P.kx=0;P.tn=0;P.mv=1;P.it+=dt;const q=P.leg;P.leg+=v/33;if(Math.floor(q*2)!==Math.floor(P.leg*2))S.step();P.lean=-.03;P.fo=1;P.tk=null;
  if(!ST.ph){ST.s+=v;P.face=ST.o;P.x=(ST.o>0?CX1:CX0)+ST.o*ST.s;P.y=FY+Math.max(0,ST.s-4)*.7;ST.fade=clamp((ST.s-24)/30,0,1);
-  if(ST.s>=60){enterFloor(ST.from-1);ST.ph=1;ST.s=80;updStairs(0);snapCam();return}}
+  if(ST.s>=60){enterFloor(ST.to);ST.ph=1;ST.s=80;updStairs(0);snapCam();return}}
  else{const e=cur.er?-1:1;ST.s-=v;P.face=-e;P.x=(e>0?CX1:CX0)+e*ST.s;P.y=FY-clamp((ST.s-4)*.6,0,42);ST.fade=clamp((ST.s-50)/28,0,1);
   if(ST.s<=-14){P.y=FY;P.vx=P.face*78;ST=null;setState('play');return}}
  P.a=P.face>0?.12:Math.PI-.12}
-const NEARR={mbox:18,rack:26,phone:16,room:12,exit:14,elev:16,search:16,chest:18,safe:18,altar:18,nb:22,dealer:24,fuse:16,valve:18,brk:18,vend:17};
-const elevN=()=>{let n=0;for(const F of FLR.values())if(F.vis)n++;return n>1};// is there another floor to ride to
-function findNear(){near=null;if(state!=='play'||P.dead||TRN||!P.onG)return;let bd=1e9;
- for(const it of room?room.inter:cur.inter){if(it.used||it.gone)continue;if(it.k==='elev'&&!elevN())continue;if(it.k==='brk'&&(it.t>0||it.cd>0))continue;if(it.k==='safe'&&it.on)continue;if((it.k==='valve'||it.k==='mbox')&&it.trn>0||it.k==='mbox'&&it.cd>0||it.k==='phone'&&!it.rg||it.k==='jack')continue;
+const NEARR={mbox:18,rack:26,phone:16,room:12,exit:14,elev:16,search:16,chest:18,safe:18,altar:18,nb:22,dealer:24,fuse:16,valve:18,brk:18,vend:17,sw:18,bv:18,nook:15};
+const elevN=()=>{let n=0;for(const F of FLR.values())if(F.vis&&F.type!=='fall')n++;return n>1};// is there another floor to ride to
+function findNear(){near=null;if(state!=='play'||P.dead||TRN||!P.onG||P.gb)return;let bd=1e9;
+ for(const it of room?room.inter:cur.inter){if(it.used||it.gone)continue;if(it.k==='elev'&&!elevN()&&cur.type!=='lift')continue;if(it.k==='brk'&&(it.t>0||it.cd>0))continue;if(it.k==='safe'&&it.on)continue;if((it.k==='valve'||it.k==='mbox'||it.k==='bv')&&it.trn>0||it.k==='bv'&&cur.ev.st!=='on'||it.k==='mbox'&&it.cd>0||it.k==='phone'&&!it.rg||it.k==='jack')continue;
   const d=Math.abs(P.x-it.x);if(d<(NEARR[it.k]||22)&&d<bd){bd=d;near=it}}}
 function doInteract(){if(!near||state!=='play'||TRN)return;const it=near;
  switch(it.k){case 'shop':openShop('shop');break;case 'dealer':openShop('dealer');break;case 'crate':it.used=1;S.open(it);openPerk();break;case 'box':openSup(it);break;
-  case 'elev':openElev();break;case 'room':enterRoom(it);break;case 'exit':exitRoom();break;case 'search':search(it);break;case 'chest':openChest(it);break;
+  case 'elev':cur.type==='lift'?liftUse():openElev();break;case 'sw':pullSwitch(it);break;case 'bv':it.trn=1.2;S.valve();break;case 'nook':hideIn(it);break;case 'room':enterRoom(it);break;case 'exit':exitRoom();break;case 'search':search(it);break;case 'chest':openChest(it);break;
   case 'safe':it.on=1;it.sT=1.2;S.click();say('STAY CLOSE TO THE SAFE.');break;case 'altar':useAltar(it);break;case 'nb':if(!it.bt)talkNb(it);break;
   case 'mbox':it.trn=cur.type==='boss'?.7:1;S.crank();break;case 'rack':openRack(it);break;case 'phone':answer(it);break;
   case 'fuse':useFuse(it);break;case 'valve':it.trn=1.3;S.valve();break;case 'vend':vendBuy(it);break;
@@ -250,11 +255,11 @@ function updText(dt){
 }
 function updLamps(dt){
  const fl=cur,dead=SGI===1&&fl.type!=='shop';if(fl.boT>0)fl.boT-=dt;
- const bo=fl.boT>0?(fl.boT<.5?(Math.sin(T*60)>0?1:.3):1):0;fl.bo+=(bo-fl.bo)*Math.min(1,dt*18);
+ const bo=fl.rdk?1:fl.boT>0?(fl.boT<.5?(Math.sin(T*60)>0?1:.3):1):0;fl.bo+=(bo-fl.bo)*Math.min(1,dt*18);
  fl.pwA=fl.pwA||0;const pt=fl.pw?1:0;fl.pwA+=clamp(pt-fl.pwA,-dt*1.4,dt*1.4);
  if(fl.dz&&fl.dz.off)fl.dz.k=Math.max(0,fl.dz.k-dt*1.6);
  fl.lamps.forEach((l,i)=>{l.t-=dt;if(l.t<=0){l.lit=!l.lit;l.t=l.lit?rnd(.08,l.fl?2.2:9):rnd(.03,l.fl?.22:.07)}
-  const on=l.on&&(!l.dz||fl.dz.k<.3)&&l.lit&&(!dead||fl.pwA>.12+i*.1),tg=on?1-fl.bo:0;l.a+=(tg-l.a)*Math.min(1,dt*(tg>l.a?26:34))})}
+  const on=l.on&&(!l.dz||fl.dz.k<.3)&&l.lit&&!l.rx&&(!dead||fl.pwA>.12+i*.1),tg=on?1-fl.bo:0;l.a+=(tg-l.a)*Math.min(1,dt*(tg>l.a?26:34))})}
 function updWeather(dt){
  lightT-=dt;if(lightT<=0){lightT=SGI===1?rnd(7,15):rnd(12,28);flash=1;thunderT=rnd(.3,1.2)}
  if(thunderT>0){thunderT-=dt;if(thunderT<=0)S.thunder()}

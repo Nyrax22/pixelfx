@@ -66,7 +66,7 @@ const twx=()=>cam.x+VW/2+GX.fx/RS+(tap.x*US-DW/2)/WS/GX.zoom,twy=()=>SH/2+(tap.y
 // ---- player ----
 function mkP(){return{x:CX0+14,y:FY,vx:0,vy:0,kx:0,face:1,hp:100,mhp:100,onG:true,coy:0,jb:0,jcut:false,dju:false,inv:0,
  g:'pistol',own:{pistol:{m:12,r:0}},rl:0,rlMax:1,cd:0,a:0,rec:0,dead:false,dt:0,mx:0,my:0,tl:0,bl:0,tk:null,noT:0,hurtT:9,burnT:0,vest:0,dmgUp:0,sil:0,regT:0,fl:2,med:1,ff:0,fv:0,wf:0,
- mv:0,leg:0,tn:0,ld:0,it:0,hf:0,lean:0,fo:1,fkT:0,fkN:rnd(5,9),
+ ad:0,gb:null,hid:0,fd:0,mv:0,leg:0,tn:0,ld:0,it:0,hf:0,lean:0,fo:1,fkT:0,fkN:rnd(5,9),
  pk:{dmg:0,rof:0,rel:0,mag:0,hp:0,spd:0,dj:0,ls:0,greed:0,crit:0,pierce:0,regen:0}}}
 const G=()=>GUNS[P.g];
 const magOf=id=>Math.round(GUNS[id].mag*(1+P.pk.mag*.4));
@@ -88,7 +88,7 @@ function shoot(){
  const gd=G(),o=P.own[P.g];
  if(P.rl>0||P.cd>0)return;
  if(o.m<=0){reload();return}
- o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;loud(gd.nz);
+ o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2)*(P.ad>0?1.25:1));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;loud(gd.nz);
  const ca=Math.cos(P.a),sa=Math.sin(P.a),sx=P.x,sy=P.y-16,mx=sx+ca*gd.mz,my=sy+sa*gd.mz;
  P.mx=mx;P.my=my;
  const dm=gd.dmg*dmgMul();
@@ -130,8 +130,8 @@ function ray(x,y,a,len,dm,pr,kb,skip=0){
 }
 const inDark=x=>!room&&cur.dz&&cur.dz.k>.4&&x>cur.dz.x0&&x<cur.dz.x1&&!FLA.some(f=>Math.abs(f.x-x)<flareR(f));
 function hurtP(d,dir,ar){
- if(P.inv>0||P.dead||state!=='play')return;
- const nip=d<4;d*=1-lab('imm')*.05;cur.bit=1;P.hp-=d*.85;P.fv+=d*.27;P.inv=nip?.3:.55;P.hf=.14;P.hurtT=0;S.hurt();vib(nip?15:45);hurtFx=nip?.5:1;GX.hot=0;if(nip)shake(1.5);else{P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;shake(4);run.cb=0}
+ if(P.inv>0||P.dead||P.hid||state!=='play')return;
+ const nip=d<4;d*=(1-lab('imm')*.05)*(1-(run.mz|0)*.09);cur.bit=1;P.hp-=d*.85;P.fv+=d*.27;P.inv=nip?.3:.55;P.hf=.14;P.hurtT=0;S.hurt();vib(nip?15:45);hurtFx=nip?.5:1;GX.hot=0;if(nip)shake(1.5);else{P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;shake(4);run.cb=0}
  puff(P.x,P.y-16,3,dir,ar||SPO);
  if(P.hp<=0)die();
 }
@@ -142,26 +142,28 @@ function setFace(f){if(f===P.face)return;P.face=f;if(P.onG&&Math.abs(P.vx)<200){
 function updP(dt){
  P.it+=dt;P.hf-=dt;P.tn-=dt;P.ld-=dt;
  if(P.dead){P.dt+=dt;P.vy=Math.min(P.vy+620*dt,420);P.y=Math.min(FY,P.y+P.vy*dt);P.kx*=Math.pow(.01,dt);P.x=clamp(P.x+P.kx*dt,W0+4,W1-4);return}
- const lK=keys.KeyA||keys.ArrowLeft||ctrl.L,rK=keys.KeyD||keys.ArrowRight||ctrl.R,mv=(rK?1:0)-(lK?1:0),back=mv&&mv!==P.face;
+ const lK=keys.KeyA||keys.ArrowLeft||ctrl.L,rK=keys.KeyD||keys.ArrowRight||ctrl.R,mv=heldP(dt,(rK?1:0)-(lK?1:0));if(P.dead)return;
+ const back=mv&&mv!==P.face;
  // quick to get going, a short slide to stop, slower when walking backwards
- P.wf-=dt;const tv=mv*78*(1+P.pk.spd*.15)*(G().slow||1)*(back?.78:1)*(P.wf>0?.72:1),ac=!P.onG?6:mv?(P.vx*mv<-8?16:11):14;
+ P.wf-=dt;const tv=mv*78*(1+P.pk.spd*.15)*(G().slow||1)*(back?.78:1)*(P.wf>0?.72:1)*(P.ad>0?1.2:1),ac=!P.onG?6:mv?(P.vx*mv<-8?16:11):14;
  P.vx+=(tv-P.vx)*Math.min(1,dt*ac);
  P.kx*=Math.pow(.004,dt);
  const jk=keys.KeyW||keys.ArrowUp||keys.Space||ctrl.J;
  P.jb-=dt;P.coy-=dt;
  if(P.jb>0&&(P.onG||P.coy>0)){P.vy=-212;P.onG=false;P.coy=0;P.jb=0;P.jcut=false;S.jump();dust(P.x,P.y,4)}
  else if(P.jb>0&&!P.onG&&P.pk.dj&&!P.dju){P.vy=-195;P.dju=true;P.jb=0;P.jcut=false;S.jump();dust(P.x,P.y,6)}
- if(!jk&&P.vy<-60&&!P.jcut){P.vy*=.5;P.jcut=true}
+ if(!jk&&P.vy<-60&&!P.jcut&&(room||cur.type!=='fall')){P.vy*=.5;P.jcut=true}
  P.vy=Math.min(P.vy+620*dt,420);
  const ox=P.x;P.x+=(P.vx+P.kx)*dt;P.y+=P.vy*dt;
- if(P.y>=FY){if(!P.onG&&P.vy>140){S.land();dust(P.x,FY,3);P.ld=.14}P.y=FY;P.vy=0;P.onG=true;P.coy=.1;P.dju=false;P.stK=0}else P.onG=false;
+ if(P.y>=FY&&P.y<FY+6&&!pitAt(P.x,3)){if(!P.onG&&P.vy>140){S.land();dust(P.x,FY,3);P.ld=.14}if(P.fd)landFall();P.y=FY;P.vy=0;P.onG=true;P.coy=.1;P.dju=false;P.stK=0}else P.onG=false;
+ if(P.y>FY+34){fallDown();return}
  if(P.y-28<CEIL){P.y=CEIL+28;if(P.vy<0)P.vy=0}
  if(room){P.x=clamp(P.x,W0+7,W1-7)}
  else{const open=canExit();
   const minX=cur.er?CX0-12:(open?CX0-60:CX0+8),maxX=cur.er?(open?CX1+60:CX1-8):CX1+12;
   P.x=clamp(P.x,minX,maxX);
   if(open&&P.onG&&(cur.er?P.x>CX1+3:P.x<CX0-3)){startStairs();return}}
- for(const z of Z){if(z.dead||z.st==='down'||z.st==='ceil'||z.st==='lurk'||z.al<.4||z.type==='king'&&!z.lit||z.t.nb&&!(z.type==='rat'&&P.vy>0))continue;const hw=(z.t.w+8)/2,d=P.x-z.x;if(Math.abs(d)>=hw)continue;const top=z.y-z.h;
+ for(const z of Z){if(z.dead||z.hrd||z.pf||z.st==='grab'||z.st==='down'||z.st==='ceil'||z.st==='lurk'||z.al<.4||z.type==='king'&&!z.lit||z.t.nb&&!(z.type==='rat'&&P.vy>0))continue;const hw=(z.t.w+8)/2,d=P.x-z.x;if(Math.abs(d)>=hw)continue;const top=z.y-z.h;
   if(P.vy>95&&P.y<=top+5&&P.y>=top-8&&!z.t.boss&&!(P.stK>2)){P.stK=(P.stK||0)+1;P.vy=-195+P.stK*20;P.dju=false;z.stun=.6;z.flash=.08;z.hp-=z.type==='rat'?99:dmgMul();S.thk(z,{v:1.4});dust(P.x,P.y,3);pop(z.x,top-6,z.type==='rat'?'SQUASHED':'STOMP','#cfe8ff');if(z.hp<=0){mis('stomp');killZ(z,false,0)}continue}
   if(P.y>top+z.h*.3)P.x=clamp(z.x+(d<0?-hw:hw),W0+5-(room?0:8),W1-5+(room?0:8))}
  // feet: the cycle advances with the ground actually covered, so they never skate
@@ -180,8 +182,8 @@ function updP(dt){
   if(!room&&P.tl>.07)for(const t of cur.tanks){const d=(t.x-P.x)*P.face,y=P.y-16+Math.tan(P.tl)*d;if(!t.gone&&d>8&&y>(t.y||FY)-19&&y<(t.y||FY)+2&&(!P.tk||d<(P.tk.x-P.x)*P.face))P.tk=t}}
  if(P.face>0)P.a=clamp(P.a>Math.PI/2||P.a<-Math.PI/2?0:P.a,-1.25,1.25);else{const a=P.a<0?P.a+2*Math.PI:P.a;P.a=clamp(a<Math.PI/2||a>Math.PI*1.5?Math.PI:a,Math.PI-1.25,Math.PI+1.25)}
  P.cd-=dt;P.rec=Math.max(0,P.rec-dt*9);P.bl=Math.max(0,P.bl-dt*(want?.35:2.6));
- if(P.rl>0){P.rl-=dt;if(P.rl<=0){P.rl=0;finishReload()}}
- if(want&&P.tn<=.05)shoot();
+ if(P.rl>0){P.rl-=dt*(P.ad>0?1.4:1);if(P.rl<=0){P.rl=0;finishReload()}}
+ if(want&&P.tn<=.05&&!P.gb&&!P.hid)shoot();
  if(!want){P.noT+=dt;const o=P.own[P.g];if(P.noT>1.4&&P.rl<=0&&o.m<magOf(P.g)&&(G().inf||o.r>0))reload()}else P.noT=0;
  P.inv-=dt;P.hurtT+=dt;updFever(dt);if(P.dead)return;
  // the torch of the dark building is on its last battery
@@ -227,7 +229,7 @@ function doorSpawn(type,minD=60,maxD=240){
  const d=pick(ds);d.ot=1.5;d.pend=type;S.door(d);
 }
 function edgeSpawn(type){mkZ(type||ztype(),P.x>MID?CX0+10:CX1-10,true)}
-function updDoors(dt){for(const d of cur.doors){if(d.ot>0){d.ot-=dt;d.op=d.ot>1.2?(1.5-d.ot)/.3:d.ot>.3?1:Math.max(0,d.ot/.3);if(d.pend&&d.ot<1.2){const z=mkZ(d.pend,d.x+11,true);if(d.po){Object.assign(z,d.po);d.po=null}d.pend=null}}else d.op=0}}
+function updDoors(dt){for(const d of cur.doors){if(d.kn>0)d.kn-=dt;if(d.ot>0){d.ot-=dt;d.op=d.ot>1.2?(1.5-d.ot)/.3:d.ot>.3?1:Math.max(0,d.ot/.3);if(d.pend&&d.ot<1.2){const z=mkZ(d.pend,d.x+11,true);if(d.po){Object.assign(z,d.po);d.po=null}d.pend=null}}else d.op=0}}
 // is any light touching it? (torch, flare, explosion, lightning, working lamps)
 function lightOn(z){
  if(flash>.3)return true;
@@ -257,8 +259,8 @@ function hitZ(z,d,head,kb,hx,hy,q){
 function killZ(z,head,kb){
  if(z.dead)return;
  z.dead=true;run.kills++;mis('kill');dropSm(z);cur.zk=(cur.zk||0)+1;if(head){run.heads++;mis('head');pop(z.x,z.y-z.h-6,'HEADSHOT','#ff6a4a');hitstop=.035}
- run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(run.cb===5)mis('combo');if(head&&run.nz)run.nz=Math.max(0,run.nz-.05);if(z.onK)z.onK(z);
- if(run.cb>=3&&!onT()&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));pop(P.x,P.y-40,'X'+run.cb+' +$'+b,'#ffb84a')}
+ run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(run.cb===5)mis('combo');if(!onT())rushKill();if(head&&run.nz)run.nz=Math.max(0,run.nz-.05);if(z.onK)z.onK(z);
+ if(run.cb>=3&&!onT()&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i,1);pop(P.x,P.y-40,'X'+run.cb+' +$'+b,'#ffb84a');PU[PU.length-1].cb=1}
  const dir=sgn(kb||-z.face),cs=spoOf(z);S.zdie(z);
  if(z.br==='bloat'){burst(z);return}
  puff(z.x,z.y-z.h*.6,head?11:7,dir,cs,1);
@@ -282,8 +284,9 @@ function updZ(dt){
  frzT-=dt;
  for(const z of Z){if(z.dead)continue;const t=z.t;
   z.it+=dt;z.flash-=dt;z.stun-=dt;z.cool-=dt;if(z.fi>0){z.fi-=dt;z.al=clamp(1-z.fi/z.fi0,.05,1);if(z.fi<=0)z.al=1}if(z.atk>0)z.atk-=dt;z.mv=0;
+  if(z.pf||z.y>=FY-1&&z.st!=='ceil'&&pitAt(z.x,2)){if(!z.pf){z.pf=1;z.vy=20}fallZ(z,dt);continue}
   z.x+=z.kv*dt;z.kv*=Math.pow(.003,dt);z.ln+=(clamp(-z.face*z.kv/420,-.12,.18)-(z.type==='run'?.05*Math.min(1,Math.abs(z.vx)/60):0)-z.ln)*Math.min(1,dt*12);
-  if(z.y<FY&&z.st!=='ceil'){z.vy+=640*dt;z.y+=z.vy*dt;if(z.y>=FY){z.y=FY;z.vy=0;dust(z.x,FY,5);S.land(z);if(z.st==='drop'){z.st='chase';z.stun=.22;z.oy=rnd(-1,2);if(Math.abs(P.x-z.x)<13&&P.y>FY-24)hurtP(z.dm,sgn(P.x-z.x))}}if(z.st==='drop')z.tm=clamp((z.y-CEIL-20)/(FY-CEIL-20),0,.99);continue}
+  if(z.y<FY&&z.st!=='ceil'){z.vy+=640*dt;z.y+=z.vy*dt;if(z.y>=FY){z.y=FY;z.vy=0;dust(z.x,FY,5);S.land(z);if(z.st==='drop'){z.st='chase';z.stun=.22;z.oy=rnd(-1,2);if(Math.abs(P.x-z.x)<13&&P.y>FY-24)hurtP(z.dm,sgn(P.x-z.x))}else if(z.fh){z.fh=0;z.stun=.25;if(Math.abs(P.x-z.x)<12&&P.y>FY-24)hurtP(z.dm*.8,sgn(P.x-z.x)||1)}}if(z.st==='drop')z.tm=clamp((z.y-CEIL-20)/(FY-CEIL-20),0,.99);continue}
   if(z.burn>0){z.burn-=dt;z.hp-=5*dt;if(Math.random()<dt*14)PT.push({x:z.x+rnd(-4,4),y:z.y-rnd(4,z.h),vx:rnd(-10,10),vy:rnd(-50,-20),life:.5,c:pick(['#ffb040','#ff6a1a','#ffe08a']),s:2,add:1});if(z.hp<=0){mis('burn');killZ(z,false,0);continue}}
   const dx=P.x-z.x,adx=Math.abs(dx),reach=t.reach+5+t.w/2,vOK=!P.dead&&P.y>z.y-z.h-6;
   if(z.st==='down'){if(!P.dead&&adx<(z.wr||24)&&P.onG){if(z.qs)stepOn(z);else wake(z)}continue}
@@ -313,7 +316,7 @@ function updZ(dt){
   }
  }
  groanT-=dt;if(groanT<=0){groanT=rnd(2,5);const l=Z.filter(z=>!z.dead&&!z.slp&&z.st!=='idle'&&z.type!=='shade'&&z.type!=='egg'&&Math.abs(z.x-P.x)<240);if(l.length)S.groan(pick(l))}
- const al=Z.filter(z=>!z.dead&&z.st!=='ceil'&&z.st!=='down'&&z.st!=='lurk'&&!(z.t.nb&&z.type!=='rat')&&z.type!=='queen').sort((a,b)=>a.x-b.x);
+ const al=Z.filter(z=>!z.dead&&!z.hrd&&!z.pf&&z.st!=='grab'&&z.st!=='ceil'&&z.st!=='down'&&z.st!=='lurk'&&!(z.t.nb&&z.type!=='rat')&&z.type!=='queen').sort((a,b)=>a.x-b.x);
  for(let i=0;i<al.length-1;i++){const a=al[i],b=al[i+1],min=(a.t.w+b.t.w)*.32,ov=min-(b.x-a.x);if(ov>0){const ma=a.t.m/(a.t.m+b.t.m),q=Math.min(1,dt*14);a.x-=ov*(1-ma)*q;b.x+=ov*ma*q}}
  for(const z of Z)if(!z.dead)z.x=clamp(z.x,W0+6,W1-6);
  for(let i=Z.length-1;i>=0;i--)if(Z[i].dead)Z.splice(i,1);

@@ -45,7 +45,7 @@ function drawWins(list,f){for(const w of list){if(w.bd)continue;const cx=w.x+w.w
   light(cx,w.y+w.h*.5,34,w.w*.5+64,[.42,.55,.95],.5+flash*4,{wr:.3,dk:.6});light(cx-6,w.y+w.h*.5,16,70,[.42,.55,.95],.55+flash*3,{dx:-.25,dy:.97,co:.35,ci:.9,dk:.6})}}
 function panes(w){const x=PX(w.x),y=PX(w.y+TPM),W=w.w*RS,H=w.h*RS,cw=w.cu?Math.max(0,(Math.min(24,W*.36)|0)-9):0,mx=x+(W>>1),mh=H>50?(H*.45|0):0,o=[];for(const [a,b] of [[x+cw,mx-1],[mx+2,x+W-cw]])if(b>a){if(mh){o.push([a,y,b-a,mh]);o.push([a,y+mh+3,b-a,H-mh-3])}else o.push([a,y,b-a,H])}return o}
 function drawDoor(d,th){
- const X=sX(d.x),Y=sY(DBY-d.h);if(X>GW||X+44<0)return;const L=doorLeaf(th),op=clamp(Math.max(d.op||0,d.rm?(d.vis?.55:.2):0,d.brk?.86:0),0,.88),lw=Math.max(5,Math.round(44*(1-op)));
+ const X=sX(d.x)+(d.kn>0?Math.round(Math.sin(T*75)*1.6):0),Y=sY(DBY-d.h);if(X>GW||X+44<0)return;const L=doorLeaf(th),op=clamp(Math.max(d.op||0,d.nk?.72:0,d.rm?(d.vis?.55:.2):0,d.brk?.86:0),0,.88),lw=Math.max(5,Math.round(44*(1-op)));
  ax.drawImage(L.cv,X,Y,lw,88);nx.drawImage(L.nv,X,Y,lw,88);if(op>0){aR(X+lw,Y,2,88,'#000',.6);aR(X,Y,lw,88,'#000',op*.35)}
  if(d.bd)for(let k=0;k<3;k++){const f=pf(k&1?'plank2':'plank');put(PAT,0,PID[k&1?'plank2':'plank'],X+22,Y+14+k*28,0)}
  if(op>0&&op<.8&&d.rm&&!d.vis&&Math.sin(T*.9+d.x)>.72){const ey=Y+34+(d.x%7);eR(X+lw+7,ey,2,2,'#ff5a2a',.8);eR(X+lw+12,ey,2,2,'#ff5a2a',.8)}
@@ -53,7 +53,7 @@ function drawDoor(d,th){
 function drawElev(fl){const x=sX(fl.elx),y=sY(DBY-49),o=clamp(fl.eo||0,0,1);if(x<-60||x>GW+60)return;const L=elevLeaf(),pw=Math.round(28*(1-o));
  if(o>0){aR(x-28,y,56,98,'#8a7a5e');nR(x-28,y,56,98,0);aR(x-28,y+74,56,3,'#c8c4b8');aR(x-28,y+90,56,8,'#4c4238');light(fl.elx,DBY-40,8,80,[1,.86,.62],1.5*o,{wr:.4});eR(x-12,y+2,24,2,'#ffe9c0',o)}
  if(pw>0){ax.drawImage(L.cv,28-pw,0,pw,98,x-28,y,pw,98);nx.drawImage(L.nv,28-pw,0,pw,98,x-28,y,pw,98);ax.drawImage(L.cv,0,0,pw,98,x+28-pw,y,pw,98);nx.drawImage(L.nv,0,0,pw,98,x+28-pw,y,pw,98);aR(x-28+pw-1,y,1,98,'#1c1d20',.8);aR(x+28-pw,y,1,98,'#d0d4d8',.3)}
- const ok=elevOK();text(ex,ok?fl.f+'F':'--',x+1,y-21,'#ff4426',1,1);text(ex,ok?fl.f+'F':'--',x+1,y-20,'#ff4426',1,1);light(fl.elx,DBY-58,5,26,[1,.2,.1],.5);const s=fl.er?1:-1;eR(x+s*44-1,y+42,3,3,near&&near.k==='elev'?'#6aff8a':'#ff7a3a',.8)}
+ const s7=elevSign(fl,elevOK());text(ex,s7,x+1,y-21,'#ff4426',1,1);text(ex,s7,x+1,y-20,'#ff4426',1,1);light(fl.elx,DBY-58,5,26,[1,.2,.1],.5);const s=fl.er?1:-1;eR(x+s*44-1,y+42,3,3,near&&near.k==='elev'?'#6aff8a':'#ff7a3a',.8)}
 const GLOWL={mbox:[[1,.66,.8],1.2,56,14,12],pods:[[1,.62,.2],.6,40,8,8],sac:[[.4,1,.85],.55,44,30,14],dollhouse:[[1,.75,.4],.5,40,18,8],vend:[[.6,.82,1],1.3,64,18,14],tv:[[.5,.7,1],1,62,18,12],lampf:[[1,.72,.42],2,78,28,8],nstand:[[1,.72,.42],1.5,60,17,8],drop:[[1,.62,.26],.9,60,18,14],shroom:[[.3,1,.85],.55,36,10,8],altar:[[.45,1,.45],1.5,70,18,12],copier:[[.4,1,.55],.2,22,22,10],radio:[[1,.7,.3],.3,22,8,8],desk2:[[.5,.75,1],.7,40,20,10],hazb:[[1,.8,.3],.1,14,8,8],stove:[[1,.4,.1],.25,26,12,8],fan:[[1,.6,.25],.4,34,28,8],stall:[[1,.75,.5],.8,60,18,14],minibar_o:[[1,.85,.6],.6,30,8,8],fridge_o:[[.8,.95,1],1.2,46,18,10]};
 function glows(list){for(const q of list){let a=1;if(q.k==='tv')a=q.on===0?0:.55+.45*Math.abs(Math.sin(T*13)*Math.sin(T*7.3));if(room&&(q.k==='lampf'||q.k==='nstand'||q.k==='tv'))a*=room.la;if(a<=0)continue;glowProp(q.k,q.x,q.y,q.flip,a);const g=GLOWL[q.k];if(g)light(q.x,q.y-g[3],g[4],g[2],g[0],g[1]*a,{wr:.25,dk:.5})}}
 function sign(x,y,s,c,lc,a=1){const X=sX(x),Y=sY(y),w=tw(s,2)+12;if(X<-80||X>GW+80)return;aR(X-w/2-2,Y-2,w+4,18,'#26282a');nR(X-w/2-2,Y-2,w+4,18,0);aR(X-w/2,Y,w,14,'#0a0f0c');eR(X-w/2,Y,w,14,c,.12*a);ex.globalAlpha=a;text(ex,s,X+1,Y+2,c,2,1);ex.globalAlpha=1;light(x,y+5,7,52,lc,1.1*a,{wr:.3,dk:.3})}
@@ -94,6 +94,7 @@ const zAt=(g,v,pl)=>{if(pl)return[atlas(g,LOOKX[pl][0],pl,FZ),pl];const l=looks(
 const EYEC={walk:'#ffb03a',walkB:'#ffb03a',run:'#ff7a2a',brute:'#ff6a2a',crawl:'#ff8a2a',haz:'#d8ffb0',spit:'#d8ff5a',bloat:'#d8ff5a',shade:'#f4f6ff',scream:'#ff5a4a',boss:'#ff5a22',king:'#ffffff',zero:'#e8ff6a',shld:'#ffb03a',ghost:'#d8f0ff',mann:'#ff6a4a',doll:'#7ae0ff',pupp:'#ff6a4a',teddy:'#ff5a3a',bteddy:'#ff5a3a',husk:'#ffc04a',rat:'#ff5a3a',queen:'#7affe8'};
 const frIn=(g,n,t)=>{const a=GR[g].an[n];return a[0]+clamp(Math.floor(t*a[1]),0,a[1]-1)},frCy=(g,n,p)=>{const a=GR[g].an[n],k=Math.floor(p*a[1])%a[1];return a[0]+(k<0?k+a[1]:k)};
 function zFrame(z){const g=z.g,t=z.t,an=GR[g].an;
+ if(z.st==='grab')return frIn(g,'atk',.5+.12*Math.sin(T*22));
  if(z.st==='down')return frIn(g,'die',.999);if(z.st==='rise')return an.rise?frIn(g,'rise',1-z.tm/z.tw):frIn(g,'die',clamp(z.tm/z.tw,0,.999));
  if(z.st==='sink')return frIn(g,'rise',clamp(z.tm/z.tw,0,.999));if(z.slp&&z.st!=='ceil')return(an.sleep||an.idle)[0];if(z.fk&&z.st==='idle')return an.idle[0];
  if(z.st==='open'||z.st==='zzz')return z.st==='open'&&z.tw-z.tm<.25?an.open[0]:an.open[0]+1+Math.floor(z.it*4)%(an.open[1]-1);
@@ -107,7 +108,7 @@ function drawZ(z){
  const [at,key]=zAt(z.g,z.v,z.pl),X=sX(z.x)+(z.type==='egg'&&z.st==='wind'?Math.round(Math.sin(T*46)*1.6):0),Y=sY(z.y+z.oy);if(X<-90||X>GW+90)return;const k=zFrame(z),fl=z.face<0;
  if(z.st==='lurk'){if(z.bk<0){eR(X+z.face*4,Y-z.h*2+5,2,2,'#ff6a2a',.9);eR(X+z.face*4+5,Y-z.h*2+5,2,2,'#ff6a2a',.9)}return}
  const hang=z.st==='ceil',pd=hang&&z.g==='pupp'?28:0;
- if(!hang&&z.type!=='heart'&&z.type!=='queen')shadow(z.type==='ghost'?z.x:z.x,z.t.w*1.9,z.type==='ghost'?.35:z.y<FY-2?.4:1,FY+(z.type==='ghost'?0:z.oy));
+ if(!hang&&!z.pf&&z.type!=='heart'&&z.type!=='queen')shadow(z.type==='ghost'?z.x:z.x,z.t.w*1.9,z.type==='ghost'?.35:z.y<FY-2?.4:1,FY+(z.type==='ghost'?0:z.oy));
  const o={hit:z.flash>0?(z.t.boss?.26:.5):0,sk:z.ln||0};if(z.al!=null)o.al=z.al;if(z.type==='stalk'&&z.g==='brute')o.sx=o.sy=1.35;
  if(pd){const sw=Math.sin(T*1.3+z.x)*2;for(const a of [-7,-2,3,8])for(let i=0;i<pd+8;i++)aR(X+a+sw*i/pd*.5,sY(CEIL)+i,1,1,'#a89c84',.6)}
  const f=put(at,key,k,X,hang?sY(CEIL)+pd+Math.round(at.q.F[k].oy):Y,fl,o);
@@ -129,7 +130,7 @@ function drawTurned(X,Y,fl){const t=P.dt,at=atlas('walk',MEZ(),'me',FZ),an=GR.wa
 function drawP(){
  const is=infS(),pk2='p'+is,pal=pPal(is);light(P.x-P.face*7,P.y-31,3,44,[.62,.74,1],1.15,{dk:.15});const X=sX(P.x),Y=sY(P.y),fl=P.face<0,pl=atlas('pl',pal,pk2,FPL),an=GR.pl.an;
  if(P.dead){if(P.dt>1.15){drawTurned(X,Y,fl);return}const pd=atlas('pd',pal,pk2,FPL),tw=P.dt>.8?Math.round(Math.sin(T*70)*1.5):0;shadow(P.x,24,.8);put(pd,pk2,frIn('pd','die',P.dt/.75),X+tw,Y,fl);if(P.dt>.75)light(P.x,P.y-6,12,46,[.5,1,.3],(P.dt-.75)*3,{dk:0});return}
- shadow(P.x,P.onG?20:14,P.onG?1:.5);
+ if(!pitAt(P.x,3))shadow(P.x,P.onG?20:14,P.onG?1:.5);
  let k,o={hit:P.hf>0?.4:0};
  if(P.tn>0&&P.onG)k=an.turn[0]+(P.tn>.06?1:0);
  else if(!P.onG)k=P.vy<30?an.jump[0]:an.fall[0];

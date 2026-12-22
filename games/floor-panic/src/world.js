@@ -48,7 +48,7 @@ let TOP=8,SG=null,SGI=0;// floors of the current building, its definition and in
 const exitRight=f=>(TOP-f)%2===0;
 let W0=CX0,W1=CX1;// walkable bounds of the current scene (corridor or room)
 function setBounds(){if(room){W0=room.x0;W1=room.x1}else{W0=CX0;W1=CX1}}
-const EVN={wave:'THE HORDE',quiet:'SHHH...',chase:'RUN!',arm:'ARMORY',statue:'STATUES',hatch:'HATCHERY',perk:'SUPPLY CACHE',lock:'LOCKDOWN',surv:'SURVIVOR',fire:'FIRE!',sup:'SUPPLY DROP',elite:'SCREAMER',hunt:'KEEP THE LIGHT ON THEM',nest:'BLOATER NEST',shop:'TRADER',boss:'THE EXIT'};
+const EVN={wave:'THE HORDE',quiet:'SHHH...',chase:'RUN!',arm:'ARMORY',statue:'STATUES',hatch:'HATCHERY',fall:'COLLAPSE',lift:'THE LAST LIFT',boil:'BOILER ROOM',stamp:'STAMPEDE',perk:'SUPPLY CACHE',lock:'LOCKDOWN',surv:'SURVIVOR',fire:'FIRE!',sup:'SUPPLY DROP',elite:'SCREAMER',hunt:'KEEP THE LIGHT ON THEM',nest:'BLOATER NEST',shop:'TRADER',boss:'THE EXIT'};
 Object.assign(TX3,{
  MAPLE:TX3.APARTMENTS,
  MAPLEB:{...TX3.APARTMENTS,w1:[88,104,92],w2:[100,117,101],ac:[70,86,72],pl:[150,146,126],wd:[78,52,38],wd2:[58,40,30],tr:[128,100,68],fl:[90,64,46],tint:[1.02,1.01,.95]},
@@ -69,31 +69,31 @@ const DOORC={MAPLE:[108,70,45],MAPLEB:[96,74,52],ROYAL:[88,52,34],ROYALB:[70,46,
 // the five buildings: each has its own dead, its own trick and its own boss. gm: which sprite plays a common type there
 const STG=[
  {n:'MAPLE HOUSE',tag:'KNOCK KNOCK',fl:8,col:'#e8a850',ob:'NEIGHBOURS',ds:'EVERY DOOR HIDES SOMETHING.',ds2:'SAVE THE NEIGHBOURS. THEY PAY IT BACK.',
-  shops:[7,4],ev:[6,5,3,2],evs:['perk','lock','surv','sup','fire','wave','quiet','chase','arm'],first:['wave','quiet','arm','surv'],boss:'boss',bn:'THE SUPER',par:560,base:1,cash:30,
+  shops:[7,4],ev:[6,5,3,2],evs:['perk','lock','surv','sup','fire','wave','quiet','chase','arm','fall','lift','boil','stamp'],first:['wave','fall','chase','stamp'],boss:'boss',bn:'THE SUPER',par:560,base:1,cash:30,
   mob:u=>({walk:9-u*5,run:1.5+u*4,crawl:u<.1?0:2+u*2.4,brute:u<.4?0:u*2,shld:u<.2?0:.8+u*1.4,rat:u<.25?0:1.2}),
   th:[{n:'MAPLE',from:5,pt:'stripe',props:['plant','deadplant','trash','boxes','shoes','umb','bike','bear','radiator'],walls:['board','ext','paint','poster','paint'],win:1,room:'HOME'},
    {n:'MAPLEB',from:2,pt:'stripe',props:['deadplant','trash','boxes','shoes','bike','radiator','umb','trash'],walls:['board','ext','paint','clock','poster'],win:1,room:'HOME'},
    {n:'LOBBYA',from:1,pt:'marble',props:['plant','bench','deadplant','trash'],walls:['paint','ext'],win:1,room:'HOME'}]},
  {n:'GRAND ROYALE',tag:'LIGHTS OUT',fl:10,col:'#d04a5a',ob:'POWER',ds:'THE POWER IS DEAD. SHADES ONLY MOVE IN THE DARK.',ds2:'KEEP YOUR LIGHT ON THEM. FIND THE FUSE BOXES.',
-  shops:[7,4,2],ev:[9,8,6,5,3],evs:['perk','elite','hunt','sup','lock','wave','quiet','chase','arm'],first:['hunt'],boss:'king',bn:'THE HOLLOW KING',par:700,base:4,cash:150,
+  shops:[7,4,2],ev:[9,8,6,5,3],evs:['perk','elite','hunt','sup','lock','wave','quiet','chase','arm','fall','lift','boil','stamp'],first:['hunt','hunt','lift'],boss:'king',bn:'THE HOLLOW KING',par:700,base:4,cash:150,
   mob:u=>({shade:u<.05?4:5+u*3,cling:u<.1?0:2+u*4,walk:4-u*2,run:1+u*2,shld:.8+u,rat:.8}),
   th:[{n:'ROYAL',from:6,pt:'damask',props:['cart','vase','ice','bench','tray','plant','deadplant'],walls:['paint','paint','ext','clock'],win:1,room:'SUITE'},
    {n:'ROYALB',from:2,pt:'damask',props:['vase','cart','bench','deadplant','tray','trash'],walls:['paint','clock','paint','ext'],win:2,room:'SUITE'},
    {n:'LOBBYB',from:1,pt:'marble',props:['vase','bench'],walls:['paint','ext'],win:2,room:'SUITE'}]},
  {n:'BLOCK 13',tag:'QUARANTINE',fl:12,col:'#9ac43c',ob:'VALVES',ds:'POISON GAS IS SINKING. DON\'T STOP.',ds2:'SHUT THE VALVES. SHOOT THE RED TANKS.',
-  shops:[9,6,2],ev:[11,10,8,7,5,4,3],evs:['perk','nest','lock','sup','fire','surv','wave','quiet','chase','arm'],first:['nest'],boss:'zero',bn:'PATIENT ZERO',par:840,base:7,cash:220,
+  shops:[9,6,2],ev:[11,10,8,7,5,4,3],evs:['perk','nest','lock','sup','fire','surv','wave','quiet','chase','arm','fall','lift','boil','stamp'],first:['nest'],boss:'zero',bn:'PATIENT ZERO',par:840,base:7,cash:220,
   mob:u=>({haz:6-u*2,spit:2+u*3,bloat:u<.08?0:1.5+u*3,crawl:1.6,run:.8+u*1.5,brute:u<.35?0:u*2,shld:1+u,rat:1}),
   th:[{n:'BLOCK',from:7,pt:'tile',props:['bed','wheel','iv','bin','cart2','chairfall','hazb','sheet','trash'],walls:['medcab','board','ext','clock','poster'],win:1,room:'WARD'},
    {n:'BLOCKB',from:2,pt:'panel',props:['hazb','hazb','boxes','chairfall','trash','sheet','cab','cart2'],walls:['wboard','ext','poster','board'],win:1,room:'WARD'},
    {n:'LOBBYC',from:1,pt:'tile',props:['bench','hazb','chairfall','trash'],walls:['board','ext'],win:1,room:'WARD'}]},
  {n:'LULLABY MANOR',tag:'SWEET DREAMS',fl:10,col:'#e08ac0',ob:'MUSIC BOXES',ds:'THE TOYS SLEEP WHILE THE MUSIC PLAYS.',ds2:'WIND THE MUSIC BOXES. SHOTS CUT THE SONG SHORT.',
-  shops:[7,4,2],ev:[9,8,6,5,3],evs:['statue','perk','sup','wave','quiet','chase','arm','lock'],first:['statue'],boss:'bteddy',bn:'MR. BUTTONS',par:780,base:10,cash:280,gm:{walk:'mann',walkB:'mann',run:'doll',crawl:'doll',brute:'teddy',cling:'pupp',rat:'mouse'},
+  shops:[7,4,2],ev:[9,8,6,5,3],evs:['statue','perk','sup','wave','quiet','chase','arm','lock','fall','lift','boil','stamp'],first:['statue'],boss:'bteddy',bn:'MR. BUTTONS',par:780,base:10,cash:280,gm:{walk:'mann',walkB:'mann',run:'doll',crawl:'doll',brute:'teddy',cling:'pupp',rat:'mouse'},
   mob:u=>({walk:5-u*2,doll:4+u*2,teddy:u<.1?.6:1.4+u*2,pupp:1.6+u*2.4,shld:.9+u,rat:1.4}),
   th:[{n:'TOYA',from:6,pt:'toy',props:['rhorse','blocks','trainset','bear','dollhouse','toyshelf','plant','jack'],walls:['paint','draw','clock','draw','ext'],win:1,room:'NURSERY'},
    {n:'TOYB',from:2,pt:'toy',props:['rhorse','toyshelf','blocks','trainset','crib','bear','dollhouse','jack'],walls:['draw','paint','draw','clock'],win:1,room:'NURSERY'},
    {n:'LOBBYD',from:1,pt:'marble',props:['rhorse','dollhouse','bench','bear'],walls:['paint','draw'],win:1,room:'NURSERY'}]},
  {n:'THE NEST',tag:'IT IS ALIVE',fl:12,col:'#a878e8',ob:'EGG CLUTCHES',ds:'THIS BUILDING IS ALIVE. BREAK ITS CORE.',ds2:'THE EXIT OPENS WHEN THE CORE GOES DARK.',
-  shops:[9,6,2],ev:[11,10,8,7,5,4,3],evs:['hatch','perk','sup','wave','chase','arm','lock','surv'],first:['hatch'],boss:'queen',bn:'THE MOTHER',par:960,base:12,cash:350,gm:{walk:'husk',walkB:'husk',rat:'larva'},
+  shops:[9,6,2],ev:[11,10,8,7,5,4,3],evs:['hatch','perk','sup','wave','chase','arm','lock','surv','fall','lift','boil','stamp'],first:['hatch'],boss:'queen',bn:'THE MOTHER',par:960,base:12,cash:350,gm:{walk:'husk',walkB:'husk',rat:'larva'},
   mob:u=>({walk:7-u*3,run:1.6+u*1.6,crawl:2,brute:.5+u*1.5,spit:.7+u*.7,shld:1+u*.7,rat:2}),
   th:[{n:'NESTA',from:6,pt:'vine',props:['roots','shroom','pods','junk','trash','sac','deadplant'],walls:['growth','growth','board','ext'],win:1,room:'HIVE'},
    {n:'NESTB',from:2,pt:'vine',props:['roots','roots','shroom','pods','sac','pods'],walls:['growth','growth'],win:1,room:'HIVE'},
@@ -116,21 +116,22 @@ const RMT={HOME:[['HOMEA','stripe'],['HOMEB','stripe'],['HOMEC','stripe'],['HOME
 const themeOf=f=>SG.th.find(t=>f>=t.from);
 const SCRAWL=['HELP','RUN','DONT GO DOWN','THEY HEAR YOU','STAY QUIET','KEEP MOVING','NO WAY OUT?','WE WERE HERE','ROOF NOT SAFE','DONT GET BITTEN','GO DOWN','DAY 3','LIGHTS = SAFE','DONT OPEN IT','COUNT THE DOORS'];
 const DEEPSC=[['DONT KNOCK','FLAT 4 BIT ME','THEY WAIT BEHIND DOORS','THEY KNOCK BACK','ASK FOR ANNA'],['IT MOVES IN THE DARK','LOOK UP','KEEP THE LIGHT ON THEM','ITS ON THE CEILING','DONT BLINK'],['DONT BREATHE','ITS IN THE VENTS','PATIENT ZERO IS BELOW','NOT HUMAN ANYMORE','DONT LET THEM POP','WE WERE NOT SICK'],['KEEP THE MUSIC PLAYING','THE BEAR MOVED','DONT WAKE THEM','MR. BUTTONS SEES YOU','COUNT THE TOYS','THEY ARE NOT TOYS'],['THE WALLS BREATHE','IT HAS A CORE','DONT TOUCH THE EGGS','SHE IS AWAKE','IT KNOWS WE ARE HERE','BREAK THE CORE']];
-function makePlan(){const p={},ev=shuffle([...SG.evs]),n=SG.ev.length,fr=SG.first;
- // something that shows off the building comes early, and lockdown never sits right next to the horde
- const a=pick(fr);ev.splice(ev.indexOf(a),1);ev.splice(SGI===0?Math.random()*2|0:0,0,a);
- const i=ev.indexOf('wave');if(i>=n){ev.splice(i,1);ev.splice(1+(Math.random()*(n-1)|0),0,'wave')}
- const b=ev.indexOf('lock'),c=ev.indexOf('wave');if(b>=0&&b<n&&Math.abs(b-c)===1&&ev.length>n){const t=ev[b];ev[b]=ev[n];ev[n]=t}
+function makePlan(){
+ const p={},n=SG.ev.length;let ev;// the horde always comes, most storeys keep you running, few are quiet, and one that shows off the building comes first
+ for(let t=0;t<90;t++){
+  const a=pick(SG.first);ev=[a,...shuffle(SG.evs.filter(k=>k!==a))].slice(0,n);
+  const hot=ev.filter(k=>HOTF.has(k)).length,q=ev.filter(k=>NOOBJ.has(k)).length,b=ev.indexOf('lock'),w=ev.indexOf('wave');
+  if(w>=0&&n-hot<=(n>5?2:1)&&q>=(n>5?2:1)&&q<=(n>5?3:2)&&(b<0||Math.abs(b-w)>1))break}// lockdown never sits right next to the horde
  for(let f=1;f<=TOP;f++)p[f]=f===1?'boss':f===TOP?'start':SG.shops.includes(f)?'shop':SG.ev.includes(f)?ev[SG.ev.indexOf(f)]:'normal';return p}
 const depth=f=>TOP-f+SG.base,deepU=f=>(TOP-f)/(TOP-1);
 const FLR=new Map();
 let FLU=[];// most recently used floors keep their painted canvases
 function getFloor(f){let fl=FLR.get(f);if(!fl){fl=genFloor(f);FLR.set(f,fl)}if(!fl.cv)bake(fl);FLU=FLU.filter(x=>x!==fl);FLU.push(fl);while(FLU.length>7){const o=FLU.shift();if(o!==cur){o.cv=o.nv=o.g=o.g2=null;for(const d of o.doors)if(d.rm)d.rm.cv=d.rm.nv=d.rm.g=d.rm.g2=null}}return fl}
 const DARKW=['DONT GO IN THE DARK','ITS IN THE DARK','LIGHT IT UP FIRST','NO LIGHTS. RUN'];
-const BUSY=new Set(['perk','surv','sup','shop','quiet','arm']);// the middle of these floors is taken
+const BUSY=new Set(['perk','surv','sup','shop','quiet','arm','boil']);// the middle of these floors is taken
 function genFloor(f){
  const Rr=rng(run.seed*7+f*7919),th=themeOf(f),type=run.plan[f]||'normal',safe=type==='shop',d=depth(f),u=deepU(f),S1=SGI===0,S2=SGI===1,S3=SGI===2,S4=SGI===3,S5=SGI===4,pk=a=>a[Rr()*a.length|0];
- const fl={f,th,fy:FY,er:exitRight(f),type,sd:(run.seed*13+f*104729)>>>0,lamps:[],wins:[],doors:[],art:[],props:[],scr:[],inter:[],sur:[],glow:[],cv:null,g:null,ev:{},bo:0,tanks:[],pw:S2&&!safe?0:1};
+ const fl={f,th,fy:FY,er:exitRight(f),type,sd:(run.seed*13+f*104729)>>>0,lamps:[],wins:[],doors:[],art:[],props:[],scr:[],inter:[],sur:[],glow:[],cv:null,g:null,ev:{},bo:0,tanks:[],pw:S2&&!safe&&!(NOOBJ.has(type)&&type!=='lift')?0:1};
  const dir=fl.er?1:-1,busy=BUSY.has(type);
  const off=Math.min(.3,.06+u*.2);
  for(let i=0;i<7;i++){const on=safe||S2?true:Rr()>off;fl.lamps.push({x:CX0+58+i*100+(Rr()*12-6|0),on,fl:!safe&&on&&Rr()<.2+u*.15,lit:true,t:Rr()*2,sw:Rr()*6,a:1})}
@@ -146,11 +147,13 @@ function genFloor(f){
   else fl.art.push({x,k:pk(th.walls)});
  }
  while(!safe&&f>1&&fl.doors.filter(q=>!q.bd).length<3){const free=[];for(let i=0;i<8;i++){const x=CX0+80+i*80;if(busy&&Math.abs(x-MID)<60||Math.abs(x-fl.elx)<34||fl.doors.some(q=>Math.abs(q.x+11-x)<20))continue;free.push(x)}if(!free.length)break;const x=pk(free);fl.wins=fl.wins.filter(w=>Math.abs(w.x+w.w/2-x)>30);fl.art=fl.art.filter(a=>Math.abs(a.x-x)>30);fl.doors.push({x:x-11,w:22,h:44,num:String(f*100+(x-CX0)/80).padStart(4,'0'),op:0,ot:0})}
+ if(type==='stamp')for(let i=fl.er?1:0;i<8;i+=2){// a doorway to hide in every few steps
+  const x=CX0+80+i*80;if(Math.abs(x-fl.elx)<34||fl.doors.some(q=>Math.abs(q.x+11-x)<20))continue;fl.wins=fl.wins.filter(w=>Math.abs(w.x+w.w/2-x)>30);fl.art=fl.art.filter(a=>Math.abs(a.x-x)>30);fl.doors.push({x:x-11,w:22,h:44,num:String(f*100+i+1).padStart(4,'0'),op:0,ot:0})}
  if(type==='start'&&!S1){const x=fl.tx=fl.er?CX0+106:CX1-106;fl.doors=fl.doors.filter(q=>Math.abs(q.x+11-x)>42);fl.wins=fl.wins.filter(q=>Math.abs(q.x+q.w/2-x)>48);fl.art=fl.art.filter(q=>Math.abs(q.x-x)>50);fl.inter.push({x,k:'shop'})}
  fl.doors.sort((a,b)=>a.x-b.x);
  const last=[];for(let i=1;i<8;i++){const x=CX0+40+i*80;if(busy&&Math.abs(x-MID)<74||Math.abs(x-fl.elx)<34||fl.tx&&Math.abs(x-fl.tx)<46)continue;if(f===1&&i===5){fl.props.push({x,k:'desk'});continue}if(Rr()<.66){let k=pk(th.props);if(last.includes(k))k=pk(th.props);last.push(k);fl.props.push({x:x+(Rr()*20-10|0),k,flip:Rr()<.5})}}
  // vending machine: a tiny shop that still has power
- if(!safe&&f>1&&f<TOP&&!busy&&Rr()<.18+u*.3){const free=[1,2,3,4,5,6].map(i=>CX0+40+i*80).filter(x=>Math.abs(x-fl.elx)>60);const x=pk(free);fl.props=fl.props.filter(p=>Math.abs(p.x-x)>34);fl.inter.push({x,k:'vend',left:2})}
+ if(!safe&&f>1&&f<TOP&&!busy&&!NOOBJ.has(type)&&Rr()<.18+u*.3){const free=[1,2,3,4,5,6].map(i=>CX0+40+i*80).filter(x=>Math.abs(x-fl.elx)>60);const x=pk(free);fl.props=fl.props.filter(p=>Math.abs(p.x-x)>34);fl.inter.push({x,k:'vend',left:2})}
  // writing on the walls keeps clear of windows, pictures and other writing
  const occ=[...fl.wins.map(w=>[w.x-10,w.x+w.w+10]),...fl.art.map(a=>[a.x-26,a.x+26]),[fl.elx-22,fl.elx+22]];if(busy)occ.push([MID-66,MID+66]);if(fl.tx)occ.push([fl.tx-46,fl.tx+46]);
  const say=(s,k,list,o={})=>{const w=(s.length*4*k-k)/RS+6;for(let t=0;t<24;t++){const x=CX0+12+Rr()*(CX1-CX0-24-w);if(occ.some(q=>x<q[1]&&x+w>q[0]))continue;const hit=fl.doors.some(q=>x<q.x+q.w+6&&x+w>q.x-6);occ.push([x,x+w]);list.push({x:x+3,y:hit?17+Rr()*8:24+Rr()*22,s,k,...o});return}};
@@ -171,6 +174,7 @@ function genFloor(f){
  }
  const spot=(m,rng2)=>{let bx2=null,bd=1e9;for(let x=CX0+40;x<CX1-30;x+=20){if(fl.doors.some(q=>Math.abs(q.x+11-x)<24)||fl.wins.some(w=>x>w.x-14&&x<w.x+w.w+14)||fl.art.some(a=>Math.abs(a.x-x)<32)||busy&&Math.abs(x-MID)<60||Math.abs(x-fl.elx)<44||fl.inter.some(i=>Math.abs(i.x-x)<34))continue;const e=Math.abs(x-m);if(e<bd){bd=e;bx2=x}}return bd<rng2?bx2:null};
  const fix=k=>{const x=spot(fl.er?CX0+330+Rr()*160:CX1-330-Rr()*160,260);if(x!=null){fl.props=fl.props.filter(p=>Math.abs(p.x-x)>28);fl.inter.push({x,k});fl.obj=k}};
+ if(NOOBJ.has(type))setPiece(fl,type,Rr,spot,d);
  if(fl.dz){
   for(const l of fl.lamps)if(l.x>fl.dz.x0-8&&l.x<fl.dz.x1+8)l.dz=1;
   for(const w of fl.wins)if(w.x+w.w>fl.dz.x0&&w.x<fl.dz.x1)w.bd=1;
@@ -179,12 +183,12 @@ function genFloor(f){
   // the fuse box sits inside the dark; reach it and the lights come back
   if(Rr()<.7){const x=spot((fl.dz.x0+fl.dz.x1)/2,(fl.dz.x1-fl.dz.x0)/2-10);if(x!=null){fl.props=fl.props.filter(p=>Math.abs(p.x-x)>26);fl.inter.push({x,k:'fuse'})}}
  }
- if(!safe&&f>1){
+ if(!safe&&f>1&&!NOOBJ.has(type)){
   if(S2)fix('fuse');// the whole building is dark: every storey has its own fuse box
   if(S3){if(type!=='fire'){fix('valve');fl.gas={x:fl.er?CX0-60:CX1+60,t:0,wait:Math.max(15,27-u*9),on:0,k:0}}
    const n=2+(Rr()*2|0)+(type==='nest'?2:0);for(let i=0;i<n;i++){const x=CX0+130+((i+.15+Rr()*.7)/n)*(CX1-CX0-220);if(Math.abs(x-fl.elx)>50&&!(busy&&Math.abs(x-MID)<60))fl.tanks.push({x:Math.round(x),t:0})}}
  }
- if(!safe&&f>1){
+ if(!safe&&f>1&&!NOOBJ.has(type)){
   if(S4){fix('mbox');fl.lul=f===TOP?22:17}
   // the floor of the nest has a core in the wall; the way out stays grown shut until it stops
   if(S5&&type!=='fire'&&type!=='chase'){fl.hts=[];const n=1+(u>.45&&Rr()<.6?1:0);for(let i=0;i<n;i++){const m=fl.er?CX1-(i?330:110)-Rr()*90:CX0+(i?330:110)+Rr()*90,x=spot(m,230);if(x!=null&&!fl.hts.some(q=>Math.abs(q-x)<90)){fl.hts.push(x);fl.props=fl.props.filter(p=>Math.abs(p.x-x)>34)}}
@@ -193,30 +197,30 @@ function genFloor(f){
  if(S4&&f===1)for(const [i,x] of [[0,CX0+150],[1,MID+4],[2,CX1-170]])fl.inter.push({x,k:'mbox',i,cd:0});
  if(S2&&f===1){fl.pw=0;for(const [i,x] of [[0,CX0+150],[1,MID+4],[2,CX1-170]])fl.inter.push({x,k:'brk',i,t:0,cd:0})}
  // some doors are left ajar: homes you can enter
- if(!safe&&!['boss','fire','chase'].includes(type)){// homes
+ if(!safe&&!['boss','fire','chase'].includes(type)&&!NOOBJ.has(type)){// homes
   const cand=shuffle(fl.doors.filter(q=>!q.bd),Rr),n=clamp((S1||S4?2:1)+(Rr()<.45+u*.3?1:0)+(S1&&u>.5?1:0),1,Math.max(1,cand.length-1));
   for(const q of cand.slice(0,n)){q.rm=mkRoom(fl,q,Rr);fl.inter.push({x:q.x+11,k:'room',d:q})}
   if(S1&&n>0)cand[Rr()*n|0].rm.nb=1;
  }
  // things that jump you in the corridor
- if(!safe&&!['boss','fire','hunt','chase','wave','quiet'].includes(type)){
+ if(!safe&&!['boss','fire','hunt','chase','wave','quiet'].includes(type)&&!NOOBJ.has(type)){
   const n=type==='start'?1:2+(Rr()<.3+u*.4?1:0)+(Rr()<u*.5?1:0),kinds=[],mix=SURM[SGI];
   for(let i=0;i<n;i++)for(let t=0;t<7;t++){const k=type==='start'&&S1?'winz':bagPick(run.sbag,()=>[...mix],Rr);if(kinds.includes(k))continue;const s=mkSur(fl,k,Rr,dir,u);if(s&&!fl.sur.some(q=>Math.abs(q.x-s.x)<46)){kinds.push(k);fl.sur.push(s);break}if(type==='start'&&S1)break}
  }
- return fl;
+ rushGen(fl,Rr);return fl;
 }
 const SURM=[
- ['winz','elevz','doorz','drop','winz','doorz','wall','phone','lampz','ratz','gold','floorz'],
- ['ceil','blink','elevz','drop','ceil','winz','blink','phone','lampz','ghostz','gold','ghostz'],
- ['wall','elevz','drop','winz','burst','wall','burst','ratz','floorz','gold','phone','lampz'],
- ['jackz','jackz','ghostz','elevz','drop','winz','ceil','doorz','phone','gold','lampz','ghostz'],
- ['tentz','tentz','wall','burst','floorz','ratz','elevz','drop','tentz','gold','floorz','wall']];
+ ['armz','winz','elevz','doorz','drop','winz','doorz','wall','phone','lampz','ratz','gold','floorz'],
+ ['armz','ceil','blink','elevz','drop','ceil','winz','blink','phone','lampz','ghostz','gold','ghostz'],
+ ['armz','wall','elevz','drop','winz','burst','wall','burst','ratz','floorz','gold','phone','lampz'],
+ ['armz','jackz','jackz','ghostz','elevz','drop','winz','ceil','doorz','phone','gold','lampz','ghostz'],
+ ['armz','tentz','tentz','wall','burst','floorz','ratz','elevz','drop','tentz','gold','floorz','wall']];
 // shuffle bags keep the surprises varied
 function bagPick(b,fill,Rr){if(!b.length)b.push(...shuffle(fill(),Rr));return b.pop()}
 function mkSur(fl,k,Rr,dir,d){
  const far=x=>(fl.er?x-CX0:CX1-x)>170,ok=x=>x>CX0+60&&x<CX1-60;
  if(k==='winz'){const w=fl.wins.filter(w=>!w.bd&&far(w.x+w.w/2)&&ok(w.x+w.w/2));if(!w.length)return null;const q=SGI===0&&fl.type==='start'?w.reduce((a,b)=>(a.x-b.x)*dir<0?a:b):w[Rr()*w.length|0];return{k,x:q.x+q.w/2,w:q}}
- if(k==='doorz'){const w=fl.doors.filter(q=>!q.bd&&!q.rm&&far(q.x+11));if(!w.length)return null;const q=w[Rr()*w.length|0];return{k,x:q.x+11,d:q}}
+ if(k==='doorz'||k==='armz'){const w=fl.doors.filter(q=>!q.bd&&!q.rm&&far(q.x+11));if(!w.length)return null;const q=w[Rr()*w.length|0];return{k,x:q.x+11,d:q}}
  if(k==='elevz')return d<.1?null:{k,x:fl.elx+dir*(150+Rr()*120),good:Rr()<.3};
  const xs=[];for(let x=CX0+200;x<CX1-80;x+=40)if(far(x)&&!fl.doors.some(q=>Math.abs(q.x+11-x)<34)&&!fl.wins.some(w=>x>w.x-24&&x<w.x+w.w+24)&&!fl.inter.some(i=>Math.abs(i.x-x)<44))xs.push(x);
  if(!xs.length)return null;const x=xs[Rr()*xs.length|0];

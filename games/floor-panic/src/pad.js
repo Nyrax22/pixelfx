@@ -28,15 +28,15 @@ function touchLayout(){
  TC=Object.values(D).filter(c=>ed||see[c.id]!==0).map(c=>{const o=q[c.id]||[0,0,1],ww=c.w*u*o[2],hh=c.h*u*o[2],x0=(c.x+c.w/2)*u,y0=(c.y+c.h/2)*u;
   return{id:c.id,v:ed||see[c.id]==null?1:see[c.id],x0,y0,x:Math.round(clamp(x0+o[0]*UW-ww/2,1,UW-ww-1)),y:Math.round(clamp(y0+o[1]*UH-hh/2,padTop(),UH-hh-1)),w:Math.round(ww),h:Math.round(hh)}})}
 const nextGun=()=>{const o=GO.filter(id=>P.own[id]);return o[(o.indexOf(P.g)+1)%o.length]};
-const LABT={altar:'PERK +35%',valve:'VALVE',rack:'TAKE GUN',mbox:'WIND UP',brk:'LIGHT',safe:'CRACK IT'};
+const LABT={altar:'PERK +35%',valve:'VALVE',rack:'TAKE GUN',mbox:'WIND UP',brk:'LIGHT',safe:'CRACK IT',sw:'POWER',bv:'SHUT IT',nook:'HIDE'};
 // fill, fill while pressed, line
 const PADC={L:['rgba(34,38,46,.72)','rgba(255,190,80,.5)','rgba(236,233,224,.8)'],T:['rgba(104,46,12,.72)','rgba(255,150,60,.6)','#ff9a4a'],M:['rgba(18,68,44,.72)','rgba(110,230,140,.55)','#7fe09a'],W:['rgba(50,58,74,.78)','rgba(190,205,235,.55)','#aebbd2'],E:['rgba(128,88,12,.86)','rgba(255,205,90,.75)',GLD],E0:['rgba(24,26,32,.6)','rgba(60,62,70,.6)','rgba(130,134,142,.6)']};PADC.R=PADC.J=PADC.L;
 // the largest of the baked pictures that fits
 const fitP=(n,w,h)=>{let r=n+0;for(let i=1;i<4;i++){const f=pf(n+i);if(f.w<=w&&f.h<=h)r=n+i}return r};
 function drawTouch(ed){
- const hv=!ed&&near&&!P.dead;EV=hv?Math.min(1,EV+.2):Math.max(0,EV-.08);if(hv)EL=near.k==='vend'?'BUY $'+vendP():LABT[near.k]||LAB[near.k]||'USE';
+ const hv=!ed&&near&&!P.dead;EV=hv?Math.min(1,EV+.2):Math.max(0,EV-.08);if(hv)EL=rushLab()||(near.k==='vend'?'BUY $'+vendP():LABT[near.k]||LAB[near.k]||'USE');
  touchLayout();const al=SV.pad.o;
- for(const c of TC){const on=!ed&&ctrl[c.id],mx=c.x+(c.w>>1),my=c.y+(c.h>>1),col=on?'#ffe9a8':'#fff',rd=c.id==='F'||c.id==='J',r=c.w>>1;
+ for(const c of TC){const on=!ed&&(ctrl[c.id]||(c.id==='L'||c.id==='R')&&grabOn(c.id==='L'?-1:1)),mx=c.x+(c.w>>1),my=c.y+(c.h>>1),col=on?'#ffe9a8':'#fff',rd=c.id==='F'||c.id==='J',r=c.w>>1;
   bx.globalAlpha=(on?1:al)*c.v;
   // pressed: a ring that shows around the thumb
   if(on){if(rd)pxC(mx,my,r+3,'rgba(255,200,90,.12)','rgba(255,224,150,.85)');else{const q='rgba(255,224,150,.85)';R(c.x,c.y-3,c.w,1,q);R(c.x,c.y+c.h+2,c.w,1,q);R(c.x-3,c.y,1,c.h,q);R(c.x+c.w+2,c.y,1,c.h,q)}}

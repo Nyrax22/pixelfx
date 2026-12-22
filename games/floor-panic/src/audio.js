@@ -110,7 +110,7 @@ function sndTick(dt){
  if(!AC||AC.state!=='running'||!cur||!P)return;const t=AC.currentTime,ti=onT(),on=!ti&&(state==='play'||state==='stairs'||state==='ride'),pl=state==='play'&&!ti;
  AU.fl-=dt;AU.fi-=dt;AU.ring=Math.max(0,AU.ring-dt);
  const boss=pl&&!room&&cur.ev.boss&&cur.ev.aw&&!cur.ev.done,hot=pl&&!P.dead?Z.reduce((n,z)=>n+(z.dead||z.slp||['idle','lurk','down','ceil','zzz'].includes(z.st)||Math.abs(z.x-P.x)>240?0:z.type==='rat'?.3:1),0):0;
- const k=boss?1:P.dead?0:Math.min(1,Math.max(hot/5,pl&&evBusy()?.45:0));AU.k+=(k-AU.k)*Math.min(1,dt*(k>AU.k?1.7:.42));
+ const k=boss?1:P.dead?0:Math.min(1,Math.max(hot/5,pl?thrill():0));AU.k+=(k-AU.k)*Math.min(1,dt*(k>AU.k?1.7:.42));
  // your head: menus, blasts and the infection close the filter
  const q=ti?0:infP(),mn=!ti&&['pause','opt','pad','bag'].includes(state),fr=mn?620:P.dead&&state==='play'?420:AU.ring>.12?560:pl&&q>=70?lerp(7000,2400,Math.min(1,(q-70)/28)):18000;
  if(fr!==AU.fr){AU.flt.frequency.setTargetAtTime(fr,t,fr>AU.fr?.35:.05);AU.fr=fr}

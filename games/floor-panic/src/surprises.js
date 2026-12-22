@@ -136,7 +136,7 @@ function genRoom(rm){
 }
 function enterRoom(it){
  const rm=it.d.rm;
- if(locked()||cur.hd||cur.type==='wave'&&cur.ev.st==='on'){S.deny();say(cur.hd?'NO TIME! THEY ARE COMING!':'THE DOOR IS JAMMED.');return}
+ if(locked()||cur.hd||rushOn()||cur.type==='wave'&&cur.ev.st==='on'){S.deny();say(cur.hd||rushOn()?'NO TIME! THEY ARE COMING!':'THE DOOR IS JAMMED.');return}
  if(!trans(()=>{
   cur.st={};stash(cur.st);clearFx();for(const d of cur.doors){d.ot=0;d.op=0;d.pend=null}run.hq.length=0;
   room=rm;setBounds();const first=!rm.gen;if(first)genRoom(rm);if(!rm.cv)bakeRoom(rm);if(first&&rm.tvG)for(const g of rm.glow)if(g.k==='tv')g.on=0;
@@ -175,7 +175,7 @@ function openChest(it){
 function talkNb(it){
  if(it.bit){it.st='talk';it.bt=1.3;say('"PLEASE... I FEEL SO COLD..."');return}
  it.used=1;it.st='talk';it.go=2.6;const d=depth(cur.f);
- if(room.k==='nb'){run.obj++;run.nb.push(it.nm);say(it.nm+': "YOU SAVED ME! I WON\'T FORGET THIS."');banner('NEIGHBOUR SAVED',it.nm+' IS SAFE','#7ae08a',1)}else say('"TAKE THIS. I DON\'T NEED IT ANYMORE."');
+ if(room.k==='nb'){run.obj++;run.nb.push(it.nm);if(cur.pu&&!cur.pu.st)cur.pu.t+=10;say(it.nm+': "YOU SAVED ME! I WON\'T FORGET THIS."');banner('NEIGHBOUR SAVED',it.nm+' IS SAFE','#7ae08a',1)}else say('"TAKE THIS. I DON\'T NEED IT ANYMORE."');
  S.perk();pay(it.x,12+d*1.5,{l:['ammo',Math.random()<.45&&'med',Math.random()<.5&&'flare']});if(Math.random()<.14){const g=newGun();if(g)drop('gun',it.x,FY-20,{g,vx:0,vy:-165})}
 }
 function useAltar(it){if(P.hp<=P.mhp*.36){S.deny();say('I AM TOO INFECTED ALREADY.');return}it.used=1;P.hp-=P.mhp*.35;hurtFx=1;S.shade();S.roar();puff(it.x,FY-24,14,1,SPO,1);puff(it.x,FY-24,14,-1,SPO,1);S.cough();openPerk()}
@@ -194,18 +194,18 @@ function updRoom(dt){
   if(it.k==='safe'&&it.on&&!it.used){if(Math.abs(P.x-it.x)<30&&!P.dead){it.p+=dt/6.5;if(Math.random()<dt*9)S.tick()}else it.p=Math.max(0,it.p-dt*.06);it.sT-=dt;if(it.sT<=0&&aliveN()<4+depth(cur.f)*.18){it.sT=rnd(1.1,1.8);roomSpawn(null,rm.dc)}if(it.p>=1){it.used=1;S.win();pop(it.x,FY-30,'CRACKED!','#f0c848');pay(it.x,54+depth(cur.f)*4,{l:['ammo']});if(Math.random()<.5)drop('perk',it.x,FY-16,{vx:0,vy:-160})}}}
 }
 // ---- elevator ----
-const elevOK=()=>!cur.hd&&!(cur.type==='fire'&&cur.ev.t>0&&!cur.ev.out)&&!locked()&&!(cur.type==='wave'&&cur.ev.st==='on')&&!(cur.type==='chase'&&cur.ev.st==='on')&&!(cur.type==='boss'&&cur.ev.aw&&!cur.ev.done);
+const elevOK=()=>!cur.hd&&!(cur.type==='fire'&&cur.ev.t>0&&!cur.ev.out)&&!locked()&&!(cur.type==='wave'&&cur.ev.st==='on')&&!(cur.type==='chase'&&cur.ev.st==='on')&&!(cur.type==='boss'&&cur.ev.aw&&!cur.ev.done)&&!noLift();
 function openElev(){if(!elevOK()){S.deny();say('THE ELEVATOR IS DEAD.');return}S.ding();setState('elev')}
 function rideTo(f){
  if(f===cur.f){closeUI();return}
  RIDE={from:cur.f,to:f,si:SGI,s:Math.random()*9,bump:Math.random()<.45?rnd(.35,.65):0};setState('ride');P.tn=P.mv=P.vx=0;P.a=P.face>0?.42:Math.PI-.42;S.elev();
  trans(async()=>{await commercial();enterFloor(f,'elev');setState('ride')},1.75,()=>{RIDE=null;if(BN)BN.t=0;S.ding();setState('play')});
 }
-function updElevDoor(dt){const fl=cur;if(fl.elT>0)fl.elT-=dt;const tg=fl.elT>0||(near&&near.k==='elev'&&elevOK())?1:0;fl.eo+=(tg-fl.eo)*Math.min(1,dt*7)}
+function updElevDoor(dt){const fl=cur;if(fl.elT>0)fl.elT-=dt;const tg=fl.elT>0||(near&&near.k==='elev'&&elevOK()||fl.type==='lift'&&fl.ev.st==='here')?1:0;fl.eo+=(tg-fl.eo)*Math.min(1,dt*7)}
 // ---- corridor surprises ----
 function updSur(dt){
  for(const s of cur.sur){if(s.done||s.on&&(s.t+=dt)>12)continue;if(s.fall){s.vy+=520*dt;s.y=Math.min(FY-6,s.y+s.vy*dt)}const dx=Math.abs(P.x-s.x);
-  if(!s.on){if(dx<({elevz:26,blink:20,phone:96,jackz:30,lampz:30,gold:120}[s.k]||46)&&!P.dead&&!TRN&&!cur.hd&&!evBusy()&&!(cur.ev.on===true)){s.on=1;s.t=0;s.n=0;surStart(s)}continue}
+  if(!s.on){if(dx<({armz:11,elevz:26,blink:20,phone:96,jackz:30,lampz:30,gold:120}[s.k]||46)&&!P.dead&&!TRN&&!cur.hd&&!evBusy()&&!(cur.ev.on===true)&&(s.k!=='armz'||P.onG&&!rushOn())){s.on=1;s.t=0;s.n=0;surStart(s)}continue}
   if(s.f&&s.t>=s.f){const f=s.g;s.f=0;f(s)}}
 }
 function surStart(s){

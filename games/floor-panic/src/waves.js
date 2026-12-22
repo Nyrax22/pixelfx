@@ -2,11 +2,11 @@
 // ---- how loud you are: long bursts bring everybody, short aimed ones do not ----
 const LOCKT=new Set(['lock','arm']),STILL=new Set(['heart','egg','tent','stalk','gold']);
 const locked=()=>!!cur.ev.on&&LOCKT.has(cur.type);
-const evBusy=()=>{const e=cur.ev;return!room&&(locked()||cur.type==='wave'&&e.st==='on'||cur.type==='boss'||cur.type==='surv'&&e.st==='on'||cur.type==='chase'||cur.type==='fire'&&!e.out)||!!(room&&room.shut)};
+const evBusy=()=>{const e=cur.ev;return!room&&(locked()||cur.type==='wave'&&e.st==='on'||cur.type==='boss'||cur.type==='surv'&&e.st==='on'||cur.type==='chase'||cur.type==='fire'&&!e.out||setOn()||rushOn())||!!(room&&room.shut)};
 const hType=()=>{const q=Math.random();return SGI===3?(q<.5?'doll':q<.75?'walk':'rat'):SGI===4?(q<.45?'run':q<.75?'walk':'rat'):SGI===1?(q<.4?'shade':q<.75?'run':'walk'):q<.5?'run':q<.85?'walk':'crawl'};
 function loud(n){
  if(!run||!cur||state!=='play')return;const qt=cur.type==='quiet'&&!cur.ev.up&&!room;
- run.nz=Math.max(run.nz,Math.min(evBusy()?.55:cur.hd?.8:1,run.nz+n*(qt?2.2:1)*(P.sil?.65:1)));run.nzT=.7;if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
+ run.nz=Math.max(run.nz,Math.min(evBusy()||breached()?.55:cur.hd?.8:1,run.nz+n*(qt?2.2:1)*(P.sil?.65:1)));run.nzT=.7;if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
  if(run.nz>.68&&!run.nzW){run.nzW=1;pop(P.x,P.y-44,'TOO LOUD!','#ff8a3a');if(!run.nzH){run.nzH=1;say('TOO MUCH NOISE. THEY WILL ALL COME.','SHORT BURSTS. GO FOR THE HEAD.')}}}
 function updNoise(dt){
  const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.02:.16));if(run.nz<.45)run.nzW=0;
@@ -159,6 +159,7 @@ function updEvt(dt,fl,ev,ty,d,u){
  }else if(ty==='chase'){
   if(!ev.st&&past(150)){ev.st='on';ev.on2=1;const x=fl.er?CX0+10:CX1-10,z=mkZ('stalk',x,false);z.st='roar';z.tm=1.1;z.face=fl.er?1:-1;ev.bz=z;z.sp=55+Math.min(12,d*.5);S.smash(z);S.roar(z);shake(13);smoke(x,FY-24,18,'#6e665c',.6);chips(x,FY-20,22,z.face);banner('RUN!','IT CANNOT BE KILLED','#ff4a3a',1);say('SHOOTING ONLY SLOWS IT DOWN. RUN FOR THE STAIRS!')}
  }else if(ty==='quiet'){if(!ev.said&&past(60)){ev.said=1;say('THEY ARE ALL ASLEEP. DON\'T STEP ON THEM.','NO SHOOTING. JUMP OVER THEM.')}}
+ else if(NOOBJ.has(ty))RACE[ty](dt,fl,ev,d);
  else if(ty==='arm'&&ev.on)return;
  // the nest: the core holds the exit shut
  if(fl.hts&&fl.hts.length&&!fl.htD&&!Z.some(z=>!z.dead&&z.type==='heart')&&!room){fl.htD=1;S.smash();S.win();shake(7);banner('THE CORE WENT DARK','THE EXIT IS OPENING','#7ae08a',1)}
