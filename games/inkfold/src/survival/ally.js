@@ -11,7 +11,9 @@ const R = Math.random, LOST = 27; // farther off than this they step through the
 const SLOT = [[2.45, 2.7], [-2.45, 2.7], [Math.PI, 3.6]]; // angle and distance behind the player
 // Stands in for the pad: a Hero asks its controller for x, z, peek() and take().
 export class Ally {
-  constructor(I, h) { this.I = I; this.g = I.g; this.h = h; this.x = 0; this.z = 0; this.k = 1; this.held = {}; this.want = null; this.wantT = 0; this.foe = null; this.pick = null; this.job = null; this.n = R() * 0.2; this.side = R() < 0.5 ? -1 : 1; this.sideT = 0; this.stuck = 0; this.lost = 0; this.ox = h.x; this.oz = h.z; this.oT = 0; this.skT = 1 + R(); this.up = 0; this.line = null; this.lineT = 0; this.going = false; this.still = 0; this.skip = null; this.skipT = 0; this.seen = new WeakMap(); this.hurtN = 1; this.blows = 0; this.breath = 0; }
+  constructor(I, h) { this.I = I; this.g = I.g; this.h = h; this.x = 0; this.z = 0; this.k = 1; this.held = {}; this.want = null; this.wantT = 0; this.foe = null; this.pick = null; this.job = null; this.n = R() * 0.2; this.side = R() < 0.5 ? -1 : 1; this.sideT = 0; this.stuck = 0; this.lost = 0; this.ox = h.x; this.oz = h.z; this.oT = 0; this.skT = 1 + R(); this.up = 0; this.line = null; this.lineT = 0; this.going = false; this.still = 0; this.skip = null; this.skipT = 0; this.seen = new WeakMap(); this.hurtN = 1; this.blows = 0; this.breath = 0; this.bad = new Set(); this.beat = null; this.none = 0; this.tries = 0; }
+  // Work given by the player: { k, x, z }, or null when walking along.
+  get order() { return this.h === this.g.hero ? this.I.auto : this.I.sv.jobs?.[this.h.id] || null; }
   peek(a) { return this.want === a; }
   take(a) { if (this.want !== a) return false; this.want = null; if (a === 'attack' && ++this.blows >= this.h.def.combo.length) { this.blows = 0; this.breath = 0.6 + R() * 0.8; } return true; }
   press(a, s = 0.2) { this.want = a; this.wantT = s; }
@@ -21,22 +23,24 @@ export class Ally {
   update(dt, slot) {
     const g = this.g, h = this.h, L = g.hero, far = L.distTo(h); this.wantT -= dt; if (this.wantT <= 0) this.want = null; this.lineT -= dt; this.breath -= dt; this.skT -= dt; this.skipT -= dt; this.x = this.z = 0; this.k = 1; this.pick = this.foe && !this.foe.dead ? this.foe : null;
     if (h.state === 'dead') { this.fallen(dt, far); return; } if (g.locked || L.state === 'dead' && !this.foe) return;
-    const S = g.S.heroes[h.id], st = g.stats(h.id), q = S.hp / st.hp; if (q < 1) S.hp = Math.min(st.hp, S.hp + st.hp * dt * (g.inCombat || h.hurtT < 4 ? 0.004 : 0.03)); if (q < 0.35 && this.hurtN > 0.5) this.say('hurt', 0.8); this.hurtN = q;
-    if (far > LOST && L.state !== 'dead') { this.rejoin(); this.say('far', 0.3); return; }
+    const S = g.S.heroes[h.id], st = g.stats(h.id), q = S.hp / st.hp; if (q < 1 && h !== L) S.hp = Math.min(st.hp, S.hp + st.hp * dt * (g.inCombat || h.hurtT < 4 ? 0.004 : 0.03)); if (q < 0.35 && this.hurtN > 0.5) this.say('hurt', 0.8); this.hurtN = q;
+    const o = this.order; if (!o && far > LOST && L.state !== 'dead') { this.rejoin(); this.say('far', 0.3); return; }
     this.n -= dt; if (this.n <= 0) { this.n = 0.15 + R() * 0.1; this.decide(far); } this.go(dt, far, slot);
   }
   // A few times a second: is there something to fight, or some work to share?
   decide(far) {
-    const g = this.g, h = this.h, L = g.hero, I = this.I, dim = g.flat ? '2D' : '3D'; let b = null, bs = 1e9;
-    if (far < 19) for (const e of g.enemies) {
-      if (e.dead || e.untouchable || e.asleep || (this.skipT > 0 && e === this.skip)) continue; const d = h.distTo(e) - e.r, dl = L.distTo(e) - e.r; if (dl > 16 || (!e.aggro && e !== L.target)) continue; if (!h.def.ranged && e.fly && !g.flat && !e.diving && e.air > 1.6) continue;
+    const g = this.g, h = this.h, L = g.hero, I = this.I, dim = g.flat ? '2D' : '3D', o = this.order, hunt = o?.k === 'hunt'; let b = null, bs = 1e9;
+    if (o || far < 19) for (const e of g.enemies) {
+      if (e.dead || e.untouchable || e.asleep || (this.skipT > 0 && e === this.skip)) continue; const d = h.distTo(e) - e.r, dl = o ? Math.hypot(e.x - o.x, e.z - o.z) : L.distTo(e) - e.r; if (dl > (hunt ? 32 : o ? 22 : 16) || (!e.aggro && e !== L.target && !(hunt && !e.d.big))) continue; if (o && !hunt && d > 13) continue; if (!h.def.ranged && e.fly && !g.flat && !e.diving && e.air > 1.6) continue;
       let s = d + dl * 0.4 - (e === L.target ? 3.5 : 0) - (e === this.foe ? 1.5 : 0) - (e.tgt === h ? 1 : 0); if (e.barrier && e.barrier.hp > 0 && e.barrier.dim !== dim) s += 7; if (!g.level.los(h.x, h.z, e.x, e.z, g.flat, h.gy)) s += 8; if (s < bs) { bs = s; b = e; }
     }
     if (b && !this.foe && (b.boss || b.chief)) this.say('boss', 0.7); else if (b && b !== this.foe && b.elite) this.say('elite', 0.5); this.foe = b;
-    const W = I.work; if (b || !W || g.S.time - W.t > 2.8 || g.flat !== W.flat) { this.job = null; return; } if (this.job && !this.job.off) return; const j = I.share(h, W, g.mates.map((m) => m.ctl.job)); if (j && !this.job) this.say('work', 0.25); this.job = j;
+    if (o) { this.seek(o, b); return; } const W = I.work; if (b || !W || g.S.time - W.t > 2.8 || g.flat !== W.flat) { this.job = null; return; } if (this.job && !this.job.off) return; const j = I.share(h, W, g.mates.map((m) => m.ctl.job)); if (j && !this.job) this.say('work', 0.25); this.job = j;
   }
+  // The next tree, vein or bush of their own work. After a while without any they move on.
+  seek(o, foe) { const I = this.I; if (foe || !(o.k === 'wood' || o.k === 'mine' || o.k === 'forage')) { this.job = null; return; } if (this.job && !this.job.off && !this.bad.has(this.job)) return; this.job = I.nodeFor(this.h, o, this.g.mates.map((m) => m.ctl.job), this.bad); this.tries = 0; if (this.job) { this.none = 0; return; } if (++this.none === 12) { this.bad.clear(); this.say('empty'); } else if (this.none > 40 && !o.lead) { this.none = 0; I.wander(this.h.id); } }
   go(dt, far, slot) {
-    const g = this.g, h = this.h, L = g.hero, lv = g.level, e = this.foe, out = this.danger(); let vx = 0, vz = 0, path = false;
+    const g = this.g, h = this.h, L = g.hero, lv = g.level, e = this.foe, o = this.order, out = this.danger(); let vx = 0, vz = 0, path = false;
     if (out) { vx = out.x; vz = out.z; if (out.left < 0.42 && h.dodgeCd <= 0) this.press('dodge', 0.1); }
     else if (e && !e.dead) {
       const d = h.distTo(e) - e.r, a = Math.atan2(e.x - h.x, e.z - h.z), see = lv.los(h.x, h.z, e.x, e.z, g.flat, h.gy), s = Math.sin(a), c = Math.cos(a); this.sideT -= dt; if (this.sideT <= 0 || h.hitWall) { this.sideT = 1 + R() * 1.6; if (R() < 0.5 || h.hitWall) this.side *= -1; }
@@ -45,19 +49,24 @@ export class Ally {
       if (see && Math.abs(e.y - h.y) < (h.def.ranged || g.flat ? 9 : 1.9)) { const k = this.skT <= 0 && !weary ? this.skill(e, d) : null; if (k) { this.skT = 2 + R() * 2.4; this.press(k); } else if (!this.want && this.breath <= 0 && (h.def.ranged ? d < 12 : d < 1.9)) this.press('attack'); }
     } else if (this.job && !this.job.off) {
       const n = this.job, N = NODES[n.name], dx = n.x - h.x, dz = n.z - h.z, d = Math.hypot(dx, dz) - (n.col ? n.col.r ?? Math.min(n.col.hx, n.col.hz) : 0.2); if (d < (N.kind === 'bush' ? 1.1 : 1.25)) { if (h.state === 'free') h.do(this.I.lend(h, n)); } else { const l = Math.hypot(dx, dz) || 1; vx = dx / l; vz = dz / l; }
+    } else if (o) {
+      if (o.k !== 'stay') { if (!this.beat || (this.beat.t -= dt) <= 0) { const a = R() * TAU, q = 4 + R() * (o.k === 'hunt' ? 18 : 7), x = o.x + Math.cos(a) * q, z = o.z + Math.sin(a) * q; this.beat = lv.dryAt(x, z, 0.5) ? { x, z, t: 4 + R() * 5 } : { x: o.x, z: o.z, t: 1 }; } } else this.beat = o; const dx = this.beat.x - h.x, dz = this.beat.z - h.z, d = Math.hypot(dx, dz) || 1; if (!this.going && d > 2.4) this.going = true; else if (this.going && d < 1) this.going = false; if (this.going) { const v = clamp(d / 2.4, 0.45, o.k === 'hunt' || d > 12 ? 1 : 0.6); vx = (dx / d) * v; vz = (dz / d) * v; this.still = 0; } else { this.still += dt; if (far < 8) this.rest(); }
     } else if (L.state !== 'dead') {
       const a = Math.atan2(L.vx, L.vz), on = Math.hypot(L.vx, L.vz) > 1; if (on) this.head = a; const [o, r] = SLOT[slot] || SLOT[2], w = (this.head ?? L.yaw) + o, dx = L.x + Math.sin(w) * r - h.x, dz = L.z + Math.cos(w) * r - h.z, d = Math.hypot(dx, dz); if (!this.going && (far > 4.6 || d > 3.4 || (on && d > 1.6))) this.going = true; else if (this.going && d < 0.7) this.going = false;
       if (this.going) { const v = clamp(d / 2.6, 0.45, 1); vx = (dx / d) * v; vz = (dz / d) * v; if (d > 5) this.k = 1.22; path = d > 3 && !lv.los(h.x, h.z, L.x, L.z, g.flat, h.gy); this.still = 0; } else { this.still += dt; this.rest(); }
     }
     // round a corner along the flow field, which always leads to the player
-    if (path) { this.lost += dt; g.flowWant = true; const f = lv.flowDir(h.x, h.z, g.flat); if (f && (f[0] || f[1])) { vx = f[0]; vz = f[1]; if (f[2] < 40) this.lost = Math.max(0, this.lost - dt * 0.7); } if (this.lost > 2.6) { this.lost = 0; this.give(); return; } } else this.lost = Math.max(0, this.lost - dt);
+    if (path && (!o || far < 14)) { this.lost += dt; g.flowWant = true; const f = lv.flowDir(h.x, h.z, g.flat); if (f && (f[0] || f[1])) { vx = f[0]; vz = f[1]; if (f[2] < 40) this.lost = Math.max(0, this.lost - dt * 0.7); } if (this.lost > 2.6) { this.lost = 0; this.give(); return; } } else this.lost = Math.max(0, this.lost - dt);
     for (const m of [L, ...g.mates]) { if (m === h || m.state === 'dead') continue; const dx = h.x - m.x, dz = h.z - m.z, q = dx * dx + dz * dz; if (q < 1 && q > 1e-4) { const l = Math.sqrt(q); vx += (dx / l) * (1 - l) * 0.9; vz += (dz / l) * (1 - l) * 0.9; } }
     this.oT += dt; if (this.oT > 0.4) { const go = Math.hypot(vx, vz) > 0.4 && (h.state === 'free' || h.cancel); this.stuck = go && Math.hypot(h.x - this.ox, h.z - this.oz) < 0.5 ? this.stuck + this.oT : 0; this.ox = h.x; this.oz = h.z; this.oT = 0; if (this.stuck > 0.7) { this.side *= -1; this.turn = 0.45; } if (this.stuck > 2.6) { this.stuck = 0; this.give(); return; } }
     if ((this.turn || 0) > 0) { this.turn -= dt; const s = Math.sin(this.side * 1.25), c = Math.cos(this.side * 1.25), x = vx * c - vz * s; vz = vx * s + vz * c; vx = x; }
     const l = Math.hypot(vx, vz); if (l > 1) { vx /= l; vz /= l; } this.x = vx; this.z = vz; if (l < 0.12 && e && !e.dead && h.state === 'free') h.face(e.x, e.z);
   }
   // No way through: leave this foe or this work alone, or come back to the player.
-  give() { if (this.foe) { this.skip = this.foe; this.skipT = 5; this.foe = null; } else if (this.job) { this.job = null; if (this.I.work) this.I.work.t = 0; } else this.rejoin(); }
+  give() { if (this.foe) { this.skip = this.foe; this.skipT = 5; this.foe = null; } else if (this.job) { const n = this.job; if (this.order) { if (this.tries++ || !this.hop(n.x, n.z, (n.col ? n.col.r ?? Math.max(n.col.hx, n.col.hz) : 0.3) + 0.8)) { this.bad.add(n); this.job = null; } return; } this.job = null; if (this.I.work) this.I.work.t = 0; } else if (this.order) { this.beat = null; this.hop(this.order.x, this.order.z); } else this.rejoin(); }
+  // Through the page and out again beside some other spot. False if there is no room.
+  hop(x, z, r = 0.8) { const h = this.h, lv = this.g.level, y = lv.height(x, z); for (let i = 0; i < 10; i++) { const a = i * 2.4 + R(), q = r + i * 0.12, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q; if (!lv.dryAt(X, Z, 0.45) || Math.abs(lv.height(X, Z) - y) > 1) continue; this.I.puff(h); this.land(X, Z); this.I.puff(h); return true; } return false; }
+  land(x, z) { const h = this.h, lv = this.g.level; h.act?.stop(); if (h.state !== 'dead') h.end(); Object.assign(h, { x, z, air: 0, vair: 0, vx: 0, vz: 0, kx: 0, kz: 0, pt: 0, gy: 99, clip: h.state === 'dead' ? h.clip : null }); lv.ground(h, true, this.g.flat); this.stuck = this.lost = 0; this.ox = h.x; this.oz = h.z; this.going = false; }
   skill(e, d) {
     const g = this.g, h = this.h, sk = g.S.heroes[h.id].sk, ok = (k) => sk[k] > 0 && h.cd[k] <= 0, big = e.boss || e.elite || e.chief || e.d.big, near = (r) => { let n = 0; for (const q of g.enemies) if (!q.dead && !q.untouchable && h.distTo(q) - q.r < r) n++; return n; };
     if (h.id === 'rian') { if (ok('s1') && d < 2.4 && (big || near(3) > 1)) return 's1'; if (ok('s2') && d > 2.6 && d < 7) return 's2'; } else if (h.id === 'sera') { if (ok('s1') && d < 2.6) return 's1'; if (ok('s2') && d < 9 && (big || near(9) > 1)) return 's2'; }
@@ -80,10 +89,10 @@ export class Ally {
   // Through the page and out again beside the player.
   rejoin(quiet) {
     const g = this.g, h = this.h, L = g.hero, lv = g.level, a = R() * TAU, x = L.x + Math.cos(a) * 1.7, z = L.z + Math.sin(a) * 1.7, puff = () => { g.parts.burst(9, { life: 0.6, size: 0.34, f: F.page, color: h.def.color, drag: 2 }, (p) => { const b = R() * TAU; p.x = h.x; p.z = h.z; p.y = h.dy + R() * 2; p.vx = Math.cos(b) * 3; p.vz = Math.sin(b) * 3; p.vy = 1 + R() * 2; p.vr = 8; }); g.combat.dust(h.x, h.dy, h.z, 4); }; if (!quiet) puff();
-    const s = lv.dryAt(x, z, 0.45) && lv.los(L.x, L.z, x, z, g.flat, L.gy) ? { x, z } : { x: L.x, z: L.z }; h.act?.stop(); if (h.state !== 'dead') h.end(); Object.assign(h, { x: s.x, z: s.z, air: 0, vair: 0, vx: 0, vz: 0, kx: 0, kz: 0, pt: 0, gy: 99, clip: h.state === 'dead' ? h.clip : null }); lv.ground(h, true, g.flat); this.foe = this.job = null; this.stuck = this.lost = 0; this.ox = h.x; this.oz = h.z; this.going = false; if (!quiet) puff();
+    const s = lv.dryAt(x, z, 0.45) && lv.los(L.x, L.z, x, z, g.flat, L.gy) ? { x, z } : { x: L.x, z: L.z }; this.land(s.x, s.z); this.foe = this.job = null; if (!quiet) puff();
   }
   // The page is folded or stands up again.
-  fold(on) { const g = this.g, h = this.h, lv = g.level; h.air = h.vair = 0; h.pt = Math.min(h.pt, 0.1); if (on) { lv.ground(h, true, true); return; } if (lv.dryAt(h.x, h.z, 0.1)) { lv.ground(h, false); h.air = 0; return; } const s = lv.unfoldSpot(h.x, h.z, 4); if (s && Math.hypot(s.x - g.hero.x, s.z - g.hero.z) < 16) { h.x = s.x; h.z = s.z; lv.ground(h, false); h.air = 0; } else this.rejoin(); }
+  fold(on) { const g = this.g, h = this.h, lv = g.level; h.air = h.vair = 0; h.pt = Math.min(h.pt, 0.1); if (on) { lv.ground(h, true, true); return; } if (lv.dryAt(h.x, h.z, 0.1)) { lv.ground(h, false); h.air = 0; return; } const s = lv.unfoldSpot(h.x, h.z, 4); if (s && Math.hypot(s.x - g.hero.x, s.z - g.hero.z) < 16) { h.x = s.x; h.z = s.z; lv.ground(h, false); h.air = 0; } else if (!this.order || !this.hop(this.order.x, this.order.z)) this.rejoin(); }
   draw(sc) {
     const g = this.g, h = this.h, O = g.over, v = g.tv.set(h.x, h.dy + (h.state === 'dead' ? 1.1 : h.h + 0.3), h.z), o = O.tmp; g.e.project(v, o); if (o.behind || g.locked) return; const { x, y } = o;
     if (h.state === 'dead') { const near = g.hero.distTo(h) < 9; g.decals.put(D.circle, h.x, h.gy, h.z, 0, 1.6, 1.6, clamp(this.up), 0x8fe07a, near ? 0.8 : 0.45); O.text(near ? t(['곁에 서서 일으키기', 'Stand close to help']) : t(HEROES[h.id].name), x, y, 14 * sc, 0xbff0a8); return; }

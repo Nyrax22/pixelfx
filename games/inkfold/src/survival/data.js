@@ -31,6 +31,8 @@ export const NODES = {
   berry: Bu('berry', 2, 4, { days: 2 }), berry_ice: Bu('iceberry', 2, 3, { days: 2 }), pepper: Bu('pepper', 1, 2), rose: Bu('rose', 1, 1, { days: 6 }), mushroom_r: Bu('mush', 1, 2, { days: 2 }), mushroom_t: Bu('mush', 1, 3, { days: 2 }), pumpkin: Bu('pumpkin', 1, 2), pumpkin_small: Bu('pumpkin', 1, 1),
   bone_a: Bu('bone', 1, 2), bone_b: Bu('bone', 1, 2), skull: Bu('bone', 1, 1), skull_candle: Bu('bone', 1, 1), ribcage: Bu('bone', 3, 5, { hp: 4 }), grave_wood_b: T(2, 1, 2), grave_broken: Rk(4, 2, 3), candles: Bu('coal', 1, 1), stool: T(2, 1, 2), barrier_half: Rk(6, 3, 4), sack: Bu('wheat', 2, 4),
 };
+// Which job of a companion each kind belongs to.
+export const KIND = { tree: 'wood', rock: 'mine', ore: 'mine', type: 'mine', bush: 'forage' };
 // Work done per blow by tool level (0 = bare weapon).
 export const WORK = [1, 2, 3.2, 5, 7.5, 11];
 
