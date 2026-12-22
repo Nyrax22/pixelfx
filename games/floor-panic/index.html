@@ -610,7 +610,7 @@ const STG=[
    {n:'LOBBYD',from:1,pt:'marble',props:['rhorse','dollhouse','bench','bear'],walls:['paint','draw'],win:1,room:'NURSERY'}]},
  {n:'THE NEST',tag:'IT IS ALIVE',fl:12,col:'#e0564a',ob:'EGG CLUTCHES',ds:'THIS BUILDING IS ALIVE. KILL ITS HEART.',ds2:'THE EXIT OPENS WHEN THE HEART STOPS.',
   shops:[9,6,2],ev:[11,10,8,7,5,4,3],evs:['hatch','perk','gamble','wave','chase','arm','lock','surv'],first:['hatch'],boss:'queen',bn:'THE MOTHER',par:960,base:12,cash:350,gm:{walk:'husk',walkB:'husk',rat:'larva'},
-  mob:u=>({walk:7-u*3,run:1.6+u*2,crawl:2,brute:.6+u*2,spit:1.4+u*2,shld:1+u,rat:2.4}),
+  mob:u=>({walk:7-u*3,run:1.6+u*1.6,crawl:2,brute:.5+u*1.5,spit:.7+u*.7,shld:1+u*.7,rat:2}),
   th:[{n:'NESTA',from:6,pt:'flesh',props:['roots','bones','pods','junk','trash','sac','deadplant'],walls:['growth','growth','board','ext'],win:1,room:'HIVE'},
    {n:'NESTB',from:2,pt:'flesh',props:['roots','roots','bones','pods','sac','pods'],walls:['growth','growth'],win:1,room:'HIVE'},
    {n:'NESTB',from:1,pt:'flesh',props:['roots','bones','sac'],walls:['growth'],win:1,room:'HIVE'}]},
@@ -939,7 +939,7 @@ const ZT={
  boss:{w:20,h:33,hh:8.5,hp:230,sp:21,dmg:24,cash:150,reach:19,wind:.6,cool:1.4,m:10,sd:26,gt:.7,br:'boss',boss:1},
  king:{w:15,h:41,hh:10,hp:190,sp:40,dmg:15,cash:180,reach:20,wind:.5,cool:1.1,m:10,sd:44,gt:.2,br:'king',boss:1,cs:'K'},
  bteddy:{w:26,h:47,hh:13,hp:390,sp:24,dmg:24,cash:260,reach:20,wind:.6,cool:1.4,m:14,sd:26,gt:.7,br:'bteddy',boss:1,cs:'S'},
- queen:{w:40,h:58,hh:0,hp:560,sp:0,dmg:24,cash:320,reach:24,wind:.7,cool:2,m:999,sd:20,gt:0,br:'queen',boss:1},
+ queen:{w:40,h:58,hh:0,hp:520,sp:0,dmg:20,cash:320,reach:24,wind:.7,cool:2,m:999,sd:20,gt:0,br:'queen',boss:1},
  zero:{w:24,h:33,hh:8,hp:430,sp:17,dmg:26,cash:220,reach:20,wind:.6,cool:1.5,m:14,sd:19,gt:.8,br:'zero',boss:1,cs:'G'},
 };
 ZT.walkB=ZT.walk;
@@ -1215,7 +1215,7 @@ function updZ(dt){
 // ---- special brains: return true when the step is fully handled ----
 const BR={
  spit(z,dt,dx,adx,reach){if(z.st==='idle'||z.stun>0||z.atk>0)return false;
-  if(z.st==='spit'){halt(z,dt);z.face=sgn(dx);z.tm-=dt;if(z.tm<=0){z.st='chase';z.cool=rnd(2.2,3.3);acid(z.x+z.face*7,z.y-19,P.x+P.vx*.25,P.y-13,z.dm);S.spit()}return true}
+  if(z.st==='spit'){halt(z,dt);z.face=sgn(dx);z.tm-=dt;if(z.tm<=0){z.st='chase';z.cool=rnd(2.8,4);acid(z.x+z.face*7,z.y-19,P.x+P.vx*.25,P.y-13,z.dm);S.spit()}return true}
   if(z.st==='chase'&&adx>46&&adx<185&&z.cool<=0&&!P.dead){z.st='spit';z.tm=z.tw=.6;return true}
   if(z.st==='chase'&&adx>34&&adx<92){z.face=sgn(dx);go(z,-z.face,.55,dt);if(z.x<W0+10||z.x>W1-10)z.x-=z.vx*dt;return true}
   if(z.st==='chase'&&adx>=92&&adx<130){z.face=sgn(dx);halt(z,dt);return true}
@@ -1729,11 +1729,11 @@ function updQueen(z,dt,dx,adx){
  if(z.st==='roar'){z.tm-=dt;if(z.tm<=0){z.st='chase';z.ct=1}return true}
  if(z.st==='wind'){z.tm-=dt;if(z.tm<=0){z.st='chase';z.atk=z.atm=.34;z.cool=1.6;shake(7);S.thud();if(adx<46)hurtP(z.dm,1),P.kx=240}return true}
  if(z.st==='open'){z.tm-=dt;if(z.tm<=0){z.st='chase';z.ct=en?1.1:1.8;S.squish()}return true}
- if(z.st==='spit'){z.tm-=dt;if(z.tm<z.tw*.5&&!z.sp1){z.sp1=1;const n=en?6:4;for(let i=0;i<n;i++)acid(z.x+18,z.y-34,P.x+(i-(n-1)/2)*36+P.vx*.3,P.y-(i%2?2:12),z.dm*.5);S.spit()}if(z.tm<=0){z.sp1=0;z.st='open';z.tm=en?2.6:3.4}return true}
+ if(z.st==='spit'){z.tm-=dt;if(z.tm<z.tw*.5&&!z.sp1){z.sp1=1;const n=en?5:3;for(let i=0;i<n;i++)acid(z.x+18,z.y-34,P.x+(i-(n-1)/2)*40+P.vx*.3,P.y-(i%2?2:12),z.dm*.42);S.spit()}if(z.tm<=0){z.sp1=0;z.st='open';z.tm=en?2.6:3.4}return true}
  z.st='chase';if(adx<44&&z.cool<=0&&!P.dead){z.st='wind';z.tm=z.tw=.55;return true}
  z.ct-=dt;if(z.ct<=0){z.mvI=(z.mvI==null?-1:z.mvI)+1;const m=z.mvI%4;
   if(m===0||m===2){z.st='spit';z.tm=z.tw=1.1;z.sp1=0;S.groan()}
-  else if(m===1){const n=en?4:3;for(let i=0;i<n;i++)tentAt(P.x+(i-(n-1)/2)*34+P.vx*.4+rnd(-6,6));S.roar();shake(4);z.st='open';z.tm=en?2.4:3}
+  else if(m===1){const n=en?3:2;for(let i=0;i<n;i++)tentAt(P.x+(i-(n-1)/2)*38+P.vx*.4+rnd(-6,6));S.roar();shake(4);z.st='open';z.tm=en?2.4:3}
   else{const n=en?3:2;for(let i=0;i<n;i++){const x=clamp(z.x+80+i*66+rnd(-14,14),CX0+90,CX1-30),q=mkZ('egg',x,false,{wr:70});q.y=CEIL+14;q.vy=0;}S.squish();sideSpawn(en?'run':'walk',1,{cm:.5});z.ct=en?2:2.8}}
  return true}
 // ---- a building that falls asleep only for a while: boss music box ----
@@ -1948,7 +1948,7 @@ function updEvent(dt){
 function bossHelp(dt,ev,d){
  if(SGI===0){ev.hT=(ev.hT==null?6:ev.hT)-dt;if(ev.hT<=0&&run.nb.length){ev.hT=Math.max(6,13-run.nb.length);const nm=run.nb[(ev.hi=(ev.hi||0)+1)%run.nb.length];say(nm+': "CATCH!"');const x=clamp(P.x+rnd(-40,40),CX0+20,CX1-20);for(const k of [pick(['ammo','med']),pick(['flare','cash'])])drop(k,x,CEIL+4,{vx:rnd(-20,20),vy:0,v:14});S.open()}}
  else if(SGI===2){ev.hT=(ev.hT==null?7:ev.hT)-dt;if(ev.hT<=0){ev.hT=7.5;if(cur.tanks.filter(t=>!t.gone).length<4)dropTank(clamp(P.x+pick([-1,1])*rnd(70,170),CX0+40,CX1-40))}}
- else if(SGI>2){ev.hT=(ev.hT==null?12:ev.hT)-dt;if(ev.hT<=0){ev.hT=15;supply(P.x,[pick(['ammo','med']),'ammo'])}}
+ else if(SGI>2){ev.hT=(ev.hT==null?10:ev.hT)-dt;if(ev.hT<=0){ev.hT=13;supply(P.x,[Math.random()<.65?'med':'ammo','ammo'])}}
  else{ev.hT=(ev.hT==null?14:ev.hT)-dt;if(ev.hT<=0){ev.hT=18;if(P.fl<3)drop('flare',clamp(P.x+rnd(-60,60),CX0+20,CX1-20),CEIL+4,{vx:0,vy:0})}}}
 function updInter(dt){for(const it of cur.inter){
  if(it.k==='brk'){if(it.t>0)it.t-=dt;else if(it.cd>0)it.cd-=dt}

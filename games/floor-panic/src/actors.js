@@ -58,7 +58,7 @@ const ZT={
  boss:{w:20,h:33,hh:8.5,hp:230,sp:21,dmg:24,cash:150,reach:19,wind:.6,cool:1.4,m:10,sd:26,gt:.7,br:'boss',boss:1},
  king:{w:15,h:41,hh:10,hp:190,sp:40,dmg:15,cash:180,reach:20,wind:.5,cool:1.1,m:10,sd:44,gt:.2,br:'king',boss:1,cs:'K'},
  bteddy:{w:26,h:47,hh:13,hp:390,sp:24,dmg:24,cash:260,reach:20,wind:.6,cool:1.4,m:14,sd:26,gt:.7,br:'bteddy',boss:1,cs:'S'},
- queen:{w:40,h:58,hh:0,hp:560,sp:0,dmg:24,cash:320,reach:24,wind:.7,cool:2,m:999,sd:20,gt:0,br:'queen',boss:1},
+ queen:{w:40,h:58,hh:0,hp:520,sp:0,dmg:20,cash:320,reach:24,wind:.7,cool:2,m:999,sd:20,gt:0,br:'queen',boss:1},
  zero:{w:24,h:33,hh:8,hp:430,sp:17,dmg:26,cash:220,reach:20,wind:.6,cool:1.5,m:14,sd:19,gt:.8,br:'zero',boss:1,cs:'G'},
 };
 ZT.walkB=ZT.walk;
@@ -334,7 +334,7 @@ function updZ(dt){
 // ---- special brains: return true when the step is fully handled ----
 const BR={
  spit(z,dt,dx,adx,reach){if(z.st==='idle'||z.stun>0||z.atk>0)return false;
-  if(z.st==='spit'){halt(z,dt);z.face=sgn(dx);z.tm-=dt;if(z.tm<=0){z.st='chase';z.cool=rnd(2.2,3.3);acid(z.x+z.face*7,z.y-19,P.x+P.vx*.25,P.y-13,z.dm);S.spit()}return true}
+  if(z.st==='spit'){halt(z,dt);z.face=sgn(dx);z.tm-=dt;if(z.tm<=0){z.st='chase';z.cool=rnd(2.8,4);acid(z.x+z.face*7,z.y-19,P.x+P.vx*.25,P.y-13,z.dm);S.spit()}return true}
   if(z.st==='chase'&&adx>46&&adx<185&&z.cool<=0&&!P.dead){z.st='spit';z.tm=z.tw=.6;return true}
   if(z.st==='chase'&&adx>34&&adx<92){z.face=sgn(dx);go(z,-z.face,.55,dt);if(z.x<W0+10||z.x>W1-10)z.x-=z.vx*dt;return true}
   if(z.st==='chase'&&adx>=92&&adx<130){z.face=sgn(dx);halt(z,dt);return true}

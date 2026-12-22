@@ -150,11 +150,11 @@ function updQueen(z,dt,dx,adx){
  if(z.st==='roar'){z.tm-=dt;if(z.tm<=0){z.st='chase';z.ct=1}return true}
  if(z.st==='wind'){z.tm-=dt;if(z.tm<=0){z.st='chase';z.atk=z.atm=.34;z.cool=1.6;shake(7);S.thud();if(adx<46)hurtP(z.dm,1),P.kx=240}return true}
  if(z.st==='open'){z.tm-=dt;if(z.tm<=0){z.st='chase';z.ct=en?1.1:1.8;S.squish()}return true}
- if(z.st==='spit'){z.tm-=dt;if(z.tm<z.tw*.5&&!z.sp1){z.sp1=1;const n=en?6:4;for(let i=0;i<n;i++)acid(z.x+18,z.y-34,P.x+(i-(n-1)/2)*36+P.vx*.3,P.y-(i%2?2:12),z.dm*.5);S.spit()}if(z.tm<=0){z.sp1=0;z.st='open';z.tm=en?2.6:3.4}return true}
+ if(z.st==='spit'){z.tm-=dt;if(z.tm<z.tw*.5&&!z.sp1){z.sp1=1;const n=en?5:3;for(let i=0;i<n;i++)acid(z.x+18,z.y-34,P.x+(i-(n-1)/2)*40+P.vx*.3,P.y-(i%2?2:12),z.dm*.42);S.spit()}if(z.tm<=0){z.sp1=0;z.st='open';z.tm=en?2.6:3.4}return true}
  z.st='chase';if(adx<44&&z.cool<=0&&!P.dead){z.st='wind';z.tm=z.tw=.55;return true}
  z.ct-=dt;if(z.ct<=0){z.mvI=(z.mvI==null?-1:z.mvI)+1;const m=z.mvI%4;
   if(m===0||m===2){z.st='spit';z.tm=z.tw=1.1;z.sp1=0;S.groan()}
-  else if(m===1){const n=en?4:3;for(let i=0;i<n;i++)tentAt(P.x+(i-(n-1)/2)*34+P.vx*.4+rnd(-6,6));S.roar();shake(4);z.st='open';z.tm=en?2.4:3}
+  else if(m===1){const n=en?3:2;for(let i=0;i<n;i++)tentAt(P.x+(i-(n-1)/2)*38+P.vx*.4+rnd(-6,6));S.roar();shake(4);z.st='open';z.tm=en?2.4:3}
   else{const n=en?3:2;for(let i=0;i<n;i++){const x=clamp(z.x+80+i*66+rnd(-14,14),CX0+90,CX1-30),q=mkZ('egg',x,false,{wr:70});q.y=CEIL+14;q.vy=0;}S.squish();sideSpawn(en?'run':'walk',1,{cm:.5});z.ct=en?2:2.8}}
  return true}
 // ---- a building that falls asleep only for a while: boss music box ----

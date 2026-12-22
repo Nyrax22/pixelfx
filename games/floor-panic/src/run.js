@@ -140,7 +140,7 @@ function updEvent(dt){
 function bossHelp(dt,ev,d){
  if(SGI===0){ev.hT=(ev.hT==null?6:ev.hT)-dt;if(ev.hT<=0&&run.nb.length){ev.hT=Math.max(6,13-run.nb.length);const nm=run.nb[(ev.hi=(ev.hi||0)+1)%run.nb.length];say(nm+': "CATCH!"');const x=clamp(P.x+rnd(-40,40),CX0+20,CX1-20);for(const k of [pick(['ammo','med']),pick(['flare','cash'])])drop(k,x,CEIL+4,{vx:rnd(-20,20),vy:0,v:14});S.open()}}
  else if(SGI===2){ev.hT=(ev.hT==null?7:ev.hT)-dt;if(ev.hT<=0){ev.hT=7.5;if(cur.tanks.filter(t=>!t.gone).length<4)dropTank(clamp(P.x+pick([-1,1])*rnd(70,170),CX0+40,CX1-40))}}
- else if(SGI>2){ev.hT=(ev.hT==null?12:ev.hT)-dt;if(ev.hT<=0){ev.hT=15;supply(P.x,[pick(['ammo','med']),'ammo'])}}
+ else if(SGI>2){ev.hT=(ev.hT==null?10:ev.hT)-dt;if(ev.hT<=0){ev.hT=13;supply(P.x,[Math.random()<.65?'med':'ammo','ammo'])}}
  else{ev.hT=(ev.hT==null?14:ev.hT)-dt;if(ev.hT<=0){ev.hT=18;if(P.fl<3)drop('flare',clamp(P.x+rnd(-60,60),CX0+20,CX1-20),CEIL+4,{vx:0,vy:0})}}}
 function updInter(dt){for(const it of cur.inter){
  if(it.k==='brk'){if(it.t>0)it.t-=dt;else if(it.cd>0)it.cd-=dt}

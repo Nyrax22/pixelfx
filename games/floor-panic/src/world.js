@@ -87,7 +87,7 @@ const STG=[
    {n:'LOBBYD',from:1,pt:'marble',props:['rhorse','dollhouse','bench','bear'],walls:['paint','draw'],win:1,room:'NURSERY'}]},
  {n:'THE NEST',tag:'IT IS ALIVE',fl:12,col:'#e0564a',ob:'EGG CLUTCHES',ds:'THIS BUILDING IS ALIVE. KILL ITS HEART.',ds2:'THE EXIT OPENS WHEN THE HEART STOPS.',
   shops:[9,6,2],ev:[11,10,8,7,5,4,3],evs:['hatch','perk','gamble','wave','chase','arm','lock','surv'],first:['hatch'],boss:'queen',bn:'THE MOTHER',par:960,base:12,cash:350,gm:{walk:'husk',walkB:'husk',rat:'larva'},
-  mob:u=>({walk:7-u*3,run:1.6+u*2,crawl:2,brute:.6+u*2,spit:1.4+u*2,shld:1+u,rat:2.4}),
+  mob:u=>({walk:7-u*3,run:1.6+u*1.6,crawl:2,brute:.5+u*1.5,spit:.7+u*.7,shld:1+u*.7,rat:2}),
   th:[{n:'NESTA',from:6,pt:'flesh',props:['roots','bones','pods','junk','trash','sac','deadplant'],walls:['growth','growth','board','ext'],win:1,room:'HIVE'},
    {n:'NESTB',from:2,pt:'flesh',props:['roots','roots','bones','pods','sac','pods'],walls:['growth','growth'],win:1,room:'HIVE'},
    {n:'NESTB',from:1,pt:'flesh',props:['roots','bones','sac'],walls:['growth'],win:1,room:'HIVE'}]},
