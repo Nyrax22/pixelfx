@@ -10,6 +10,7 @@ export const HINTS = {
   guard: { ic: 'crown', n: ['다섯 수호자', 'Five Guardians'], t: ['지도의 붉은 표식마다 수호자가 있습니다. 찢긴 표지 다섯 장을 모으면 왕좌가 열립니다.', 'A guardian waits at every red mark on the map. Five torn pieces open the throne.'] },
   king: { ic: 'crown', n: ['납작왕', 'The Flat King'], t: ['왕을 쓰러뜨리면 다음 권이 열립니다. 가진 것은 그대로 가져갑니다.', 'Beat the King to open the next volume. You keep everything you carry.'] },
   hungry: { ic: 'meat', b: 'potion', n: ['배고픔', 'Hunger'], t: ['{eat}을 누르면 가진 음식을 먹습니다. 고기는 모닥불에 구우면 훨씬 든든합니다.', 'Press {eat} to eat what you carry. Meat is far better roasted at a campfire.'] },
+  mate: { ic: 'party', n: ['함께 걷는 동료', 'At Your Side'], t: ['구해 낸 동료는 곁에서 함께 싸우고, 나무와 돌 캐기도 거듭니다. 쓰러지면 곁에 잠시 서서 일으켜 주세요. {swap}을 누르면 그 동료를 직접 움직입니다.', 'Heroes you free fight beside you and help you chop and mine. If one falls, stand close for a moment to help them up. Press {swap} to play as them.'] },
   ally: { ic: 'swap', n: ['동료', 'Companions'], t: ['{swap}을 누르면 동료와 교대합니다. 쓰러져도 동료가 이어서 싸웁니다.', 'Press {swap} to switch heroes. If one falls, the next fights on.'] },
   move: { ic: 'boot', n: ['움직이기', 'Moving'], t: ['화면 왼쪽을 밀면 걷습니다.', 'Slide your thumb on the left side to walk.'], k: ['WASD나 방향키로 걷습니다.', 'Walk with WASD or the arrow keys.'], p: ['왼쪽 스틱으로 걷습니다.', 'Walk with the left stick.'] },
   attack: { ic: 'sword', b: 'attack', n: ['공격', 'Attack'], t: ['{attack}을 계속 누르면 연속으로 벱니다.', 'Hold {attack} to chain your blows.'] },

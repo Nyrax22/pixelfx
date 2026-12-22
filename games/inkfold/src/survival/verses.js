@@ -31,6 +31,7 @@ export const VERSES = {
   mason: V(1, 'anvil', ['벽돌공의 메모', "Mason's Note"], ['세운 시설이 두 배 튼튼하고, 쇠뇌탑이 35% 강해집니다.', 'What you build is twice as tough, and posts hit 35% harder.'], { f: (s, n) => { s.mason = (s.mason || 0) + n; } }),
   stop: V(1, 'check', ['마침표', 'Full Stop'], ['적을 쓰러뜨리면 체력을 3% 되찾습니다.', 'Every kill restores 3% health.'], { max: 4, f: (s, n) => { s.mend = 0.03 * Math.min(4, n); } }),
   orbit: V(1, 'scroll', ['맴도는 쪽지', 'Circling Notes'], ['쪽지가 몸 둘레를 돌며 닿는 적을 벱니다.', 'Notes circle you and cut whatever they touch.'], { max: 5, f: (s, n) => { s.orbit = Math.min(5, n); } }),
+  pals: V(1, 'party', ['함께 읽는 밤', 'Reading Together'], ['동료의 공격이 30% 강해집니다. 혼자일 때는 내 공격력 +8%', 'Companions hit 30% harder. Alone, your own attack +8%'], { f: (s, n) => { s.pals = (s.pals || 0) + 0.3 * n; } }),
   flip: V(1, 'lens', ['느린 책장 넘김', 'Slow Page-turn'], ['퍼펙트 플립 판정이 넉넉해집니다.', 'Perfect flips are easier to time.'], { max: 4, f: (s, n) => { s.window += 0.06 * Math.min(4, n); } }),
   climax: V(1, 'medal', ['절정의 한 줄', 'A Climactic Line'], ['필살 게이지가 저절로 찹니다.', 'The finisher charges by itself.'], { max: 5, f: (s, n) => { s.ultre = 0.8 * Math.min(5, n); } }),
   feast: V(1, 'tea', ['맛있는 문장', 'A Tasty Phrase'], ['음식의 회복량과 효과 시간이 30% 늘어납니다.', 'Food heals 30% more and its strength lasts 30% longer.'], { f: (s, n) => { s.cook = (s.cook || 0) + 0.3 * n; } }),

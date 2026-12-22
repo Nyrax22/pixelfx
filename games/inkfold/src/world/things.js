@@ -139,6 +139,8 @@ export class Arena extends Thing {
     this.done = true; g.S.flags[this.key] = 1; g.sfx('clear'); g.slow(0.3, 0.6); g.toast(['모두 물리쳤습니다!', 'All clear!'], 'star'); g.audio?.fight?.(false); g.setSwitch(this.sw || this.key, true, this); this.end = 1; if (this.outro) g.run_(this.outro(g, this)); yield 0.6; this.unseal();
   }
   seal() { const g = this.g, n = Math.round(this.R * 1.55); g.sfx('arena', this); g.e.addShake(0.5); g.audio?.fight?.(true); this.k = 0; for (let i = 0; i < n; i++) { const a = (i / n) * TAU, x = this.x + Math.cos(a) * this.R, z = this.z + Math.sin(a) * this.R; if (g.map.levelAt(x, z) < -1) continue; const m = g.mesh('ink_spike'); m.p = [x, z, g.level.height(x, z), 0.8 + R() * 0.5]; m.rotation.y = R() * 6; m.visible = false; this.th.push({ m, c: g.level.addDyn({ x, z, r: 0.9, y: 0, h: 9 }) }); } }
+  // Companions who were left outside step in.
+  gather() { for (const m of this.g.mates) if (Math.hypot(m.x - this.x, m.z - this.z) > this.R - 1.6) m.ctl.rejoin(); }
   unseal() { const g = this.g; for (const q of this.th) { g.level.removeDyn(q.c); g.unmesh(q.m); } this.th = []; }
   draw(dt) { if (this.end) this.k = Math.max(0, this.k - dt * 2.4); const k = clamp(this.k || 0); for (const { m } of this.th) { const [x, z, y, s] = m.p, f = foldAt(x, z); m.visible = k > 0.01; m.position.set(x, y * (1 - f), z); m.scale.set(s, Math.max(0.01, s * easeOutBack(k)), s); } }
   remove() { for (const q of this.th) { this.g.level?.removeDyn(q.c); this.g.unmesh(q.m); } this.th = []; this.gone = true; }
