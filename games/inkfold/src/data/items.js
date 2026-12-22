@@ -1,6 +1,6 @@
 // Equipment. A piece = { u: id, b: base, r: rarity 0-4, l: item level, p: enhancement, a: [[stat, value], ...], g: legendary power }
 export const RARITY = [
-  { n: ['일반', 'Common'], c: '#a08c6c', x: 0xe9dcc0, w: 60 }, { n: ['고급', 'Fine'], c: '#4f9a4c', x: 0x8fe08a, w: 28 }, { n: ['희귀', 'Rare'], c: '#2f86c8', x: 0x6ac0ff, w: 9.5 }, { n: ['영웅', 'Epic'], c: '#a044b8', x: 0xe08aff, w: 2.2 }, { n: ['전설', 'Legendary'], c: '#e08a14', x: 0xffc23a, w: 0.3 },
+  { n: ['일반', 'Common'], c: '#a08c6c', x: 0xe9dcc0, w: 60 }, { n: ['고급', 'Fine'], c: '#4f9a4c', x: 0x8fe08a, w: 28 }, { n: ['희귀', 'Rare'], c: '#2f86c8', x: 0x6ac0ff, w: 9.5 }, { n: ['영웅', 'Epic'], c: '#a044b8', x: 0xe08aff, w: 2.2 }, { n: ['전설', 'Legendary'], c: '#e08a14', x: 0xffc23a, w: 0.3 }, { n: ['고유', 'Unique'], c: '#d03a5a', x: 0xff5f86, w: 0 },
 ];
 // k: w weapon, a armor, c charm. t: from which item level it can drop.
 export const BASES = {
@@ -20,9 +20,24 @@ export const POOL = { w: ['atk', 'crit', 'critDmg', 'dmg2', 'dmg3', 'cdr', 'leec
 export const POWERS = {
   boom: { k: 'wac', n: ['팝업', 'Pop-up'], d: ['3D로 펼칠 때 주위에 공격력의 250% 폭발', 'Unfolding to 3D blasts nearby enemies for 250% attack'] }, press: { k: 'wac', n: ['압착', 'Press'], d: ['2D로 접을 때 주위 적을 1.5초 동안 기절시킴', 'Folding to 2D stuns nearby enemies for 1.5 s'] },
   thorn: { k: 'a', n: ['가시 제본', 'Thorn Binding'], d: ['맞으면 주위에 받은 피해의 3배를 돌려줌', 'When hit, deal triple the damage back around you'] }, refund: { k: 'c', n: ['여백의 미', 'White Space'], d: ['퍼펙트 플립을 하면 잉크가 모두 참', 'A perfect flip refills all ink'] }, bleed: { k: 'w', n: ['번짐', 'Bleed'], d: ['치명타가 적을 3초 동안 불태움', 'Critical hits burn enemies for 3 s'] }, second: { k: 'ac', n: ['다음 장', 'Next Page'], d: ['쓰러질 때 한 번 체력 40%로 일어섬 (90초마다)', 'Once every 90 s, get back up with 40% HP instead of falling'] }, chain: { k: 'w', n: ['연속 페이지', 'Running Page'], d: ['마지막 콤보 공격이 충격파를 내보냄', 'The last blow of a combo sends out a shockwave'] }, greed: { k: 'c', n: ['금박 욕심', 'Gilt Greed'], d: ['금화를 주울 때 체력 1% 회복', 'Picking up gold heals 1% HP'] },
+  // Only on one-of-a-kind pieces (u). What they do is in combat/powers.js.
+  jelly: { u: 1, n: ['젤리 파편', 'Jelly Burst'], d: ['적을 쓰러뜨리면 젤리가 터져 둘레의 적에게 공격력 90% 피해를 주고 느리게 합니다.', 'A kill bursts into jelly: 90% attack to everyone near, and it slows them.'] },
+  hunt: { u: 1, n: ['사냥의 열기', 'Heat of the Hunt'], d: ['적을 쓰러뜨리면 5초 동안 공격이 25%, 이동이 15% 빨라집니다.', 'After a kill you strike 25% and run 15% faster for 5 s.'] },
+  crate: { u: 1, n: ['상자 속으로', 'Into the Crate'], d: ['1초 넘게 가만히 서 있으면 상자가 몸을 감싸 받는 피해가 절반이 됩니다.', 'Stand still for a second and a crate closes round you: half damage.'] },
+  bones: { u: 1, n: ['뼛조각 추적', 'Seeking Bones'], d: ['치명타가 나면 뼛조각 둘이 적을 쫓아갑니다(공격력 45%).', 'Critical hits send two bone shards after your foes (45% attack).'] },
+  leap: { u: 1, n: ['천 번의 도약', 'A Thousand Leaps'], d: ['회피를 마친 자리에 충격파가 터집니다(공격력 130%).', 'Every dodge ends in a shockwave (130% attack).'] },
+  rime: { u: 1, n: ['겨울 숨결', 'Winter Breath'], d: ['공격이 적을 느리게 합니다. 느려진 적에게는 피해가 25% 늘어납니다.', 'Your blows slow foes. Slowed foes take 25% more damage.'] },
+  black: { u: 1, n: ['검은 행간', 'Between the Lines'], d: ['2D에서 받는 피해가 40% 줄고, 주는 피해가 25% 늘어납니다.', 'In 2D you take 40% less and deal 25% more damage.'] },
+  stone: { u: 1, n: ['돌 껍질', 'Shell of Stone'], d: ['2D에서 일어서면 돌 껍질이 5초 동안 최대 체력의 25%만큼 피해를 막습니다.', 'Standing up from 2D wraps you in stone that takes damage worth 25% of your health, for 5 s.'] },
+  flock: { u: 1, n: ['종이학 떼', 'Flock of Cranes'], d: ['2D로 접으면 종이학 다섯이 날아올라 적을 쫓습니다(각 공격력 60%).', 'Folding to 2D sends five paper cranes after your foes (60% attack each).'] },
+  quote: { u: 1, n: ['되풀이 인용', 'Double Quote'], d: ['기술을 쓰면 4초 동안 모든 공격이 한 번 더 들어갑니다(40%).', 'After a skill, every blow lands a second time for 4 s (40%).'] },
+  quake: { u: 1, n: ['산의 대답', 'The Mountain Answers'], d: ['맞으면 바위가 솟아 둘레의 적을 띄우고 기절시킵니다(8초마다).', 'When you are hit, rocks burst up, throwing and stunning everyone near (every 8 s).'] },
+  ember: { u: 1, n: ['불타는 쪽수', 'Burning Pages'], d: ['회피한 길에 불길이 3초 동안 남아 적을 태웁니다.', 'Your dodge leaves a trail of fire for 3 s.'] },
+  pull: { u: 1, n: ['끌어당기는 혀', 'The Long Tongue'], d: ['마지막 콤보 공격이 둘레의 적을 끌어모읍니다.', 'The last blow of a combo drags everyone near towards you.'] },
+  crown: { u: 1, n: ['평면의 왕권', 'Reign of the Flat'], d: ['2D에서 피해가 40% 늘고, 잉크가 35% 천천히 줄고, 다시 접기까지 30% 빨라집니다.', 'In 2D you deal 40% more, ink drains 35% slower and the next fold is ready 30% sooner.'] },
 };
 const RN = [['낡은', 'Worn'], ['반듯한', 'Neat'], ['공들인', 'Fine-press'], ['장인의', "Master's"], ['전설의', 'Legendary']];
-export const itemName = (it) => { const b = BASES[it.b], r = RN[it.r], e = it.p ? ` +${it.p}` : ''; const g = it.g ? POWERS[it.g].n : null; return g ? [`${g[0]}의 ${b.n[0]}${e}`, `${b.n[1]} of ${g[1]}${e}`] : [`${r[0]} ${b.n[0]}${e}`, `${r[1]} ${b.n[1]}${e}`]; };
+export const itemName = (it) => { if (it.q) { const q = UNIQ[it.q], e = it.p ? ` +${it.p}` : ''; return [q.n[0] + e, q.n[1] + e]; } const b = BASES[it.b], r = RN[it.r], e = it.p ? ` +${it.p}` : ''; const g = it.g ? POWERS[it.g].n : null; return g ? [`${g[0]}의 ${b.n[0]}${e}`, `${b.n[1]} of ${g[1]}${e}`] : [`${r[0]} ${b.n[0]}${e}`, `${r[1]} ${b.n[1]}${e}`]; };
 const mul = (it) => (1 + 0.17 * it.r) * (1 + 0.085 * (it.p || 0));
 export function itemStats(it) { const b = BASES[it.b], o = {}, L = it.l; if (b.k === 'w') o.ATK = (5 + 1.75 * L) * mul(it); if (b.k === 'a') { o.DEF = (2.5 + 0.85 * L) * mul(it) * b.d; o.HP = (12 + 6.4 * L) * mul(it) * b.h; } if (b.k === 'c') { const s = STATS[b.m0]; o[b.m0] = (s.b + s.g * L) * 1.15 * mul(it); } for (const [s, v] of it.a) o[s] = (o[s] || 0) + v; return o; }
 export const itemPower = (it) => { const b = BASES[it.b], m = mul(it); return Math.round((10 + 6 * it.l) * m * (b.k === 'c' ? 0.8 : 1) + it.a.length * (4 + it.l * 0.9) + (it.g ? 40 + it.l * 3 : 0)); };
@@ -30,8 +45,33 @@ export const sellPrice = (it) => Math.round((8 + it.l * 4) * (1 + it.r * 0.9) * 
 export const buyPrice = (it) => Math.round(sellPrice(it) * 5);
 export const enhCost = (it) => ({ gold: Math.round((35 + it.l * 13) * (1 + it.r * 0.35) * ((it.p || 0) + 1) ** 1.35), gem: it.p >= 3 ? Math.ceil((it.p - 2) * (1 + it.r * 0.5)) : 0 });
 let uid = Date.now() % 1e9;
-export function rollRarity(luck = 0) { const w = RARITY.map((r, i) => r.w * (1 + luck * [0, 0.35, 1, 1.8, 2.6][i])); let x = Math.random() * w.reduce((a, b) => a + b); for (let i = 0; i < 5; i++) { x -= w[i]; if (x <= 0) return i; } return 0; }
+export function rollRarity(luck = 0) { const w = RARITY.slice(0, 5).map((r, i) => r.w * (1 + luck * [0, 0.35, 1, 1.8, 2.6][i])); let x = Math.random() * w.reduce((a, b) => a + b); for (let i = 0; i < 5; i++) { x -= w[i]; if (x <= 0) return i; } return 0; }
 export function rollItem(l, { luck = 0, r, k, cls, b, g } = {}) {
   const rr = r ?? rollRarity(luck); if (!b) { const kind = k || ['w', 'w', 'a', 'a', 'c'][(Math.random() * 5) | 0]; let list = Object.keys(BASES).filter((q) => BASES[q].k === kind && BASES[q].t <= l && (!cls || kind !== 'w' || cls.includes(BASES[q].cls))); if (kind === 'w') { const c = BASES[list[(Math.random() * list.length) | 0]].cls; list = list.filter((q) => BASES[q].cls === c); if (Math.random() < 0.75) list = [list[list.length - 1]]; } b = list[(Math.random() * list.length) | 0]; }
-  const B = BASES[b], pool = POOL[B.k].filter((s) => s !== B.m0), a = []; for (let i = 0; i < [0, 1, 2, 3, 3][rr] && pool.length; i++) { const s = pool.splice((Math.random() * pool.length) | 0, 1)[0], S = STATS[s]; a.push([s, +((S.b + S.g * l) * (0.8 + Math.random() * 0.4) * (0.75 + rr * 0.1)).toFixed(1)]); } const it = { u: (uid++).toString(36), b, r: rr, l, p: 0, a }; if (rr === 4) { const q = Object.keys(POWERS).filter((p) => POWERS[p].k.includes(B.k)); it.g = g || q[(Math.random() * q.length) | 0]; } return it;
+  const B = BASES[b], pool = POOL[B.k].filter((s) => s !== B.m0), a = []; for (let i = 0; i < [0, 1, 2, 3, 3][rr] && pool.length; i++) { const s = pool.splice((Math.random() * pool.length) | 0, 1)[0], S = STATS[s]; a.push([s, +((S.b + S.g * l) * (0.8 + Math.random() * 0.4) * (0.75 + rr * 0.1)).toFixed(1)]); } const it = { u: (uid++).toString(36), b, r: rr, l, p: 0, a }; if (rr === 4) { const q = Object.keys(POWERS).filter((p) => !POWERS[p].u && POWERS[p].k.includes(B.k)); it.g = g || q[(Math.random() * q.length) | 0]; } return it;
+}
+
+/* ---------- one-of-a-kind pieces ---------- */
+// by: the chief, guardian or place that has it. b: its base; weapons come in the shape the wearer can use. a: what else it is good at.
+const each = (n) => ({ sword: 'sword' + n, bow: 'bow' + n, staff: 'staff' + n, axe: 'axe' + n });
+export const UNIQ = {
+  jelly: { by: 'slime', b: 'bell', ic: 'drop', c: '#4b7fd0', n: ['왕방울의 심장', 'Heart of King Blob'], a: ['hp', 'cdr', 'gold'] },
+  hunt: { by: 'wolf', b: each(3), tint: 0xff8a70, n: ['붉은 갈기의 송곳니', "Redmane's Fang"], a: ['atk', 'crit', 'leech'] },
+  crate: { by: 'golem', b: 'coat3', ic: 'coat', c: '#b8763a', n: ['걸어 다니는 상자', 'The Walking Crate'], a: ['hp', 'def', 'gold'] },
+  bones: { by: 'skWarrior', b: each(3), tint: 0xfff0cc, n: ['뼈 장군의 지휘봉', "The Bone General's Baton"], a: ['crit', 'critDmg', 'dmg3'] },
+  leap: { by: 'frog', b: 'wing', ic: 'boot', c: '#4f9a4c', n: ['천 번 접힌 다리', 'Thousand-fold Legs'], a: ['spd', 'atk', 'inkRe'] },
+  rime: { by: 'wolfIce', b: each(3), tint: 0x9fd8ff, n: ['겨울 이빨', 'Wintertooth'], a: ['atk', 'critDmg', 'cdr'] },
+  black: { by: 'soldierBlack', b: 'coat4', ic: 'cloak', c: '#3a3560', n: ['검은 근위대의 망토', 'Cloak of the Black Guard'], a: ['def', 'spd', 'ink'] },
+  stone: { by: 'golemRock', b: 'coat5', ic: 'shield', c: '#7a7078', n: ['산을 진 등껍질', "The Mountain-bearer's Shell"], a: ['hp', 'def', 'inkRe'] },
+  flock: { by: 'craneQueen', b: 'wing', ic: 'wing', c: '#d0609a', n: ['여왕의 깃', "The Queen's Feather"], a: ['ink', 'inkRe', 'dmg2'] },
+  quote: { by: 'librarian', b: 'lens', ic: 'book', c: '#6a4aa0', n: ['사서의 인용문', "The Librarian's Quotation"], a: ['cdr', 'crit', 'atk'] },
+  quake: { by: 'mountain', b: 'coat5', ic: 'quake', c: '#8a6a4a', n: ['움직이는 산의 가슴판', 'Breastplate of the Walking Mountain'], a: ['def', 'hp', 'spd'] },
+  ember: { by: 'emberBloom', b: each(4), tint: 0xffa050, n: ['불타는 목차', 'The Burning Index'], a: ['atk', 'critDmg', 'leech'] },
+  pull: { by: 'frogKing', b: 'rule', ic: 'grab', c: '#3f8a5a', n: ['천 겹 개구리의 혀', "The Thousandfold Frog's Tongue"], a: ['atk', 'hp', 'gold'] },
+  crown: { by: 'king', b: 'stamp', ic: 'crown', c: '#d79a1a', n: ['납작왕의 왕관', "The Flat King's Crown"], a: ['dmg2', 'crit', 'ink'] },
+};
+export const uniqOf = (by) => Object.keys(UNIQ).find((k) => UNIQ[k].by === by);
+// cls: weapon classes that may be asked for, the first one counts.
+export function rollUniq(id, l, cls = ['sword']) {
+  const U = UNIQ[id], b = typeof U.b === 'string' ? U.b : U.b[cls[0]] || U.b.sword; return { u: (uid++).toString(36), b, r: 5, l, p: 0, a: U.a.map((s) => [s, +((STATS[s].b + STATS[s].g * l) * (1.15 + Math.random() * 0.2)).toFixed(1)]), g: id, q: id, lock: true };
 }

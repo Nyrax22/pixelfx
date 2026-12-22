@@ -2,7 +2,7 @@
 import { World } from './world.js';
 import { WindowMap, StreamLevel } from './stream.js';
 import { CU } from './mesh.js';
-import { RES, FOOD, BUFFS, NODES, KIND, WORK, WILD, RAID, CHIEFS, LOOT, DAY, RULES, BUILD, ILV } from './data.js';
+import { RES, FOOD, BUFFS, NODES, KIND, WORK, WILD, LOOT, DAY, RULES, BUILD, ILV } from './data.js';
 import { VERSES, VR, rollVerses, MORE } from './verses.js';
 import { GOALS, OLD, goalAt } from './goals.js';
 import { val } from './meta.js';
@@ -55,7 +55,7 @@ export class Isle {
   // Felled trees stay felled until their day comes.
   prep(M, c) { const k = c.cx + ',' + c.cz, q = this.sv.cut[k]; if (!q) return; let n = 0; for (const id in q) if (q[id] <= this.sv.day) delete q[id]; else n++; if (!n) { delete this.sv.cut[k]; return; } let o = 0; for (const p of M.props) if (!((p.id ?? p.pid) in q)) M.props[o++] = p; M.props.length = o; }
   chunk(c, up) {
-    const g = this.g; if (up) { for (const o of c.ents) { if (o.type === 'enemy') continue; const th = makeThing(g, { ...o, ...(o.role ? ROLE[o.role] : null), key: o.key ?? `v${this.sv.vol}:${o.poi?.id ?? c.key}:${o.id}` }); if (!th || th.gone) continue; th.ck = c.key; (th.npc ? g.npcs : g.things).push(th); } for (const b of this.sv.builds) if (Math.floor(b.x / CU) === c.cx && Math.floor(b.z / CU) === c.cz) this.raise(b, c.key); const p = this.sv.pack; if (p && Math.floor(p.x / CU) === c.cx && Math.floor(p.z / CU) === c.cz) this.bundle(c.key); return; }
+    const g = this.g; if (up) { for (const o of c.ents) { if (o.type === 'enemy') continue; const th = makeThing(g, { ...o, ...(o.role ? ROLE[o.role] : null), key: o.key ?? `v${this.sv.vol}:${o.poi?.id ?? c.key}:${o.id}` }); if (!th || th.gone) continue; th.ck = c.key; (th.npc ? g.npcs : g.things).push(th); } for (const b of this.sv.builds) if (Math.floor(b.x / CU) === c.cx && Math.floor(b.z / CU) === c.cz) this.raise(b, c.key); const p = this.sv.pack; if (p && Math.floor(p.x / CU) === c.cx && Math.floor(p.z / CU) === c.cz) this.bundle(c.key); const q = this.sv.spoil; if (q && Math.floor(q.x / CU) === c.cx && Math.floor(q.z / CU) === c.cz && !g.things.some((o) => o.key === 'spoils' && !o.gone)) this.box(c.key); return; }
     for (const l of [g.things, g.npcs]) for (const q of l) if (q.ck === c.key && !q.gone) q.remove(); for (const [k, w] of this.wild) if (w.ck === c.key && w.list.every((e) => e.dead || e.gone || !e.aggro)) { for (const e of w.list) if (!e.dead && !e.gone) { e.remove(); e.dead = true; } this.wild.delete(k); }
   }
   raise(b, ck) { const g = this.g, th = makeThing(g, { type: 'built', b, x: b.x, z: b.z, r: b.r, ck, key: 'b' + b.x + ',' + b.z }); if (th) { g.things.push(th); this.built.set(b, th); } return th; }
@@ -78,12 +78,7 @@ export class Isle {
   st() { return this.g.stats(this.g.hero.id); }
   // Extra force of a blow that depends on the moment.
   force(st, src) { const q = this.S.heroes[src.id]; return st.last && q ? 1 + st.last * (1 - clamp(q.hp / st.hp)) : 1; }
-  wildLv(x, z) { return Math.max(1, Math.round(this.W.zone(x / 2, z / 2) + (this.sv.day - 1) * 0.4 + this.tough)); }
-  raidLv() { const h = this.g.hero; return Math.max(1, Math.round(0.4 + 1.45 * this.sv.day + this.tough + this.wildLv(h.x, h.z) * 0.12)); }
-  // How hard raiders hit: the first night is gentle, by the third they mean it.
-  get bite() { const d = this.sv.day + (this.sv.vol - 1) * 6; return Math.min(2.2, 1.75 + 0.15 * d) + 0.03 * Math.max(0, d - 4); }
-  // How many more raiders dare to strike at once.
-  get fury() { const d = this.sv.day + (this.sv.vol - 1) * 6; return this.night ? 1 + (d > 1 ? 1 : 0) + (d > 4 ? 1 : 0) + (d > 9 ? 1 : 0) : 0; }
+  wildLv(x, z, day = this.sv.day) { return Math.max(1, Math.round(this.W.zone(x / 2, z / 2) + (day - 1) * 0.4 + this.tough)); }
   has(id, n = 1) { return ((id in FOOD ? this.sv.food[id] : this.sv.res[id]) || 0) >= n; }
   amount(id) { return (id in FOOD ? this.sv.food[id] : this.sv.res[id]) || 0; }
   cost(r) { const k = r.grow ? r.grow ** (this.sv.made[r.id] || 0) : 1, o = {}; for (const id in r.c) o[id] = Math.ceil(r.c[id] * k); return o; }
@@ -95,20 +90,11 @@ export class Isle {
   step(dt, rdt) {
     const g = this.g, h = g.hero; if (!this.warm) { this.warm = true; if (this.night) this.plot(true); } if (!g.lock) { this.clock(dt); this.body(dt); this.jobs(dt); } this.wT -= dt; if (this.wT <= 0) { this.wT = 0.4; this.roam(); this.look(); } this.tT -= rdt; if (this.tT <= 0) { this.tT = 0.1; this.eye(); } this.raid(dt); this.bash(dt); this.powers(dt); this.goals(dt); this.sT -= rdt; if (this.sT <= 0 && !g.inCombat && !g.lock) { this.sT = 60; g.save(); } if (h.state === 'dead') this.stopPlan?.(true);
   }
-  light(now) { const v = this.sv.t, d = this.level.day; d.t = v < DAY.dusk ? 0.12 + 0.42 * (v / DAY.dusk) : 0.54 + 0.06 * clamp((v - DAY.dusk) / 23); d.n = v < DAY.dusk ? 0 : smooth(DAY.dusk, DAY.night + 8, v) * (1 - smooth(DAY.dawn - 6, DAY.len, v)); if (v > DAY.dawn - 6) d.t = 0.12; d.d = Math.max(0, 1 - Math.abs(v - DAY.dusk - 6) / 26, 1 - Math.abs(v - DAY.dawn) / 14, v < 16 ? 1 - v / 16 : 0); if (now) this.level.sky(0, true); }
+  light(now) { const v = this.sv.t, d = this.level.day; d.t = v < DAY.dusk ? 0.12 + 0.42 * (v / DAY.dusk) : 0.54 + 0.06 * clamp((v - DAY.dusk) / 23); d.n = v < DAY.dusk ? 0 : smooth(DAY.dusk, DAY.night + 8, v) * (1 - smooth(DAY.dawn - 6, DAY.len, v)); if (v > DAY.dawn - 6) d.t = 0.12; d.moon = this.moon; d.d = Math.max(0, 1 - Math.abs(v - DAY.dusk - 6) / 26, 1 - Math.abs(v - DAY.dawn) / 14, v < 16 ? 1 - v / 16 : 0); if (now) this.level.sky(0, true); }
   clock(dt) {
     const sv = this.sv, o = sv.t, pass = (q) => o < q && sv.t >= q; sv.t += dt; if (pass(DAY.dusk)) this.dusk(); if (pass(DAY.night)) this.plot(); if (pass(DAY.dawn)) this.dawn(); if (sv.t >= DAY.len) { sv.t -= DAY.len; sv.day++; this.morning(); } this.light();
   }
-  dusk() { const g = this.g; g.sfx('horn'); this.bark('dusk'); g.ui.omen?.(this.bossNight ? 'boss' : 'dusk'); g.save(); }
   morning() { const g = this.g; g.ui.omen?.('day'); g.st_ = 0; this.S.st.days = Math.max(this.S.st.days || 0, this.sv.day); this.g.ui.last.trk = null; g.save(); }
-  // What comes tonight. late: the run was loaded in the middle of a night.
-  plot(late) {
-    const sv = this.sv, day = sv.day, left = DAY.dawn - sv.t, D = day + (sv.vol - 1) * 4, B = (5 + 6 * Math.min(4, D) + 4.5 * Math.max(0, D - 4)) * this.rule.foe * (1 + 0.25 * this.g.mates.length), big = this.bossNight && sv.chiefDay !== day, at = day < 3 ? [2, 31, 60] : [2, 24, 45, 65], w4 = day < 3 ? [0.3, 0.33, 0.37] : [0.22, 0.24, 0.26, 0.28]; this.waves = at.map((q, i) => ({ t: q - (late ? sv.t - DAY.night : 0), b: B * w4[i] * (big ? 0.62 : 1) })).filter((w) => w.t > -4 && w.t < left - 6); if (big && !this.chief) this.waves.unshift({ t: late ? 3 : 6, chief: true }); this.g.ui.omen?.(big ? 'chief' : 'night'); if (big) this.g.sfx('war'); this.g.audio?.music(this.song(), 2); this.duskJobs();
-  }
-  dawn() {
-    const g = this.g, sv = this.sv; this.waves = []; g.sfx('bell'); for (const e of this.mobs) { if (e.dead || e.gone || e === this.chief) continue; e.burnt = true; for (let i = 0; i < 9; i++) g.parts.add({ x: e.x + (R() - 0.5) * e.r * 2, y: e.dy + R() * e.h, z: e.z, vy: 2 + R() * 2, life: 0.6 + R() * 0.4, size: 0.8, size1: 0.1, f: F.flame, color: 0xffb04a, add: 1 }); e.noLoot = true; e.hp = 0; e.die({}); } this.mobs.clear(); if (this.chief && !this.chief.dead) this.mobs.add(this.chief);
-    const gold = Math.round((14 + 7 * sv.day + this.tough * 3) * (this.bossNight ? 2 : 1)); g.addGold(gold); g.gainXp(14 + 12 * sv.day * (1 + this.tough * 0.1)); g.audio?.music(this.song(), 3); g.toast([`${sv.day}일째 밤을 버텼습니다! 금화 +${gold}`, `You made it through night ${sv.day}! Gold +${gold}`], 'crown'); this.S.st.nights = (this.S.st.nights || 0) + 1; this.mend?.(); for (const m of g.mates) if (m.state === 'dead') { if (!m.ctl.order) m.ctl.rejoin(true); m.ctl.wake(0.5); } this.dawnJobs(); this.bark('dawn'); g.found?.('dawn', sv.day); this.offer(3, { luck: 0.1 * sv.day ** 0.5 }, 1.6);
-  }
   // The hush of the place: waves at the shore, crickets after dark.
   air() { const h = this.g.hero, W = this.W; if (!h) return 'field'; const x = h.x / 2, z = h.z / 2; if (W.at(W.D, x, z) < 7) return 'sea'; return this.night ? 'night' : ['field', 'wood', 'night', 'wind', 'castle', 'castle'][W.biome(x, z)]; }
   song() { const h = this.g.hero, b = h ? this.W.biome(h.x / 2, h.z / 2) : 0; return this.night ? 'night' : ['meadow', 'grove', 'grave', 'peak', 'gate', 'castle'][b]; }
@@ -193,29 +179,10 @@ export class Isle {
     if (live > 13 || this.g.boss) return; for (const c of this.level.chunks.values()) { if (!c.ready || this.level.gap(c.cx, c.cz, h.x, h.z) > 38) continue; for (const p of this.packs(c)) { if (this.wild.has(p.key) || sv.dead[p.key] > sv.day) continue; const d = Math.hypot(p.x - h.x, p.z - h.z); if (d < 23 || d > 40 || this.lit(p.x, p.z)) continue; delete sv.dead[p.key]; this.settle(p); return; } }
   }
   settle(p) {
-    const sv = this.sv, day = sv.day + (sv.vol - 1) * 12, k = weighted(WILD[p.b].filter((q) => q[2] <= day), R()), d = ENEMIES[k], one = d.big || d.flee, n = one ? 1 : ri(1, 2) + (R() < 0.4 ? 1 : 0) + (day > 6 && R() < 0.4 ? 1 : 0), lv = this.wildLv(p.x, p.z), list = [], el = day > 1 && !d.flee && R() < 0.05 + day * 0.004; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + R(), e = this.g.spawn(k, p.x + (n > 1 ? Math.cos(a) * 1.9 : 0), p.z + (n > 1 ? Math.sin(a) * 1.9 : 0), { lv, elite: el && !i ? (R() < 0.5 ? '2D' : '3D') : null, leash: 26 }); e.pack = p.key; list.push(e); } this.wild.set(p.key, { ck: p.ck, list });
+    const sv = this.sv, day = sv.day + (sv.vol - 1) * 12, k = weighted(WILD[p.b].filter((q) => q[2] <= day), R()), d = ENEMIES[k], one = d.big || d.flee, n = one ? 1 : ri(1, 2) + (R() < 0.4 ? 1 : 0) + (day > 6 && R() < 0.4 ? 1 : 0), lv = this.wildLv(p.x, p.z), list = [], el = day > 1 && !d.flee && R() < 0.05 + day * 0.004; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + R(), e = this.g.spawn(k, p.x + (n > 1 ? Math.cos(a) * 1.9 : 0), p.z + (n > 1 ? Math.sin(a) * 1.9 : 0), { lv, elite: el && !i ? (R() < 0.5 ? '2D' : '3D') : null, leash: 26 }); e.pack = p.key; this.brand(e); list.push(e); } this.wild.set(p.key, { ck: p.ck, list });
   }
   // Somewhere just out of sight from which the hero can be reached.
   spot(min = 17, max = 23, fly) { const L = this.level, h = this.g.hero; for (let i = 0; i < 30; i++) { const a = R() * TAU, d = min + R() * (max - min), x = h.x + Math.cos(a) * d * 1.15, z = h.z + Math.sin(a) * d * 0.92; if (!L.map.loaded(x, z) || this.lit(x, z, 0.8)) continue; if (!fly && (!L.dryAt(x, z, 0.8) || !L.flowDir(x, z, false))) continue; return { x, z }; } return null; }
-  raid(dt) {
-    const g = this.g, h = g.hero; if (this.waves.length && !g.lock && h.state !== 'dead') { for (const w of this.waves) w.t -= dt; const w = this.waves[0]; if (w.t <= 0) { this.waves.shift(); if (w.chief) this.callChief(); else this.wave(w.b); } }
-    for (const e of this.mobs) { if (e.dead || e.gone) { this.mobs.delete(e); continue; } if (h.state !== 'dead' && !g.lock && h.distTo(e) > 46) { const s = this.spot(17, 22, e.fly); if (s) { e.x = s.x; e.z = s.z; this.level.ground(e, true); e.air = e.alt; } } }
-    if (this.chief?.dead) this.chief = null;
-  }
-  wave(b) {
-    const g = this.g, h = g.hero, day = this.sv.day + (this.sv.vol - 1) * 12, lv = this.raidLv(), I = this; this.level.updateFlow(h.x, h.z, false, 36); const l = RAID.filter((q) => q[2] <= day && q[2] > day - 16), out = []; let left = b; for (let i = 0; i < 40 && left > 0.6 && out.length + this.mobs.size < 12; i++) { const q = l[Math.floor(R() * l.length)]; if (q[1] > left + 0.6) continue; left -= q[1]; out.push(q[0]); } if (day === 1 && !this.waves.length) out.push('+slime'); /* the first night ends with something that has to be folded */ const up = 1 + Math.max(0, left) * 0.03; g.sfx('gust'); g.audio?.fight?.(true);
-    const dirs = day > 1 && out.length > 4 ? 2 : 1, camp = []; g.run_((function* () {
-      for (let i = 0; i < out.length; i++) {
-        let k = out[i], c = camp[i % dirs]; const star = k[0] === '+'; if (star) k = k.slice(1); if (!c) { c = I.spot(17, 22); if (c) camp[i % dirs] = c; } let s = c && I.beside(c, i); if (!s) { k = 'crane'; s = I.spot(16, 22, true); if (!s) continue; } if (g.isle !== I || !I.night) return;
-        const e = g.spawn(k, s.x, s.z, { lv, spawn: true, leash: 1e9, hpMul: up * (ENEMIES[k].hp < 50 ? 1.6 : 2.3) * (day > 1 ? 1 : 0.8), atkMul: I.bite, elite: star ? '2D' : day > 2 && R() < 0.03 + day * 0.007 ? (R() < 0.5 ? '2D' : '3D') : null }); e.raid = true; e.grim = day > 1; I.mobs.add(e); g.combat.ink(s.x, I.level.height(s.x, s.z), s.z, 8, 0x2a1f4a, 1.2); yield 0.1 + R() * 0.12;
-      }
-    })());
-  }
-  // Room for the i-th of a pack around the place where it gathers.
-  beside(c, i) { for (let k = 0; k < 8; k++) { const a = i * 2.4 + k * 0.8, q = 0.9 + Math.sqrt(i) * 1.15, x = c.x + Math.cos(a) * q, z = c.z + Math.sin(a) * q; if (this.level.dryAt(x, z, 0.6) && Math.abs(this.level.height(x, z) - this.level.height(c.x, c.z)) < 1) return { x, z }; } return c; }
-  callChief() {
-    const g = this.g, h = g.hero, n = Math.round(this.sv.day / this.rule.boss) - 1 + (this.sv.vol - 1) * 2, C = CHIEFS[((n % CHIEFS.length) + CHIEFS.length) % CHIEFS.length], lv = this.raidLv() + 2; this.level.updateFlow(h.x, h.z, false, 36); const s = this.spot(13, 19) || this.level.unfoldSpot(h.x + 12, h.z, 10) || { x: h.x + 6, z: h.z }; const e = g.spawn(C[0], s.x, s.z, { lv, spawn: true, leash: 1e9, hpMul: 21 * (1 + 0.25 * g.mates.length), atkMul: this.bite, s: ENEMIES[C[0]].big ? 1.55 : 2.1 }); Object.assign(e, { raid: true, chief: true, title: C[1], sub: ['밤의 우두머리', 'Chief of the Night'], brkMax: 130, xp: ENEMIES[C[0]].exp * 7, kbMul: 0.12 }); e.poiseMax = e.poise = 80; e.barrier = { dim: n % 2 ? '3D' : '2D', hp: e.maxHp * 0.12, max: e.maxHp * 0.12 }; this.chief = e; this.mobs.add(e); g.sfx('bossRoar', e); g.e.addShake(0.8); g.boss = e; g.ui.boss(e); g.audio?.music('boss_mountain', 0.6); g.combat.ring(s.x, 0, s.z, 6, 0xff5a4a, 0.8);
-  }
   // Whatever the raiders bump into on their way, they tear down.
   bash(dt) { const g = this.g; for (const e of g.enemies) { if (e.dead || !e.aggro || e.fly || e.asleep) continue; const b = e.hitC?.build; if (!b || !e.hitWall || b.gone || e.st.stun > 0 || e.st.freeze > 0 || e.broken > 0) { e.bashT = Math.max(0, (e.bashT || 0) - dt * 0.5); continue; } e.bashT = (e.bashT || 0) + dt; if (e.bashT > 0.7) { e.bashT = -0.25; e.pose('attack', 0.35); b.hurt(e.atk * (e.d.big || e.chief ? 2.2 : 1) * 0.8, e); } } }
   look() { // uncover the map
@@ -232,8 +199,8 @@ export class Isle {
   powers(dt) { const g = this.g, h = g.hero, st = this.st(); if (!st.orbit || h.state === 'dead') return; this.orb += dt * 3.4; for (const [e, q] of this.orbHit) { if (e.dead || q - dt <= 0) this.orbHit.delete(e); else this.orbHit.set(e, q - dt); } for (let i = 0; i < st.orbit; i++) { const a = this.orb + (i / st.orbit) * TAU, x = h.x + Math.cos(a) * 2.3, z = h.z + Math.sin(a) * 2.3; for (const e of g.enemies) if (!e.dead && !e.untouchable && !this.orbHit.has(e) && Math.hypot(e.x - x, e.z - z) < e.r + 0.55 && (g.flat || Math.abs(e.y - h.y) < 2.4)) { this.orbHit.set(e, 0.5); g.combat.hit(h, e, { m: 0.42, kb: 3, multi: 1, sub: 1, sfx: 'cut' }); } } }
   notes() { const g = this.g, h = g.hero, n = h.state === 'dead' ? 0 : this.st().orbit || 0; for (let i = 0; i < n; i++) { const a = this.orb + (i / n) * TAU, x = h.x + Math.cos(a) * 2.3, z = h.z + Math.sin(a) * 2.3; g.parts.put(x, h.dy + 1 + Math.sin(a * 2) * 0.12, z, 0.95, F.page, 0xfff6dc, 1, a * 1.5); g.parts.put(x, h.dy + 1, z, 1.3, F.dot, 0xffe08a, 0.4, 0, 1); } }
   onKill(e) {
-    const g = this.g, S = this.S, h = g.hero, st = this.st(); this.sv.kills++; if (st.mend) g.heal(h, st.hp * st.mend, true); if (e.noLoot && !e.chief) return; const gain = 1 + (e.elite ? 2 : 0); for (const [id, p, a, b] of LOOT[e.type] || []) if (R() < p * (e.elite ? 2 : 1)) this.pop(id, ri(a, b) * gain, e.x, e.gy, e.z, g.friends().sort((p, q) => p.distTo(e) - q.distTo(e))[0]);
-    if (e.elite && !e.noOffer) this.offer(2, { luck: 0.8 }, 1.1); if (!e.chief) return; this.sv.chiefDay = this.sv.day; g.boss = null; g.ui.boss(null); g.slow(0.2, 1.4); g.flash(0.6); g.audio?.music(this.song(), 2); const lv = e.level; for (let i = 0; i < 2; i++) g.drop(e.x, e.z, { item: rollItem(lv + 1, { r: i ? 2 : R() < 0.35 ? 3 : 2, cls: g.classes() }) }); g.drop(e.x, e.z, { gem: 4 + S.sv.vol * 2 }); g.coins(e.x, e.dy + 1, e.z, 60 + 25 * this.sv.day); S.st.chiefs = (S.st.chiefs || 0) + 1; g.toast([`${josa(e.title[0], '을', '를')} 쓰러뜨렸습니다!`, `${e.title[1]} has fallen!`], 'crown'); this.offer(3, { luck: 2, least: 1 }, 2.2); g.found?.('chief', e.type);
+    const g = this.g, S = this.S, h = g.hero, st = this.st(); this.sv.kills++; const T = this.sv.tally; if (T && e.raid && !e.chief && !e.burnt) T.k++; if (st.mend) g.heal(h, st.hp * st.mend, true); if (e.noLoot && !e.chief) return; const gain = 1 + (e.elite ? 2 : 0); for (const [id, p, a, b] of LOOT[e.type] || []) if (R() < p * (e.elite ? 2 : 1)) this.pop(id, ri(a, b) * gain, e.x, e.gy, e.z, g.friends().sort((p, q) => p.distTo(e) - q.distTo(e))[0]);
+    if (e.elite && !e.noOffer) this.offer(2, { luck: 0.8 }, 1.1); if (!e.chief) return; this.sv.chiefDay = this.sv.day; g.boss = null; g.ui.boss(null); g.slow(0.2, 1.4); g.flash(0.6); g.audio?.music(this.song(), 2); const lv = e.level; for (let i = 0; i < 2; i++) g.drop(e.x, e.z, { item: rollItem(lv + 1, { r: i ? 2 : R() < 0.35 ? 3 : 2, cls: g.classes() }) }); g.drop(e.x, e.z, { gem: 4 + S.sv.vol * 2 }); g.coins(e.x, e.dy + 1, e.z, 60 + 25 * this.sv.day); this.relic(e.type, e.x, e.z, lv + 1); S.st.chiefs = (S.st.chiefs || 0) + 1; g.toast([`${josa(e.title[0], '을', '를')} 쓰러뜨렸습니다!`, `${e.title[1]} has fallen!`], 'crown'); this.offer(3, { luck: 2, least: 1 }, 2.2); g.found?.('chief', e.type);
   }
 
   /* ---------- making things ---------- */
