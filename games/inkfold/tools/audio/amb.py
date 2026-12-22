@@ -69,8 +69,19 @@ def place(name):
         for _ in range(150): n = 60 + R.integers(200); add(y, R.normal(0, 1, n) * np.exp(-np.arange(n) / 30), R.random() * 18, R.random() ** 3)
         return air(70, 330, ((2, .5, 0), (5, .3, 1)), .3) * .6 + whistle(410, .4, ((1, .4), (2, 2)), 40) * np.clip(.2 + .4 * np.sin(2 * np.pi * 3 * t / 18), 0, None) * .35 + wet(y, 1.2, .3) * .35, -33
 
+    if name == 'sea':
+        y = np.zeros(L); foam = signal.sosfilt(signal.butter(1, (1100, 5200), 'bp', fs=SR, output='sos'), np.tile(R.normal(0, 1, L), 2))[L:]; body = signal.sosfilt(signal.butter(2, (90, 620), 'bp', fs=SR, output='sos'), np.tile(R.normal(0, 1, L), 2))[L:]; foam /= foam.std(); body /= body.std()
+        for at, d, g in ((0, 6.4, 1), (5.1, 5.6, .7), (10.2, 7, .95), (15.1, 5.2, .6)):
+            n = int(d * SR); u = np.linspace(0, 1, n); i = (int(at * SR) + np.arange(n)) % L; e = np.where(u < .38, (u / .38) ** 2, ((1 - u) / .62) ** 1.7); q = np.where(u < .42, (u / .42) ** 5, ((1 - u) / .58) ** 1.3); np.add.at(y, i, (body[i] * e * .8 + foam[i] * q * .55) * g)
+        z = np.zeros(L)
+        for at, g in ((3.2, 1), (3.9, .7), (12.6, .8)): add(z, chirp(1750, 1180, .34, 60), at, g); add(z, chirp(1600, 1120, .22, 50), at + .42, g * .7)
+        return y + wet(z, 2.4, .9) * .12 + air(120, 500, ((2, .3, 0),), .3) * .12, -29
+    if name == 'fire':
+        y = np.zeros(L)
+        for _ in range(420): n = 40 + R.integers(260); f = R.uniform(700, 4200); u = np.arange(n) / SR; add(y, (R.normal(0, 1, n) * .7 + np.sin(2 * np.pi * f * u)) * np.exp(-u / R.uniform(.0006, .003)), R.random() * 18, .12 + R.random() ** 5 * 2.2)
+        return y * .5 + air(70, 420, ((9, .3, 0), (23, .25, 1), (41, .2, 2)), .1) * .16 + air(1500, 5000, ((5, .3, 1),), .3) * .03, -29
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    for n in ('field', 'wood', 'night', 'library', 'wind', 'cave', 'castle'):
+    for n in sys.argv[2:] or ('field', 'wood', 'night', 'library', 'wind', 'cave', 'castle', 'sea', 'fire'):
         x, lu = place(n); x = x[None] * 10 ** ((lu - loudness(np.tile(x, 1)[None])) / 20); x = np.clip(x, -.9, .9); p, q = int(PRE * SR), int(POST * SR); encode(np.concatenate([x[:, -p:], x, x[:, :q]], 1), os.path.join(out, f'amb_{n}.mp3'), 32000, ['-q', '2', '-m', 'm', '--abr', '56']); print(n, round(float(np.abs(x).max()), 3), os.path.getsize(os.path.join(out, f'amb_{n}.mp3')) // 1024, 'KB')

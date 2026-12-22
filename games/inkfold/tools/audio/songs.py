@@ -243,6 +243,71 @@ def battle():
     s.roll('timp', 124, 4, 40, 50, 108); return s
 
 
+# The island after dark: a clock, a heartbeat, and the main theme turned to the minor.
+@song
+def night():
+    s = Song('night', 92, seed=21, target=-19, room=2.9)
+    inst(s, pz=('pizz', -7, -.25, .35), cel=('celesta', -9, .35, .5), cl=('clar', -3, .15, .4), bsn=('bassoon', -8, -.1, .35), horn=('horn', -4, -.25, .45), vln=('strings', -6, -.2, .45), str=('trem', -13, 0, .45, dict(hp=190)), choir=('oohs', -12, 0, .6, dict(hp=200)), cb=('cbass', -8, 0, .25), harp=('harp', -10, .3, .45), tk=('taiko', -10, 0, .4, dict(sus=False)), bell=('bells', -13, .2, .6)); kit(s, 'clock', 0, -17, .4)
+    A = 'Dm | Dm | Bb | A7 | Dm | F | Gm | A7'; B = 'Gm | C | F | Bb | Gm | Dm/A | Em7b5 | A7'
+    ma = 'd4q a4q. g4e f4q | e4e f4e e4e c+4e d4h | d4q b-4q. a4e f4q | a4e g4e f4e e4e c+4h | a4q d5q. e5e f5q | e5e d5e c5e a4e c5h | b-4q d5q. c5e b-4q | a4e b-4e a4e g4e a4h'
+    mb = 'd5h. c5e b-4e | c5q. b-4e g4h | c5h. b-4e a4e | b-4q. a4e f4h | g4q b-4q d5q g5q | f5q. e5e d5h | e5q d5q b-4q g4q | a4h c+5h'
+    ct = 'd4h f4h | a4w | f4h d4h | e4h g4h | f4h a4h | a4h f4h | d4h g4h | c+4h e4h'
+    for b, m, c, k in ((0, ma, A, 0), (8, ma, A, 1), (16, mb, B, 2), (24, ma, A, 3)):
+        s.arp('pz', b, c, '0 - 2 1 - 2 0 -' if k < 2 else '0 2 1 2 0 2 1 3', .5, 45, 62, 3, 66, .5, chip='p3', cv=56); s.bass('cb', b, c, 'R@0/1.8 R@2.5/.4 5@3/.9' if k else 'R@0/3.6', 26, 78)
+        s.mel({0: 'cl', 1: ['cl', 'bsn'], 2: ['horn', 'vln'], 3: ['vln', 'cl']}[k], b, m, 84 + 3 * k, chip='p1', over=c)
+        if k: s.pad('choir', b, c, 55, 74, 4, 58 + 6 * k); s.mel('cel', b, 'r h d6e a5e f5q | r h a5e f5e d5q | r h f6e d6e b-5q | r h e6e c+6e a5q | r h f6e d6e a5q | r h c6e a5e f5q | r h d6e b-5e g5q | r h g6e e6e c+6q' if k != 2 else 'g5e b-5e d6q r h | g5e c6e e6q r h | a5e c6e f6q r h | f5e b-5e d6q r h | g5e b-5e d6q r h | f5e a5e d6q r h | g5e b-5e e6q r h | a5e c+6e e6q r h', 58, chip='p2', cv=42)
+        else: s.mel('cel', b, 'r w | r h a5e f5e d5q | r w | r h g5e e5e c+5q | r w | r h c6e a5e f5q | r w | r h e6e c+6e a5q', 52, chip='p2', cv=38)
+        if k > 1: s.pad('str', b, c, 53, 74, 4, 62)
+        if k == 3: s.mel('horn', b, ct, 78, chip=None); s.arp('harp', b, c, '0 1 2 3 4 3 2 1', .5, 50, 69, 4, 60, ring=.8)
+        s.drums('clock', b, 8, {76: 'x...x...', 77: '..x...x.'}, .5, 58)
+        for i in range(8):
+            for x, v in ((0, 84), (.5, 58)) if k else ((0, 62),): s.note('tk', (b + i) * 4 + x, .5, 41, v + 5 * k); s.C.setdefault('noi', []).append(((b + i) * 4 + x, 'k', (v - 8 + 5 * k) / 110))
+        s.note('bell', b * 4, 6, 50, 62)
+    return s
+
+
+# The Ember Bloom dances: an Andalusian cadence with castanets and claps.
+@song
+def boss_emberBloom():
+    s = Song('boss_emberBloom', 138, seed=22, target=-16.5, room=2.)
+    inst(s, gt=('nylon', -4, -.3, .25), g2=('steel', -9, .3, .25), tr=('trumpet', -5, .1, .4), t2=('trumpet', -9, .3, .4), vln=('strings', -4, -.2, .35), low=('strings', -6, .1, .25, dict(sus=False)), str=('strings', -10, 0, .4, dict(hp=170)), horn=('horn', -6, .25, .4), cb=('cbass', -6, 0, .2), choir=('choir', -11, 0, .5, dict(hp=190)), timp=('timp', -8, 0, .3), tk=('taiko', -6, 0, .25, dict(sus=False))); kit(s, 'pal', 48, -8, .25); kit(s, 'orc', 48, -9, .3)
+    A = 'Am | Am | G | G | F | F | E7 | E7'; B = 'Dm | Am | G | C | F | Bm7b5 | E7 | E7'
+    ma = 'e5q. f5e e5e d5e c5e b4e | c5e d5e e5h. | d5q. e5e d5e c5e b4e a4e | b4e c5e d5h. | c5q. d5e c5e b4e a4e g+4e | a4e b4e c5h. | b4e c5e b4e a4e g+4q b4q | e5h e4q r q'
+    mb = 'f5q. e5e d5q a5q | a5q. g5e e5h | g5q. f5e d5q b4q | e5h. r q | a5q. g5e f5q c5q | d5q f5q a5q. g+5e | b5h g+5h | a5e g+5e f5e d5e e5h'
+    for b, m, c, k in ((0, ma, A, 0), (8, ma, A, 1), (16, mb, B, 2), (24, ma, A, 3), (32, mb, B, 4)):
+        s.hits('gt', b, c, 'x..x..x. x..x.xxx', .5, 50, 69, 4, 84, .7, chip='p3', cv=62); s.bass('cb', b, c, 'R@0/1.4 R@1.5/1.4 5@3/.9', 28, 92)
+        if k: s.arp('g2', b, c, '0 1 2 3 2 1 2 3', .25, 57, 74, 4, 60, .5)
+        s.mel({0: 'tr', 1: ['tr', 'vln'], 2: ['vln', 'horn'], 3: ['tr', 't2', 'vln'], 4: ['vln', 'tr']}[k], b, m, 90 + k, chip='p1', over=c)
+        if k in (1, 3): s.mel('horn', b, 'a4w | e4h a4h | b4w | g4h b4h | a4w | f4h a4h | g+4w | b4h g+4h', 82, chip='p2', cv=60)
+        if k in (2, 4): s.mel('t2', b, 'd4w | e4h c4h | d4h g4h | g4w | f4h a4h | f4h d4h | e4h g+4h | b4h. r q', 78, chip='p2', cv=60); s.pad('choir', b, c, 57, 76, 4, 74)
+        if k: s.pad('str', b, c, 53, 73, 4, 66); s.ost('low', b, c, '0! - 0 0! - 0 0! 0', .5, 45, 80, .5)
+        s.drums('pal', b, 8, {85: 'x..xx.x. x..xxxxx', 39: '..x...x. ..x...x.' if k else '........'}, .5, 74)
+        if k: s.drums('orc', b, 8, {36: 'X..x..x. X..x..xx', 38: '....x... ....x.xx' if k > 1 else '........', 57: 'x' + '.' * 63}, .5, 78)
+        for i in range(8):
+            for x, p, v in ((0, 45, 100), (1.5, 43, 82), (3, 43, 90)): s.note('tk', (b + i) * 4 + x, .5, p, v)
+            if k > 1: s.note('timp', (b + i) * 4, .7, 45, 88)
+    s.roll('timp', 156, 4, 40, 44, 106); return s
+
+
+# The Frog King's own march: oom-pah in the reeds, croaked along by a guiro.
+@song
+def boss_frogKing():
+    s = Song('boss_frogKing', 132, seed=23, target=-16.5, room=1.8)
+    inst(s, tuba=('tuba', -3, 0, .25), bsn=('bassoon', -3, -.2, .3), cl=('clar', -5, .25, .35), pic=('piccolo', -12, .35, .4), tbn=('trombone', -4, .1, .35), tr=('muted', -8, .3, .35), xyl=('xylo', -9, -.35, .3), pz=('pizz', -7, .2, .3), str=('strings', -10, 0, .35, dict(hp=170)), horn=('horn', -8, -.25, .4), timp=('timp', -8, 0, .3)); kit(s, 'swamp', 0, -9, .2); kit(s, 'orc', 48, -9, .28)
+    A = 'Bb | Bb | Eb | F7 | Bb | Gm | C7 | F7'; B = 'Eb | Bb | Eb | Bb | Eb | D7 | Gm | F7'
+    ma = 'b-3e, f4e, b-4q a4e, b-4e, f4q | d4e, f4e, b-4e, d5e, c5e, b-4e, f4q | g4e, b-4e, e-5q d5e, c5e, b-4q | a4e, c5e, e-5e, c5e, a4q f4q | b-3e, f4e, b-4q a4e, b-4e, d5q | d5e, b-4e, g4e, b-4e, d5h | e4e, g4e, b-4e, g4e, e5q c5q | f5e, e-5e, c5e, a4e, f4q r q'
+    mb = 'e-4q. f4e g4q b-4q | f4q. g4e f4q d4q | e-4q. f4e g4q e-5q | d5h b-4h | g4q. a-4e b-4q e-5q | d5q c5q a4q f+4q | g4q. a4e b-4q d5q | c5q a4q f4h'
+    for b, m, c, k in ((0, ma, A, 0), (8, ma, A, 1), (16, mb, B, 2), (24, ma, A, 3), (32, mb, B, 4)):
+        s.bass('tuba', b, c, 'R@0/.7 5@2/.7' if k < 4 else 'R@0/.7 R@1/.4 5@2/.7 R@3/.4', 31, 98); s.hits('pz', b, c, '..x...x.' if k != 3 else '..x.x.x.', .5, 55, 72, 3, 78, .5, chip='p3', cv=60)
+        s.mel({0: 'bsn', 1: ['bsn', 'cl'], 2: ['tbn', 'bsn'], 3: ['cl', 'bsn', 'xyl'], 4: ['tbn', 'tr', 'horn']}[k], b, m, 94, chip='p1', over=c)
+        if k in (1, 3): s.mel('xyl' if k == 1 else 'pic', b, 'r h r e f5e d5e b-4e | r h. b-5e, f5e, | r h r e g5e e-5e b-4e | r h. c6e, a5e, | r h r e f5e d5e b-4e | r h. d6e, b-5e, | r h r e g5e e5e c5e | r h c6e, a5e, f5q', 76, chip='p2', cv=52)
+        if k in (2, 4): s.mel(['cl', 'pic'], b, 'g5e e-5e b-4e e-5e g5q r q | f5e d5e b-4e d5e f5q r q | g5e e-5e b-4e e-5e b-5q r q | f5e d5e f5e b-5e d6q r q | e-6e b-5e g5e b-5e e-6q r q | c6e a5e f+5e a5e d6q r q | b-5e g5e d5e g5e b-5q r q | a5e c6e e-6e c6e a5q r q', 72, chip='p2', cv=50); s.pad('str', b, c, 55, 74, 4, 68)
+        s.drums('swamp', b, 8, {73: '......x. ......xx', 74: '..x..... ..x.....', 75: 'x..x..x. ..x.x...' if k > 1 else '........ ........'}, .5, 82)
+        s.drums('orc', b, 8, {36: 'X...x... X...x...', 38: '..x...x. ..x...xx' if k else '..o...o. ..o...o.', 57: ('x' + '.' * 63) if k else '.' * 64}, .5, 76)
+        for i in range(8): s.note('timp', (b + i) * 4, .5, 46 if i != 3 and i != 7 else 41, 84)
+    return s
+
+
 @song
 def boss_craneQueen():
     s = Song('boss_craneQueen', 178, 3, seed=16, target=-16.5, room=2.2)

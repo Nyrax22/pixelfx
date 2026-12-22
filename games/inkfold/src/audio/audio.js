@@ -5,13 +5,12 @@ import { clamp } from '../core/math.js';
 import MUSIC from '../../assets/audio/music.json';
 import SFX from '../../assets/audio/sfx.json';
 const PRE = 0.1, ALOOP = 18, KEEP = 4;
-const ALIAS = { horn: 'arena', bell: 'chapter', chop: 'hit', mine: 'clank', rustle: 'step2', timber: 'gust', crumble: 'break', pluck: 'item', craft: 'anvil', stampit: 'levelup', zap: 'magicHit', place: 'thud' }; // until each has a sound of its own
 const AMB = { isle: 'field', title: 'field', prologue: 'field', hub: 'field', meadow: 'field', grove: 'wood', grave: 'night', crypt: 'library', peak: 'wind', cave: 'cave', gate: 'castle', castle: 'castle', tower: 'library' };
-const TUNED = new Set('perfect item heart gem rare chest bookmark levelup clear quest questDone ultReady skillup chapter decree potion swap down arena anvil'.split(' '));
-const OFTEN = { step: 90, step2: 90, hit: 24, coin: 45, spike: 40, splat: 40, uiMove: 40, crate: 40, shatter: 60, magicHit: 40, die: 40, slam: 60 };
+const TUNED = new Set('perfect item heart gem rare chest bookmark levelup clear quest questDone ultReady skillup chapter decree potion swap down arena anvil horn war bell craft stampit'.split(' '));
+const OFTEN = { step: 90, step2: 90, hit: 24, coin: 45, spike: 40, splat: 40, uiMove: 40, crate: 40, shatter: 60, magicHit: 40, die: 40, slam: 60, chop: 30, mine: 30, pluck: 45, crumble: 60, crash: 60, sizzle: 200 };
 const vol = (v) => v ** 1.6;
 export class Audio_ {
-  constructor(g) { this.g = g; this.ctx = null; this.tracks = new Map(); this.pos = {}; this.base = null; this.battle = false; this.now = null; this.seq = 0; this.last = {}; this.live = 0; this.acc = 0; this.amb = null; this.flat = false; this.dim = false; this.slowT = 0; if (window.InkfoldNative) this.unlock(); }
+  constructor(g) { this.g = g; this.ctx = null; this.tracks = new Map(); this.pos = {}; this.base = null; this.battle = false; this.now = null; this.seq = 0; this.last = {}; this.live = 0; this.acc = 0; this.amb = null; this.flat = false; this.dim = false; this.slowT = 0; this.airN = 0; this.glow = 0; if (window.InkfoldNative) this.unlock(); }
   // Browsers only allow sound after a touch or a key press.
   unlock() { if (!this.ctx) try { this.init(); } catch { this.dead = true; } if (this.ctx && this.ctx.state !== 'running' && !this.held) this.ctx.resume?.().catch(() => {}); }
   init() {
@@ -37,25 +36,30 @@ export class Audio_ {
     let b; try { b = await this.load(n); } catch { if (id === this.seq) { this.next = undefined; this.stop(fade); } return; } if (id !== this.seq) return; this.next = undefined; this.stop(fade); const c = this.ctx, len = MUSIC[n], t = c.currentTime + 0.05, at = (this.pos[n] || 0) % len; const q = (this.now = { n, t, at, len, s: [], g: [] });
     b.forEach((buf, i) => { const s = c.createBufferSource(), v = c.createGain(); s.buffer = buf; s.loop = true; s.loopStart = PRE; s.loopEnd = PRE + len; v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(1, t + Math.min(fade, 1) * (at ? 1 : 0.35) + 0.03); s.connect(v); v.connect(i ? this.m2 : this.m3); s.start(t, PRE + at); q.s.push(s); q.g.push(v); });
   }
-  stop(fade = 1) { const q = this.now, c = this.ctx; if (!q) return; this.now = null; const t = c.currentTime; if (!/^(boss_|battle)/.test(q.n)) this.pos[q.n] = (((q.at + t - q.t) % q.len) + q.len) % q.len; q.g.forEach((v) => { v.gain.cancelScheduledValues(t); v.gain.setTargetAtTime(0, t, fade / 3.2); }); q.s.forEach((s) => s.stop(t + fade * 1.7 + 0.1)); }
+  stop(fade = 1) { const q = this.now, c = this.ctx; if (!q) return; this.now = null; const t = c.currentTime; if (!/^(boss_|battle|night)/.test(q.n)) this.pos[q.n] = (((q.at + t - q.t) % q.len) + q.len) % q.len; q.g.forEach((v) => { v.gain.cancelScheduledValues(t); v.gain.setTargetAtTime(0, t, fade / 3.2); }); q.s.forEach((s) => s.stop(t + fade * 1.7 + 0.1)); }
   // Turning the page flat: the orchestra closes, the chip opens.
   fold(on) { this.flat = on; if (!this.ctx) return; const t = this.ctx.currentTime; this.m3.gain.setTargetAtTime(on ? 0 : 1, t, on ? 0.09 : 0.12); this.m2.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.07 : 0.1); this.av.gain.setTargetAtTime(on ? 0.12 : 1, t, 0.15); }
   // Time slows down: the music goes under water for a moment.
   slow(s) { if (!this.ctx) return; this.slowT = Math.max(this.slowT, s); }
   tone(f, k) { const t = this.ctx.currentTime; this.lp.frequency.setTargetAtTime(f, t, k); }
   tick(dt) {
-    if (!this.ctx) return; const g = this.g; if (this.slowT > 0) this.slowT -= dt; this.acc -= dt; if (this.acc > 0) return; this.acc = 0.06; const menu = g.ui.layers.length > 0 && !g.ui.ttl, f = this.slowT > 0 ? 620 : menu ? 1500 : 19000; if (f !== this.fq) { this.fq = f; this.tone(f, f > 9000 ? 0.22 : 0.05); } if (menu !== this.dim) { this.dim = menu; this.volumes(); } if (g.map && g.S?.map !== this.at_) this.place();
+    if (!this.ctx) return; const g = this.g; if (this.slowT > 0) this.slowT -= dt; this.acc -= dt; if (this.acc > 0) return; this.acc = 0.06; const menu = g.ui.layers.length > 0 && !g.ui.ttl, f = this.slowT > 0 ? 620 : menu ? 1500 : 19000; if (f !== this.fq) { this.fq = f; this.tone(f, f > 9000 ? 0.22 : 0.05); } if (menu !== this.dim) { this.dim = menu; this.volumes(); } if (g.map && g.S?.map !== this.at_) this.place(); if (g.isle) { if (--this.airN < 0) { this.airN = 20; const n = g.isle.air(); if (n !== this.amb?.n) this.place(n); } } if ((g.isle?.glow || 0) !== this.glow) this.hearth(g.isle?.glow || 0);
   }
 
   /* ---- the hush of a place ---- */
-  async place() {
-    const id = (this.at_ = this.g.S?.map), n = AMB[id] || null; if (!this.ctx || n === this.amb?.n) return; const old = this.amb, c = this.ctx; this.amb = { n }; if (old?.v) { old.v.gain.setTargetAtTime(0, c.currentTime, 0.5); old.s.stop(c.currentTime + 3); } if (!n) return; const me = this.amb; let b; try { b = await this.buf(`audio/amb_${n}.mp3`, 1, 24000); } catch { return; } if (this.amb !== me) return;
+  async place(n) {
+    const id = (this.at_ = this.g.S?.map); n ??= (id === 'isle' && this.g.isle?.air()) || AMB[id] || null; if (!this.ctx || n === this.amb?.n) return; const old = this.amb, c = this.ctx; this.amb = { n }; if (old?.v) { old.v.gain.setTargetAtTime(0, c.currentTime, 0.5); old.s.stop(c.currentTime + 3); } if (!n) return; const me = this.amb; let b; try { b = await this.buf(`audio/amb_${n}.mp3`, 1, 24000); } catch { return; } if (this.amb !== me) return;
     const s = c.createBufferSource(), v = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = PRE; s.loopEnd = PRE + ALOOP; v.gain.value = 0; v.gain.setTargetAtTime(1, c.currentTime, 0.9); s.connect(v); v.connect(this.av); s.start(0, PRE + Math.random() * ALOOP * 0.9); this.av.gain.setTargetAtTime(this.flat ? 0.12 : 1, c.currentTime, 0.1); me.s = s; me.v = v;
+  }
+
+  // A campfire close by crackles on top of that.
+  async hearth(v) {
+    this.glow = v; const c = this.ctx; if (!c) return; if (!this.fire) { if (!v) return; const me = (this.fire = {}); let b; try { b = await this.buf('audio/amb_fire.mp3', 1, 24000); } catch { this.fire = null; return; } const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = PRE; s.loopEnd = PRE + ALOOP; me.v = c.createGain(); me.v.gain.value = 0; s.connect(me.v); me.v.connect(this.av); s.start(0, PRE + Math.random() * 9); } this.fire.v?.gain.setTargetAtTime(this.glow * 1.5, c.currentTime, 0.3);
   }
 
   /* ---- effects ---- */
   sfx(name, v = 1, pan = 0, rate) {
-    if (!SFX[name] && ALIAS[name]) name = ALIAS[name]; const c = this.ctx, b = this.sprite, l = SFX[name]; if (!c || !b || !l || c.state !== 'running' || settings.sfx <= 0) return; const now = performance.now(), k = now - (this.last[name] || -1e9); if (k < (OFTEN[name] || 18)) return; this.last[name] = now; if (this.live > 26 && v < 0.6) return;
+    const c = this.ctx, b = this.sprite, l = SFX[name]; if (!c || !b || !l || c.state !== 'running' || settings.sfx <= 0) return; const now = performance.now(), k = now - (this.last[name] || -1e9); if (k < (OFTEN[name] || 18)) return; this.last[name] = now; if (this.live > 26 && v < 0.6) return;
     const [at, len] = l[l.length > 1 ? (Math.random() * l.length) | 0 : 0], s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = rate || (TUNED.has(name) ? 1 : 0.95 + Math.random() * 0.1); a.gain.value = clamp(v, 0, 1.4); s.connect(a); const to = this.flat ? this.s2 : this.s3; if (pan && !this.flat && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; a.connect(p); p.connect(to); } else a.connect(to); this.live++; s.onended = () => { this.live--; a.disconnect(); }; s.start(0, this.off + at, len / s.playbackRate.value + 0.02); if (name === 'perfect') this.slow(0.8);
   }
   // Letters being set, one soft blip at a time; everyone has their own pitch.

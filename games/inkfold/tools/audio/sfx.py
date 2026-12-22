@@ -434,6 +434,90 @@ for _n, _f in (('vA', 1.), ('vB', .72), ('vC', 1.36)):   # voices: a soft vowel-
     FX[_n] = (_v, -14., 1)
 
 
+# ---- the island: work, buildings, nights ----
+def wood(v=1., d=.16, ring=1.):   # a trunk or a plank that was struck
+    return mix((modes(d, [f * v for f in (318, 742, 1160, 1890, 2740)], (.034 * ring, .03 * ring, .022, .014, .009), (1, .9, .6, .45, .3)), .8), (tone(.11, 190 * v, 88 * v, .03, curve=.015), .8))
+
+
+def grains(n, d, lo, hi, g=.45, p=1.6): return [(filt(N(.012), lo * (1 + R.random()), hi) * ad(.012, .0003, .0035), R.uniform(.25, 1) * g, R.random() ** p * d) for _ in range(n)]  # noqa: E302
+
+
+def creak(d, r0, r1, fs=(410, 870, 1480)):
+    """fibres that stick and slip: a train of ticks through the resonances of the wood"""
+    n = int(d * SR); k = np.arange(0, n + 1800, 900); f = np.linspace(r0, r1, n) * (1 + .14 * np.interp(np.arange(n), k, R.normal(0, 1, len(k)))); x = np.zeros(n); i = np.nonzero(np.diff(np.floor(np.cumsum(f) / SR), prepend=0) > 0)[0]; x[i] = .5 + R.random(len(i)); y = sum(filt(x, q * .86, q * 1.16) for q in fs); return y / (np.abs(y).max() + 1e-9)
+
+
+@fx('chop', -2, 3)
+def _(i): v = var(i, .11); return drive(mix((filt(N(.02), 1400, 8500) * ad(.02, .0003, .004), 1.3), (wood(v), 1.1), (filt(N(.07), 500, 2600) * ad(.07, .0008, .014), .7), *grains(5, .11, 1800, 9000, .4)), 1.5)
+
+
+@fx('mine', -4, 3)
+def _(i): v = var(i, .12); return mix((modes(.3, [f * v for f in (1760, 2810, 4230, 6150, 7900)], (.06, .075, .045, .03, .02), (.8, 1, .6, .4, .25)), .42), (filt(N(.02), 1800, 10000) * ad(.02, .0003, .004), 1.), (filt(N(.09), 350, 2200) * ad(.09, .0008, .018), .9), (tone(.1, 210 * v, 95, .028, curve=.015), .8), *grains(8, .2, 700, 5200))
+
+
+@fx('rustle', -7, 2)
+def _(i): v = var(i, .2); return mix((rustle(.3, 1500, 1500 * v, 7000, bell(.3, .3)), .9), (swish(.26, 900 * v, 2600 * v, .8, bell(.26, .35)), .45), *[(tone(.04, 500 * v, 900 * v, .012, end=.03), .16, .05 + .06 * k) for k in range(2)])
+
+
+@fx('timber', -2)   # the trunk gives way ...
+def _(i): return mix((filt(N(.05), 700, 7000) * ad(.05, .0004, .009), 1.2), (wood(.8, .2, 1.6), .9), (creak(.55, 20, 66) * bell(.55, .8, .8, 1.), 1.05, .06), (swish(.62, 300, 900, .8, bell(.62, .86), mid=620), .8, .12), (rustle(.6, 900, 1600, 6500, bell(.6, .82)), .5, .14))
+
+
+@fx('crash', 0)   # ... and lands
+def _(i): return drive(mix((tone(.42, 105, 38, .1, curve=.03), 1.3), (filt(N(.2), 120, 900) * ad(.2, .001, .05), 1.), (rustle(.68, 1900, 1200, 6800, ad(.68, .004, .17)), .95), (swish(.5, 1900, 700, .9, ad(.5, .01, .13)), .5), *[(wood(R.uniform(.7, 1.5), .1), R.uniform(.2, .5), .01 + R.random() * .14) for _ in range(4)]), 1.3)
+
+
+@fx('crumble', -1, 2)
+def _(i):
+    y = [(tone(.32, 130, 45, .075), 1.1), (filt(N(.25), 180, 1400) * ad(.25, .001, .06), 1.)]
+    for _ in range(15): f = R.uniform(480, 1900); y.append((modes(.07, (f, f * 1.7, f * 2.6), (.016, .011, .007)), R.uniform(.2, .6), .015 + R.random() ** 1.5 * .42))
+    return mix(*y, *grains(16, .5, 600, 4200, .5))
+
+
+@fx('pluck', -8)
+def _(i): return mix((tone(.075, 430, 1080, .022, end=.042), .85), (modes(.12, (1568, 3136), (.034, .016)), .3, .02), (filt(N(.008), 2500, 9000) * ad(.008, .0003, .002), .3))
+
+
+@fx('craft', -2)
+def _(i): t = T(.17); saw = filt(N(.17), 900, 5200) * bell(.17, .5, .6, .8) * (.45 + .55 * signal.sawtooth(2 * np.pi * 44 * t)); return verb(mix((wood(1.3, .12), .8), (wood(1.5, .12), .85, .12), (saw, .55, .22), (saw[::-1], .5, .36), (wood(1.05, .18, 1.3), 1.1, .52), (filt(N(.02), 1500, 9000) * ad(.02, .0004, .005), .7, .52), (gm(9, [(.56, .6, 86, 84), (.63, .8, 93, 82)], 1.6), .5)), .16, 1.1, .4)
+
+
+@fx('place', -2)
+def _(i): return drive(mix((tone(.2, 150, 60, .045), 1.1), (wood(.9, .18, 1.2), .9), (filt(N(.06), 300, 1800) * ad(.06, .001, .014), .8), (wood(1.3, .1), .5, .075), (rustle(.2, 800, 1500, 6000, ad(.2, .004, .05)), .4, .02)), 1.4)
+
+
+@fx('stampit', -1)
+def _(i): return verb(mix((modes(.1, (520, 1180, 2100, 3300), (.022, .018, .012, .008)), .55), (creak(.08, 90, 60, (900, 1700)), .3, .01), (drive(tone(.24, 140, 48, .055, curve=.03), 1.5), 1.2, .1), (filt(N(.08), 250, 2200) * ad(.08, .001, .018), 1., .1), (rustle(.28, 900, 1700, 7000, ad(.28, .004, .07)), .5, .11), (gm(8, [(.16, .6, 81, 80), (.22, .9, 88, 88)], 1.3), .6)), .2, 1.2, .4)
+
+
+@fx('horn', -1)   # dusk: the first leap of the main theme, called over the hills
+def _(i): return verb(mix((gm(60, [(0, .42, 50, 98), (.44, 1.7, 57, 112)], 2.6), .95), (gm(57, [(0, .42, 38, 84), (.44, 1.7, 45, 96)], 2.6), .45), (gm(60, [(1.5, .3, 50, 58), (1.8, .8, 57, 62)], 3.), .3), (gm(47, [(0, .3, 38, 78), (.44, .9, 38, 98)], 1.8), .5)), .42, 2.6, 1.2)
+
+
+@fx('war', 1)   # something big answers
+def _(i): return verb(mix((gm(57, [(0, .2, 38, 116), (.26, .2, 38, 116), (.52, 1.3, 39, 124), (.52, 1.3, 34, 120)], 2.2), .95), (gm(58, [(0, .2, 26, 110), (.26, .2, 26, 110), (.52, 1.3, 27, 118)], 2.2), .7), (gm(47, [(0, .2, 38, 110), (.26, .2, 38, 110), (.52, .9, 38, 124)], 1.8), .9), (rustle(.6, 900, 900, 5000, bell(.6, .8)), .3)), .3, 2.2, .9)
+
+
+@fx('bell', -1)   # dawn
+def _(i):
+    def b(at, f0, f1, g): u = np.linspace(0, 1, int(.07 * SR)); return np.sin(2 * np.pi * np.cumsum(f0 + (f1 - f0) * u) / SR) * np.sin(np.pi * u) ** .7, g, at
+    tw = [b(1.0 + a, *q) for a, q in ((0, (4300, 3700, .11)), (.11, (3400, 3900, .09)), (.24, (4300, 3700, .1)), (.35, (3400, 3900, .08)), (.86, (2600, 3000, .08)), (.95, (3000, 2500, .1)))]
+    return verb(mix((gm(14, [(0, 1.4, 62, 102), (.36, 1.4, 69, 96), (.72, 2.2, 74, 100)], 3.2), .9), (gm(48, [(.72, 1.9, 50, 74), (.72, 1.9, 57, 72), (.72, 1.9, 62, 74), (.72, 1.9, 66, 76)], 3.2), .42), (gm(9, [(.72, 1., 86, 74), (.86, 1., 90, 72), (1., 1.2, 93, 76)], 2.6), .35), *tw), .3, 2.2, 1.1)
+
+
+@fx('zap', -5, 2)
+def _(i):
+    v = var(i, .13); d = .27; n = int(d * SR); w = SR // 1300; gate = np.repeat(R.random(n // w + 1) > .42, w)[:n]; f = np.repeat(R.uniform(.5, 1.6, n // (w * 6) + 1), w * 6)[:n] * (240 + 1900 * v * np.exp(-T(d) / .06)); return mix((filt(N(d), 1300, 9500) * gate * ad(d, .001, .07), 1.), (filt(signal.sawtooth(2 * np.pi * np.cumsum(f) / SR), 300, 6000) * ad(d, .001, .06), .5), (card(1, 170, .8), .5))
+
+
+@fx('sizzle', -8)   # meat over the embers
+def _(i): d = 1.05; return verb(mix((filt(N(d), 2600, 9500) * bell(d, .12, .5, 1.5), .7), (rustle(d, 700, 1500, 8000, bell(d, .2, .6, 1.4)), .6), (filt(N(d), 300, 900) * bell(d, .3), .15), (modes(.2, (1244, 1865, 2960), (.05, .04, .03)), .25), (gm(8, [(.5, .7, 81, 74)], 1.3), .3)), .12, .8, .2)
+
+
+@fx('growl', -9)   # an empty stomach
+def _(i): d = .85; t = T(d); k = np.arange(0, len(t) + 4400, 2200); w = np.interp(np.arange(len(t)), k, R.random(len(k))); f = 78 + 46 * np.sin(2 * np.pi * 2.1 * t + .6) + 60 * w; return filt(signal.sawtooth(2 * np.pi * np.cumsum(f) / SR) * (.25 + .75 * w ** 1.5), 90, 620, 1) * bell(d, .4, .8, 1.) + filt(N(d), 150, 700) * w * bell(d, .5, 1., 1.) * .3
+
+
 def level(x):
     """loudest 60 ms, weighted like the ear"""
     y = kweight(np.pad(x, 2000)[None])[0]; n = int(.06 * SR); c = np.cumsum(np.pad(y ** 2, (1, 0))); return 10 * np.log10(((c[n:] - c[:-n]) / n).max() + 1e-12)
