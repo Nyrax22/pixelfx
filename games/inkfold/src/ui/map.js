@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t } from '../core/i18n.js';
 import { clamp } from '../core/math.js';
 import { HEROES } from '../data/heroes.js';
+import { REGIONS } from '../world/regions.js';
 import { BIO, PLACE_N } from '../survival/isle.js';
 import { mmss } from '../survival/jobs.js';
 import { GUARDS } from '../survival/sites.js';
@@ -126,7 +127,7 @@ Object.assign(UI.prototype, {
     const me = N ? () => host.look(g.hero.x / CU, g.hero.z / CU, 9) : () => host.look((g.hero.x - g.map.org) * 2 * (this.bigMap().width / g.map.mini.width), (g.hero.z - g.map.org) * 2 * (this.bigMap().width / g.map.mini.width)), all = () => (N ? host.look(24, 24, 47) : host.zoom(9));
     const el = h('div.bmap', host, h('div.bmt', I('map'), h('b', N ? t([`${N.sv.vol}권 · ${N.sv.day}일째`, `Volume ${N.sv.vol}, day ${N.sv.day}`]) : t(this.placeName())), N ? h('span', t([`섬의 ${this.drawn(N)}%를 그렸습니다`, `${this.drawn(N)}% of the island drawn`])) : null), h('div.btn.bmx.first', { onclick: close }, I('close')), h('div.bms', side('plus', null, () => host.zoom(0.72), '.sq'), side('minus', null, () => host.zoom(1.38), '.sq'), side('target', ['내 위치', 'Find me'], me), side('lens', [N ? '섬 전체' : '전체', 'Whole map'], all), side('mark', ['책갈피', 'Bookmarks'], () => { el.classList.toggle('list'); card.classList.remove('on'); })), list, card); this.bmap = el; el.host = host; this.push(el, () => { if (el.classList.contains('list')) { el.classList.remove('list'); g.sfx('uiBack'); } else if (card.classList.contains('on')) { this.mapCard(card, null, host); g.sfx('uiBack'); } else { this.bmap = null; this.pop(); } }); g.sfx('page'); host.ask();
   },
-  placeName() { return this.g.map.name || ['지도', 'Map']; },
+  placeName() { const m = this.g.map; return REGIONS[m.reg || m.id]?.name || ['지도', 'Map']; },
   // How much of the land has been drawn already.
   drawn(N) { const W = N.W, C = W.nc; if (!N.land) { N.land = []; for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) if (W.at(W.D, i * 24 + 12, j * 24 + 12) > 0) N.land.push(j * C + i); } let n = 0; for (const i of N.land) if (N.fog[i]) n++; return n && Math.max(1, Math.round((n / N.land.length) * 100)); },
   // What was touched, and what can be done with it.
