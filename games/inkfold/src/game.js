@@ -151,7 +151,7 @@ export class Game {
     map.ents.forEach((o, i) => { const id = map.id + ':' + (o.id ?? i); this.addEnt({ ...o, key: o.key ?? id, eid: id }); }); this.level.updateFlow(h.x, h.z, false); this.snap = true; this.ink = this.inkMax; this.ink = Math.min(this.ink, this.inkMax);
   }
   addEnt(o) { if (o.type === 'enemy') { if (o.once && this.S.flags[o.key]) return; if (o.need && !o.need(this)) return; const n = o.n ?? 1; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 1, r = n > 1 ? o.r ?? 1.6 + n * 0.3 : 0; this.spawn(o.id_ || o.kind, o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, o); } return; } const th = makeThing(this, o); if (th) (th.npc ? this.npcs : this.things).push(th); }
-  spawn(kind, x, z, o = {}) { const s = this.level.dryAt(x, z, 0.5) ? { x, z } : this.level.unfoldSpot(x, z, 5) || { x, z }; const e = new Enemy(this, kind, { level: o.lv || this.map.level || 1, elite: o.elite, spawn: o.spawn, key: o.key, leash: o.leash, hpMul: (o.hpMul || 1) * this.diff.hp, s: o.s, yaw: Math.random() * TAU, ...s }); if (o.onDie) e.onDie = o.onDie; if (o.once) e.once = o.key; this.enemies.push(e); return e; }
+  spawn(kind, x, z, o = {}) { const s = this.level.dryAt(x, z, 0.5) ? { x, z } : this.level.unfoldSpot(x, z, 5) || { x, z }; const e = new Enemy(this, kind, { level: o.lv || this.map.level || 1, elite: o.elite, spawn: o.spawn, key: o.key, leash: o.leash, hpMul: (o.hpMul || 1) * this.diff.hp, atkMul: o.atkMul ?? (this.isle ? 1.5 : 1), s: o.s, yaw: Math.random() * TAU, ...s }); if (o.onDie) e.onDie = o.onDie; if (o.once) e.once = o.key; this.enemies.push(e); return e; }
 
   /* ---- one frame ---- */
   frame(rdt) {

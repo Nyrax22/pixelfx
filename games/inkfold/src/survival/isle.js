@@ -77,7 +77,11 @@ export class Isle {
   // Extra force of a blow that depends on the moment.
   force(st, src) { const q = this.S.heroes[src.id]; return st.last && q ? 1 + st.last * (1 - clamp(q.hp / st.hp)) : 1; }
   wildLv(x, z) { return Math.max(1, Math.round(this.W.zone(x / 2, z / 2) + (this.sv.day - 1) * 0.4 + this.tough)); }
-  raidLv() { const h = this.g.hero; return Math.max(1, Math.round(((1 + (this.sv.day - 1) * 0.95 + this.tough) * 1.4 + this.wildLv(h.x, h.z) * 0.6) / 2)); }
+  raidLv() { const h = this.g.hero; return Math.max(1, Math.round(0.4 + 1.45 * this.sv.day + this.tough + this.wildLv(h.x, h.z) * 0.12)); }
+  // How hard raiders hit: the first night is gentle, by the third they mean it.
+  get bite() { const d = this.sv.day + (this.sv.vol - 1) * 6; return Math.min(2.2, 1.75 + 0.15 * d) + 0.03 * Math.max(0, d - 4); }
+  // How many more raiders dare to strike at once.
+  get fury() { const d = this.sv.day + (this.sv.vol - 1) * 6; return this.night ? 1 + (d > 1 ? 1 : 0) + (d > 4 ? 1 : 0) + (d > 9 ? 1 : 0) : 0; }
   has(id, n = 1) { return ((id in FOOD ? this.sv.food[id] : this.sv.res[id]) || 0) >= n; }
   amount(id) { return (id in FOOD ? this.sv.food[id] : this.sv.res[id]) || 0; }
   cost(r) { const k = r.grow ? r.grow ** (this.sv.made[r.id] || 0) : 1, o = {}; for (const id in r.c) o[id] = Math.ceil(r.c[id] * k); return o; }
@@ -97,7 +101,7 @@ export class Isle {
   morning() { const g = this.g; g.ui.omen?.('day'); g.st_ = 0; this.S.st.days = Math.max(this.S.st.days || 0, this.sv.day); this.g.ui.last.trk = null; g.save(); }
   // What comes tonight. late: the run was loaded in the middle of a night.
   plot(late) {
-    const sv = this.sv, day = sv.day, left = DAY.dawn - sv.t, B = (4 + 2.1 * day) * this.rule.foe * (1 + 0.2 * this.g.mates.length), big = this.bossNight, at = [2, 30, 58]; this.waves = at.map((q, i) => ({ t: q - (late ? sv.t - DAY.night : 0), b: B * [0.32, 0.33, 0.35][i] * (big ? 0.6 : 1) })).filter((w) => w.t > -4 && w.t < left - 6); if (big && !this.chief) this.waves.unshift({ t: late ? 3 : 6, chief: true }); this.g.ui.omen?.(big ? 'chief' : 'night'); if (big) this.g.sfx('war'); this.g.audio?.music(this.song(), 2);
+    const sv = this.sv, day = sv.day, left = DAY.dawn - sv.t, D = day + (sv.vol - 1) * 4, B = (5 + 6 * Math.min(4, D) + 4.5 * Math.max(0, D - 4)) * this.rule.foe * (1 + 0.25 * this.g.mates.length), big = this.bossNight, at = day < 3 ? [2, 31, 60] : [2, 24, 45, 65], w4 = day < 3 ? [0.3, 0.33, 0.37] : [0.22, 0.24, 0.26, 0.28]; this.waves = at.map((q, i) => ({ t: q - (late ? sv.t - DAY.night : 0), b: B * w4[i] * (big ? 0.62 : 1) })).filter((w) => w.t > -4 && w.t < left - 6); if (big && !this.chief) this.waves.unshift({ t: late ? 3 : 6, chief: true }); this.g.ui.omen?.(big ? 'chief' : 'night'); if (big) this.g.sfx('war'); this.g.audio?.music(this.song(), 2);
   }
   dawn() {
     const g = this.g, sv = this.sv; this.waves = []; g.sfx('bell'); for (const e of this.mobs) { if (e.dead || e.gone || e === this.chief) continue; e.burnt = true; for (let i = 0; i < 9; i++) g.parts.add({ x: e.x + (R() - 0.5) * e.r * 2, y: e.dy + R() * e.h, z: e.z, vy: 2 + R() * 2, life: 0.6 + R() * 0.4, size: 0.8, size1: 0.1, f: F.flame, color: 0xffb04a, add: 1 }); e.noLoot = true; e.hp = 0; e.die({}); } this.mobs.clear(); if (this.chief && !this.chief.dead) this.mobs.add(this.chief);
@@ -197,11 +201,18 @@ export class Isle {
     if (this.chief?.dead) this.chief = null;
   }
   wave(b) {
-    const g = this.g, h = g.hero, day = this.sv.day + (this.sv.vol - 1) * 12, lv = this.raidLv(), I = this; this.level.updateFlow(h.x, h.z, false, 36); const l = RAID.filter((q) => q[2] <= day && q[2] > day - 16), out = []; let left = b; for (let i = 0; i < 40 && left > 0.6 && out.length + this.mobs.size < 11; i++) { const q = l[Math.floor(R() * l.length)]; if (q[1] > left + 0.6) continue; left -= q[1]; out.push(q[0]); } const up = 1 + Math.max(0, left) * 0.03; g.sfx('gust'); g.audio?.fight?.(true);
-    g.run_((function* () { for (let k of out) { let s = I.spot(17, 23, ENEMIES[k].fly); if (!s) { k = 'crane'; s = I.spot(16, 22, true); if (!s) continue; } if (g.isle !== I || !I.night) return; const e = g.spawn(k, s.x, s.z, { lv, spawn: true, leash: 1e9, hpMul: up, elite: day > 3 && R() < 0.03 + day * 0.004 ? (R() < 0.5 ? '2D' : '3D') : null }); e.raid = true; I.mobs.add(e); g.combat.ink(s.x, I.level.height(s.x, s.z), s.z, 8, 0x2a1f4a, 1.2); yield 0.35 + R() * 0.5; } })());
+    const g = this.g, h = g.hero, day = this.sv.day + (this.sv.vol - 1) * 12, lv = this.raidLv(), I = this; this.level.updateFlow(h.x, h.z, false, 36); const l = RAID.filter((q) => q[2] <= day && q[2] > day - 16), out = []; let left = b; for (let i = 0; i < 40 && left > 0.6 && out.length + this.mobs.size < 12; i++) { const q = l[Math.floor(R() * l.length)]; if (q[1] > left + 0.6) continue; left -= q[1]; out.push(q[0]); } if (day === 1 && !this.waves.length) out.push('+slime'); const up = 1 + Math.max(0, left) * 0.03; // the first night ends with something that has to be folded g.sfx('gust'); g.audio?.fight?.(true);
+    const dirs = day > 1 && out.length > 4 ? 2 : 1, camp = []; g.run_((function* () {
+      for (let i = 0; i < out.length; i++) {
+        let k = out[i], c = camp[i % dirs]; const star = k[0] === '+'; if (star) k = k.slice(1); if (!c) { c = I.spot(17, 22); if (c) camp[i % dirs] = c; } let s = c && I.beside(c, i); if (!s) { k = 'crane'; s = I.spot(16, 22, true); if (!s) continue; } if (g.isle !== I || !I.night) return;
+        const e = g.spawn(k, s.x, s.z, { lv, spawn: true, leash: 1e9, hpMul: up * (ENEMIES[k].hp < 50 ? 1.6 : 2.3) * (day > 1 ? 1 : 0.8), atkMul: I.bite, elite: star ? '2D' : day > 2 && R() < 0.03 + day * 0.007 ? (R() < 0.5 ? '2D' : '3D') : null }); e.raid = true; e.grim = day > 1; I.mobs.add(e); g.combat.ink(s.x, I.level.height(s.x, s.z), s.z, 8, 0x2a1f4a, 1.2); yield 0.1 + R() * 0.12;
+      }
+    })());
   }
+  // Room for the i-th of a pack around the place where it gathers.
+  beside(c, i) { for (let k = 0; k < 8; k++) { const a = i * 2.4 + k * 0.8, q = 0.9 + Math.sqrt(i) * 1.15, x = c.x + Math.cos(a) * q, z = c.z + Math.sin(a) * q; if (this.level.dryAt(x, z, 0.6) && Math.abs(this.level.height(x, z) - this.level.height(c.x, c.z)) < 1) return { x, z }; } return c; }
   callChief() {
-    const g = this.g, h = g.hero, n = Math.round(this.sv.day / this.rule.boss) - 1 + (this.sv.vol - 1) * 2, C = CHIEFS[((n % CHIEFS.length) + CHIEFS.length) % CHIEFS.length], lv = this.raidLv() + 2; this.level.updateFlow(h.x, h.z, false, 36); const s = this.spot(13, 19) || this.level.unfoldSpot(h.x + 12, h.z, 10) || { x: h.x + 6, z: h.z }; const e = g.spawn(C[0], s.x, s.z, { lv, spawn: true, leash: 1e9, hpMul: 6.5 * (1 + 0.25 * g.mates.length), s: ENEMIES[C[0]].big ? 1.55 : 2.1 }); Object.assign(e, { raid: true, chief: true, title: C[1], sub: ['밤의 우두머리', 'Chief of the Night'], brkMax: 130, xp: ENEMIES[C[0]].exp * 7, kbMul: 0.12 }); e.poiseMax = e.poise = 80; e.barrier = { dim: n % 2 ? '3D' : '2D', hp: e.maxHp * 0.12, max: e.maxHp * 0.12 }; this.chief = e; this.mobs.add(e); g.sfx('bossRoar', e); g.e.addShake(0.8); g.boss = e; g.ui.boss(e); g.audio?.music('boss_mountain', 0.6); g.combat.ring(s.x, 0, s.z, 6, 0xff5a4a, 0.8);
+    const g = this.g, h = g.hero, n = Math.round(this.sv.day / this.rule.boss) - 1 + (this.sv.vol - 1) * 2, C = CHIEFS[((n % CHIEFS.length) + CHIEFS.length) % CHIEFS.length], lv = this.raidLv() + 2; this.level.updateFlow(h.x, h.z, false, 36); const s = this.spot(13, 19) || this.level.unfoldSpot(h.x + 12, h.z, 10) || { x: h.x + 6, z: h.z }; const e = g.spawn(C[0], s.x, s.z, { lv, spawn: true, leash: 1e9, hpMul: 21 * (1 + 0.25 * g.mates.length), atkMul: this.bite, s: ENEMIES[C[0]].big ? 1.55 : 2.1 }); Object.assign(e, { raid: true, chief: true, title: C[1], sub: ['밤의 우두머리', 'Chief of the Night'], brkMax: 130, xp: ENEMIES[C[0]].exp * 7, kbMul: 0.12 }); e.poiseMax = e.poise = 80; e.barrier = { dim: n % 2 ? '3D' : '2D', hp: e.maxHp * 0.12, max: e.maxHp * 0.12 }; this.chief = e; this.mobs.add(e); g.sfx('bossRoar', e); g.e.addShake(0.8); g.boss = e; g.ui.boss(e); g.audio?.music('boss_mountain', 0.6); g.combat.ring(s.x, 0, s.z, 6, 0xff5a4a, 0.8);
   }
   // Whatever the raiders bump into on their way, they tear down.
   bash(dt) { const g = this.g; for (const e of g.enemies) { if (e.dead || !e.aggro || e.fly || e.asleep) continue; const b = e.hitC?.build; if (!b || !e.hitWall || b.gone || e.st.stun > 0 || e.st.freeze > 0 || e.broken > 0) { e.bashT = Math.max(0, (e.bashT || 0) - dt * 0.5); continue; } e.bashT = (e.bashT || 0) + dt; if (e.bashT > 0.7) { e.bashT = -0.25; e.pose('attack', 0.35); b.hurt(e.atk * (e.d.big || e.chief ? 2.2 : 1) * 0.8, e); } } }
