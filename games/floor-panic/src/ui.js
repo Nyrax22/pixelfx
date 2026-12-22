@@ -4,7 +4,7 @@ let sT=30,sB=140;// top and bottom edge of the strip in HUD pixels (without came
 const RED='#e2372c',WHT2='#ece9e0',GRY='#8d9096',ORG='#ff9d2e',GRNC='#58d068',GLD='#ffd76a';
 function btn(x,y,w,h,label,fn,o={}){
  x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);const hov=!touchUI&&inR(mouse,{x,y,w,h}),dis=!!o.dis;
- btns.push({x,y,w,h,fn,dis});
+ btns.push({x,y,w,h,fn,dis,lb:label});
  const bg=dis?'#131417':o.pri?(hov?'#c42f26':'#9a1f1a'):o.gold?(hov?'#8f6a16':'#6b4e10'):o.grn?(hov?'#3f8f42':'#2c6b30'):(hov?'#2c2f36':'#191b20');
  R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,bg);R(x+1,y+1,w-2,1,'rgba(255,255,255,.16)');R(x+1,y+h-2,w-2,1,'rgba(0,0,0,.35)');
  T7(label,x+w/2,y+(h-7*(o.k||1))/2,dis?'#55585e':WHT2,1,o.k||1);

@@ -166,6 +166,7 @@ function win(){run.won=true;for(const z of Z)z.dead=true;const sv=SV.st[SGI],a=[
 // ---- stairs: run down out of the strip, fade, come down into the next one ----
 function startStairs(){
  if(cur.f===1){win();return}
+ if(cur.type==='quiet'&&!cur.ev.up&&!cur.qb){cur.qb=1;const c=20+depth(cur.f)*2;run.cash+=c;run.earned+=c;addSm(3);S.win();pop(P.x,P.y-42,'NOT A SOUND! +$'+c,'#9ac0ff')}
  if(!cur.bit&&cur.zk>0&&!cur.cln){cur.cln=1;mis('clean')}
  ST={ph:0,s:P.x>MID?P.x-CX1:CX0-P.x,o:cur.er?1:-1,fade:0,from:cur.f};P.rl=0;
  if(cur.type==='shop'){state='busy';commercial().then(()=>setState('stairs'))}else setState('stairs');

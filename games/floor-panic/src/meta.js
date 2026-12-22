@@ -96,7 +96,9 @@ function drawFirst(){btns.push({x:0,y:0,w:UW,h:UH,fn:()=>play1(0),dis:false});co
 const tutOn=()=>!SV.tut&&SGI===0&&run&&run.f===TOP&&!run.kit;
 const TUT={s:0,t:0,x:null};
 function startTut(){TUT.s=0;TUT.t=0;TUT.x=null}
-function updTut(dt){if(!tutOn()||room)return;TUT.t+=dt;if(TUT.x==null&&P.onG)TUT.x=P.x;
+// what goes through your head while you are turning
+function updInf(){const q=infP();if(q>=50&&!run.i5){run.i5=1;say(pick(['MY SKIN IS TURNING GREY.','MY HANDS FEEL COLD.','THE BITE IS BURNING.']))}if(q>=75&&!run.i7){run.i7=1;say(P.med>0?'I AM TURNING. I NEED A CURE. NOW.':'I AM TURNING. I HAVE TO FIND A CURE.')}if(q<30)run.i5=run.i7=0}
+function updTut(dt){updInf();if(!tutOn()||room)return;TUT.t+=dt;if(TUT.x==null&&P.onG)TUT.x=P.x;
  if(TUT.s===0&&TUT.x!=null&&(Math.abs(P.x-TUT.x)>34||run.kills>0)){TUT.s=1;TUT.t=0}else if(TUT.s===1&&run.kills>0){TUT.s=2;TUT.t=0}}
 function hand(x,y){const m=['..11....','.1221...','.1221...','.1221111','11222212','12222221','.1222221','..122221','..111111'];for(let j=0;j<9;j++)for(let i=0;i<8;i++){const c=m[j][i];if(c!=='.')R(x+i*2,y+j*2,2,2,c==='1'?'#000':'#fff')}}
 function mouseIc(x,y,on){R(x+1,y,9,14,'#000');R(x,y+1,11,12,'#000');R(x+1,y+1,9,12,'#d8d6ce');R(x+1,y+1,4,5,on?'#ff5a3a':'#d8d6ce');R(x+5,y+1,1,5,'#000');R(x+1,y+6,9,1,'#000')}

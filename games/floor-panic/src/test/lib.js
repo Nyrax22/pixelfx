@@ -17,6 +17,12 @@ async function open(o = {}) {
   const ms = Date.now() - t0;
   const shot = async n => { await p.screenshot({ path: OUT + n + '.png' }) };
   const ev = (f, a) => p.evaluate(f, a).catch(e => { errs.push('eval: ' + String(e).slice(0, 400)); return null });
-  return { b, p, ctx, errs, ms, shot, ev };
+  // buttons are drawn, so they are found by the words on them
+  const lb = (s, first) => ev(([s, first]) => { const a = btns.filter(q => !q.dis && q.lb && String(q.lb).startsWith(s)), q = first ? a[0] : a[a.length - 1]; return q ? { x: (q.x + q.w / 2) * US / DPR, y: (q.y + q.h / 2) * US / DPR } : null }, [s, first]);
+  const click = async s => { const q = typeof s === 'string' ? await lb(s) : s; if (!q) return false; await p.mouse.move(q.x, q.y); await p.mouse.down(); await sleep(40); await p.mouse.up(); await sleep(130); return true };
+  const play = () => p.waitForFunction(() => state === 'play' && !TRN, null, { timeout: 8000 }).then(() => sleep(150)).catch(() => 0);
+  const ok = (n, v, x = '') => console.log((v ? 'ok   ' : 'FAIL ') + n, x === '' ? '' : JSON.stringify(x));
+  const end = async () => { console.log(errs.length ? 'ERRORS ' + errs.slice(0, 5).join('\n') : 'no errors'); await b.close() };
+  return { b, p, ctx, errs, ms, shot, ev, lb, click, play, ok, end };
 }
 module.exports = { open, sleep, OUT };
