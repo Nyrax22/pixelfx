@@ -13,7 +13,7 @@ export const TREE = {
 };
 export function newState(slot, diff = 1) {
   const S = { v: SAVE_V, slot, diff, time: 0, hero: 'rian', party: ['rian'], lvl: 1, xp: 0, gold: 60, gem: 0, fp: 0, tree: {}, pot: 3, potMax: 3, inkUp: 0, shard: 0, heroes: {}, inv: [], map: 'prologue', mark: null, marks: [], flags: {}, main: 0, quests: {}, done: [], beast: {}, ach: {}, seen: {}, st: { kills: 0, perfect: 0, folds: 0, chests: 0, gold: 0, deaths: 0, maxCombo: 0, tower: 0, ults: 0, enh: 0 } };
-  for (const id of ORDER) { const base = rollItem(1, { b: { sword: 'sword1', bow: 'bow1', staff: 'staff1', axe: 'axe1' }[HEROES[id].weapon], r: 0 }); S.heroes[id] = { hp: 1, sp: 0, sk: { s1: 1, s2: 0, ult: 0 }, eq: { w: base, a: null, c: null } }; } for (const id of ORDER) S.heroes[id].hp = heroStats(S, id).hp; return S;
+  for (const id of ORDER) { const base = rollItem(1, { b: { sword: 'sword1', bow: 'bow1', staff: 'staff1', axe: 'axe1' }[HEROES[id].weapon], r: 0 }); S.heroes[id] = { hp: 1, sp: 0, sk: { s1: 1, s2: 0, ult: 0, tr: 1 }, eq: { w: base, a: null, c: null } }; } for (const id of ORDER) S.heroes[id].hp = heroStats(S, id).hp; return S;
 }
 export const tv = (S, k) => (S.tree[k] || 0) * TREE[k].v;
 export function heroStats(S, id) {

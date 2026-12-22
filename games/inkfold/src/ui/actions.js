@@ -7,10 +7,11 @@ import { t } from '../core/i18n.js';
 import { clamp } from '../core/math.js';
 import { settings } from '../core/save.js';
 import { HEROES } from '../data/heroes.js';
+import { TRAITS } from '../combat/traits.js';
 import * as pic from '../gfx/portrait.js';
 
 const HANDS = { sword: 'g_sword', bow: 'g_crossbow2', staff: 'g_staff', axe: 'g_axe2' };
-const WORDS = { attack: ['공격', 'Attack'], chop: ['나무 베기', 'Chop'], mine: ['캐기', 'Mine'], pluck: ['뜯기', 'Pick'], put: ['여기 놓기', 'Place'], dodge: ['구르기', 'Roll'], ult: ['필살기', 'Ultimate'], potion: ['물약', 'Potion'], eat: ['먹기', 'Eat'], nofood: ['음식 없음', 'No food'], craft: ['만들기', 'Craft'], turn: ['돌리기', 'Turn'], stop: ['그만', 'Cancel'] };
+const WORDS = { attack: ['공격', 'Attack'], chop: ['나무 베기', 'Chop'], mine: ['캐기', 'Mine'], pluck: ['뜯기', 'Pick'], put: ['여기 놓기', 'Place'], counter: ['반격!', 'Counter!'], ult: ['필살기', 'Ultimate'], potion: ['물약', 'Potion'], eat: ['먹기', 'Eat'], nofood: ['음식 없음', 'No food'], craft: ['만들기', 'Craft'], turn: ['돌리기', 'Turn'], stop: ['그만', 'Cancel'] };
 const FOLD = { flat: ['2D로', 'Go 2D'], cross: ['건너기!', 'Cross!'], hide: ['숨기!', 'Hide!'], dry: ['잉크 부족', 'No ink'], stand: ['3D로', 'Go 3D'], pounce: ['덮치기!', 'Pounce!'] };
 
 Object.assign(UI.prototype, {
@@ -18,14 +19,16 @@ Object.assign(UI.prototype, {
   face_(b, ic, p) { const k = ic + (p || ''); if (b.f_ === k) return; b.f_ = k; b.querySelector('svg').replaceWith(svg(icon(ic))); b.classList.toggle('wpic', !!p); b.style.setProperty('--wp', p ? `url(${p})` : 'none'); },
   // New hero, new weapon or another language: name everything again.
   actFaces(id) {
-    const B = this.el.b, d = HEROES[id]; for (const k of ['s1', 's2', 'ult']) this.face_(B[k], d.skills[k].icon); for (const k of ['s1', 's2']) this.word(B[k], d.skills[k].lab); this.word(B.ult, WORDS.ult); this.face_(B.dodge, 'run'); this.word(B.dodge, WORDS.dodge); this.actMain();
+    const B = this.el.b, d = HEROES[id]; for (const k of ['s1', 's2', 'ult']) this.face_(B[k], d.skills[k].icon); for (const k of ['s1', 's2']) this.word(B[k], d.skills[k].lab); this.word(B.ult, WORDS.ult); const T = TRAITS[id].roll; this.face_(B.dodge, T.ic); this.word(B.dodge, T.lab); this.actMain();
   },
   // The big button.
   actMain() {
-    const g = this.g, b = this.el.b.attack, q = this.useQ, d = HEROES[g.hero.id], v = this.vic, tool = g.isle?.sv.tool; const talk = q && !q.soft; b.classList.toggle('talk', !!talk);
+    const g = this.g, b = this.el.b.attack, q = this.useQ, d = HEROES[g.hero.id], v = this.vic, tool = g.isle?.sv.tool; const talk = q && !q.soft, arm = this.last.arm || 0; b.classList.toggle('talk', !!talk); b.classList.toggle('armed', arm > 0 && !talk);
     if (talk) { this.face_(b, q.npc ? 'talk' : 'grab'); this.word(b, this.useV); } else if (v === 'hammer') { this.face_(b, 'hammer'); this.word(b, WORDS.put); } else if (v === 'axe' || v === 'pick') { const lv = tool?.[v] || 0; this.face_(b, v, lv ? pic.thing((v === 'axe' ? 'g_taxe' : 'g_tpick') + (lv - 1)) : ''); this.word(b, v === 'axe' ? WORDS.chop : WORDS.mine); } else if (v === 'hand') { this.face_(b, 'grab'); this.word(b, WORDS.pluck); }
-    else { this.face_(b, { sword: 'sword', bow: 'bow', staff: 'staff', axe: 'axe' }[d.weapon], pic.thing(g.weaponOf(d.id || g.hero.id)?.model || HANDS[d.weapon])); this.word(b, WORDS.attack); }
+    else { this.face_(b, { sword: 'sword', bow: 'bow', staff: 'staff', axe: 'axe' }[d.weapon], pic.thing(g.weaponOf(d.id || g.hero.id)?.model || HANDS[d.weapon])); this.word(b, arm === 1 ? WORDS.counter : WORDS.attack); }
   },
+  // The knight's answer or the archer's piercing bolt is ready: the big button says so.
+  actTrait() { const q = this.g.hero.tr; this.set('arm', q.counter > 0 ? 1 : q.load ? 2 : 0, () => this.actMain()); },
   verb(ic) { if (this.vic === ic) return; this.vic = ic; this.actMain(); },
   focus(q) {
     const E = this.el; this.useQ = q; if (q) { this.useV = typeof q.verb === 'function' ? q.verb() : q.verb || ['살펴보기', 'Look']; E.ut.textContent = t(this.useV); E.use.classList.add('on'); } else E.use.classList.remove('on'); this.actMain();

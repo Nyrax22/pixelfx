@@ -262,3 +262,8 @@ kbd{display:none;font:calc(var(--u)*2.4)/1 Jua,sans-serif;background:#fffaf0;col
 /* orders: all seven in one row, the chosen one stands out */
 #ui:not(.tall) .jts{grid-template-columns:repeat(7,1fr);gap:calc(var(--u)*.9);margin:.2em 0 .1em}#ui:not(.tall) .btn.jt{font-size:.74em;padding:.3em .1em .35em;min-height:calc(var(--u)*13);word-break:keep-all}#ui:not(.tall) .fc.big{width:calc(var(--u)*9);height:calc(var(--u)*9)}.btn.jt.sel{filter:none;transform:none}
 .flat .fold{--ict:#2f2070}.isle .quest{margin-top:calc(var(--u)*2)}.tall .tabs:has(.tab:nth-child(9)) .tab span{white-space:normal;word-break:keep-all;line-height:1.02;text-align:center}
+
+/* fighting styles */
+.trn{display:flex;align-items:center;justify-content:center;gap:.4em;flex-wrap:wrap}.lvup small.trn{display:flex;margin-top:.5em;font-size:calc(var(--u)*3.7);color:#ffe9b0}.p1 .trn,.pg .trn{margin-top:.3em;font-size:calc(var(--u)*3.2)}.trn b{font-weight:400;color:var(--red)}.trn .ic{font-size:1.5em;color:var(--red)}.lvup .trn .ic{color:#ffd23a}.trn span{color:#6b4a35}
+.sk.trt>.ic{color:var(--red)}.sk.trt p.mr{display:flex;gap:.5em;align-items:flex-start;margin-top:.15em}.sk.trt p.mr .ic{flex:none;font-size:1.25em;margin-top:.05em;color:#8a5a3a;--ict:#fff}
+.atk.armed{box-shadow:0 0 0 calc(var(--a)*.9) #ffd23a,0 0 calc(var(--a)*7) calc(var(--a)*1.4) #ffc23acc;animation:armd .5s ease-in-out infinite alternate}.atk.armed .lb{background:#b8690c}@keyframes armd{to{box-shadow:0 0 0 calc(var(--a)*1.5) #ffe680,0 0 calc(var(--a)*10) calc(var(--a)*2.2) #ffb01acc}}

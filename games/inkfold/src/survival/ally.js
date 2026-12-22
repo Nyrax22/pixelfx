@@ -44,7 +44,7 @@ export class Ally {
     if (out) { vx = out.x; vz = out.z; if (out.left < 0.42 && h.dodgeCd <= 0) this.press('dodge', 0.1); }
     else if (e && !e.dead) {
       const d = h.distTo(e) - e.r, a = Math.atan2(e.x - h.x, e.z - h.z), see = lv.los(h.x, h.z, e.x, e.z, g.flat, h.gy), s = Math.sin(a), c = Math.cos(a); this.sideT -= dt; if (this.sideT <= 0 || h.hitWall) { this.sideT = 1 + R() * 1.6; if (R() < 0.5 || h.hitWall) this.side *= -1; }
-      const weary = this.hp < 0.28; if (h.def.ranged || weary) { if (d > 10.5 || !see) { vx = s; vz = c; path = !see; } else if (d < (weary ? 7 : 4.4)) { vx = -s + c * this.side * 0.6; vz = -c - s * this.side * 0.6; } else { vx = c * this.side * 0.55; vz = -s * this.side * 0.55; } }
+      const weary = this.hp < (h.id === 'bram' ? 0.1 : 0.28); if (h.def.ranged || weary) { if (d > 10.5 || !see) { vx = s; vz = c; path = !see; } else if (d < (weary ? 7 : h.id === 'sera' ? 6.4 : 4.4)) { vx = -s + c * this.side * 0.6; vz = -c - s * this.side * 0.6; } else { vx = c * this.side * 0.55; vz = -s * this.side * 0.55; } }
       else if (d > 1.25 || !see) { vx = s; vz = c; path = !see; } else if (e.cur === 'windup' && R() < dt * 2) { vx = -s; vz = -c; }
       if (see && Math.abs(e.y - h.y) < (h.def.ranged || g.flat ? 9 : 1.9)) { const k = this.skT <= 0 && !weary ? this.skill(e, d) : null; if (k) { this.skT = 2 + R() * 2.4; this.press(k); } else if (!this.want && this.breath <= 0 && (h.def.ranged ? d < 12 : d < 1.9)) this.press('attack'); }
     } else if (this.job && !this.job.off) {

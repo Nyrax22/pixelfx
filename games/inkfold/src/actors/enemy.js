@@ -49,7 +49,7 @@ export class Enemy extends Actor {
   get sees() { return !!(this.boss || this.elite || this.chief || this.d.sees); }
   // Whom it is after. Alone that is the hero; with companions about it is whoever stands nearest.
   get tgt() {
-    const g = this.g, M = g.mates; if (g.hid && (this.sees ? g.doll.up && g.hidT < 0.9 : true)) return g.doll; if (!M.length) return g.hero; const k = this.tg; if (k && k.state !== 'dead' && (this.tok || g.S.time < this.tgT) && (k === g.hero || M.includes(k))) return k; let b = null, bs = 1e9; for (const f of g.friends()) { let d = this.distTo(f) * (f === g.hero ? 0.85 : 1) * (f === k ? 0.8 : 1); if (!this.fly && !g.level.los(this.x, this.z, f.x, f.z, g.flat, this.gy)) d += 7; if (d < bs) { bs = d; b = f; } } this.tgT = g.S.time + 0.5 + R() * 0.5; return (this.tg = b || g.hero);
+    const g = this.g, M = g.mates; if (g.hid && (this.sees ? g.doll.up && g.hidT < 0.9 : true)) return g.doll; if (!M.length) return g.hero; const k = this.tg; if (k && k.state !== 'dead' && (this.tok || g.S.time < this.tgT) && (k === g.hero || M.includes(k))) return k; let b = null, bs = 1e9; for (const f of g.friends()) { let d = this.distTo(f) * (f === g.hero ? 0.85 : f.id === 'rian' ? 0.6 : 1) * (f === k ? 0.8 : 1); if (!this.fly && !g.level.los(this.x, this.z, f.x, f.z, g.flat, this.gy)) d += 7; if (d < bs) { bs = d; b = f; } } this.tgT = g.S.time + 0.5 + R() * 0.5; return (this.tg = b || g.hero);
   }
   aimAt(lead = 0) { const h = this.tgt; this.yawTo = Math.atan2(h.x + h.vx * lead - this.x, h.z + h.vz * lead - this.z); }
   fwd(d) { return [this.x + Math.sin(this.yaw) * d, this.z + Math.cos(this.yaw) * d]; }
