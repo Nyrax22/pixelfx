@@ -42,7 +42,7 @@ void main(){vec2 p=v;if(p.y<0.||p.y>${GH}.){gl_FragColor=vec4(0,0,0,1);return;}
  vec2 s=gl_FragCoord.xy*W.xy;float sx=smoothstep(0.,W.z,s.x)*smoothstep(0.,W.z,1.-s.x);c*=sx*sx*.96+.04*sx;
  c*=smoothstep(0.,5.,p.y)*(1.-smoothstep(${GH-15}.,${GH-1}.,p.y));
  vec2 vg=vec2((s.x-.5)*1.5,(p.y/${GH}.-.5)*.9);c*=1.-dot(vg,vg)*.42;
- float ed=smoothstep(.15,.75,length(vec2((s.x-.5)*1.7,(p.y/${GH}.-.5)*1.05)));c=mix(c,vec3(c.r*.7+.36,c.g*.25,c.b*.22),ed*min(1.,X.y+X.z));
+ float ed=smoothstep(.15,.75,length(vec2((s.x-.5)*1.7,(p.y/${GH}.-.5)*1.05)));c=mix(c,vec3(c.r*.7+.36,c.g*.25,c.b*.22),ed*min(1.,X.y));float ev=smoothstep(.2,.8,length(vec2((s.x-.5)*1.75,(p.y/${GH}.-.5)*1.1))+.07*sin(p.x*.11+sin(p.y*.17+T*.7)*2.)+.05*sin(p.y*.23-p.x*.07));c=mix(c,vec3(c.r*.45+.05,c.g*.72+.15,c.b*.3+.02),ev*min(1.,X.z));
  c+=(h2(gl_FragCoord.xy+fract(T)*61.)-.5)*(.012+.035*(1.-lu)*lu*2.);
  gl_FragColor=vec4(c*Y.x,1.);}`;
 function glInit(){
@@ -129,4 +129,5 @@ function softDraw(){
  if(GX.fire[3]>0){band(GX.fire[0],GX.fire[1],20,'rgba(200,70,10,0)','rgba(200,70,10,.45)');g.fillStyle='#ff9a30';for(let x=Math.max(0,GX.fire[0]);x<Math.min(GW,GX.fire[1]);x+=10){const f=(40+30*Math.sin(x*.31+GX.t*9)+24*Math.sin(x*.77-GX.t*13))*ap;g.globalAlpha=.75;g.fillRect(dx+x*ap,dy+dh-f-24*ap,8*ap,f)}g.globalAlpha=1}
  for(const [a,b] of [[0,.1],[1,.9]]){const q=g.createLinearGradient(W*a,0,W*b,0);q.addColorStop(0,'#000');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,W,H)}
  if(GX.hurt>.02){g.fillStyle=`rgba(150,10,5,${GX.hurt*.6})`;g.fillRect(0,dy,W,dh)}
+ if(GX.low>.02){const q=g.createRadialGradient(W/2,dy+dh/2,dh*.3,W/2,dy+dh/2,W*.6);q.addColorStop(0,'rgba(60,110,30,0)');q.addColorStop(1,`rgba(60,110,30,${Math.min(.6,GX.low)})`);g.fillStyle=q;g.fillRect(0,dy,W,dh)}
  if(GX.fade>0){g.fillStyle=`rgba(0,0,0,${GX.fade})`;g.fillRect(0,0,W,H)}}

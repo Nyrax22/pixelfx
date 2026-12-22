@@ -42,8 +42,9 @@ const rr=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0)};
 function pline(x0,y0,x1,y1,c,t=1){bx.fillStyle=c;const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))|0||1;for(let i=0;i<=n;i++)bx.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),t,t)}
 
 // ---- save ----
-const SV={un:1,last:0,mute:0,st:[{},{},{}]};// st: per building {best,win,fast,star}
+const SV={un:1,last:0,mute:0,st:[{},{},{},{},{}]};// st: per building {best,win,fast,star}
 try{Object.assign(SV,JSON.parse(localStorage.getItem('floorPanic3')||'{}'))}catch(e){}
+while(SV.st.length<5)SV.st.push({});if((SV.st[2]||{}).win&&SV.un<4)SV.un=4;// saves from the three-building version
 function save(){try{localStorage.setItem('floorPanic3',JSON.stringify(SV))}catch(e){}}
 
 // ---- pixel font 3x5 ----
@@ -81,7 +82,7 @@ const ICO={
  ammo:[".y.y.y.",".y.y.y.","ggggggg","gYYYYYg","ggggggg","ggggggg"],
  vest:["vv...vv","vvv.vvv","vvvvvvv","vkvkvkv","vvvvvvv",".vvvvv."],
  dmg:["...y...","..yyy..","..yyy..","..yyy..","..YYY..","..YYY.."],
- hp:[".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."],
+ hp:["...r...","..rrr..",".rrrrr.","rrwrrrr","rrwrrrr",".rrrrr."],
  rof:["....yy.","...yy..","..yyyy.","...yy..","..yy...",".yy...."],
  rel:[".wwww..","w....w.","w...www","w....w.",".wwww.."],
  mag:[".ddd.",".yyy.",".ddd.",".ddd.","..ddd","..ddd"],
@@ -102,8 +103,9 @@ const ICO={
  flamer:["...........o","rrr.ssssssss","rrrdddd.....","rrr.k.......","rrr........."],
  lmg:[".....ddd........","kkdddddddddddddd","kk.yyyyk..d.....","k..yyyy....d....","............d..."],
  launcher:["..ggggggggg.","kkgggggggggg","kk.k.ddd....","k..k........"],
- flare:["....y.","...yo.","..rr..",".rr...","rr....","r....."],
+ flare:["..o..",".oo..",".oyo.","oyyo.","oywo.",".oo..",".bb..",".bb.."],
  inf:[".ww.ww.","w..w..w",".ww.ww."],
+ virus:["....G....",".G.GGG.G.","..GGGGG..",".GGkGGGG.","GGGGGkGGG",".GGkGGGG.","..GGGGG..",".G.GGG.G.","....G...."],
  skull:[".wwwww.","wwwwwww","wkwwwkw","wwwwwww",".wwkww.",".w.w.w."],
  zed:[".GGGGG.","GGGGGGG","GrGGGrG","GGGGGGG",".GkkkG.",".G.G.G."],
  dud:["kkkkkkk","k.....k","k.k.k.k","k.....k","k.kkk.k","kkkkkkk"],

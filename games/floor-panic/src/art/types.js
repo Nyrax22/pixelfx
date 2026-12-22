@@ -175,4 +175,10 @@ T.zero={o:{seed:140,hair:'bald',bare:1,skinf:pus2,slN:0,slF:0,coverN:1.0,coverF:
   spit:[6,t=>{const u=t<.55?t/.55:1,v=t<.55?0:(t-.55)/.45;return{...pA,n:[12,14,16,2],f:[-14,14,14,8],sp:[lerp(lerp(4,-16,u),20,v),0,0],puff:lerp(lerp(1,1.16,u),.94,v),nk:lerp(lerp(12,-14,u),26,v),hd:[lerp(lerp(-10,-34,u),-30,v),0,0],an:[lerp(20,-30,u)+20*v,44,30],af:[lerp(20,-24,u)+20*v,44,30],jaw:lerp(14,52,v)}}],
   hurt:[1,t=>({...pA,n:[10,14,18,2],f:[-14,14,14,8],sp:[-8,0,3],hd:[-24,0,6],an:[34,50,40],af:[44,50,40],jaw:36})],
   die:[10,back.die(pA,{lie:{an:[20,60,30]}})]}};
-module.exports={T,build:(id,anim,i)=>{const t=T[id],[n,f]=t.an[anim];return zed(t.o,f(['wind','atk','die','dieF','blind','fall','spit'].includes(anim)?(n>1?i/(n-1):0):i/n))}};
+require('./types2.js')(T,{sham,back,fwd,mix,keys});
+const ONCE=['wind','atk','die','dieF','blind','fall','spit','rise'];
+module.exports={T,build:(id,anim,i)=>{const t=T[id],[n,f]=t.an[anim],ps=f(ONCE.includes(anim)&&!(id==='egg'&&anim==='wind')?(n>1?i/(n-1):0):i/n);return t.mk?t.mk(t.o||{},ps):zed(t.o,ps)}};
+if(require.main===module){// node types.js ids out.png cols k [pal json]
+ const {render,crop,sheet,PRIO}=H,L=[],pal=JSON.parse(process.argv[6]||'{}'),B={1:'#8fa07c',2:'#6b7a5c',3:'#2c2422',4:'#8a7a62',5:'#4a3a34',6:'#3c4252',7:'#33302f',8:'#1f1e20',9:'#6a1f1c',10:'#ffd24a',11:'#2a1214',12:'#d9cfae',13:'#5d7f7a',14:'#34373a',15:'#4a5059',17:'#7a5433',18:'#a8322a',20:'#5a3a22',21:'#17181c',22:'#e6e0d2',23:'#d9a52e',24:'#a4d23c',26:'#8d949e',31:'#b9ad93'};
+ let cw=60,ch=76;for(const q of process.argv[2].split(',')){const [id,as]=q.split(':');for(const a of as?as.split('+'):Object.keys(T[id].an)){const n=T[id].an[a][0];for(let i=0;i<n;i+=Math.max(1,n>>2)){const f=crop(render(module.exports.build(id,a,i),{w:240,h:230,ox:120,oy:a==='ceil'?80:185,S:3,prio:PRIO}));cw=Math.max(cw,f.w+8);ch=Math.max(ch,f.h+8);L.push({f,pal:{...B,...(pal[id]||pal)}})}}}
+ sheet(L,process.argv[3],{cols:+process.argv[4]||8,cw,ch,k:+process.argv[5]||2,base:8,light:[-.4,.5,.75,[.95,.88,.75]]});console.log(L.length,cw,ch)}

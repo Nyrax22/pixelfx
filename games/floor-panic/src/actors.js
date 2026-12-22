@@ -18,16 +18,17 @@ Object.assign(S,{
  combo(n){tone(520+n*60,.06,'square',.05);tone(780+n*80,.08,'square',.045,0,.05)},
  imm(){tone(1500,.05,'square',.05,900)},
 });
+// nz: noise per shot, bl/bw: how fast and how far holding the trigger spreads the shots, tr: what the bag and the shop say about it, hv: breaks doors
 const GUNS={
- pistol:{n:'PISTOL',mz:11,dmg:2,rate:3.6,mag:12,rel:.9,spr:.025,rng:300,kb:40,pel:1,pr:0,inf:1,snd:'pistol',sh:1,fl:.8},
- smg:{n:'SMG',ds:'FAST AUTO',mz:13.5,dmg:1.35,rate:10,mag:30,rel:1.4,spr:.07,rng:260,kb:18,pel:1,pr:0,max:240,snd:'smg',price:120,ap:20,sh:.6,fl:.8},
- magnum:{n:'MAGNUM',ds:'BIG HITTER',mz:13,dmg:6,rate:2.1,mag:6,rel:1.5,spr:.012,rng:340,kb:75,pel:1,pr:1,max:42,snd:'magnum',price:150,ap:22,sh:3.5,fl:1.4,th:3},
- shotgun:{n:'SHOTGUN',ds:'CLOSE RANGE',mz:16,dmg:1.7,rate:1.25,mag:6,rel:1.7,spr:.16,rng:165,kb:26,pel:6,pr:0,max:42,snd:'shotgun',price:170,ap:24,sh:3,fl:1.5,th:3},
- ar:{n:'ASSAULT RIFLE',ds:'ALL-ROUNDER',mz:16.5,dmg:2.3,rate:8.5,mag:30,rel:1.5,spr:.04,rng:340,kb:24,pel:1,pr:0,max:210,snd:'ar',price:230,ap:28,sh:.9,fl:1},
- rifle:{n:'HUNTING RIFLE',ds:'PIERCES 3',mz:17,dmg:7,rate:1.7,mag:8,rel:1.5,spr:.004,rng:460,kb:90,pel:1,pr:2,max:56,snd:'rifle',price:250,ap:30,sh:2,fl:1.2,th:3},
- flamer:{n:'FLAMER',ds:'BURNS CROWDS',ty:'flame',mz:15.5,dmg:.4,rate:22,mag:120,rel:2,spr:.13,rng:100,kb:5,pel:1,pr:0,max:480,snd:'flame',price:280,ap:30,sh:.15},
- lmg:{n:'LMG',ds:'90 ROUND BELT',mz:18,dmg:2,rate:13,mag:90,rel:3,spr:.075,rng:320,kb:20,pel:1,pr:1,max:360,snd:'lmg',price:340,ap:36,sh:1.1,slow:.74,fl:1.2},
- launcher:{n:'LAUNCHER',ds:'EXPLOSIVE',ty:'gl',mz:16,dmg:16,rate:1.1,mag:4,rel:2.2,spr:.02,rng:0,kb:130,pel:1,pr:0,max:24,snd:'gl',price:360,ap:40,sh:2.5,th:3,fl:.8},
+ pistol:{n:'PISTOL',ds:'NEVER RUNS DRY',tr:['NEVER RUNS DRY','EASY TO AIM'],nz:.034,bl:.13,bw:.09,mz:11.8,dmg:2,rate:3.6,mag:12,rel:.9,spr:.025,rng:300,kb:40,pel:1,pr:0,inf:1,snd:'pistol',sh:1,fl:.8},
+ smg:{n:'SMG',ds:'VERY FAST',tr:['VERY FAST','KICKS WHEN SPRAYED'],nz:.021,bl:.1,bw:.13,mz:15.9,dmg:1.35,rate:10,mag:30,rel:1.4,spr:.07,rng:260,kb:18,pel:1,pr:0,max:240,snd:'smg',price:90,ap:20,sh:.6,fl:.8},
+ magnum:{n:'MAGNUM',ds:'HEAVY ROUND',tr:['HEAVY ROUND','SMASHES DOORS'],nz:.085,bl:.3,bw:.08,mz:15.5,dmg:6,rate:2.1,mag:6,rel:1.5,spr:.012,rng:340,kb:75,pel:1,pr:1,max:42,snd:'magnum',price:120,ap:22,sh:3.5,fl:1.4,th:3,hv:2},
+ shotgun:{n:'SHOTGUN',ds:'CLOSE RANGE',tr:['6 PELLETS A SHOT','DEADLY UP CLOSE'],nz:.15,bl:.1,bw:.05,mz:18.2,dmg:1.7,rate:1.25,mag:6,rel:1.7,spr:.16,rng:165,kb:26,pel:6,pr:0,max:42,snd:'shotgun',price:140,ap:24,sh:3,fl:1.5,th:3,hv:1.2},
+ ar:{n:'ASSAULT RIFLE',ds:'ALL-ROUNDER',tr:['GOOD AT EVERYTHING','STEADY IN BURSTS'],nz:.028,bl:.085,bw:.11,mz:19.1,dmg:2.3,rate:8.5,mag:30,rel:1.5,spr:.04,rng:340,kb:24,pel:1,pr:0,max:210,snd:'ar',price:220,ap:28,sh:.9,fl:1},
+ rifle:{n:'HUNTING RIFLE',ds:'PIERCES 3',tr:['GOES THROUGH 3','LONGEST RANGE'],nz:.11,bl:.3,bw:.05,mz:20.4,dmg:7,rate:1.7,mag:8,rel:1.5,spr:.004,rng:460,kb:90,pel:1,pr:2,max:56,snd:'rifle',price:230,ap:30,sh:2,fl:1.2,th:3,hv:2},
+ flamer:{n:'FLAMER',ds:'BURNS CROWDS',tr:['SETS THEM ON FIRE','NEARLY SILENT'],nz:.002,bl:0,bw:0,ty:'flame',mz:17.6,dmg:.4,rate:22,mag:120,rel:2,spr:.13,rng:100,kb:5,pel:1,pr:0,max:480,snd:'flame',price:260,ap:30,sh:.15},
+ lmg:{n:'MACHINE GUN',ds:'90 ROUND BELT',tr:['90 ROUND BELT','HEAVY: YOU WALK SLOWER'],nz:.022,bl:.055,bw:.14,mz:20.5,dmg:2,rate:13,mag:90,rel:3,spr:.075,rng:320,kb:20,pel:1,pr:1,max:360,snd:'lmg',price:330,ap:36,sh:1.1,slow:.74,fl:1.2},
+ launcher:{n:'LAUNCHER',ds:'EXPLODES',tr:['EXPLODES ON IMPACT','VERY LOUD'],nz:.28,bl:0,bw:0,ty:'gl',mz:17,dmg:16,rate:1.1,mag:4,rel:2.2,spr:.02,rng:0,kb:130,pel:1,pr:0,max:24,snd:'gl',price:360,ap:40,sh:2.5,th:3,fl:.8,hv:9},
 };
 const GO=['pistol','smg','magnum','shotgun','ar','rifle','flamer','lmg','launcher'];
 // w,h: hit box, hh: head height, sd: distance covered by one walk cycle, gt: how much it lurches
@@ -41,13 +42,27 @@ const ZT={
  cling:{w:15,h:17,hh:7,hp:6,sp:50,dmg:9,cash:9,reach:9,wind:.24,cool:.7,m:.8,sd:24,gt:.5,br:'cling'},
  shade:{w:9,h:27,hh:7,hp:8,sp:92,dmg:13,cash:12,reach:9,wind:.1,cool:.8,m:1,sd:44,gt:0,br:'shade',cs:'K'},
  haz:{w:11,h:23.5,hh:7.5,hp:9,sp:21,dmg:12,cash:10,reach:9,wind:.42,cool:1,m:1.6,sd:17,gt:.7,arm:1},
+ // carries a torn-off door: shots from the front only chip it. Aim for the head, get behind it, or wait for the swing
+ shld:{w:12,h:23.5,hh:5.2,hp:8,sp:19,dmg:12,cash:9,reach:10,wind:.6,cool:1.1,m:2.4,sd:17,gt:.7,dr:26},
+ rat:{w:8,h:6,hh:0,hp:1.2,sp:84,dmg:3,cash:1,reach:3,wind:.16,cool:.9,m:.3,sd:12,gt:.1,nb:1},
+ ghost:{w:11,h:29,hh:7,hp:9,sp:34,dmg:14,cash:14,reach:9,wind:.3,cool:1,m:1,sd:30,gt:0,br:'ghost',cs:'K',nb:1},
+ doll:{w:8,h:18.5,hh:6.5,hp:4.5,sp:68,dmg:8,cash:6,reach:8,wind:.22,cool:.7,m:.6,sd:24,gt:.25,cs:'S'},
+ teddy:{w:16,h:22,hh:5.4,hp:26,sp:22,dmg:20,cash:14,reach:12,wind:.55,cool:1.2,m:2.8,sd:19,gt:.9,cs:'S'},
+ pupp:{w:13,h:22,hh:7,hp:7,sp:48,dmg:9,cash:9,reach:9,wind:.24,cool:.7,m:.8,sd:24,gt:.5,br:'cling',cs:'S'},
+ tent:{w:9,h:28,hh:8,hp:9,sp:0,dmg:14,cash:5,reach:15,wind:.42,cool:1.1,m:99,sd:20,gt:0,br:'tent',nb:1},
+ egg:{w:12,h:11,hh:0,hp:5,sp:0,dmg:0,cash:3,reach:0,wind:.9,cool:9,m:99,sd:20,gt:0,br:'egg',nb:1},
+ heart:{w:20,h:31,hh:0,hp:46,sp:0,dmg:0,cash:40,reach:0,wind:1,cool:9,m:999,sd:20,gt:0,br:'heart',nb:1},
+ gold:{w:10,h:21,hh:7,hp:7,sp:76,dmg:0,cash:62,reach:0,wind:1,cool:9,m:.8,sd:34,gt:.25,br:'gold',nb:1},
+ stalk:{w:20,h:33,hh:8.5,hp:9999,sp:60,dmg:30,cash:0,reach:17,wind:.5,cool:1.6,m:20,sd:26,gt:.5,br:'stalk',nb:1},
  scream:{w:10,h:27,hh:6.5,hp:28,sp:36,dmg:8,cash:40,reach:9,wind:.3,cool:.8,m:1,sd:26,gt:.2,br:'scream'},
  boss:{w:20,h:33,hh:8.5,hp:230,sp:21,dmg:24,cash:150,reach:19,wind:.6,cool:1.4,m:10,sd:26,gt:.7,br:'boss',boss:1},
- king:{w:15,h:41,hh:10,hp:210,sp:40,dmg:17,cash:180,reach:20,wind:.5,cool:1.1,m:10,sd:44,gt:.2,br:'king',boss:1,cs:'K'},
+ king:{w:15,h:41,hh:10,hp:190,sp:40,dmg:15,cash:180,reach:20,wind:.5,cool:1.1,m:10,sd:44,gt:.2,br:'king',boss:1,cs:'K'},
+ bteddy:{w:26,h:47,hh:13,hp:390,sp:24,dmg:24,cash:260,reach:20,wind:.6,cool:1.4,m:14,sd:26,gt:.7,br:'bteddy',boss:1,cs:'S'},
+ queen:{w:40,h:58,hh:0,hp:560,sp:0,dmg:24,cash:320,reach:24,wind:.7,cool:2,m:999,sd:20,gt:0,br:'queen',boss:1},
  zero:{w:24,h:33,hh:8,hp:430,sp:17,dmg:26,cash:220,reach:20,wind:.6,cool:1.5,m:14,sd:19,gt:.8,br:'zero',boss:1,cs:'G'},
 };
 ZT.walkB=ZT.walk;
-const INK=['#0b0a12','#15121c','#201b29'],BLOODS={G:GRC,K:INK},bloodOf=z=>BLOODS[z.t.cs]||BLC;
+const INK=['#0b0a12','#15121c','#201b29'],STUFF=['#b9ae98','#8f8672','#d8d0bd'],BLOODS={G:GRC,K:INK,S:STUFF},bloodOf=z=>BLOODS[z.t.cs]||BLC;
 let cur=null,run=null,P=null,room=null,state='boot',T=0;
 const Z=[],PK=[],PT=[],TR=[],CP=[],PU=[],FLA=[],GRN=[],FM=[],LX=[],ACD=[],APL=[],BM=[];
 let muzzle=0,hurtFx=0,hitstop=0,ts=1,flash=0,shakeA=0,groanT=3,frzT=0;
@@ -60,29 +75,33 @@ const smoke=(x,y,n,c='#4a464a',a=.35)=>{for(let i=0;i<n;i++)PT.push({x:x+rnd(-8,
 function goo(x,y,n,dir,cs=BLC){for(let i=0;i<n;i++)PT.push({x,y,vx:dir*rnd(10,95)+rnd(-28,28),vy:rnd(-110,10),life:1.5,c:pick(cs),s:Math.random()<.35?3:2,g:520,dec:2});wallSplat(x+dir*4,y,cs,n*3,dir,10+n*2)}
 // pointer position in the world
 const mwx=()=>cam.x+VW/2+GX.fx/RS+(mouse.x*US-DW/2)/WS/GX.zoom,mwy=()=>SH/2+(mouse.y*US-STY-GX.py)/WS/GX.zoom;
+const twx=()=>cam.x+VW/2+GX.fx/RS+(tap.x*US-DW/2)/WS/GX.zoom,twy=()=>SH/2+(tap.y*US-STY-GX.py)/WS/GX.zoom;
 
 // ---- player ----
 function mkP(){return{x:CX0+14,y:FY,vx:0,vy:0,kx:0,face:1,hp:100,mhp:100,onG:true,coy:0,jb:0,jcut:false,dju:false,inv:0,
- g:'pistol',own:{pistol:{m:12,r:0}},rl:0,rlMax:1,cd:0,a:0,rec:0,dead:false,dt:0,mx:0,my:0,tgt:null,tk:null,noT:0,hurtT:9,burnT:0,vest:0,dmgUp:0,regT:0,fl:2,med:1,ff:0,
+ g:'pistol',own:{pistol:{m:12,r:0}},rl:0,rlMax:1,cd:0,a:0,rec:0,dead:false,dt:0,mx:0,my:0,tl:0,bl:0,tk:null,noT:0,hurtT:9,burnT:0,vest:0,dmgUp:0,sil:0,regT:0,fl:2,med:1,ff:0,fv:0,wf:0,
  mv:0,leg:0,tn:0,ld:0,it:0,hf:0,lean:0,fo:1,fkT:0,fkN:rnd(5,9),
  pk:{dmg:0,rof:0,rel:0,mag:0,hp:0,spd:0,dj:0,ls:0,greed:0,crit:0,pierce:0,regen:0}}}
 const G=()=>GUNS[P.g];
 const magOf=id=>Math.round(GUNS[id].mag*(1+P.pk.mag*.4));
 const dmgMul=()=>1+P.pk.dmg*.25+P.dmgUp*.15;
-function heal(n){const h=Math.min(n,P.mhp-P.hp);P.hp+=h;if(h>0){pop(P.x,P.y-32,'+'+Math.round(h)+' HP','#7ae08a');S.heal()}}
-function useMed(){if(state!=='play'||P.dead||TRN)return;if(P.med<=0){S.deny();pop(P.x,P.y-32,'NO MEDKITS','#ff6a5a');return}if(P.hp>=P.mhp){S.deny();pop(P.x,P.y-32,'HP FULL','#a8aeb6');return}P.med--;heal(45)}
-function addMed(){if(P.hp<P.mhp*.55)heal(35);else if(P.med<4){P.med++;pop(P.x,P.y-32,'+1 MEDKIT','#ff8a7a');S.pick()}else heal(35)}
+// hp counts down inside, the screen shows it as infection counting up: at 100% you turn into one of them
+const infOf=h=>clamp(Math.round((1-h/P.mhp)*100),0,100),infP=()=>P.hp>0?Math.min(99,infOf(P.hp)):100;
+function heal(n){const a=infP(),h=Math.min(n,P.mhp-P.hp);P.hp+=h;P.fv=0;if(h>0){pop(P.x,P.y-32,'INFECTION -'+Math.max(1,a-infP())+'%','#7ae08a');S.heal()}}
+function useMed(){if(state!=='play'||P.dead||TRN)return;if(P.med<=0){S.deny();pop(P.x,P.y-32,'NO CURE LEFT','#ff6a5a');return}if(P.hp>=P.mhp){S.deny();pop(P.x,P.y-32,'NOT INFECTED','#a8aeb6');return}P.med--;heal(45)}
+function addMed(){if(P.hp<P.mhp*.55)heal(35);else if(P.med<4){P.med++;pop(P.x,P.y-32,'+1 CURE','#8ae0a0');S.pick()}else heal(35)}
 function refill(fr){for(const id in P.own){if(GUNS[id].inf)continue;const o=P.own[id];o.r=Math.min(GUNS[id].max,o.r+Math.ceil(GUNS[id].max*fr))}}
-function giveGun(id,q){if(P.own[id]){refill(.35);pop(P.x,P.y-32,'AMMO','#d8c070');S.pick();return}P.own[id]={m:magOf(id),r:Math.round(GUNS[id].max*.4)};if(q)return;P.g=id;P.rl=0;S.swap();pop(P.x,P.y-32,GUNS[id].n+'!','#f0c848')}
-function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap()}
-function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap()}}
+function giveGun(id,q){if(P.own[id]){refill(.35);pop(P.x,P.y-32,'AMMO','#d8c070');S.pick();return}P.own[id]={m:magOf(id),r:Math.round(GUNS[id].max*.4)};if(q)return;P.g=id;P.rl=0;S.swap();newG={id,t:0}}
+let newG=null;// the card that introduces a gun you just got
+function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();P.nm=1.6}
+function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();P.nm=1.6}}
 function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a')}else S.empty();return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3);S.rel()}
 function finishReload(){const gd=G(),o=P.own[P.g],need=magOf(P.g)-o.m;if(gd.inf)o.m+=need;else{const t=Math.min(need,o.r);o.m+=t;o.r-=t}S.reld()}
 function shoot(){
  const gd=G(),o=P.own[P.g];
  if(P.rl>0||P.cd>0)return;
  if(o.m<=0){reload();return}
- o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2));P.rec=gd.ty==='flame'?.25:1;
+ o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;loud(gd.nz);
  const ca=Math.cos(P.a),sa=Math.sin(P.a),sx=P.x,sy=P.y-16,mx=sx+ca*gd.mz,my=sy+sa*gd.mz;
  P.mx=mx;P.my=my;
  const dm=gd.dmg*dmgMul();
@@ -94,7 +113,7 @@ function shoot(){
  if(gd.ty==='gl'){GRN.push({x:mx,y:my,vx:ca*320+P.vx*.3,vy:sa*320-45,t:0,dm});P.kx-=ca*55;if(o.m<=0)reload();return}
  PT.push({x:sx+ca*5,y:sy+sa*5-1,vx:-P.face*rnd(30,70),vy:rnd(-110,-70),life:1.6,c:P.g==='shotgun'?'#c83a2a':'#d8b040',s:2,g:520,bnc:1});
  if(gd.sh>1.5)smoke(mx,my,2,'#8a8480',.18);
- const pr=gd.pr+P.pk.pierce,sp=gd.spr*(P.mv||!P.onG?1.5:1);
+ const pr=gd.pr+P.pk.pierce,sp=gd.spr*(P.mv||!P.onG?1.5:1)+P.bl*gd.bw;P.bl=Math.min(1,P.bl+gd.bl);
  for(let p=0;p<gd.pel;p++)ray(sx+ca*4,sy+sa*4,P.a+(Math.random()-.5)*2*sp,gd.rng+gd.mz,dm,pr,gd.kb,gd.mz-4);
  if(o.m<=0)reload();
 }
@@ -115,7 +134,7 @@ function ray(x,y,a,len,dm,pr,kb,skip=0){
  hits.sort((a,b)=>a.t-b.t);
  let end=tm,n=0;
  for(const h of hits){const hx=x+dx*h.t,hy=y+dy*h.t;if(h.k){hitTank(h.k);sparks(hx,hy,6);end=h.t;env=false;break}
-  const z=h.z,head=z.st!=='down'&&hy<z.y-z.h+z.t.hh+1;
+  const z=h.z,head=z.st!=='down'&&hy<z.y-z.h+z.t.hh-.5;
   hitZ(z,dm*(head?(P.pk.crit?3:2):1),head,sgn(dx)*kb,hx+dx*3,hy);
   if(++n>pr){end=h.t;env=false;break}}
  const ex=x+dx*end,ey=y+dy*end;
@@ -123,14 +142,14 @@ function ray(x,y,a,len,dm,pr,kb,skip=0){
  if(env){sparks(ex,ey,4);hole(ex,ey);PT.push({x:ex,y:ey,vx:rnd(-10,10),vy:rnd(-16,-4),life:.5,c:'#9a9082',a:.3,s:3})}
 }
 const inDark=x=>!room&&cur.dz&&cur.dz.k>.4&&x>cur.dz.x0&&x<cur.dz.x1&&!FLA.some(f=>Math.abs(f.x-x)<flareR(f));
-function autoT(side){const rg=G().rng||280;let best=null,bs=1e9;for(const z of Z){if(z.dead||z.st==='lurk'||z.st==='down'||z.al<.12)continue;const dx=z.x-P.x,ad=Math.abs(dx);if(ad>rg||(z.st==='idle'&&ad>170)||inDark(z.x)&&ad>95)continue;if(side&&sgn(dx)!==P.face)continue;const s=ad*(sgn(dx)===P.face?1:1.4)-(z.type==='bloat'&&ad>50&&ad<110?30:0);if(s<bs){bs=s;best=z}}return best}
-function autoTank(){let b=null,bn=1;for(const t of room?[]:cur.tanks){if(t.gone||t.t>0)continue;const ad=Math.abs(t.x-P.x);if(ad<64||ad>(G().rng||280)||sgn(t.x-P.x)!==P.face)continue;let n=0;for(const z of Z)if(!z.dead&&z.st!=='idle'&&Math.abs(z.x-t.x)<38)n+=z.t.boss?3:1;if(n>bn){bn=n;b=t}}return b}
 function hurtP(d,dir,ar){
  if(P.inv>0||P.dead||state!=='play')return;
- P.hp-=d;P.inv=.55;P.hf=.14;P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;P.hurtT=0;shake(4);S.hurt();hurtFx=1;run.cb=0;
+ P.hp-=d*.85;P.fv+=d*.27;P.inv=.55;P.hf=.14;P.kx=dir*115;P.vy=Math.min(P.vy,-70);P.onG=false;P.hurtT=0;shake(4);S.hurt();hurtFx=1;run.cb=0;
  goo(P.x,P.y-16,3,dir,ar||BLC);
  if(P.hp<=0)die();
 }
+// the bite keeps working for a few seconds, unless you take a cure
+function updFever(dt){if(P.fv<=0||P.dead)return;const q=Math.min(P.fv,dt*3.6);P.fv-=q;P.hp-=q;if(P.hp<=0)die()}
 function burnP(d){if(P.dead)return;P.hp-=d;P.hurtT=0;P.hf=.08;hurtFx=Math.max(hurtFx,.6);if(P.hp<=0)die()}
 function setFace(f){if(f===P.face)return;P.face=f;if(P.onG&&Math.abs(P.vx)<200){P.tn=.12;if(Math.abs(P.vx)>50)dust(P.x,P.y,2)}}
 function updP(dt){
@@ -138,7 +157,7 @@ function updP(dt){
  if(P.dead){P.dt+=dt;P.vy=Math.min(P.vy+620*dt,420);P.y=Math.min(FY,P.y+P.vy*dt);P.kx*=Math.pow(.01,dt);P.x=clamp(P.x+P.kx*dt,W0+4,W1-4);return}
  const lK=keys.KeyA||keys.ArrowLeft||ctrl.L,rK=keys.KeyD||keys.ArrowRight||ctrl.R,mv=(rK?1:0)-(lK?1:0),back=mv&&mv!==P.face;
  // quick to get going, a short slide to stop, slower when walking backwards
- const tv=mv*78*(1+P.pk.spd*.15)*(G().slow||1)*(back?.78:1),ac=!P.onG?6:mv?(P.vx*mv<-8?16:11):14;
+ P.wf-=dt;const tv=mv*78*(1+P.pk.spd*.15)*(G().slow||1)*(back?.78:1)*(P.wf>0?.72:1),ac=!P.onG?6:mv?(P.vx*mv<-8?16:11):14;
  P.vx+=(tv-P.vx)*Math.min(1,dt*ac);
  P.kx*=Math.pow(.004,dt);
  const jk=keys.KeyW||keys.ArrowUp||keys.Space||ctrl.J;
@@ -148,35 +167,36 @@ function updP(dt){
  if(!jk&&P.vy<-60&&!P.jcut){P.vy*=.5;P.jcut=true}
  P.vy=Math.min(P.vy+620*dt,420);
  const ox=P.x;P.x+=(P.vx+P.kx)*dt;P.y+=P.vy*dt;
- if(P.y>=FY){if(!P.onG&&P.vy>140){S.land();dust(P.x,FY,3);P.ld=.14}P.y=FY;P.vy=0;P.onG=true;P.coy=.1;P.dju=false}else P.onG=false;
+ if(P.y>=FY){if(!P.onG&&P.vy>140){S.land();dust(P.x,FY,3);P.ld=.14}P.y=FY;P.vy=0;P.onG=true;P.coy=.1;P.dju=false;P.stK=0}else P.onG=false;
  if(P.y-28<CEIL){P.y=CEIL+28;if(P.vy<0)P.vy=0}
  if(room){P.x=clamp(P.x,W0+7,W1-7)}
  else{const open=canExit();
   const minX=cur.er?CX0-12:(open?CX0-60:CX0+8),maxX=cur.er?(open?CX1+60:CX1-8):CX1+12;
   P.x=clamp(P.x,minX,maxX);
   if(open&&P.onG&&(cur.er?P.x>CX1+3:P.x<CX0-3)){startStairs();return}}
- for(const z of Z){if(z.dead||z.st==='down'||z.st==='ceil'||z.st==='lurk'||z.al<.4||z.type==='king'&&!z.lit)continue;const hw=(z.t.w+8)/2,d=P.x-z.x;if(Math.abs(d)>=hw)continue;const top=z.y-z.h;
-  if(P.vy>0&&P.y<=top+5&&P.y>=top-8&&!z.t.boss){P.vy=-175;P.dju=false;z.stun=.6;z.flash=.08;z.hp-=dmgMul();S.thud();dust(P.x,P.y,3);pop(z.x,top-6,'STOMP','#cfe8ff');if(z.hp<=0)killZ(z,false,0);continue}
+ for(const z of Z){if(z.dead||z.st==='down'||z.st==='ceil'||z.st==='lurk'||z.al<.4||z.type==='king'&&!z.lit||z.t.nb&&!(z.type==='rat'&&P.vy>0))continue;const hw=(z.t.w+8)/2,d=P.x-z.x;if(Math.abs(d)>=hw)continue;const top=z.y-z.h;
+  if(P.vy>95&&P.y<=top+5&&P.y>=top-8&&!z.t.boss&&!(P.stK>2)){P.stK=(P.stK||0)+1;P.vy=-195+P.stK*20;P.dju=false;z.stun=.6;z.flash=.08;z.hp-=z.type==='rat'?99:dmgMul();S.thud();dust(P.x,P.y,3);pop(z.x,top-6,z.type==='rat'?'SQUASHED':'STOMP','#cfe8ff');if(z.hp<=0)killZ(z,false,0);continue}
   if(P.y>top+z.h*.3)P.x=clamp(z.x+(d<0?-hw:hw),W0+5-(room?0:8),W1-5+(room?0:8))}
  // feet: the cycle advances with the ground actually covered, so they never skate
  const moved=P.x-ox,sp=Math.abs(moved)/dt;
  if(P.onG&&sp>7){P.mv=sgn(moved)===P.face?1:-1;const q=P.leg;P.leg+=Math.abs(moved)/(P.mv>0?35:21);if(Math.floor(q*2)!==Math.floor(P.leg*2))S.step()}else{if(P.mv)P.leg=0;P.mv=0}
  const lt=P.onG?(P.mv>0?-.05*Math.min(1.2,sp/78):P.mv<0?.035:0):-.02*sgn(P.vx*P.face);P.lean+=(lt-P.lean)*Math.min(1,dt*10);
  let want=false;P.tk=null;
- if(useMouse){const wx=mwx(),wy=mwy();if(Math.abs(wx-P.x)>3)setFace(wx>P.x?1:-1);P.a=Math.atan2(wy-(P.y-16),wx-P.x);want=mouse.down&&mouse.in;P.tgt=null;
+ if(useMouse||tap.on){// the gun points exactly where the mouse or the finger is
+  const wx=tap.on?twx():mwx(),wy=tap.on?twy():mwy();if(Math.abs(wx-P.x)>3)setFace(wx>P.x?1:-1);P.a=Math.atan2(wy-(P.y-16),wx-P.x);want=!!tap.on||mouse.down&&mouse.in;P.tl=0;
   if(!room)for(const t of cur.tanks)if(!t.gone&&Math.abs(t.x-wx)<8&&Math.abs((t.y||FY)-9-wy)<13&&Math.abs(t.x-P.x)>8)P.tk=t}
- else{// touch or keyboard only: you pull the trigger; aim snaps to the nearest threat
-  want=!!(ctrl.F||keys.KeyJ||keys.KeyX);const k=want?autoTank():null,t=k?null:autoT(want?0:1);P.tgt=t;
-  if(k){P.tk=k;P.a=Math.atan2((k.y||FY)-9-(P.y-16),k.x-P.x)}
-  else if(t){if(want)setFace(sgn(t.x-P.x));P.a=Math.atan2(t.y-zh(t)*.66-(P.y-16),t.x-P.x)}
-  else{if(mv)setFace(mv);P.a=P.face>0?0:Math.PI}
-  if(!want&&mv)setFace(mv)}
+ else{// fire pad or keyboard: shoots straight ahead, dragging the pad (or I / K) tilts the gun
+  want=!!(ctrl.F||keys.KeyJ||keys.KeyX);let el=(keys.KeyK?.42:0)-(keys.KeyI?.42:0);
+  if(stk.on){if(Math.abs(stk.dx)>9)setFace(sgn(stk.dx));if(Math.abs(stk.dy)>2)el=Math.atan2(stk.dy,Math.max(Math.abs(stk.dx),24))}
+  if(mv&&!want)setFace(mv);
+  P.tl+=(clamp(el,-1.1,1.1)-P.tl)*Math.min(1,dt*20);P.a=P.face>0?P.tl:Math.PI-P.tl;
+  if(!room&&P.tl>.07)for(const t of cur.tanks){const d=(t.x-P.x)*P.face,y=P.y-16+Math.tan(P.tl)*d;if(!t.gone&&d>8&&y>(t.y||FY)-19&&y<(t.y||FY)+2&&(!P.tk||d<(P.tk.x-P.x)*P.face))P.tk=t}}
  if(P.face>0)P.a=clamp(P.a>Math.PI/2||P.a<-Math.PI/2?0:P.a,-1.25,1.25);else{const a=P.a<0?P.a+2*Math.PI:P.a;P.a=clamp(a<Math.PI/2||a>Math.PI*1.5?Math.PI:a,Math.PI-1.25,Math.PI+1.25)}
- P.cd-=dt;P.rec=Math.max(0,P.rec-dt*9);
+ P.cd-=dt;P.rec=Math.max(0,P.rec-dt*9);P.bl=Math.max(0,P.bl-dt*(want?.35:2.6));
  if(P.rl>0){P.rl-=dt;if(P.rl<=0){P.rl=0;finishReload()}}
  if(want&&P.tn<=.05)shoot();
  if(!want){P.noT+=dt;const o=P.own[P.g];if(P.noT>1.4&&P.rl<=0&&o.m<magOf(P.g)&&(G().inf||o.r>0))reload()}else P.noT=0;
- P.inv-=dt;P.hurtT+=dt;
+ P.inv-=dt;P.hurtT+=dt;updFever(dt);if(P.dead)return;
  // the torch of the dark building is on its last battery
  if(SGI===1&&!room&&!(cur.pwA>.5)&&cur.type!=='shop'){P.fkN-=dt;if(P.fkN<=0){P.fkN=rnd(6,11);P.fkT=rnd(.16,.34);S.zap()}}
  P.fkT-=dt;const ft=P.fkT>0?(Math.sin(T*70)>.7?.5:0):1;P.fo+=(ft-P.fo)*Math.min(1,dt*40);
@@ -184,37 +204,42 @@ function updP(dt){
 }
 
 // ---- the dead ----
+const HITX={};// special reactions to a hit: true = handled, a number = the damage that is left
+const GMX=t=>t==='gold'?'run':t==='stalk'?(SGI===4?'brute':SG.boss):t;
 function mkZ(type,x,awake,o){
  if(type==='walk'&&Math.random()<.5)type='walkB';
- const t=ZT[type],d=depth(cur.f),hm=1+d*.06;
- const z={type,g:type,t,br:t.br||'mel',x:clamp(x,W0+8,W1-8),y:FY,vy:0,oy:rnd(-1.5,2.6),h:t.h,v:Math.random()*12|0,kv:0,vx:0,hp:t.hp*hm,mhp:t.hp*hm,face:Math.random()<.5?-1:1,st:'idle',tm:0,tw:1,cool:rnd(.2,.6),stun:0,flash:0,atk:0,atm:.28,
+ const t=ZT[type],d=depth(cur.f),hm=1+Math.min(d,8)*.06+Math.max(0,d-8)*.04;
+ const z={type,g:SG.gm&&SG.gm[type]||GMX(type),t,dr:t.dr?t.dr*(1+d*.045):0,br:t.br||'mel',x:clamp(x,W0+8,W1-8),y:FY,vy:0,oy:rnd(-1.5,2.6),h:t.h,v:Math.random()*12|0,kv:0,vx:0,hp:t.hp*hm,mhp:t.hp*hm,face:Math.random()<.5?-1:1,st:'idle',tm:0,tw:1,cool:rnd(.2,.6),stun:0,flash:0,atk:0,atm:.28,
   it:rnd(0,5),ph:Math.random(),mv:0,sp:t.sp*rnd(.85,1.15)*(1+d*.012),dm:t.dmg*(1+d*.03),burn:0,tg:null,wan:Math.random()<.5?rnd(4,9):0,wd:Math.random()<.5?-1:1,ln:0,arm:t.arm||0,fz:0,al:1};
  if(type==='scream'){z.sc=2;z.hp=z.mhp=t.hp+d*1.2}
  if(t.boss){z.ct=4;z.oy=0;z.hp=z.mhp=t.hp*(1+P.pk.dmg*.15+P.dmgUp*.1+Math.min(5,GO.filter(g=>P.own[g]).length)*.12);z.wan=0}
- if(type==='cling'&&!awake){z.st='ceil';z.y=CEIL+20;z.oy=0}
+ if(type==='gold'){z.pl='gold';z.wan=0}if(type==='ghost'){z.al=0;z.wan=0;z.oy=1}if(type==='stalk'){z.wan=0;z.oy=0;z.hp=z.mhp=9999}if(t.br==='tent'){z.st='rise';z.tm=z.tw=.5;z.wan=0;z.life=rnd(5,8)}if(t.sp===0)z.wan=0;
+ if(t.br==='cling'&&!awake){z.st='ceil';z.y=CEIL+(z.g==='pupp'?34:20);z.oy=0}
  if(type==='shade')z.wan=0;
  if(o)Object.assign(z,o);
  if(awake)wake(z);
  Z.push(z);return z;
 }
 function wake(z){
+ if(z.slp||z.br==='tent'||z.br==='egg'||z.br==='heart'||z.br==='ghost')return;z.fk=0;z.qs=0;
  if(z.st==='down'){z.st='rise';z.tm=z.tw=.75;z.face=sgn(P.x-z.x);S.rise();return}
  if(z.st!=='idle')return;z.face=sgn(P.x-z.x);
  if(z.t.boss){z.st='roar';z.tm=1.2;S.roar();shake(8);cur.ev.aw=1}else if(z.type==='scream')z.st='kite';else z.st='chase';if(Math.random()<.3)S.groan()}
-function alertZ(x,r){for(const z of Z)if(!z.dead&&(z.st==='idle'||z.st==='down'&&Math.abs(z.x-x)<120)&&Math.abs(z.x-x)<r)wake(z)}
-const aliveN=()=>Z.reduce((n,z)=>n+(z.dead?0:1),0);
+function alertZ(x,r){for(const z of Z)if(!z.dead&&!z.qs&&!z.slp&&(z.st==='idle'||z.st==='down'&&Math.abs(z.x-x)<120)&&Math.abs(z.x-x)<r)wake(z)}
+const aliveN=()=>Z.reduce((n,z)=>n+(z.dead||STILL.has(z.type)?0:1),0);
 function ztype(){const w=SG.mob(deepU(cur.f));let s=0;for(const k in w)s+=w[k];let q=Math.random()*s;for(const k in w){q-=w[k];if(q<=0)return k}return'walk'}
-const DOORT=new Set(['walk','run','brute','crawl','haz','spit','bloat']);
+const DOORT=new Set(['walk','run','brute','crawl','haz','spit','bloat','shld','doll','teddy','rat']);
 const doorType=()=>{for(let i=0;i<8;i++){const t=ztype();if(DOORT.has(t))return t}return'walk'};
 function doorSpawn(type,minD=60,maxD=240){
  type=type||ztype();
  if(type==='shade'||type==='cling'&&Math.random()<.6){const s=P.x>MID?-1:1,x=clamp(P.x+s*rnd(170,230),CX0+12,CX1-12);if(type==='shade')mkZ('shade',x,true);else mkZ('cling',clamp(P.x+pick([-1,1])*rnd(90,170),CX0+12,CX1-12),false);return}
+ if(type==='pupp'){mkZ('pupp',clamp(P.x+pick([-1,1])*rnd(90,170),CX0+12,CX1-12),false);return}
  const ds=cur.doors.filter(d=>!d.bd&&!d.rm&&!d.brk&&d.ot<=0&&Math.abs(d.x+11-P.x)>minD&&Math.abs(d.x+11-P.x)<maxD);
  if(!ds.length)return edgeSpawn(type);
  const d=pick(ds);d.ot=1.5;d.pend=type;S.door();
 }
 function edgeSpawn(type){mkZ(type||ztype(),P.x>MID?CX0+10:CX1-10,true)}
-function updDoors(dt){for(const d of cur.doors){if(d.ot>0){d.ot-=dt;d.op=d.ot>1.2?(1.5-d.ot)/.3:d.ot>.3?1:Math.max(0,d.ot/.3);if(d.pend&&d.ot<1.2){mkZ(d.pend,d.x+11,true);d.pend=null}}else d.op=0}}
+function updDoors(dt){for(const d of cur.doors){if(d.ot>0){d.ot-=dt;d.op=d.ot>1.2?(1.5-d.ot)/.3:d.ot>.3?1:Math.max(0,d.ot/.3);if(d.pend&&d.ot<1.2){const z=mkZ(d.pend,d.x+11,true);if(d.po){Object.assign(z,d.po);d.po=null}d.pend=null}}else d.op=0}}
 // is any light touching it? (torch, flare, explosion, lightning, working lamps)
 function lightOn(z){
  if(flash>.3)return true;
@@ -228,13 +253,15 @@ function hitZ(z,d,head,kb,hx,hy,q){
  if(z.dead||state!=='play'&&state!=='stairs')return;
  const cs=bloodOf(z);
  if(z.type==='king'&&!z.lit){z.flash=0;if(!q&&T-(z.imT||0)>.12){z.imT=T;S.imm();PT.push({x:hx,y:hy,vx:rnd(-30,30),vy:rnd(-50,-10),life:.4,c:'#8a84a8',s:2,g:60});if(Math.random()<.3)pop(z.x,z.y-z.h-6,'IMMUNE IN THE DARK','#a8a0c8')}return}
+ if(z.fi>0){z.fi=0;z.al=1}if(z.slp){z.slp=0;z.st='chase';z.stun=.35;d*=2;pop(z.x,z.y-z.h-6,'ASLEEP X2','#ffd0ea')}
+ {const f=HITX[z.type];if(f){const r=f(z,d,head,kb,hx,hy,q);if(r===true)return;if(r!=null)d=r}}
  if(z.arm&&!q){if(head){z.arm=0;S.crack();pop(z.x,z.y-z.h-6,'VISOR CRACKED','#d8ffb0');sparks(hx,hy,8);z.stun=Math.max(z.stun,.45);d*=.6}else{d*=.35;sparks(hx,hy,2)}}
  z.hp-=d;z.flash=.07;z.kv+=kb/z.t.m;
  if(z.st==='down'){z.hp-=d;wake(z)}
  if(z.st==='lurk')z.st='idle';
  if(z.st==='ceil'){z.st='drop';z.vy=0}
  if(z.st==='idle')wake(z);
- if((z.st==='wind'||z.st==='spit')&&!z.t.boss&&z.br!=='bloat'){z.st='chase';z.cool=.3;z.amb=0}
+ if((z.st==='wind'||z.st==='spit')&&!z.t.boss&&z.br!=='bloat'&&z.br!=='egg'&&z.br!=='tent'){z.st='chase';z.cool=.3;z.amb=0}
  if(!z.t.boss)z.stun=Math.max(z.stun,q?.02:head?.16:.08);
  if(!q){goo(hx,hy,head?6:3,sgn(kb||1),cs);if(head)S.head();else S.hit()}else if(Math.random()<.12)goo(hx,hy,1,sgn(kb||1),cs);
  if(z.hp<=0)killZ(z,head,kb);
@@ -242,15 +269,15 @@ function hitZ(z,d,head,kb,hx,hy,q){
 function killZ(z,head,kb){
  if(z.dead)return;
  z.dead=true;run.kills++;cur.zk=(cur.zk||0)+1;if(head){run.heads++;pop(z.x,z.y-z.h-6,'HEADSHOT','#ff6a4a');hitstop=.035}
- run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;
- if(run.cb>=3){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));pop(P.x,P.y-40,'X'+run.cb+' +$'+b,'#ffb84a')}
+ run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(head&&run.nz)run.nz=Math.max(0,run.nz-.05);if(z.onK)z.onK(z);
+ if(run.cb>=3&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));pop(P.x,P.y-40,'X'+run.cb+' +$'+b,'#ffb84a')}
  const dir=sgn(kb||-z.face),cs=bloodOf(z);S.zdie();
  if(z.br==='bloat'){burst(z);return}
  goo(z.x,z.y-z.h*.6,head?14:9,dir,cs);pool(z.x+dir*8,40,16,cs);
  const an=GR[z.g].an,a=an.dieF&&(dir===z.face||Math.random()<.25)?'dieF':'die';
  if(z.y<FY-4&&z.st==='ceil')z.y=FY;
- CP.push({at:zAt(z.g,z.v),g:z.g,an:a,t:0,d:z.t.boss?1.2:.62,x:z.x,y:z.y,oy:z.oy,fl:z.face<0,vx:kb?clamp(kb/z.t.m*.5,-60,60):0,cs});
- const v=Math.round(z.t.cash*(1+depth(cur.f)*.05)*(1+P.pk.greed*.5)),n=Math.min(6,Math.max(1,Math.ceil(v/4)));
+ CP.push({at:zAt(z.g,z.v,z.pl),g:z.g,an:a,t:0,d:z.t.boss?1.2:.62,x:z.x,y:z.y,oy:z.oy,fl:z.face<0,vx:kb?clamp(kb/z.t.m*.5,-60,60):0,cs});
+ const v=Math.round(z.t.cash*(z.cm==null?1:z.cm)*(1+depth(cur.f)*.03)*(1+P.pk.greed*.5)),n=v<1?0:Math.min(6,Math.max(1,Math.ceil(v/4)));
  for(let i=0;i<n;i++)drop('cash',z.x,z.y-z.h*.6,{v:Math.max(1,Math.round(v/n))});
  if(Math.random()<.035)drop(Math.random()<.6?'ammo':'med',z.x,z.y-12);
  if(head&&P.pk.ls)heal(5);
@@ -265,12 +292,14 @@ function strike(z,k,dx,adx,reach){z.atk=z.atm=.28;z.cool=z.t.cool;if(adx<reach&&
 function updZ(dt){
  frzT-=dt;
  for(const z of Z){if(z.dead)continue;const t=z.t;
-  z.it+=dt;z.flash-=dt;z.stun-=dt;z.cool-=dt;if(z.atk>0)z.atk-=dt;z.mv=0;
+  z.it+=dt;z.flash-=dt;z.stun-=dt;z.cool-=dt;if(z.fi>0){z.fi-=dt;z.al=clamp(1-z.fi/z.fi0,.05,1);if(z.fi<=0)z.al=1}if(z.atk>0)z.atk-=dt;z.mv=0;
   z.x+=z.kv*dt;z.kv*=Math.pow(.003,dt);z.ln+=(clamp(-z.face*z.kv/420,-.12,.18)-(z.type==='run'?.05*Math.min(1,Math.abs(z.vx)/60):0)-z.ln)*Math.min(1,dt*12);
   if(z.y<FY&&z.st!=='ceil'){z.vy+=640*dt;z.y+=z.vy*dt;if(z.y>=FY){z.y=FY;z.vy=0;dust(z.x,FY,5);S.land();if(z.st==='drop'){z.st='chase';z.stun=.22;z.oy=rnd(-1,2);if(Math.abs(P.x-z.x)<13&&P.y>FY-24)hurtP(z.dm,sgn(P.x-z.x))}}if(z.st==='drop')z.tm=clamp((z.y-CEIL-20)/(FY-CEIL-20),0,.99);continue}
   if(z.burn>0){z.burn-=dt;z.hp-=5*dt;if(Math.random()<dt*14)PT.push({x:z.x+rnd(-4,4),y:z.y-rnd(4,z.h),vx:rnd(-10,10),vy:rnd(-50,-20),life:.5,c:pick(['#ffb040','#ff6a1a','#ffe08a']),s:2,add:1});if(z.hp<=0){killZ(z,false,0);continue}}
   const dx=P.x-z.x,adx=Math.abs(dx),reach=t.reach+5+t.w/2,vOK=!P.dead&&P.y>z.y-z.h-6;
-  if(z.st==='down'){if(!P.dead&&adx<(z.wr||24)&&P.onG)wake(z);continue}
+  if(z.st==='down'){if(!P.dead&&adx<(z.wr||24)&&P.onG){if(z.qs)stepOn(z);else wake(z)}continue}
+  if(z.slp){halt(z,dt);if(Math.random()<dt*.5)PU.length<6&&adx<130&&pop(z.x+rnd(-3,3),z.y-z.h-4,'Z','#b8a8d8');continue}
+  if(z.fk&&z.st==='idle'){if(!P.dead&&state==='play'){if(Math.abs(dx)<70)z.fk=Math.abs(z.fk)===1?-sgn(dx)*2:z.fk;const ps=z.fk&&Math.abs(z.fk)===2&&sgn(dx)===sgn(z.fk);if(ps&&adx>15||adx<9&&P.onG&&P.vx===0){wake(z);z.stun=.12;z.sp*=1.6;S.ambush();shake(3);pop(z.x,z.y-z.h-8,'!!','#ff4a3a')}}continue}
   if(z.st==='rise'){z.tm-=dt;if(z.tm<=0){z.st='chase';z.cool=.2}continue}
   if(z.st==='lurk'){// hides in the dark: light reveals it, otherwise it jumps you up close
    z.bk-=dt;if(z.bk<-.3)z.bk=rnd(2.5,6);
@@ -279,7 +308,7 @@ function updZ(dt){
    if(!P.dead&&adx<150){z.gT-=dt;if(z.gT<=0){z.gT=rnd(4,8);S.lurk()}}
    continue}
   if(z.br!=='mel'&&BR[z.br](z,dt,dx,adx,reach,vOK))continue;
-  if(z.st==='idle'){if(z.wan){z.face=z.wd;z.vx=z.wd*z.wan;z.x+=z.vx*dt;z.ph+=z.wan*dt/t.sd;z.mv=1;if(Math.random()<dt*.3)z.wd*=-1;if(z.x<W0+14)z.wd=1;if(z.x>W1-14)z.wd=-1}if(!P.dead&&adx<(room?120:150)&&(state==='play'))wake(z);continue}
+  if(z.st==='idle'){if(z.wan){z.face=z.wd;z.vx=z.wd*z.wan;z.x+=z.vx*dt;z.ph+=z.wan*dt/t.sd;z.mv=1;if(Math.random()<dt*.3)z.wd*=-1;if(z.x<W0+14)z.wd=1;if(z.x>W1-14)z.wd=-1}if(!P.dead&&adx<(room?120:150)&&(state==='play')&&!z.qs)wake(z);continue}
   if(z.stun>0||z.atk>0){halt(z,dt);continue}
   const bar=z.tg==='bar'&&cur.ev.st==='on'&&cur.ev.bhp>0&&adx>50,ddx=bar?cur.ev.bx+sgn(z.x-cur.ev.bx)*16-z.x:dx,rch=bar?3:reach;
   if(z.st==='chase'){
@@ -295,7 +324,7 @@ function updZ(dt){
   }
  }
  groanT-=dt;if(groanT<=0){groanT=rnd(2,5);if(Z.some(z=>!z.dead&&z.st!=='idle'&&z.type!=='shade'&&Math.abs(z.x-P.x)<220))S.groan()}
- const al=Z.filter(z=>!z.dead&&z.st!=='ceil'&&z.st!=='down'&&z.st!=='lurk').sort((a,b)=>a.x-b.x);
+ const al=Z.filter(z=>!z.dead&&z.st!=='ceil'&&z.st!=='down'&&z.st!=='lurk'&&!(z.t.nb&&z.type!=='rat')&&z.type!=='queen').sort((a,b)=>a.x-b.x);
  for(let i=0;i<al.length-1;i++){const a=al[i],b=al[i+1],min=(a.t.w+b.t.w)*.32,ov=min-(b.x-a.x);if(ov>0){const ma=a.t.m/(a.t.m+b.t.m),q=Math.min(1,dt*14);a.x-=ov*(1-ma)*q;b.x+=ov*ma*q}}
  for(const z of Z)if(!z.dead)z.x=clamp(z.x,W0+6,W1-6);
  for(let i=Z.length-1;i>=0;i--)if(Z[i].dead)Z.splice(i,1);
@@ -311,7 +340,7 @@ const BR={
  bloat(z,dt,dx,adx){if(z.st==='idle')return false;if(z.st==='wind'){halt(z,dt);z.tm-=dt;z.flash=Math.sin(z.tm*40)>.3?.05:0;if(z.tm<=0)killZ(z,false,0);return true}
   if(z.stun>0)return false;z.face=sgn(dx);if(adx<25&&!P.dead){z.st='wind';z.tm=z.tw=z.t.wind;S.spit();return true}go(z,z.face,1,dt);return true},
  cling(z,dt,dx,adx){
-  if(z.st==='ceil'){z.face=sgn(dx);if(state!=='play'||P.dead)return true;if(adx<150&&adx>6){z.x+=sgn(dx)*z.sp*.34*dt}if(adx<9||adx<26&&z.cool<=0){z.st='drop';z.vy=30;z.kv=sgn(dx)*adx*2.2;S.ambush();pop(z.x,CEIL+34,'!!','#ff4a3a')}return true}
+  if(z.st==='ceil'){z.face=sgn(dx);if(state!=='play'||P.dead)return true;if((adx<150||z.hd||!room&&cur.ev.st==='on')&&adx>6){z.x+=sgn(dx)*z.sp*(adx<150?.34:.8)*dt}if(adx<9||adx<26&&z.cool<=0){z.st='drop';z.vy=30;z.kv=sgn(dx)*adx*2.2;S.ambush();pop(z.x,CEIL+34,'!!','#ff4a3a')}return true}
   return false},
  shade(z,dt,dx,adx,reach,vOK){
   if(z.atk>0){return true}
@@ -420,13 +449,14 @@ function updPK(dt){
   if(!P.dead&&p.t>.25&&Math.abs(dx)<9&&Math.abs(dy)<18){PK.splice(i,1);collect(p)}
  }
 }
+const ECO=.62;// what a note on the floor is worth: tuned so that every trader is a choice, not a clearance sale
 function collect(p){
- if(p.k==='cash'){run.cash+=p.v;run.earned+=p.v;S.cash();run.cg=(run.cgT>0?run.cg:0)+p.v;run.cgT=1.1}
+ if(p.k==='cash'){const v=Math.max(1,Math.round(p.v*ECO));run.cash+=v;run.earned+=v;S.cash();run.cg=(run.cgT>0?run.cg:0)+v;run.cgT=1.1}
  else if(p.k==='med')addMed();
  else if(p.k==='ammo'){if(GO.some(id=>P.own[id]&&!GUNS[id].inf)){refill(.3);pop(P.x,P.y-30,'AMMO','#d8c070')}else{run.cash+=10;pop(P.x,P.y-30,'+$10','#f0c848')}S.pick()}
  else if(p.k==='gun')giveGun(p.g);
  else if(p.k==='perk')openPerk();
- else if(p.k==='flare'){if(P.fl<6){P.fl++;pop(P.x,P.y-30,'+1 FLARE','#ff8a6a')}else{run.cash+=5;pop(P.x,P.y-30,'+$5','#f0c848')}S.pick()}
+ else if(p.k==='flare'){if(P.fl<6){P.fl++;pop(P.x,P.y-30,'+1 TORCH','#ffa04a')}else{run.cash+=5;pop(P.x,P.y-30,'+$5','#f0c848')}S.pick()}
 }
 function updFX(dt){
  for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.life-=dt;if(p.life<=0){PT.splice(i,1);continue}

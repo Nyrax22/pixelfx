@@ -5,7 +5,7 @@ const {ground}=require('./zed.js');
 const {sin,cos,PI,max,min,abs}=Math;
 const D={hipW:1.45,thigh:5.1,shin:5.1,fs:1,ua:4.2,fa:4.0,shW:3.0};
 const WAIST=11.4;// nominal hip height: upper-body sprites are anchored here
-const PAL={[M.skin]:'#c99773',[M.skin2]:'#94664c',[M.hair]:'#33251d',[M.hair2]:'#4a4742',[M.shirt]:'#6b6749',[M.shirt2]:'#454331',[M.pants]:'#5b4d3b',[M.shoe]:'#463427',[M.sole]:'#26221f',[M.eye]:'#17110f',[M.brow]:'#2a1c15',[M.pack]:'#53563c',[M.pack2]:'#37392a',[M.gun]:'#474c53',[M.gun2]:'#868c94',[M.wood]:'#75492b',[M.red]:'#9a3226',[M.glove]:'#2c2a28',[M.leather]:'#553b27',[M.black]:'#1f1f22',[M.white]:'#cfc8b4',[M.yellow]:'#c08f35',[M.under]:'#8d8a80',[M.metal]:'#9aa0a6',[M.mouth]:'#5e3029',[M.blood]:'#6a1c18',[M.vest]:'#3b3c36',[M.scarf]:'#8f4634',[M.band]:'#b9ad93',[M.bone]:'#8fb6c2'};
+const PAL={[M.skin]:'#c99773',[M.skin2]:'#94664c',[M.hair]:'#33251d',[M.hair2]:'#4a4742',[M.shirt]:'#6b6749',[M.shirt2]:'#454331',[M.pants]:'#5b4d3b',[M.shoe]:'#463427',[M.sole]:'#26221f',[M.eye]:'#17110f',[M.brow]:'#7f8a45',[M.pack]:'#53563c',[M.pack2]:'#37392a',[M.gun]:'#565c66',[M.gun2]:'#98a0aa',[M.wood]:'#b0682c',[M.red]:'#b23326',[M.slime]:'#2f8f98',[M.glove]:'#2c2a28',[M.leather]:'#553b27',[M.black]:'#1f1f22',[M.white]:'#e2e4e6',[M.yellow]:'#e0a830',[M.under]:'#8d8a80',[M.metal]:'#9aa0a6',[M.mouth]:'#5e3029',[M.blood]:'#d9662a',[M.vest]:'#3b3c36',[M.scarf]:'#8f4634',[M.band]:'#b9ad93',[M.bone]:'#8fb6c2'};
 // ---- lower body ----
 function legs(m,pf,L){
  m.group(1.1);m.ell(pf,[-.1,.35,0],[2.15,1.7,2.65],M.pants);
@@ -71,7 +71,7 @@ function upper(o,m=new Model(),base=null){
   m.group(.2);const cf=along(E,T,[1,0,0]),L=len(sub(T,E));m.cyl(cf,[0,-L*.86,0],1.02,.32,.15,side>0?M.band:M.shirt2);
   m.group(.4);m.ell(cf,[0,-L-.2,0],[1.0,1.0,.95],M.glove);m.ell(cf,[.25,-L-.85,0],[.72,.55,.8],M.skin)};
  if(g){const gf=new Fr([o.px||0,(16-WAIST)*.99,1.1],V).sub(0,0,0,RY(-gy),RZ(aim+(o.kick||0))),gr=gf.sub(g.at-(o.back||0),-.7,g.z||0);G.draw(m,o.gun,gr);
-  const hN=gr.at(...(g.h1||[0,-.6,0])),hF=o.hf?(o.hfg?gr.at(...o.hf):hip.at(...o.hf)):gr.at(...g.h2);
+  const kk=v=>v.map(q=>q*g.k),hN=gr.at(...kk(g.h1||[0,-.6,0])),hF=o.hf?(o.hfg?gr.at(...kk(o.hf)):hip.at(...o.hf)):gr.at(...kk(g.h2));
   const a=reach(S1,hN,D.ua,D.fa,[-.25,-1,.55]),b=reach(S2,hF,D.ua,D.fa,[.1,-1,-.5]);arm(S1,a.E,a.H,1);arm(S2,b.E,b.H,-1);
   if(o.mag)m.box(new Fr(b.H,gr.m),[.3,-1.4,0],[.5,1.1,.4],.12,M.gun2)}
  else{const q=o.arms||[[12,8,22],[2,8,16]];[[S1,1],[S2,-1]].forEach(([S0,sd],i)=>{const a=new Fr(S0,ch.m).sub(0,0,0,RX(-sd*q[i][1]),RZ(q[i][0])),e=a.sub(0,-D.ua,0,RZ(q[i][2]));arm(S0,e.o,e.at(0,-D.fa,0),sd)})}

@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")"
 [ -f art.js ] || node art/bake.js art.js
-PARTS="art.js atlas.js lighting.js paint.js world.js actors.js surprises.js run.js draw.js draw_fx.js ui.js main.js"
+PARTS="art.js atlas.js lighting.js paint.js world.js actors.js surprises.js waves.js run.js draw.js draw_fx.js ui.js main.js"
 { cat page.html; printf '\n'; cat $PARTS; printf '</script>\n</body>\n</html>\n'; } > ../index.html
 node -e 'const s=require("fs").readFileSync("../index.html","utf8");new (require("vm").Script)(s.slice(s.indexOf("\"use strict\";"),s.lastIndexOf("</script>")),{filename:"index.html"})'
 echo "built $(wc -c < ../index.html) bytes"

@@ -14,6 +14,11 @@ function drawInter(it){const x=it.x;
   case 'safe':putProp(it.used?'safe_o':'safe',x,DBY+2.5);if(it.on>0&&!it.used)eR(sX(x)+3,sY(FY-14),3,3,Math.sin(T*18)>0?'#ff5a2a':'#5aff7a');light(x,FY-16,8,26,it.on>0?REDL:GRNL,.5,{dk:0});break;
   case 'altar':shadow(x,24);putProp('altar',x,FY-1,0,{gl:it.used?.25:1});if(!it.used)light(x,FY-20,14,86,[1,.24,.12],1.8+.4*Math.sin(T*9),{wr:.3,dk:0,k:.4,sh:.5});break;
   case 'radio':putProp('radio',x,DBY+2);break;
+  case 'mbox':{const b=cur.ev.boss,on=cur.type==='boss'?b&&b.st==='zzz'&&it.cd>6:cur.lul>0,rd=it.cd>0;shadow(x,20,.8,DBY+3);putProp(on?'mbox':'mbox_o',x,DBY+3,0,{gl:on?1:.5});light(x,FY-18,13,on?74:46,rd&&!on?REDL:[1,.62,.84],on?1.7+.3*Math.sin(T*3):.9+.4*Math.sin(T*4),{wr:.35,dk:0});
+   glowOn();if(on)for(let i=0;i<4;i++){const q=(T*.45+i*.25)%1,X=sX(x)+Math.sin(T*2+i*2)*10,Y=sY(FY-26)-q*34;eR(X,Y,2,5,'#ffc0e4',1-q);eR(X-2,Y+4,3,2,'#ffc0e4',1-q);eR(X+2,Y,3,1,'#ffc0e4',1-q)}if(it.trn>0){const X=sX(x),Y=sY(FY-34),q=1-it.trn/(cur.type==='boss'?.7:1);eR(X-14,Y,28,3,'#3a2030');eR(X-14,Y,28*q,3,'#ffb0dc')}glowOff();break}
+  case 'rack':{const g=it.g||(it.g=null);putProp('rack',x,DBY);light(x,FY-26,16,70,it.used?REDL:[1,.86,.6],it.used?.6:1.5,{wr:.3,dk:0});const L=(it.g||['smg','shotgun','rifle']).filter(q=>!P.own[q]);L.slice(0,3).forEach((q,i)=>{const f=pf('g_'+q);put(PAT,0,PID['g_'+q],sX(x)-(f.w>>1)+f.ox,sY(DBY-9-i*11)-(f.h>>1)+f.oy-3,0)});break}
+  case 'phone':{const r=it.rg&&Math.sin(T*9)>-.3;putProp('phone',x+(r?Math.sin(T*60)*.6:0),DBY);if(it.rg){light(x,DBY-22,10,54,[1,.5,.3],1.2+Math.sin(T*18),{wr:.3,dk:0});glowOn();for(const s of [-1,1])for(let i=0;i<2;i++){const q=(T*2.2+i*.5)%1,X=sX(x)+s*(8+q*9);eR(X,sY(DBY-25)-q*3,1,6+q*6,'#ffd0a0',1-q)}glowOff()}break}
+  case 'jack':{const s=!it.used&&cur.sur.find(q=>q.k==='jackz'&&q.on&&Math.abs(q.x-x)<4);putProp(it.used?'jack_o':'jack',x+(s?Math.sin(T*50)*.8:0),DBY+2.5);if(s||it.used)light(x,FY-18,12,44,[1,.6,.3],1,{dk:0,wr:.3});break}
   case 'dealer':drawNPC('dealer',x,shopT>0?'talk':'idle',T*(shopT>0?1.6:.5),it.fl);light(x,FY-32,14,50,[1,.62,.25],1.2,{wr:.4,dk:0});break;
   case 'nb':if(!it.gone)drawNPC('surv',x,it.st==='cower'?'cower':'talk',T*(it.st==='cower'?1.1:1.6),it.fl);light(x,FY-24,14,44,[1,.82,.55],.9,{wr:.4,dk:0});break;
  }}
@@ -21,8 +26,11 @@ function drawEventBack(fl){const ev=fl.ev,ty=fl.type,x0=sX(CX0),x1=sX(CX1);
  if(ty==='surv'&&ev.st){const x=MID,X=sX(x),Y=sY(DBY-46);aR(X-24,Y,48,92,'#0b0908');nR(X-24,Y,48,92,0);aR(X-28,Y-5,56,5,'#5a4632');aR(X-28,Y,4,92,'#4c3a2a');aR(X+24,Y,4,92,'#4c3a2a');
   if(ev.st==='wait'||ev.st==='on'||ev.st==='done'&&ev.tt<1.2)drawNPC('surv',x,'talk',T*1.7,P.x<x);light(x,FY-26,10,50,[1,.8,.5],1.1,{wr:.4});
   const n=Math.ceil(Math.max(0,ev.bhp)/30);for(let i=0;i<n;i++)put(PAT,0,PID[i&1?'plank2':'plank'],X+(i&1?2:-2),sY(FY)-10-i*17,0)}
- if(ty==='lock'&&ev.sh>0)for(const s of [CX0-9,CX1-9]){const X=sX(s)+9,h=Math.round(150*ev.sh),Y=sY(DBY)+20-150;aR(X-5,Y,28,h,'#7c8288');nR(X-5,Y,28,h,0);for(let k=3;k<h;k+=7){aR(X-5,Y+k,28,2,'#3c4046');aR(X-5,Y+k+2,28,1,'#a4aab0')}for(let i=0;i<28;i+=7)aR(X-5+i,Y+h-8,4,8,'#c8a040')}
- if(ty==='lock'&&ev.on)for(const x of [CX0+22,MID,CX1-22]){const a=T*5+x,c=Math.cos(a);light(x,TPM+8,10,150,REDL,2.4,{dx:c,dy:.35,co:.55,ci:.95,k:.4,sh:.6,dk:0});haze(2,x,TPM+8,90,REDL,.5,[c*.94,.34,.82],{dk:0});eR(sX(x)-3,sY(TPM+7),6,4,'#ff5a3a')}
+ if(fl.sh>0)for(const s of [CX0-9,CX1-9]){const X=sX(s)+9,h=Math.round(150*fl.sh),Y=sY(DBY)+20-150;aR(X-5,Y,28,h,'#7c8288');nR(X-5,Y,28,h,0);for(let k=3;k<h;k+=7){aR(X-5,Y+k,28,2,'#3c4046');aR(X-5,Y+k+2,28,1,'#a4aab0')}for(let i=0;i<28;i+=7)aR(X-5+i,Y+h-8,4,8,'#c8a040')}
+ // the nest seals the way out with living tissue until its heart stops
+ if(fl.hts&&fl.hts.length&&fl.mem>0){const X=sX(fl.er?CX1:CX0),p=fl.mem*(1+.05*Math.sin(T*2.4));if(X>-80&&X<GW+80){const y0=sY(8),y1=sY(DBY)+16;for(let i=0;i<54;i++){const a=hsh(i*3.1+fl.f),b=hsh(i*7.7+3),c=hsh(i*1.9+9),y=y1-(i/54)*(y1-y0)-a*5,o2=Math.sin(T*2.4+y*.05)*1.6,e=Math.abs((y-y0)/(y1-y0)-.5)*2,r=(4+b*7+e*3)*p,X2=X+(c-.5)*(15+e*14)+o2;disc(ax,X2,y,r,'#2a0e10',1);disc(ax,X2,y-1,r-1.4,b<.33?'#6e2a26':b<.66?'#84362f':'#5a2222',1);if(r>6)disc(ax,X2-r*.28,y-r*.38,r*.3,'#b0604e',.7)}
+   for(let i=0;i<9;i++){const h=hsh(i*5.3+fl.f),y=y0+(i+h)*(y1-y0)/9,n=20*p;for(let k=0;k<n;k++){const q=k/n,yy=y+Math.sin(q*3.1)*(6+h*8)+Math.sin(T*2+i)*1.2;aR(X-n+k*2,yy,2,2,i%2?'#9c4a40':'#4a1a1c',.9)}}light(fl.er?CX1-6:CX0+6,FY-34,14,60,[1,.3,.16],1.1+.5*Math.sin(T*2.4),{dk:0,wr:.3})}}
+ if((ty==='lock'||ty==='arm')&&ev.on||ty==='wave'&&ev.st==='on')for(const x of [CX0+22,MID,CX1-22]){const a=T*5+x,c=Math.cos(a);light(x,TPM+8,10,150,REDL,2.4,{dx:c,dy:.35,co:.55,ci:.95,k:.4,sh:.6,dk:0});haze(2,x,TPM+8,90,REDL,.5,[c*.94,.34,.82],{dk:0});eR(sX(x)-3,sY(TPM+7),6,4,'#ff5a3a')}
  if(fl.f===1&&fl.pn){drawPanes(fl.pn,1,-OX);const p=Math.floor(T*3.2)%2;light(38,FY-26,30,130,p?[1,.12,.1]:[.12,.28,1],1.3,{wr:.5,dk:.2});for(const q of fl.pn)eR(q[0]-OX,q[1],q[2],q[3],p?'#ff2a1a':'#2a55ff',.16);sign(40,14,ev.done?'EXIT':'LOCKED',ev.done?'#5aff8a':'#ff5a4a',ev.done?GRNL:REDL);
   if(!ev.done){const y=sY(FY-34);for(let i=0;i<34;i++){aR(sX(9)+i*4,y+Math.round(Math.sin(i*.19)*9),3,3,i&1?'#8a8f96':'#5c6168')}const X=sX(38);aR(X,y+4,13,12,'#b98f3a');aR(X+3,y-2,7,7,'#6d5a2a')}}}
 const ST_E=[[.5,.95,.5],'#5aff8a'];
@@ -46,11 +54,13 @@ function drawCorr(fl){
 }
 function drawRoom(rm){
  drawWins(rm.wins,cur.f);glows(rm.glow);
- if(rm.lamp&&rm.lamp.on&&rm.la>.02){const x=rm.lamp.x,th=rm.th,lc=TX3[th.n].lamp,y=LAMPY[th.pt]/2;if(th.pt==='tile'||th.pt==='panel')eR(sX(x)-29,sY(0)+15,58,4,'#f4fff6',rm.la);else bulb(x,th.pt,rm.la);light(x,y,14,112,lc,2.2*rm.la,{dy:1,co:.36,ci:.86,k:.2,sh:.55});haze(0,x,y+1,90,lc,.3*rm.la,[.85,0,0],{w:6})}
+ if(rm.lamp&&rm.lamp.on&&rm.la>.02){const x=rm.lamp.x,th=rm.th,lc=rm.red?[1,.22,.12]:TX3[th.n].lamp,y=LAMPY[th.pt]/2;if(th.pt==='tile'||th.pt==='panel')eR(sX(x)-29,sY(0)+15,58,4,'#f4fff6',rm.la);else bulb(x,th.pt,rm.la);light(x,y,14,112,lc,2.2*rm.la,{dy:1,co:.36,ci:.86,k:.2,sh:.55});haze(0,x,y+1,90,lc,.3*rm.la,[.85,0,0],{w:6})}
  // the way out glows faintly
  light(rm.dc,FY-26,12,56,rm.shut?REDL:[.8,.85,1],rm.shut?1.2:.8,{wr:.4,dk:0});if(rm.shut){const X=sX(rm.dc),Y=sY(DBY-44);for(let i=0;i<3;i++)put(PAT,0,PID[i&1?'plank2':'plank'],X,Y+20+i*24,0)}
- for(const it of rm.inter)if(it.k!=='exit')drawInter(it)}
-const PKN={cash:'i_cash',med:'i_med',ammo:'i_ammo',perk:'i_perk',flare:'i_flare',vest:'i_vest',mod:'i_mod'},PKL={cash:[[.5,1,.5],.35],med:[[1,.45,.4],.6],ammo:[[1,.8,.4],.5],perk:[[1,.8,.3],1.2],flare:[[1,.4,.3],.5],gun:[[1,.85,.5],.9]};
+ for(const it of rm.inter)if(it.k!=='exit')drawInter(it);
+ const b=rm.bear;if(b&&!b.out){const j=b.go>0?Math.sin(T*64)*1.2:0;shadow(b.x,16);putProp('bear'+(b.go>0?3:b.k),b.x+j,FY-1,P.x<b.x);if(b.p>0||b.go>0)light(b.x,FY-12,10,30,[1,.2,.1],.5+(b.go>0?1.6:0),{dk:0})}else if(b)putProp('bear',b.x,FY-1);
+ if(rm.tvG&&rm.tvG.s===1){const X=sX(rm.tvG.x),Y=sY(DBY-18);glowOn();for(let i=0;i<14;i++)eR(X-13+Math.random()*24,Y-8+Math.random()*16,3,1,'#cfe0ff',.7);glowOff()}}
+const PKN={cash:'i_cash',med:'i_med',ammo:'i_ammo',perk:'i_perk',flare:'i_torch',vest:'i_vest',mod:'i_mod'},PKL={cash:[[.5,1,.5],.35],med:[[1,.45,.4],.6],ammo:[[1,.8,.4],.5],perk:[[1,.8,.3],1.2],flare:[[1,.6,.22],1.1],gun:[[1,.85,.5],.9]};
 function drawPK(p){const n=p.k==='gun'?'g_'+p.g:p.k==='cash'&&p.v<6?'i_coin':PKN[p.k],r=p.vy===0&&p.y>=FY-.5,b=r&&p.k!=='cash'?Math.sin(T*3+p.x)*1.2-1:0;if(r)shadow(p.x,9,.6,FY+p.oy);putProp(n,p.x,p.y+b+p.oy);const l=PKL[p.k];light(p.x,p.y-5,12,p.k==='perk'?44:24,l[0],l[1],{wr:.5,dk:0})}
 function drawCorpse(c){const [at,key]=c.at,f=frIn(c.g,c.an,c.t/c.d);if(c.t<c.d)shadow(c.x,18,.7);put(at,key,f,sX(c.x),sY(c.y+c.oy),c.fl)}
 const CI={};function disc(c,x,y,r,col,a){r=Math.round(r);if(r<1||a<=0)return;let k=CI[r];if(!k){k=[];for(let j=-r;j<=r;j++)k.push(Math.round(Math.sqrt(Math.max(0,r*r+r*.8-j*j))));CI[r]=k}c.globalAlpha=a;c.fillStyle=col;x=Math.round(x);y=Math.round(y);for(let j=0;j<k.length;j++)c.fillRect(x-k[j],y-r+j,k[j]*2+1,1);c.globalAlpha=1}
@@ -62,7 +72,12 @@ function drawBoom(b,pass){const k=b.t/b.d,g=1-Math.pow(1-Math.min(1,k*1.7),3),R0
 function drawFx(){
  for(const b of BM)drawBoom(b,1);
  for(const a of APL){const X=sX(a.x),w=Math.round(a.r*RS*Math.min(1,a.t*6)),k=Math.min(1,a.l-a.t);ax.globalAlpha=.75*k;ax.fillStyle='#48661a';ax.fillRect(X-w,WB+8,w*2,5);ax.fillRect(X-w+5,WB+6,w*2-10,9);ax.globalAlpha=1;glowOn();for(let i=0;i<5;i++){const q=(T*1.4+i*.23)%1;eR(X-w+4+((i*37+a.x)%(w*2-8)),WB+12-q*7,2,2,'#c8f04a',(1-q)*.8*k)}eR(X-w+5,WB+9,w*2-10,2,'#8ab02a',.4*k);glowOff();light(a.x,FY-4,10,34,[.6,1,.2],.7*k,{dk:0})}
- for(const f of FLA){putProp('i_flare',f.x,f.y+1);const r=flareR(f),k=r/118;if(r<=1)continue;light(f.x,f.y-4,13,r*1.15,[1,.3,.17],3*k,{k:.4,sh:.6,dk:0,wr:.15});haze(1,f.x,f.y-4,r*.5,[1,.26,.14],.55*k,[0,0,0],{dk:0});const X=sX(f.x),Y=sY(f.y);glowOn();eR(X+6,Y-4,4,4,'#fff4e0');eR(X+4,Y-6,8,8,'#ff6a4a',.6);glowOff()}
+ // a burning torch: spins through the air, then lies there in its own little fire
+ for(const f of FLA){const X=sX(f.x),Y=sY(f.y),s=f.vx<0||f.dl?-1:1,q=pf('i_torch'),a=f.land?s*1.32:f.t*13*s,ca=Math.cos(a),sa=Math.sin(a);if(f.vx<-8)f.dl=1;for(const [g,c] of [[ax,PAT.A[0]],[nx,PAT.R]]){setT(g,ca,sa,-sa,ca,X,Y-(f.land?3:0));g.drawImage(c,q.x,q.y,q.w,q.h,-q.ox,-q.oy+(f.land?6:16),q.w,q.h)}idT();
+  const r=flareR(f),k=r/118;if(r<=1)continue;light(f.x,f.y-7,13,r*1.2,[1,.56,.2],3.1*k,{k:.4,sh:.6,dk:0,wr:.15});haze(1,f.x,f.y-6,r*.5,[1,.46,.14],.5*k,[0,0,0],{dk:0});
+  glowOn();const fx=X+(f.land?s*13:sa*14),fy=f.land?Y-1:Y-ca*14;for(let i=0;i<13;i++){const u=i/12-.5,h=(f.land?30:16)*(1-Math.abs(u)*1.5)*(.72+.28*Math.sin(T*17+i*2.1)+.16*Math.sin(T*31+i*5))*k,w=f.land?26:12;if(h<2)continue;eR(fx+u*w-1,fy-h,3,h,'#ff5a14',.55);eR(fx+u*w-1,fy-h*.66,3,h*.66,'#ffa030',.6);if(Math.abs(u)<.3)eR(fx+u*w,fy-h*.4,2,h*.4,'#fff0b0',.8)}glowOff()}
+ for(const w of WRN){const X=sX(w.x),k=1-w.t/.75,j=Math.sin(T*50)*2*k;glowOn();eR(X-11*k-2,WB+6,22*k+4,2,'#ff7a3a',.5+.4*Math.sin(T*30));glowOff();disc(ax,X+j,WB+9,4+9*k,'#5a2a28',.9);disc(ax,X+j,WB+7,3+6*k,'#8a4640',.9)}
+ if(!room)for(const s of cur.sur){if(s.k!=='lampz')continue;if(s.sp){glowOn();for(let i=0;i<5;i++)eR(sX(s.x)+rnd(-12,12),sY(TPM+9)+rnd(-3,6),2,1,'#ffe08a');glowOff()}if(s.fall){const X=sX(s.x),Y=sY(s.y);for(let j=0;j<11;j++)aR(X-4-j,Y+j,9+j*2,1,j<2?'#2c2a2c':'#5a6058');aR(X,Y-14,1,14,'#1a181a')}}
  for(const g of GRN){aR(sX(g.x)-4,sY(g.y)-3,8,6,'#5a6a3a');aR(sX(g.x)-2,sY(g.y)-3,4,2,'#a8b878')}
  for(const a of ACD){const X=sX(a.x),Y=sY(a.y);glowOn();eR(X-3,Y-3,6,6,'#b8e83a');eR(X-1,Y-2,3,3,'#f0ffb0');eR(X-3-a.vx*.02,Y-2-a.vy*.02,5,4,'#7aa81e',.7);glowOff();light(a.x,a.y,13,30,[.6,1,.2],1.1,{dk:0})}
  for(const p of PT){if(p.add)continue;aR(sX(p.x),sY(p.y),p.s,p.s,p.c,p.a||1)}
@@ -81,7 +96,7 @@ function drawLight(){// flashlight: comes out of the gun, casts big shadows on t
  if(fo>.02){const r=flR();light(mx,my,11.5,r,[1,.95,.84],4.3*fo,{dx:ca,dy:sa,co:.86,ci:.995,k:.92,sh:.8,ip:1,dk:.42,wr:.34});light(mx,my,11.5,r*.5,[1,.95,.84],1.1*fo,{dx:ca,dy:sa,co:.6,ci:.96,ip:1,dk:.5,wr:.3});haze(2,mx,my,r*.8,[1,.95,.82],.2*fo,[ca,sa,.86],{dk:.35})}}
 const flR=()=>cur.dz&&!room&&cur.dz.k>.4&&P.x>cur.dz.x0-10&&P.x<cur.dz.x1+10?120:205;
 // ---- riding the elevator: the cabin hangs in an open shaft and the storeys slide past ----
-const CABC=[{w:'#6a4a34',w2:'#573b29',t:'#8d6a46',r:'#c09a58',f:'#4a3426',l:[1,.84,.6]},{w:'#5e1f2a',w2:'#481620',t:'#a8843c',r:'#d8b45a',f:'#5a2028',l:[1,.8,.62]},{w:'#66757a',w2:'#536064',t:'#8d9ca0',r:'#a8b4b8',f:'#474f52',l:[.8,1,.94]}];
+const CABC=[{w:'#6a4a34',w2:'#573b29',t:'#8d6a46',r:'#c09a58',f:'#4a3426',l:[1,.84,.6]},{w:'#5e1f2a',w2:'#481620',t:'#a8843c',r:'#d8b45a',f:'#5a2028',l:[1,.8,.62]},{w:'#66757a',w2:'#536064',t:'#8d9ca0',r:'#a8b4b8',f:'#474f52',l:[.8,1,.94]},{w:'#6a5468',w2:'#54425a',t:'#c89aa8',r:'#e0c070',f:'#4a3a48',l:[1,.82,.7]},{w:'#5a2c2a',w2:'#442020',t:'#8a4a3e',r:'#a86a4a',f:'#3a1c1c',l:[1,.6,.4]}];
 const rideK=()=>{const k=clamp((TRN.t-.24)/TRN.hold,0,1);return k*k*(3-2*k)};
 function drawRideW(){
  const c=CABC[RIDE.si],k=rideK(),nf=lerp(RIDE.from,RIDE.to,k),up=RIDE.to>RIDE.from,px=(nf-RIDE.from)*220+k*0,raw=clamp((TRN.t-.24)/TRN.hold,0,1);
@@ -139,6 +154,6 @@ function drawWorld(){
  const ga=!room&&cur.gas;if(ga&&ga.k>0){const x=ga.x*RS-OX;GX.gas=cur.er?[-400,x,46,ga.k]:[x,GW+400,46,ga.k]}else GX.gas=[0,0,1,0];
  if(room&&room.gasK>0)GX.gas=[-400,GW+400,46,room.gasK];
  const ev=cur.ev;if(!room&&cur.type==='fire'&&ev.t>2.2&&!ev.out){const x=ev.x*RS-OX,a=cur.er?-200:x,b=cur.er?x:GW+200;GX.fire=[a,b,x,1];const dir=cur.er?-1:1;for(let i=0;i<7;i++){const q=ev.x+dir*(6+i*52);light(q,FY-18-Math.sin(T*9+i)*4,16,i?74:120,[1,.42,.1],(i?1.5:3.2)*(.85+.15*Math.sin(T*17+i*2)),{k:i?0:.5,sh:.6,dk:0,wr:.2})}}else GX.fire=[0,0,0,0];
- GX.hurt=hurtFx*.55;GX.low=P.hp<P.mhp*.3&&!P.dead&&state!=='title'?.16+.1*Math.sin(T*6):0;GX.ab=Math.max(hurtFx*.8,shakeA*.06);GX.sat=P.dead?.35:1.04;
+ GX.hurt=hurtFx*.55;{const q=state==='title'?0:P.dead?1:1-P.hp/P.mhp;GX.low=q>.4?(q-.4)*1.05+(q>.72?.09*Math.sin(T*6):0):0}GX.ab=Math.max(hurtFx*.8,shakeA*.06);GX.sat=P.dead?.35:1.04;
  glDraw();
 }
