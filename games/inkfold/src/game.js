@@ -137,7 +137,7 @@ export class Game {
   // Lines: { w: speaker id, t: [ko, en], ask: [[ko, en], ...] }. Returns the index of the last answer.
   *talk(lines) { this.lock++; let pick; try { for (const l of [].concat(lines)) { const r = this.ui.say(l); yield () => r.done; if (r.pick !== undefined) pick = r.pick; } } finally { this.lock--; if (!this.lock) this.ui.hideSay?.(); input.clear(); } return pick; }
   *lookAt(x, z, s = 1) { this.lock++; try { this.camAt = { x, z, k: 0.7 }; yield s + 0.7; this.camAt = null; yield 0.45; } finally { this.lock--; this.camAt = null; } }
-  setSwitch(k, on) { if (!k) return; this.sw[k] = on ? 1 : 0; for (const q of [...this.things]) q.check?.(k); this.onSwitch?.(k, on); }
+  setSwitch(k, on) { if (!k) return; this.sw[k] = on ? 1 : 0; for (const q of [...this.things]) q.check?.(k); this.map.onSwitch?.(this, k, on); }
   npc(id) { return this.npcs.find((n) => n.id === id); }
 
   /* ---- loading a map ---- */
@@ -146,7 +146,7 @@ export class Game {
     this.clearMap(); const th = THEMES[map.theme]; this.level = new Level(map, th, this.e); this.map = map; if (this.flat) { this.flat = false; this.ui.flat(false); this.audio?.fold(false); } this.e.setFlat(false); this.parts.ambient(AMB[th.amb] || null); this.setParty(); const p = typeof at === 'string' ? map.marks[at] : at; const h = this.hero, q = p || map.marks.start || { x: map.ww / 2, z: map.wh / 2 }; for (const id in this.heroes) { const a = this.heroes[id]; a.x = q.x; a.z = q.z; a.air = a.vair = 0; a.kx = a.kz = a.vx = a.vz = a.pt = 0; a.gy = 99; this.level.ground(a, true); a.end(); a.clip = null; } if (q.yaw !== undefined) h.yaw = h.yawTo = q.yaw; this.safe = { x: q.x, z: q.z };
     map.ents.forEach((o, i) => { const id = map.id + ':' + (o.id ?? i); this.addEnt({ ...o, key: o.key ?? id, eid: id }); }); this.level.updateFlow(h.x, h.z, false); this.snap = true; this.ink = this.inkMax; this.ink = Math.min(this.ink, this.inkMax);
   }
-  addEnt(o) { if (o.type === 'enemy') { if (o.once && this.S.flags[o.key]) return; if (o.need && !o.need(this)) return; const n = o.n || 1; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 1, r = n > 1 ? o.r ?? 1.6 + n * 0.3 : 0; this.spawn(o.id_ || o.kind, o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, o); } return; } const th = makeThing(this, o); if (th) (th.npc ? this.npcs : this.things).push(th); }
+  addEnt(o) { if (o.type === 'enemy') { if (o.once && this.S.flags[o.key]) return; if (o.need && !o.need(this)) return; const n = o.n ?? 1; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 1, r = n > 1 ? o.r ?? 1.6 + n * 0.3 : 0; this.spawn(o.id_ || o.kind, o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, o); } return; } const th = makeThing(this, o); if (th) (th.npc ? this.npcs : this.things).push(th); }
   spawn(kind, x, z, o = {}) { const s = this.level.dryAt(x, z, 0.5) ? { x, z } : this.level.unfoldSpot(x, z, 5) || { x, z }; const e = new Enemy(this, kind, { level: o.lv || this.map.level || 1, elite: o.elite, spawn: o.spawn, key: o.key, leash: o.leash, hpMul: (o.hpMul || 1) * this.diff.hp, s: o.s, yaw: Math.random() * TAU, ...s }); if (o.onDie) e.onDie = o.onDie; if (o.once) e.once = o.key; this.enemies.push(e); return e; }
 
   /* ---- one frame ---- */

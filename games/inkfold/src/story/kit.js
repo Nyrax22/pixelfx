@@ -10,6 +10,14 @@ export const gear = (lv, r, o = {}) => (g) => rollItem(lv, { r, cls: g.classes()
 export const F = (k) => (g) => !!g.S.flags[k];
 export const notF = (k) => (g) => !g.S.flags[k];
 
+// A spoken remark when the hero walks past, once. A quest item lying around until it is picked up.
+export const say = (m, x, z, r, lines, o = {}) => m.ent('trig', x, z, { r, need: (g) => !g.flat && !g.inCombat, ...o, run: function* (g) { yield* g.talk(typeof lines === 'function' ? lines(g) : lines); o.then?.(g); } });
+export const pick = (m, quest, q, n, x, z, qf) => m.ent('drop', x, z, { id: q + n, q, qf, fix: 1, a: 0, if: (g) => g.S.quests[quest]?.st === 1 && !g.S.flags[q + n], onTake: (g) => { g.S.flags[q + n] = 1; } });
+// A brass seal that puts the boxes around it back where they started.
+export const reset = (m, x, z, r = 12) => m.ent('sign', x, z, { id: 'reset' + Math.round(x), model: 'plate', s: 0.55, flat: 1, verb: ['상자 되돌리기', 'Reset crates'], useR: 1.6, use: (g, q) => { g.sfx('plate', q); for (const b of g.things) if (b.isBlock && Math.hypot(b.x - q.x, b.z - q.z) < r * 2) b.home(); g.level.navBlock2 = g.level.navBlock3 = null; } });
+// Loot tables for chests: gold and a chance of gear fit for the place.
+export const loot = (lv, r, o = {}) => ({ gold: Math.round((30 + lv * 14) * (1 + r * 0.6)), item: gear(lv, r, o.k ? { k: o.k } : {}), ...o });
+
 const SETS = {
   meadow: { tree: ['ptree_a', 'ptree_b', 'ptree_c', 'puff_a', 'puff_b', 'puff_c'], small: ['puff_bush', 'bush', 'bush_b', 'flower_p', 'flower_r', 'flower_y', 'fern'], rock: ['rock_a', 'rock_b', 'rock_c'], shore: ['reed_a', 'reed_b'] },
   hub: { tree: ['ptree_a', 'puff_a', 'puff_b', 'puff_c', 'tree_round'], small: ['puff_bush', 'flower_p', 'flower_r', 'flower_y', 'bush'], rock: ['rock_a', 'rock_c'], shore: ['reed_a', 'reed_b'] },

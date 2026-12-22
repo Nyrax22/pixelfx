@@ -226,7 +226,7 @@ void main(){
 
 export const WATER_FRAG = /* glsl */`
 ${FRAG_PARS}
-uniform sampler2D uGroundMap2; uniform vec3 uW1, uW2, uW3;
+uniform sampler2D uGroundMap, uGroundMap2; uniform vec3 uW1, uW2, uW3, uInk;
 void main(){
   vec2 pxz = vW.xz; float t = uTime; if (vF > 0.5) { pxz = (floor(vW.xz / uTexel) + 0.5) * uTexel; t = floor(uTime * 5.0) / 5.0; }
   float d = texture(uGroundMap2, (pxz - uMapSize.zw) / uMapSize.xy).r * 4.0; // distance to the shore
@@ -237,14 +237,17 @@ void main(){
   float foam = 1.0 - smoothstep(0.0, 0.03, abs(d - 0.5 - 0.2 * sin(t * 1.2 + n1.b * 9.0)) - 0.05 - 0.05 * n2.r); float edge = 1.0 - smoothstep(0.1, 0.26, d + (n2.b - 0.5) * 0.25);
   c = mix(c, vec3(0.93, 0.97, 1.0), clamp(foam * 0.75 + edge, 0.0, 1.0));
   vec3 V = normalize(uCam - vW); vec3 N = normalize(vec3((n1.g - 0.5) * 0.7, 1.0, (n2.b - 0.5) * 0.7)); float sp = pow(max(0.0, dot(N, normalize(uSunDir + V))), 90.0) * (1.0 - vF);
-  vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0);
-  gl_FragColor = vec4(toSrgb(fogIt(c * l + sp * uSunCol * 0.7, vW)), sp * 0.5);
+  vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0); vec3 o = c * l + sp * uSunCol * 0.7;
+  // an ink line drawn across the water: a floating film in 3D, a wall in 2D
+  vec2 iw = (n1.rg - 0.5) * 1.2 * (1.0 - vF); float wi = (texture(uGroundMap, (pxz + iw - uMapSize.zw) / uMapSize.xy).g - 0.5) * 8.0, ki = smoothstep(-0.02, 0.05, wi);
+  if (ki > 0.0) { vec3 ic = uInk * (0.5 + 0.6 * l) + sp * 0.8 + uInk * 1.6 * smoothstep(0.25, 0.0, wi); if (vF > 0.5) { ic = uInk * (0.75 + 0.5 * step(0.5, fract((pxz.x + pxz.y) * 0.9))); ic = mix(ic, uInk * 3.2 + 0.05, step(wi, 0.2)); } else ki *= 0.9; o = mix(o, ic, ki); }
+  gl_FragColor = vec4(toSrgb(fogIt(o, vW)), sp * 0.5);
 }`;
 
 // The book page the whole world stands on, and the desk around it.
 export const PAGE_FRAG = /* glsl */`
 ${FRAG_PARS}
-uniform sampler2D uPage; uniform vec4 uPageRect; uniform vec3 uPageCol, uDesk;
+uniform sampler2D uPage, uGroundMap, uGroundMap2; uniform vec4 uPageRect; uniform vec3 uPageCol, uDesk, uInk, uPit;
 void main(){
   vec2 uv = (vW.xz - uPageRect.xy) / uPageRect.zw;
   float n = texture(uNoise, vW.xz * 0.02).r, n2 = texture(uNoise, vW.xz * 0.21).g;
@@ -253,8 +256,13 @@ void main(){
   vec2 e = min(uv, 1.0 - uv) * uPageRect.zw; float ed = min(e.x, e.y); pg *= mix(0.8, 1.0, smoothstep(0.0, 6.0, ed));
   float gut = abs(uv.x - 0.5) * uPageRect.z; pg *= mix(0.7, 1.0, smoothstep(0.0, 5.0, gut));
   vec3 dk = uDesk * (0.8 + 0.35 * texture(uNoise, vW.xz * vec2(0.004, 0.05)).r); dk *= mix(0.35, 1.0, smoothstep(0.0, 5.0, -ed)); vec3 c = mix(dk, pg, smoothstep(-0.06, 0.06, ed));
-  vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0);
-  gl_FragColor = vec4(toSrgb(fogIt(c * l, vW)), 0.0);
+  vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0); vec3 o = c * l; vec2 mu = (vW.xz - uMapSize.zw) / uMapSize.xy;
+  // pits: bottomless in 3D, blank paper with a faint grid in 2D
+  if (all(greaterThan(mu, vec2(0.0))) && all(lessThan(mu, vec2(1.0)))) { float pit = (texture(uGroundMap2, mu).g - 0.5) * 8.0; if (pit > 0.0) {
+    if (vF > 0.5) { vec2 q = (floor(vW.xz / uTexel) + 0.5) * uTexel; vec2 gr = step(fract(q * 0.5), vec2(0.05)); o = mix(uPit * 0.42 + 0.05, uPit * 0.85 + 0.1, max(gr.x, gr.y)) * (0.92 + 0.16 * step(0.5, fract((q.x + q.y) * 0.25))); if (pit < 0.22) o = uPit * 1.5 + 0.12; }
+    else { float sw = texture(uNoise, vW.xz * 0.05 + vec2(uTime * 0.012, -uTime * 0.02)).r * texture(uNoise, vW.xz * 0.11 - vec2(uTime * 0.02, 0.0)).g; o = mix(uPit * 0.34, vec3(0.012, 0.008, 0.024), smoothstep(0.0, 1.7, pit)) + uPit * smoothstep(0.3, 0.55, sw) * 0.22; }
+    float wi = (texture(uGroundMap, mu).g - 0.5) * 8.0, ki = smoothstep(-0.02, 0.05, wi); if (ki > 0.0 && vF > 0.5) { vec3 ic = uInk * (0.75 + 0.5 * step(0.5, fract((vW.x + vW.z) * 0.9))); o = mix(o, mix(ic, uInk * 3.2 + 0.05, step(wi, 0.2)), ki); } } }
+  gl_FragColor = vec4(toSrgb(fogIt(o, vW)), 0.0);
 }`;
 
 // Grass tufts: instanced blades that take the colour of the ground under them and lean away from the hero.

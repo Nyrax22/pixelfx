@@ -29,6 +29,7 @@ export class Terrain {
     const m = this.map, n = m.cw * m.ch, a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), e = (v) => Math.round(clamp(v / 8 + 0.5) * 255);
     const ao = m.ao; for (const p of m.props) if (p.shade) { const r = p.shade; m.each(p.x / TILE - r, p.z / TILE - r, p.x / TILE + r, p.z / TILE + r, (k, x, z) => { const d = Math.hypot(x * TILE - p.x, z * TILE - p.z) / (r * TILE) * 1.4; ao[k] = Math.min(ao[k], d + 0.12); }); }
     for (let k = 0; k < n; k++) { a[k * 4] = e(m.pathF[k]); a[k * 4 + 1] = e(m.inkF[k]); a[k * 4 + 2] = Math.round(clamp(ao[k] / 1.5) * 255); a[k * 4 + 3] = e(m.stoneF[k]); b[k * 4] = Math.round(clamp(m.shore[k] / 4) * 255); b[k * 4 + 3] = 255; }
+    if (m.pit) { const q = signed(m.pit, m.cw, m.ch); for (let k = 0; k < n; k++) b[k * 4 + 1] = Math.round(clamp(0.5 - q[k] / 8) * 255); }
     this.gmap = this.tex(a, m.cw, m.ch); this.gmap2 = this.tex(b, m.cw, m.ch); U.uMapSize.value.set(m.cw * CELL, m.ch * CELL, m.org, m.org);
     this.makeLightMap();
   }
@@ -43,7 +44,7 @@ export class Terrain {
     this.gcol = g; this.mGround = terrainMat(S.GROUND_FRAG, { ...g, uP1: C(t.path[0]), uP2: C(t.path[1]), uP3: C(t.stone), uInk: C(t.ink ?? 0x1a1430), uPlank: { value: t.plank ? 1 : 0 }, uGroundMap: { value: this.gmap }, uGroundMap2: { value: this.gmap2 }, uPixPat: { value: pixelPattern() } });
     this.mRim = terrainMat(S.RIM_FRAG, { uRimA: C(t.rim[0]), uRimB: C(t.rim[1]) }, { defines: { FXVARY: 1 }, params: { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 } });
     this.mCliff = terrainMat(S.CLIFF_FRAG, { uC1: C(t.cliff[0]), uC2: C(t.cliff[1]), uC3: C(t.cliff[2]) });
-    this.mWater = terrainMat(S.WATER_FRAG, { uGroundMap2: { value: this.gmap2 }, uW1: C(t.water[0]), uW2: C(t.water[1]), uW3: C(t.water[2]) });
+    this.mWater = terrainMat(S.WATER_FRAG, { uGroundMap: { value: this.gmap }, uInk: C(t.ink ?? 0x1a1430), uGroundMap2: { value: this.gmap2 }, uW1: C(t.water[0]), uW2: C(t.water[1]), uW3: C(t.water[2]) });
     this.mStep = worldMat({ terrain: true }); this.dTerr = depthMat({ terrain: true, side: THREE.DoubleSide }); this.mats.push(this.mGround, this.mRim, this.mCliff, this.mWater, this.mStep, this.dTerr);
   }
   // Marching squares over each level's field. Whole tiles inside become one quad.
@@ -126,7 +127,7 @@ export class Terrain {
     const m = this.map, t = this.theme, mg = 16, x0 = -mg, z0 = -mg * 0.8, w = m.ww + mg * 2, h = m.wh + mg * 1.6; const b = new Buf(), y = PAGE_Y - 0.01, big = 90, n = 12; const X0 = x0 - big, Z0 = z0 - big, WW = w + big * 2, HH = h + big * 2;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) b.v(X0 + (WW * i) / n, y, Z0 + (HH * j) / n, 0, 1, 0, 0, 0, 0, 0, -2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; b.i.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
     this.pageTex = pageTexture(m, x0, z0, w, h); this.textures.push(this.pageTex); const C = (c) => ({ value: new THREE.Color(c) });
-    this.mPage = terrainMat(S.PAGE_FRAG, { uPage: { value: this.pageTex }, uPageRect: { value: new THREE.Vector4(x0, z0, w, h) }, uPageCol: C(t.page ?? 0xe9dcc0), uDesk: C(t.desk ?? 0x5a3b2a) }); this.mats.push(this.mPage); this.page = new THREE.Mesh(b.geo(), this.mPage); this.page.matrixAutoUpdate = false; this.group.add(this.page);
+    this.mPage = terrainMat(S.PAGE_FRAG, { uPage: { value: this.pageTex }, uPageRect: { value: new THREE.Vector4(x0, z0, w, h) }, uPageCol: C(t.page ?? 0xe9dcc0), uDesk: C(t.desk ?? 0x5a3b2a), uGroundMap: { value: this.gmap }, uGroundMap2: { value: this.gmap2 }, uInk: C(t.ink ?? 0x1a1430), uPit: C(t.water[1]) }); this.mats.push(this.mPage); this.page = new THREE.Mesh(b.geo(), this.mPage); this.page.matrixAutoUpdate = false; this.group.add(this.page);
   }
   setFlat(on) { for (const c of this.cliffs) c.visible = !on; }
   dispose() { this.group.traverse((o) => o.geometry?.dispose()); for (const t of this.textures) t.dispose(); for (const m of this.mats) m.dispose(); }
