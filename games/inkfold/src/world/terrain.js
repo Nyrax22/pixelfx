@@ -8,7 +8,7 @@ import * as S from '../gfx/shaders.js';
 
 const CH = 32; // chunk size in world units
 
-class Buf { // growing vertex buffer for one material and chunk
+export class Buf { // growing vertex buffer for one material and chunk
   constructor(uv) { this.p = []; this.n = []; this.c = []; this.l = []; this.uv = uv ? [] : null; this.i = []; }
   v(x, y, z, nx, ny, nz, r, g, b, a, l, u, w) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(r, g, b, a); this.l.push(l); if (this.uv) this.uv.push(u, w); return this.p.length / 3 - 1; }
   geo() {
@@ -100,29 +100,7 @@ export class Terrain {
     for (let j = 0; j < m.ch - 1; j++) for (let i = 1; i < cw - 1; i++) { const k = j * cw + i; if (!wet[k]) continue; const x0 = m.org + i * CELL, z0 = m.org + j * CELL; const side = (ax, az, bx, bz, nx, nz) => { const b = U2(x0 + 0.1, z0 + 0.1), a = b.v(ax, y, az, nx, 0, nz, 0, 0, 0, 0, -1); b.v(bx, y, bz, nx, 0, nz, 0, 0, 0, 0, -1); b.v(bx, PAGE_Y, bz, nx, 0, nz, 0, 0, 0, 0, -1); b.v(ax, PAGE_Y, az, nx, 0, nz, 0, 0, 0, 0, -1); b.i.push(a, a + 2, a + 1, a, a + 3, a + 2); }; if (m.lv[k + cw] === VOID) side(x0, z0 + CELL, x0 + CELL, z0 + CELL, 0, 1); if (m.lv[k + 1] === VOID) side(x0 + CELL, z0 + CELL, x0 + CELL, z0, 1, 0); if (m.lv[k - 1] === VOID) side(x0, z0, x0, z0 + CELL, -1, 0); }
     this.water = ck.build(this.mWater, this.group);
   }
-  // Stairs are stacked slabs, decks are planks. They flatten with the ground.
-  makeStairs() {
-    const m = this.map, ck = new Chunks(), t = this.theme, col = new THREE.Color(), r = rng(m.seed + 77);
-    const box = (x0, x1, y0, y1, z0, z1, hex, L, dark = 1, sides = 'swe') => {
-      col.set(hex).convertLinearToSRGB(); const b = ck.at((x0 + x1) / 2, (z0 + z1) / 2), q = (P, n, f) => { const c = [col.r * f, col.g * f, col.b * f], a = b.v(...P[0], ...n, ...c, 0, L); b.v(...P[1], ...n, ...c, 0, L); b.v(...P[2], ...n, ...c, 0, L); b.v(...P[3], ...n, ...c, 0, L); b.i.push(a, a + 2, a + 1, a, a + 3, a + 2); };
-      q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [0, 1, 0], dark); if (sides.includes('s')) q([[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]], [0, 0, 1], dark * 0.9); if (sides.includes('e')) q([[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]], [1, 0, 0], dark * 0.86); if (sides.includes('w')) q([[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]], [-1, 0, 0], dark * 0.86);
-    };
-    const stepCol = m.dungeon ? t.stone : t.step ?? t.path[1], edge = t.rim[0];
-    for (const p of m.ramps) {
-      const x0 = p.x * TILE, x1 = (p.x + p.w) * TILE, z0 = p.z * TILE, z1 = (p.z + p.h) * TILE, ns = p.dir === N_ || p.dir === S_, len = ns ? z1 - z0 : x1 - x0, steps = Math.max(5, Math.round(len / 0.62)), yb = p.from * LH;
-      for (let s = 0; s < steps; s++) { const a = s / steps, b = (s + 1) / steps, y = yb + ((s + 1) / steps) * LH, f = 0.9 + 0.2 * (s & 1) + r() * 0.05, L = p.from + a + 0.05, over = s === steps - 1 ? 0.8 : 0; const A = [x0 + 0.06, x1 - 0.06, z0, z1]; if (p.dir === N_) { A[3] = z1 - a * len; A[2] = z1 - b * len - over; } else if (p.dir === S_) { A[2] = z0 + a * len; A[3] = z0 + b * len + over; } else if (p.dir === E_) { A[0] = x0 + a * len; A[1] = x0 + b * len + over; A[2] = z0 + 0.06; A[3] = z1 - 0.06; } else { A[1] = x1 - a * len; A[0] = x1 - b * len - over; A[2] = z0 + 0.06; A[3] = z1 - 0.06; }
-        box(A[0], A[1], yb, y, A[2], A[3], stepCol, L, f); const lip = 0.09; if (p.dir === N_) box(A[0], A[1], y - 0.1, y + 0.012, A[3] - lip, A[3] + 0.02, edge, L + 0.01, 1); else if (p.dir === S_) box(A[0], A[1], y - 0.1, y + 0.012, A[2] - 0.02, A[2] + lip, edge, L + 0.01, 1); else if (p.dir === E_) box(A[0] - 0.02, A[0] + lip, y - 0.1, y + 0.012, A[2], A[3], edge, L + 0.01, 1); else box(A[1] - lip, A[1] + 0.02, y - 0.1, y + 0.012, A[2], A[3], edge, L + 0.01, 0.92); }
-      const slab = (x, z) => { // a sloped rail on each side
-        const wd = 0.4, y0 = yb + 0.34, y1 = yb + LH + 0.3, up = p.dir === N_ || p.dir === W_; const pt = (u, v, y) => (ns ? [x + v * wd, y, z0 + u * len] : [x0 + u * len, y, z + v * wd]); const h0 = up ? y1 : y0, h1 = up ? y0 : y1, lA = p.from + (up ? 1 : 0.1), lB = p.from + (up ? 0.1 : 1);
-        const face = (P, n, hex, f, ls) => { col.set(hex).convertLinearToSRGB(); const b = ck.at(x, z), i0 = P.map((q, i) => b.v(...q, ...n, col.r * f, col.g * f, col.b * f, 0, ls[i]))[0]; const e = new THREE.Vector3(...P[1]).sub(new THREE.Vector3(...P[0])).cross(new THREE.Vector3(...P[2]).sub(new THREE.Vector3(...P[0]))); if (e.dot(new THREE.Vector3(...n)) > 0) b.i.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); else b.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2); };
-        const c1 = m.dungeon ? t.stone : t.cliff[1], c2 = t.rim[1]; face([pt(0, 0, h0), pt(0, 1, h0), pt(1, 1, h1), pt(1, 0, h1)], [0, 1, 0], c2, 0.95, [lA + 0.03, lA + 0.03, lB + 0.03, lB + 0.03]); for (const v of [0, 1]) face([pt(0, v, h0), pt(1, v, h1), pt(1, v, yb), pt(0, v, yb)], ns ? [v ? 1 : -1, 0, 0] : [0, 0, v ? 1 : -1], c1, 0.92, [lA, lB, lB, lA]); const e = up ? 1 : 0, hh = up ? h1 : h0; face([pt(e, 0, hh), pt(e, 1, hh), pt(e, 1, yb), pt(e, 0, yb)], ns ? [0, 0, up ? 1 : -1] : [up ? 1 : -1, 0, 0], c1, 0.85, [lB, lB, lB, lB]); };
-      if (ns) { slab(x0 - 0.4, z0); slab(x1, z0); } else { slab(x0, z0 - 0.4); slab(x0, z1); }
-    }
-    const wood = [0xb98a5a, 0xa97a4c, 0xc4976a, 0x9c6f45]; for (const d of m.decks) { const x0 = d.x * TILE - 0.35, x1 = (d.x + d.w) * TILE + 0.35, z0 = d.z * TILE - 0.35, z1 = (d.z + d.h) * TILE + 0.35, alongX = d.w >= d.h, y = d.lv * LH + 0.1, L = d.lv + 0.6; const nP = Math.round((alongX ? x1 - x0 : z1 - z0) / 0.56);
-      for (let i = 0; i < nP; i++) { const u = i / nP, v = (i + 0.92) / nP, j = r.range(-0.12, 0.12), k = r.range(-0.12, 0.12), dy = r.range(-0.03, 0.03), c = wood[i % 4]; if (alongX) box(lerp(x0, x1, u), lerp(x0, x1, v), y - 0.18, y + dy, z0 + 0.4 + j, z1 - 0.4 + k, c, L + (i & 1) * 0.02, 1); else box(x0 + 0.4 + j, x1 - 0.4 + k, y - 0.18, y + dy, lerp(z0, z1, u), lerp(z0, z1, v), c, L + (i & 1) * 0.02, 1); }
-      for (const s of [0, 1]) { if (alongX) { const z = s ? z1 - 0.52 : z0 + 0.38; box(x0, x1, y - 0.3, y + 0.1, z, z + 0.16, 0x7d5534, L + 0.1, 1); for (let q = 0; q <= 1; q++) { const x = q ? x1 - 0.3 : x0 + 0.1; m.props.push({ name: '_post', x: x + 0.1, z: z + 0.08, r: 0, s: 1, y: y - 0.1 }); } } else { const x = s ? x1 - 0.52 : x0 + 0.38; box(x, x + 0.16, y - 0.3, y + 0.1, z0, z1, 0x7d5534, L + 0.1, 1); for (let q = 0; q <= 1; q++) { const z = q ? z1 - 0.3 : z0 + 0.1; m.props.push({ name: '_post', x: x + 0.08, z: z + 0.1, r: 0, s: 1, y: y - 0.1 }); } } } }
-    this.steps = ck.build(this.mStep, this.group, { cast: true, depth: this.dTerr });
-  }
+  makeStairs() { const ck = new Chunks(); buildStairs(this.map, this.theme, ck); this.steps = ck.build(this.mStep, this.group, { cast: true, depth: this.dTerr }); }
   makePage() {
     const m = this.map, t = this.theme, mg = 16, x0 = -mg, z0 = -mg * 0.8, w = m.ww + mg * 2, h = m.wh + mg * 1.6; const b = new Buf(), y = PAGE_Y - 0.01, big = 90, n = 12; const X0 = x0 - big, Z0 = z0 - big, WW = w + big * 2, HH = h + big * 2;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) b.v(X0 + (WW * i) / n, y, Z0 + (HH * j) / n, 0, 1, 0, 0, 0, 0, 0, -2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; b.i.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
@@ -133,8 +111,31 @@ export class Terrain {
   dispose() { this.group.traverse((o) => o.geometry?.dispose()); for (const t of this.textures) t.dispose(); for (const m of this.mats) m.dispose(); }
 }
 
+// Stairs are stacked slabs, decks are planks. They flatten with the ground.
+export function buildStairs(m, t, ck) {
+  const col = new THREE.Color(), r = rng(m.seed + 77);
+  const box = (x0, x1, y0, y1, z0, z1, hex, L, dark = 1, sides = 'swe') => {
+    col.set(hex).convertLinearToSRGB(); const b = ck.at((x0 + x1) / 2, (z0 + z1) / 2), q = (P, n, f) => { const c = [col.r * f, col.g * f, col.b * f], a = b.v(...P[0], ...n, ...c, 0, L); b.v(...P[1], ...n, ...c, 0, L); b.v(...P[2], ...n, ...c, 0, L); b.v(...P[3], ...n, ...c, 0, L); b.i.push(a, a + 2, a + 1, a, a + 3, a + 2); };
+    q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [0, 1, 0], dark); if (sides.includes('s')) q([[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]], [0, 0, 1], dark * 0.9); if (sides.includes('e')) q([[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]], [1, 0, 0], dark * 0.86); if (sides.includes('w')) q([[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]], [-1, 0, 0], dark * 0.86);
+  };
+  const stepCol = m.dungeon ? t.stone : t.step ?? t.path[1], edge = t.rim[0];
+  for (const p of m.ramps) {
+    const x0 = p.x * TILE, x1 = (p.x + p.w) * TILE, z0 = p.z * TILE, z1 = (p.z + p.h) * TILE, ns = p.dir === N_ || p.dir === S_, len = ns ? z1 - z0 : x1 - x0, steps = Math.max(5, Math.round(len / 0.62)), yb = p.from * LH;
+    for (let s = 0; s < steps; s++) { const a = s / steps, b = (s + 1) / steps, y = yb + ((s + 1) / steps) * LH, f = 0.9 + 0.2 * (s & 1) + r() * 0.05, L = p.from + a + 0.05, over = s === steps - 1 ? 0.8 : 0; const A = [x0 + 0.06, x1 - 0.06, z0, z1]; if (p.dir === N_) { A[3] = z1 - a * len; A[2] = z1 - b * len - over; } else if (p.dir === S_) { A[2] = z0 + a * len; A[3] = z0 + b * len + over; } else if (p.dir === E_) { A[0] = x0 + a * len; A[1] = x0 + b * len + over; A[2] = z0 + 0.06; A[3] = z1 - 0.06; } else { A[1] = x1 - a * len; A[0] = x1 - b * len - over; A[2] = z0 + 0.06; A[3] = z1 - 0.06; }
+      box(A[0], A[1], yb, y, A[2], A[3], stepCol, L, f); const lip = 0.09; if (p.dir === N_) box(A[0], A[1], y - 0.1, y + 0.012, A[3] - lip, A[3] + 0.02, edge, L + 0.01, 1); else if (p.dir === S_) box(A[0], A[1], y - 0.1, y + 0.012, A[2] - 0.02, A[2] + lip, edge, L + 0.01, 1); else if (p.dir === E_) box(A[0] - 0.02, A[0] + lip, y - 0.1, y + 0.012, A[2], A[3], edge, L + 0.01, 1); else box(A[1] - lip, A[1] + 0.02, y - 0.1, y + 0.012, A[2], A[3], edge, L + 0.01, 0.92); }
+    const slab = (x, z) => { // a sloped rail on each side
+      const wd = 0.4, y0 = yb + 0.34, y1 = yb + LH + 0.3, up = p.dir === N_ || p.dir === W_; const pt = (u, v, y) => (ns ? [x + v * wd, y, z0 + u * len] : [x0 + u * len, y, z + v * wd]); const h0 = up ? y1 : y0, h1 = up ? y0 : y1, lA = p.from + (up ? 1 : 0.1), lB = p.from + (up ? 0.1 : 1);
+      const face = (P, n, hex, f, ls) => { col.set(hex).convertLinearToSRGB(); const b = ck.at(x, z), i0 = P.map((q, i) => b.v(...q, ...n, col.r * f, col.g * f, col.b * f, 0, ls[i]))[0]; const e = new THREE.Vector3(...P[1]).sub(new THREE.Vector3(...P[0])).cross(new THREE.Vector3(...P[2]).sub(new THREE.Vector3(...P[0]))); if (e.dot(new THREE.Vector3(...n)) > 0) b.i.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); else b.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2); };
+      const c1 = m.dungeon ? t.stone : t.cliff[1], c2 = t.rim[1]; face([pt(0, 0, h0), pt(0, 1, h0), pt(1, 1, h1), pt(1, 0, h1)], [0, 1, 0], c2, 0.95, [lA + 0.03, lA + 0.03, lB + 0.03, lB + 0.03]); for (const v of [0, 1]) face([pt(0, v, h0), pt(1, v, h1), pt(1, v, yb), pt(0, v, yb)], ns ? [v ? 1 : -1, 0, 0] : [0, 0, v ? 1 : -1], c1, 0.92, [lA, lB, lB, lA]); const e = up ? 1 : 0, hh = up ? h1 : h0; face([pt(e, 0, hh), pt(e, 1, hh), pt(e, 1, yb), pt(e, 0, yb)], ns ? [0, 0, up ? 1 : -1] : [up ? 1 : -1, 0, 0], c1, 0.85, [lB, lB, lB, lB]); };
+    if (ns) { slab(x0 - 0.4, z0); slab(x1, z0); } else { slab(x0, z0 - 0.4); slab(x0, z1); }
+  }
+  const wood = [0xb98a5a, 0xa97a4c, 0xc4976a, 0x9c6f45]; for (const d of m.decks) { const x0 = d.x * TILE - 0.35, x1 = (d.x + d.w) * TILE + 0.35, z0 = d.z * TILE - 0.35, z1 = (d.z + d.h) * TILE + 0.35, alongX = d.w >= d.h, y = d.lv * LH + 0.1, L = d.lv + 0.6; const nP = Math.round((alongX ? x1 - x0 : z1 - z0) / 0.56);
+    for (let i = 0; i < nP; i++) { const u = i / nP, v = (i + 0.92) / nP, j = r.range(-0.12, 0.12), k = r.range(-0.12, 0.12), dy = r.range(-0.03, 0.03), c = wood[i % 4]; if (alongX) box(lerp(x0, x1, u), lerp(x0, x1, v), y - 0.18, y + dy, z0 + 0.4 + j, z1 - 0.4 + k, c, L + (i & 1) * 0.02, 1); else box(x0 + 0.4 + j, x1 - 0.4 + k, y - 0.18, y + dy, lerp(z0, z1, u), lerp(z0, z1, v), c, L + (i & 1) * 0.02, 1); }
+    for (const s of [0, 1]) { if (alongX) { const z = s ? z1 - 0.52 : z0 + 0.38; box(x0, x1, y - 0.3, y + 0.1, z, z + 0.16, 0x7d5534, L + 0.1, 1); for (let q = 0; q <= 1; q++) { const x = q ? x1 - 0.3 : x0 + 0.1; m.props.push({ name: '_post', x: x + 0.1, z: z + 0.08, r: 0, s: 1, y: y - 0.1 }); } } else { const x = s ? x1 - 0.52 : x0 + 0.38; box(x, x + 0.16, y - 0.3, y + 0.1, z0, z1, 0x7d5534, L + 0.1, 1); for (let q = 0; q <= 1; q++) { const z = q ? z1 - 0.3 : z0 + 0.1; m.props.push({ name: '_post', x: x + 0.08, z: z + 0.1, r: 0, s: 1, y: y - 0.1 }); } } } }
+}
+
 // Ramer-Douglas-Peucker for closed loops, keeping segments short enough to bend with the fold ripple.
-function simplify(p, tol) {
+export function simplify(p, tol) {
   const n = p.length; if (n < 8) return p; let far = 0, fd = 0; for (let i = 1; i < n; i++) { const d = (p[i][0] - p[0][0]) ** 2 + (p[i][1] - p[0][1]) ** 2; if (d > fd) { fd = d; far = i; } } const q = [...p, p[0]], keep = new Uint8Array(n + 1); keep[0] = keep[far] = keep[n] = 1; const st = [[0, far], [far, n]];
   while (st.length) { const [a, b] = st.pop(); let m = 0, mi = -1; const ax = q[a][0], az = q[a][1], dx = q[b][0] - ax, dz = q[b][1] - az, l = Math.hypot(dx, dz) || 1; for (let i = a + 1; i < b; i++) { const d = Math.abs((q[i][0] - ax) * dz - (q[i][1] - az) * dx) / l; if (d > m) { m = d; mi = i; } } if (m > tol || (l > 2.4 && b - a > 3)) { if (mi < 0) mi = (a + b) >> 1; keep[mi] = 1; st.push([a, mi], [mi, b]); } }
   const o = []; for (let i = 0; i < n; i++) if (keep[i]) o.push(p[i]); return o;

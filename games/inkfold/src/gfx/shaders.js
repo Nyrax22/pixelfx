@@ -18,8 +18,11 @@ attribute vec4 sidx; attribute vec4 swgt; uniform mat4 uBones[BONES];
 #endif
 #ifdef CHUNK
 attribute vec3 abase;
+#ifdef BAKED
+uniform vec4 uHit[4];
 #endif
-#ifdef TERRAIN
+#endif
+#if defined(TERRAIN) && !defined(TOP)
 attribute float alvl;
 #endif
 #ifdef FXVARY
@@ -29,8 +32,16 @@ varying vec2 vUv;
 uniform float uOutline;
 #endif
 void main(){
-  vec3 p = position, n = normal; vK = 0.0; vF = uFold;
-#ifdef RAWCOL
+#ifdef TOP
+  vec3 p = position, n = vec3(0.0, 1.0, 0.0); float alvl = p.y < -0.1 ? -1.0 : p.y * 0.5; vC = vec4(0.0);
+#elif defined(UPN)
+  vec3 p = position, n = vec3(0.0, 1.0, 0.0);
+#else
+  vec3 p = position, n = normal;
+#endif
+  vK = 0.0; vF = uFold;
+#ifdef TOP
+#elif defined(RAWCOL)
   vC = acol;
 #else
   vC = vec4(toLin(acol.rgb), acol.a);
@@ -44,6 +55,9 @@ void main(){
   float h = p.y - abase.y;
   float w = sin(uTime * 1.6 + abase.x * 0.35 + abase.z * 0.27) + 0.5 * sin(uTime * 2.7 + abase.x * 0.8);
   p.xz += sway * w * 0.016 * h * h * vec2(0.8, 0.5) / (1.0 + h * 0.18);
+#ifdef BAKED
+  for (int i = 0; i < 4; i++) { vec2 q = abs(abase.xz - uHit[i].xy); if (q.x + q.y < 0.05) { float a = uHit[i].w * exp(-uHit[i].z * 6.5); p.x += sin(uHit[i].z * 46.0) * a * (0.05 + h * 0.055); p.y += h * a * 0.05 * sin(uHit[i].z * 38.0 + 1.0); } } // struck by a tool
+#endif
   float r = ripple(abase.xz); vF = foldAt(abase.xz);
   p.y = abase.y * (1.0 - vF) + h * (1.0 - 0.35 * r) + r * 1.1;
   vec3 wp = p; vec3 wn = n;
@@ -72,7 +86,12 @@ void main(){
 
 export const FRAG_PARS = /* glsl */`
 precision highp float; precision highp sampler2DShadow;
-uniform float uTime, uSnow, uLightAmt, uShadowAmt, uShadowTexel, uTexel, uCloud;
+uniform float uTime, uLightAmt, uShadowAmt, uShadowTexel, uTexel, uCloud;
+#ifdef BIOME
+float uSnow = 0.0;
+#else
+uniform float uSnow;
+#endif
 uniform vec3 uSunDir, uSunCol, uSky, uGround, uFogCol, uRim, uCam, uFoliage, uFoliage2, uHeroPx; uniform vec2 uFog; uniform vec4 uHero, uMapSize;
 uniform sampler2D uNoise, uLightMap; uniform sampler2DShadow uShadowMap;
 uniform vec4 uPL[4]; uniform vec3 uPLC[4];
@@ -105,6 +124,22 @@ vec3 lightAt(vec3 N, vec3 P, float ao){
 vec3 fogIt(vec3 c, vec3 P){ float d = distance(P, uCam); float f = smoothstep(uFog.x, uFog.y, d) * (1.0 - vF); return mix(c, uFogCol, f); }
 `;
 
+// The big island has six regions at once: which one a point belongs to comes from two small maps of weights and a noise
+// that tears the border. Its colours are looked up in tables; everywhere else they are plain uniforms.
+export const BIO = /* glsl */`
+#ifdef BIOME
+#define MAPR uRect
+uniform sampler2D uBioA, uBioB; uniform float uWorld; uniform vec4 uRect;
+int bioAt(vec2 xz, vec3 n1, vec3 n2, out float e, out int second){
+  vec4 a = texture(uBioA, xz * uWorld), b = texture(uBioB, xz * uWorld); vec3 o = (n1 - 0.5) * 0.5 + (n2.grb - 0.5) * 0.2;
+  float w[6] = float[6](a.r + o.x, a.g - o.x, a.b + o.y, a.a - o.y, b.r + o.z, b.g - o.z);
+  int k = 0; second = 0; float m = w[0], s = -9.0; for (int i = 1; i < 6; i++) { if (w[i] > m) { s = m; second = k; m = w[i]; k = i; } else if (w[i] > s) { s = w[i]; second = i; } }
+  e = m - s; return k; }
+#else
+#define MAPR uMapSize
+#endif
+`;
+
 export const WORLD_FRAG = /* glsl */`
 ${FRAG_PARS}
 #ifdef ACTOR
@@ -117,8 +152,10 @@ void main(){
   vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
   vec3 c = vC.rgb; float glow = 0.0; float ao = 1.0; float flag = vC.a;
   if (flag > 0.1 && flag < 0.6) { // foliage takes the colours of the region
+#ifndef BAKED
     float l = dot(c, vec3(0.35, 0.5, 0.15)); float big = texture(uNoise, vW.xz * 0.013).r;
     vec3 f = mix(uFoliage, uFoliage2, clamp((flag - 0.2) * 3.0 + (big - 0.5) * 2.2, 0.0, 1.0)); c = f * (0.5 + l * 2.3);
+#endif
     ao = 0.72 + 0.28 * smoothstep(0.0, 3.0, vW.y); }
 #ifdef PAINT
   c *= uPaint;
@@ -133,11 +170,13 @@ void main(){
   if (vK > 0.5) { // window onto the hero
     vec2 d = (gl_FragCoord.xy - uHeroPx.xy) / uHeroPx.z; float k = length(d * vec2(1.0, 0.8)); if (k < 1.0 && bayer(gl_FragCoord.xy) > smoothstep(0.45, 1.0, k) * 0.9 + 0.12) discard; }
 #endif
+#ifndef BAKED
   if (uSnow > 0.0 && flag < 0.9) { float s = smoothstep(0.25, 0.7, N.y + (texture(uNoise, vW.xz * 0.09).r - 0.5) * 0.6) * uSnow;
 #ifdef ACTOR
     s = 0.0;
 #endif
     c = mix(c, vec3(0.86, 0.91, 1.0), s); }
+#endif
   vec3 l = lightAt(N, vW, ao);
   vec3 V = normalize(uCam - vW); float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0) * (0.4 + 0.6 * N.y) * (1.0 - vF);
   vec3 o = c * l + uRim * max(rim, 0.0) * (0.35 + c);
@@ -150,24 +189,41 @@ void main(){
 
 // Ground tops: grass, paths, stone, ink and shade are painted from the map's distance fields.
 export const GROUND_COL = /* glsl */`
+#ifdef BIOME
+uniform vec4 uBG[18]; vec3 uG1, uG2, uG3;
+void bioCol(int b){ uG1 = uBG[b * 3].rgb; uG2 = uBG[b * 3 + 1].rgb; uG3 = uBG[b * 3 + 2].rgb; uSnow = uBG[b * 3].a; }
+#else
 uniform vec3 uG1, uG2, uG3;
+#endif
 // Two sheets of coloured paper laid over the base sheet; each has a crisp cut edge.
 vec2 sheets(vec2 xz){ vec3 a = texture(uNoise, xz * 0.0125).rgb, b = texture(uNoise, xz * 0.052).rgb; return vec2(a.r * 0.66 + b.r * 0.34 - 0.52, a.g * 0.6 + b.g * 0.4 - 0.62); }
 vec3 grassCol(vec2 xz, float lvl){ vec2 m = sheets(xz); vec3 c = mix(uG1, uG2, smoothstep(-0.004, 0.004, m.x)); c = mix(c, uG3, smoothstep(-0.004, 0.004, m.y)); return c * (0.95 + 0.045 * lvl); }
 `;
 export const GROUND_FRAG = /* glsl */`
 ${FRAG_PARS}
+${BIO}
 ${GROUND_COL}
-uniform sampler2D uGroundMap, uGroundMap2, uPixPat; uniform vec3 uP1, uP2, uP3, uInk; uniform float uPlank;
+uniform sampler2D uGroundMap, uGroundMap2, uPixPat; uniform vec3 uInk; uniform float uPlank;
+#ifdef BIOME
+uniform vec3 uBP[18]; vec3 uP1, uP2, uP3;
+#else
+uniform vec3 uP1, uP2, uP3;
+#endif
 void main(){
   vec3 N = vec3(0.0, 1.0, 0.0); bool flat2 = vF > 0.5;
-  vec2 pxz = flat2 ? (floor(vW.xz / uTexel) + 0.5) * uTexel : vW.xz; vec2 uvp = (pxz - uMapSize.zw) / uMapSize.xy;
+  vec2 pxz = flat2 ? (floor(vW.xz / uTexel) + 0.5) * uTexel : vW.xz; vec2 uvp = (pxz - MAPR.zw) / MAPR.xy;
   vec4 g = texture(uGroundMap, uvp), g2 = texture(uGroundMap2, uvp);
   vec3 n1 = texture(uNoise, pxz * 0.0105).rgb, n2 = texture(uNoise, pxz * 0.071).rgb; float n3 = texture(uNoise, vW.xz * 0.43).b;
+#ifdef BIOME
+  float bE; int bB, bA = bioAt(pxz, n1, n2, bE, bB); bioCol(bA); uP1 = uBP[bA * 3]; uP2 = uBP[bA * 3 + 1]; uP3 = uBP[bA * 3 + 2];
+#endif
   vec2 sd = -uSunDir.xz * 0.2; vec3 c = grassCol(pxz, vK);
   if (!flat2) { vec2 m = sheets(vW.xz), ms = sheets(vW.xz - sd); // the sheet above throws a thin shadow
     float s1 = smoothstep(-0.004, 0.012, ms.x) * (1.0 - smoothstep(-0.004, 0.004, m.x)), s2 = smoothstep(-0.004, 0.012, ms.y) * (1.0 - smoothstep(-0.004, 0.004, m.y));
     c *= 1.0 - 0.2 * max(s1, s2); c *= 1.0 + 0.1 * (smoothstep(0.012, 0.0, abs(m.x - 0.004)) + smoothstep(0.012, 0.0, abs(m.y - 0.004))); c *= 0.95 + 0.1 * n3; }
+#ifdef BIOME // where two regions meet one sheet lies on the other
+  if (flat2) c *= bE < 0.014 ? 0.72 : 1.0; else if (bA > bB) c = mix(c, vec3(1.0, 0.95, 0.84) * 0.8, 0.75 * (1.0 - smoothstep(0.006, 0.02, bE))); else c *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.075, bE));
+#endif
   // second paint (stone slabs or planks): g.a is its distance field
   float w2 = (g.a - 0.5) * 8.0 + (n2.r - 0.5) * 0.7; float k2 = smoothstep(-0.05, 0.05, w2);
   if (k2 > 0.0) {
@@ -179,7 +235,7 @@ void main(){
   // path
   float w1 = (g.r - 0.5) * 8.0 + (n2.g - 0.5) * 0.9 + (n3 - 0.5) * 0.12; float k1 = smoothstep(-0.03, 0.03, w1) * (1.0 - k2);
   vec3 pc = mix(uP1, uP2, smoothstep(0.47, 0.53, n2.r * 0.7 + n1.g * 0.3)) * (flat2 ? 1.0 : 0.95 + 0.1 * n3);
-  if (k1 > 0.0 && !flat2) { float w1s = (texture(uGroundMap, (vW.xz + sd * 1.3 - uMapSize.zw) / uMapSize.xy).r - 0.5) * 8.0 + (texture(uNoise, (vW.xz + sd * 1.3) * 0.071).g - 0.5) * 0.9; pc *= mix(0.74, 1.0, smoothstep(-0.05, 0.1, w1s)); }
+  if (k1 > 0.0 && !flat2) { float w1s = (texture(uGroundMap, (vW.xz + sd * 1.3 - MAPR.zw) / MAPR.xy).r - 0.5) * 8.0 + (texture(uNoise, (vW.xz + sd * 1.3) * 0.071).g - 0.5) * 0.9; pc *= mix(0.74, 1.0, smoothstep(-0.05, 0.1, w1s)); }
   c = mix(c, pc, k1); if (!flat2) c = mix(c, mix(uG2, vec3(1.0, 0.95, 0.8), 0.45), (1.0 - smoothstep(0.0, 0.055, abs(w1 + 0.06))) * (1.0 - k2) * 0.6);
   if (flat2) { // in 2D: a pixel pattern instead of noise
     ivec2 ip = ivec2(floor(vW.xz / uTexel)); vec4 pt = texelFetch(uPixPat, ip & 127, 0); float on = pt.a * (1.0 - max(k1, k2)); c = mix(c, c * (pt.r > 0.5 ? 1.3 : 0.76), on); c = mix(c, c * 0.84, step(0.5, pt.b) * k1); }
@@ -200,8 +256,16 @@ void main(){
 // The cut edge of each layer: a pale torn rim in 3D, a contour line in 2D. uv.x runs along, uv.y across.
 export const RIM_FRAG = /* glsl */`
 ${FRAG_PARS}
-uniform vec3 uRimA, uRimB; varying vec2 vUv;
+varying vec2 vUv;
+#ifdef BIOME
+uniform vec3 uBR[12];
+#else
+uniform vec3 uRimA, uRimB;
+#endif
 void main(){
+#ifdef BIOME
+  int bi = int(vC.a * 255.0 + 0.5); vec3 uRimA = uBR[bi * 2], uRimB = uBR[bi * 2 + 1]; uSnow = bi == 3 ? 1.0 : 0.0;
+#endif
   float n = texture(uNoise, vW.xz * 0.23).r; float v = vUv.y + (n - 0.5) * 0.5 * (1.0 - vF);
   if (vF > 0.5) { if (vUv.y > 0.62 || fract(vUv.x * 0.42) > 0.72) discard; gl_FragColor = vec4(toSrgb(uRimB * 0.34), 0.3); return; }
   if (v > 0.8) discard;
@@ -212,8 +276,15 @@ void main(){
 // Cliff sides: stacked sheets of paper. acol.r = height up the wall, acol.g = which sheet, acol.b = 1 on the lip of a sheet.
 export const CLIFF_FRAG = /* glsl */`
 ${FRAG_PARS}
+#ifdef BIOME
+uniform vec3 uBC[18];
+#else
 uniform vec3 uC1, uC2, uC3;
+#endif
 void main(){
+#ifdef BIOME
+  int bi = int(vC.a * 255.0 + 0.5); vec3 uC1 = uBC[bi * 3], uC2 = uBC[bi * 3 + 1], uC3 = uBC[bi * 3 + 2]; uSnow = bi == 3 ? 1.0 : 0.0;
+#endif
   vec3 N = normalize(vN); float y = vW.y;
   float n = texture(uNoise, vec2((vW.x - vW.z) * 0.05, y * 0.11)).r, n2 = texture(uNoise, vec2((vW.x + vW.z) * 0.21, y * 0.6)).g;
   float band = vC.r; vec3 c = mix(uC1, uC2, smoothstep(0.05, 0.95, band + (n - 0.5) * 0.5));
@@ -226,20 +297,34 @@ void main(){
 
 export const WATER_FRAG = /* glsl */`
 ${FRAG_PARS}
-uniform sampler2D uGroundMap, uGroundMap2; uniform vec3 uW1, uW2, uW3, uInk;
+${BIO}
+uniform sampler2D uGroundMap, uGroundMap2; uniform vec3 uInk;
+#ifdef BIOME
+uniform vec3 uBW[18], uSea[3], uPaper;
+#else
+uniform vec3 uW1, uW2, uW3;
+#endif
 void main(){
   vec2 pxz = vW.xz; float t = uTime; if (vF > 0.5) { pxz = (floor(vW.xz / uTexel) + 0.5) * uTexel; t = floor(uTime * 5.0) / 5.0; }
-  float d = texture(uGroundMap2, (pxz - uMapSize.zw) / uMapSize.xy).r * 4.0; // distance to the shore
+  float d = texture(uGroundMap2, (pxz - MAPR.zw) / MAPR.xy).r * 4.0; // distance to the shore
+#ifdef BIOME
+  vec4 ba = texture(uBioA, vW.xz * uWorld), bb = texture(uBioB, vW.xz * uWorld); float sea = bb.b * 64.0; ba *= ba * ba; bb.rg *= bb.rg * bb.rg; float bs = 1.0 / (ba.r + ba.g + ba.b + ba.a + bb.r + bb.g);
+  vec3 W[3]; for (int i = 0; i < 3; i++) W[i] = mix((uBW[i] * ba.r + uBW[3 + i] * ba.g + uBW[6 + i] * ba.b + uBW[9 + i] * ba.a + uBW[12 + i] * bb.r + uBW[15 + i] * bb.g) * bs, uSea[i], smoothstep(1.0, 20.0, sea) * 0.85);
+  vec3 uW1 = W[0], uW2 = W[1], uW3 = W[2];
+#endif
   vec2 fl = vec2(0.03, 0.02) * t;
   vec3 n1 = texture(uNoise, pxz * 0.045 + fl).rgb, n2 = texture(uNoise, pxz * 0.075 - fl * 1.6).rgb;
   float k = n1.r + n2.g; vec3 c = mix(uW2, uW1, smoothstep(0.1, 2.6, d));
   float ca = 1.0 - smoothstep(0.0, 0.045, abs(k - 1.0)); c = mix(c, uW3, ca * 0.4);
   float foam = 1.0 - smoothstep(0.0, 0.03, abs(d - 0.5 - 0.2 * sin(t * 1.2 + n1.b * 9.0)) - 0.05 - 0.05 * n2.r); float edge = 1.0 - smoothstep(0.1, 0.26, d + (n2.b - 0.5) * 0.25);
   c = mix(c, vec3(0.93, 0.97, 1.0), clamp(foam * 0.75 + edge, 0.0, 1.0));
+#ifdef BIOME // far out the sea has not been painted yet: bare paper with waves in pen
+  float un = smoothstep(-0.7, 0.7, sea - 43.0 + (n1.b - 0.5) * 14.0); if (un > 0.0) { float pen = 1.0 - smoothstep(0.0, 0.03, abs(n1.r + n1.g - 1.0)); c = mix(c, mix(uPaper, vec3(0.16, 0.13, 0.22), pen * 0.55 * smoothstep(0.45, 0.6, n2.b)), un); }
+#endif
   vec3 V = normalize(uCam - vW); vec3 N = normalize(vec3((n1.g - 0.5) * 0.7, 1.0, (n2.b - 0.5) * 0.7)); float sp = pow(max(0.0, dot(N, normalize(uSunDir + V))), 90.0) * (1.0 - vF);
   vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0); vec3 o = c * l + sp * uSunCol * 0.7;
   // an ink line drawn across the water: a floating film in 3D, a wall in 2D
-  vec2 iw = (n1.rg - 0.5) * 1.2 * (1.0 - vF); float wi = (texture(uGroundMap, (pxz + iw - uMapSize.zw) / uMapSize.xy).g - 0.5) * 8.0, ki = smoothstep(-0.02, 0.05, wi);
+  vec2 iw = (n1.rg - 0.5) * 1.2 * (1.0 - vF); float wi = (texture(uGroundMap, (pxz + iw - MAPR.zw) / MAPR.xy).g - 0.5) * 8.0, ki = smoothstep(-0.02, 0.05, wi);
   if (ki > 0.0) { vec3 ic = uInk * (0.5 + 0.6 * l) + sp * 0.8 + uInk * 1.6 * smoothstep(0.25, 0.0, wi); if (vF > 0.5) { ic = uInk * (0.75 + 0.5 * step(0.5, fract((pxz.x + pxz.y) * 0.9))); ic = mix(ic, uInk * 3.2 + 0.05, step(wi, 0.2)); } else ki *= 0.9; o = mix(o, ic, ki); }
   gl_FragColor = vec4(toSrgb(fogIt(o, vW)), sp * 0.5);
 }`;
@@ -282,8 +367,16 @@ attribute vec4 ia; attribute vec2 ib; void main(){
 export const GRASS_FRAG = /* glsl */`
 ${FRAG_PARS}
 ${GROUND_COL}
+#ifdef BIOME
+uniform vec3 uBF[6];
+#endif
 void main(){
-  float lv = floor(vK), hue = fract(vK); vec3 c = grassCol(vW.xz, lv); vec3 tip = mix(c * 1.4, uFoliage2 * 1.45, hue * 0.7);
+#ifdef BIOME
+  int bi = int(vK * 0.125 + 0.001); float vk = vK - float(bi) * 8.0; bioCol(bi); vec3 fol = uBF[bi];
+#else
+  float vk = vK; vec3 fol = uFoliage2;
+#endif
+  float lv = floor(vk), hue = fract(vk); vec3 c = grassCol(vW.xz, lv); vec3 tip = mix(c * 1.4, fol * 1.45, hue * 0.7);
   c = mix(c * 0.86, tip, vC.x * vC.x); if (vF > 0.5) c = vC.x > 0.45 ? tip * 0.95 : c * 0.8;
   if (uSnow > 0.0) c = mix(c, vec3(0.85, 0.91, 1.0), uSnow * (0.3 + 0.6 * vC.x));
   vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0);

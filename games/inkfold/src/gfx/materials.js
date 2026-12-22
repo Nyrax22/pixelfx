@@ -4,12 +4,15 @@ import * as S from './shaders.js';
 
 export const BONES = 23;
 const mk = (o) => new THREE.ShaderMaterial(o);
+// Props that were just struck: x, z, seconds since, strength.
+export const HIT = { value: Array.from({ length: 4 }, () => new THREE.Vector4(1e9, 1e9, 9, 0)) };
 
 // Everything in the world except the ground. Options pick the #defines.
-export function worldMat({ skin, chunk, terrain, actor, paint, side = THREE.FrontSide } = {}) {
+export function worldMat({ skin, chunk, terrain, actor, paint, baked, side = THREE.FrontSide } = {}) {
   const defines = {}; const uniforms = { ...U };
   if (skin) { defines.SKIN = 1; defines.BONES = skin.length / 16; uniforms.uBones = { value: skin }; }
   if (chunk) defines.CHUNK = 1;
+  if (baked) { defines.BAKED = 1; uniforms.uHit = HIT; }
   if (terrain) defines.TERRAIN = 1;
   if (actor) {
     defines.ACTOR = 1;
@@ -19,11 +22,13 @@ export function worldMat({ skin, chunk, terrain, actor, paint, side = THREE.Fron
   return mk({ defines, uniforms, vertexShader: S.WORLD_VERT, fragmentShader: S.WORLD_FRAG, side });
 }
 
-export function depthMat({ skin, chunk, terrain, side = THREE.FrontSide } = {}) {
+export function depthMat({ skin, chunk, terrain, baked, top, side = THREE.FrontSide } = {}) {
   const defines = {}; const uniforms = { ...U };
   if (skin) { defines.SKIN = 1; defines.BONES = skin.length / 16; uniforms.uBones = { value: skin }; }
   if (chunk) defines.CHUNK = 1;
+  if (baked) { defines.BAKED = 1; uniforms.uHit = HIT; }
   if (terrain) defines.TERRAIN = 1;
+  if (top) defines.TOP = 1;
   return mk({ defines, uniforms, vertexShader: S.WORLD_VERT, fragmentShader: S.DEPTH_FRAG, side });
 }
 

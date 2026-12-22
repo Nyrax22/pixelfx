@@ -1,0 +1,13 @@
+// Draws the survival island for a seed: node tools/island.mjs <seed> <out.png> [pixels per 4 tiles]
+import { execFileSync } from 'node:child_process';
+import { writeFileSync, unlinkSync } from 'node:fs';
+import { World, GS, BIOMES } from '../src/survival/world.js';
+const TMP = `${process.env.TMPDIR || '/tmp'}/island-${process.pid}.ppm`;
+const seed = +process.argv[2] || 1, out = process.argv[3] || 'island.png', K = +process.argv[4] || 3;
+const t0 = performance.now(), W = new World(seed).build(), ms = performance.now() - t0, n = W.n, S = n * K, px = Buffer.alloc(S * S * 3);
+const COL = [[124, 190, 92], [58, 128, 84], [98, 110, 142], [228, 238, 244], [170, 112, 88], [206, 180, 160]], put = (x, y, c, r = 0) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = Math.round(x) + i, b = Math.round(y) + j; if (a >= 0 && b >= 0 && a < S && b < S) { const o = (b * S + a) * 3; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; } } };
+for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = ((i + 0.5) / K) * GS, z = ((j + 0.5) / K) * GS, d = W.at(W.D, x, z); let c = COL[W.biome(x, z)]; if (d < 0) c = [70, 140, 190].map((v) => Math.max(20, v + Math.max(d, -64) * 0.6)); else if (d < 3) c = [226, 206, 150]; else if (W.at(W.RD, x, z) < 0) c = [88, 170, 214]; put(i, j, c); }
+const P = (x, z) => [(x / GS) * K, (z / GS) * K]; for (const p of W.paths) for (let i = 1; i < p.length; i++) for (let q = 0; q <= 12; q++) put(...P(p[i - 1][0] + ((p[i][0] - p[i - 1][0]) * q) / 12, p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * q) / 12), [120, 84, 50], 0);
+const PC = { start: [255, 0, 255], village: [255, 120, 0], altar: [255, 0, 0], throne: [120, 0, 0], mark: [255, 220, 0], cage: [0, 255, 255], pond: [30, 60, 200], islet: [255, 255, 255] }; for (const p of W.pois) put(...P(p.x, p.z), PC[p.t] || [30, 30, 30], PC[p.t] ? 2 + (K > 3 ? 1 : 0) : 1); for (const d of W.decks) put(...P(d.cx, d.cz), [255, 160, 255], 1);
+writeFileSync(TMP, Buffer.concat([Buffer.from(`P6 ${S} ${S} 255\n`), px])); execFileSync('convert', [TMP, out]); unlinkSync(TMP);
+const cnt = {}; for (const p of W.pois) cnt[p.t] = (cnt[p.t] || 0) + 1; const land = W.area / (W.size * W.size); console.log(JSON.stringify({ seed, ms: Math.round(ms), size: W.size, land: +land.toFixed(2), pois: W.pois.length, cnt, decks: W.decks.length, deckLen: W.decks.map((d) => +(d.ax ? d.h : d.w).toFixed(1)).join(' '), rivers: W.rivers.length, lakes: W.lakes.length, paths: W.paths.length, start: W.start, biomes: BIOMES.map((b, i) => { let c = 0; for (let k = 0; k < n * n; k++) if (W.main[k]) { let m = 0; for (let q = 1; q < 6; q++) if (W.W[k * 8 + q] > W.W[k * 8 + m]) m = q; if (m === i) c++; } return b + ' ' + Math.round((c * GS * GS * 100) / W.area) + '%'; }) }));

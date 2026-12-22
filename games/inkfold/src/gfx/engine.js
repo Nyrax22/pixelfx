@@ -3,17 +3,12 @@ import * as THREE from 'three';
 import { U } from './uniforms.js';
 import { Post, pass } from './post.js';
 import { clamp, damp, lerp, noise2, smooth } from '../core/math.js';
+import { noiseData, NOISE } from '../core/noise.js';
 
 export const FOLD_TIME = 0.42;
 const D2R = Math.PI / 180;
 
-function noiseTexture() { // tileable value noise, three independent octave mixes
-  const n = 256, d = new Uint8Array(n * n * 4); let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const layer = (per) => { const g = new Float32Array(per * per).map(rnd); return (x, y) => { const fx = (x / n) * per, fy = (y / n) * per, i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), q = (p, r) => g[(r % per) * per + (p % per)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; }; };
-  const sets = [[6, 12, 24, 48], [7, 14, 28, 56], [9, 27, 64, 128]].map((s) => s.map(layer)), W = [[0.5, 0.27, 0.15, 0.08], [0.5, 0.27, 0.15, 0.08], [0.36, 0.28, 0.2, 0.16]];
-  for (let c = 0; c < 3; c++) { const v = new Float32Array(n * n); let lo = 9, hi = -9; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; sets[c].forEach((f, i) => { s += f(x, y) * W[c][i]; }); v[y * n + x] = s; lo = Math.min(lo, s); hi = Math.max(hi, s); } for (let i = 0; i < n * n; i++) d[i * 4 + c] = Math.round(clamp(((v[i] - lo) / (hi - lo) - 0.5) * 1.25 + 0.5) * 255); } for (let i = 0; i < n * n; i++) d[i * 4 + 3] = 255;
-  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
-}
+function noiseTexture() { const t = new THREE.DataTexture(noiseData(), NOISE, NOISE, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 
 export class Engine {
   constructor(canvas) {

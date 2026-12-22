@@ -61,4 +61,4 @@ const list = {
   ptree_a: () => paperTree(1, 3, 1.35, 4.6, FOL), ptree_b: () => paperTree(2, 4, 1.5, 5.8, FOL2), ptree_c: () => paperTree(3, 2, 1.05, 3.0, FOL),
   puff_a: () => puffTree(4, 4, 1.35, 2.1, FOL), puff_b: () => puffTree(5, 5, 1.6, 2.5, FOL2), puff_c: () => puffTree(6, 3, 1.0, 1.5, FOL), puff_bush: () => puffTree(7, 4, 0.72, 0.1, FOL2),
 };
-export function registerProc() { for (const k in list) { const g = list[k](); models.geo.set(k, g); models.head.meshes[k] = { min: g.boundingBox.min.toArray(), max: g.boundingBox.max.toArray(), proc: 1 }; } }
+export function registerProc(more) { Object.assign(list, more); for (const k in list) { const g = list[k](); models.geo.set(k, g); models.head.meshes[k] = { min: g.boundingBox.min.toArray(), max: g.boundingBox.max.toArray(), proc: 1 }; } }

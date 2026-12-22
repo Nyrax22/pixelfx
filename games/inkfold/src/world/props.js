@@ -6,17 +6,10 @@ import * as S from '../gfx/shaders.js';
 import { U } from '../gfx/uniforms.js';
 import { TILE, LH, CELL } from './map.js';
 import { rng, noise2, clamp } from '../core/math.js';
+import { COL, AUTO, WALL } from './shapes.js';
+export { COL };
 
 const CH = 32;
-// Collider by model: r = circle radius, b = [half width, half depth] box, shade = contact shadow radius (tiles).
-export const COL = {
-  ptree_a: { r: 0.4, shade: 0.95 }, ptree_b: { r: 0.45, shade: 1.05 }, ptree_c: { r: 0.35, shade: 0.8 }, puff_a: { r: 0.4, shade: 1 }, puff_b: { r: 0.45, shade: 1.15 }, puff_c: { r: 0.35, shade: 0.8 }, puff_bush: { r: 0.6, shade: 0.7 },
-  pine: { r: 0.4, shade: 0.9 }, fir: { r: 0.4, shade: 0.9 }, oak: { r: 0.45, shade: 1 }, tree_fat: { r: 0.45, shade: 1 }, tree_round: { r: 0.45, shade: 1 }, maple_l: { r: 0.5, shade: 1.1 }, maple_m: { r: 0.45, shade: 0.9 }, maple_s: { r: 0.35, shade: 0.7 }, dead_tree_l: { r: 0.5, shade: 0.8 }, dead_tree_m: { r: 0.4, shade: 0.7 }, dead_tree_s: { r: 0.3, shade: 0.5 },
-  rock_a: { a: 0.82, shade: 0.7 }, rock_b: { a: 0.82, shade: 0.7 }, rock_c: { a: 0.82, shade: 0.7 }, rock_d: { a: 0.82, shade: 0.7 }, rock_e: { a: 0.82, shade: 0.7 }, stump: { a: 0.8, shade: 0.4 }, log: { a: 0.7, shade: 0.4 }, campfire: { a: 0.8, shade: 0.5 }, _post: { r: 0.16 },
-  home_a: { box: 0.86, shade: 1.5 }, home_a_red: { box: 0.86, shade: 1.5 }, home_a_yellow: { box: 0.86, shade: 1.5 }, home_b: { box: 0.86, shade: 1.7 }, home_b_green: { box: 0.86, shade: 1.7 }, home_b_red: { box: 0.86, shade: 1.7 }, blacksmith: { box: 0.88, shade: 1.8 }, tavern: { box: 0.88, shade: 1.9 }, market: { box: 0.86, shade: 1.6 }, church: { box: 0.86, shade: 1.8 }, well: { a: 0.85, shade: 0.8 }, windmill: { a: 0.7, shade: 1.5 }, watermill: { box: 0.85, shade: 1.6 }, castle: { box: 0.9, shade: 2.6 }, tower_a: { a: 0.85, shade: 1.3 }, tower_b: { a: 0.85, shade: 1.3 }, barracks: { box: 0.88, shade: 1.8 }, archery: { box: 0.85, shade: 1.6 }, lumbermill: { box: 0.85, shade: 1.6 }, mine: { box: 0.85, shade: 1.6 }, ruin: { box: 0.8, shade: 1.5 }, scaffold: { box: 0.85, shade: 1.3 }, crypt: { box: 0.92, shade: 2 }, tent: { box: 0.8, shade: 1 },
-};
-const AUTO = /^(barrel|box|crate|keg|chest|column|pillar|statue|obelisk|gravestone|grave|coffin|altar|shrine|lantern|post|pumpkin|sack|wheelbarrow|target|weaponrack|bench|table|chair|stool|stall|shelves|trunk|bed|ribcage|stone_pillar|fence_pillar|crates|boxes|bucket|lumber|sign|rubble|candles|dead)/;
-const WALL = /^(wall|barrier|fence|iron_fence|castle_wall|arch|pgate|bookgate)/;
 const v3 = new THREE.Vector3();
 
 export function colliderFor(p, y) {

@@ -7,9 +7,10 @@ const TINT = { wheat: [1, 0.8, 0.4], corn: [0.85, 0.82, 0.36] };
 export const N_ = 1, E_ = 2, S_ = 3, W_ = 4; // which side of a ramp is high
 
 export class GameMap {
-  constructor(id, w, h, { seed, soft = 2, wob = 0.34, fill = 0, theme = 'meadow' } = {}) {
-    this.id = id; this.w = w; this.h = h; this.seed = seed ?? hashStr(id) % 9973; this.soft = soft; this.wob = wob; this.theme = theme;
-    this.cw = (w + PAD * 2) * SUB; this.ch = (h + PAD * 2) * SUB; this.org = -PAD * TILE; this.ww = w * TILE; this.wh = h * TILE;
+  // ox, oz: tile of the map's corner in the world it is a part of. pad: extra tiles around it.
+  constructor(id, w, h, { seed, soft = 2, wob = 0.34, fill = 0, theme = 'meadow', ox = 0, oz = 0, pad = PAD } = {}) {
+    this.id = id; this.w = w; this.h = h; this.seed = seed ?? hashStr(id) % 9973; this.soft = soft; this.wob = wob; this.theme = theme; this.pad = pad; this.tx = ox - pad; this.tz = oz - pad; this.ix = ox * SUB; this.iz = oz * SUB;
+    this.cw = (w + pad * 2) * SUB; this.ch = (h + pad * 2) * SUB; this.org = this.tx * TILE; this.orgz = this.tz * TILE; this.ww = w * TILE; this.wh = h * TILE;
     const n = this.cw * this.ch; this.lv = new Int8Array(n).fill(VOID); this.rampId = new Uint8Array(n); this.deck = new Uint8Array(n);
     this.pathF = new Float32Array(n).fill(-4); this.stoneF = new Float32Array(n).fill(-4); this.inkF = new Float32Array(n).fill(-4);
     this.ramps = []; this.decks = []; this.props = []; this.ents = []; this.lights = []; this.zones = []; this.colliders = []; this.boxes = []; this.keep = []; this.r = rng(this.seed); this.marks = {};
@@ -17,13 +18,13 @@ export class GameMap {
   }
   // --- painting (tile units) ---
   each(x0, z0, x1, z1, fn) {
-    const i0 = clamp(Math.floor((x0 + PAD) * SUB), 0, this.cw - 1), i1 = clamp(Math.ceil((x1 + PAD) * SUB) - 1, 0, this.cw - 1), j0 = clamp(Math.floor((z0 + PAD) * SUB), 0, this.ch - 1), j1 = clamp(Math.ceil((z1 + PAD) * SUB) - 1, 0, this.ch - 1);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * this.cw + i, (i + 0.5) / SUB - PAD, (j + 0.5) / SUB - PAD); return this;
+    const X = this.tx, Z = this.tz, i0 = clamp(Math.floor((x0 - X) * SUB), 0, this.cw - 1), i1 = clamp(Math.ceil((x1 - X) * SUB) - 1, 0, this.cw - 1), j0 = clamp(Math.floor((z0 - Z) * SUB), 0, this.ch - 1), j1 = clamp(Math.ceil((z1 - Z) * SUB) - 1, 0, this.ch - 1); if (x1 < X || z1 < Z || x0 > X + this.cw / SUB || z0 > Z + this.ch / SUB) return this;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * this.cw + i, (i + 0.5) / SUB + X, (j + 0.5) / SUB + Z); return this;
   }
   land(x, z, w, h, lv = 0) { return this.each(x, z, x + w, z + h, (k, tx, tz) => { if (tx >= x && tx < x + w && tz >= z && tz < z + h) this.lv[k] = lv; }); }
   blob(cx, cz, rx, rz, lv = 0, { wob = 0.16, p = 2.4, only } = {}) {
     const s = this.seed + cx * 7 + cz * 13; return this.each(cx - rx * 1.4, cz - rz * 1.4, cx + rx * 1.4, cz + rz * 1.4, (k, tx, tz) => {
-      if (tx < 0 || tz < 0 || tx >= this.w || tz >= this.h) return; const dx = (tx - cx) / rx, dz = (tz - cz) / rz, a = Math.atan2(dz, dx); const n = 1 + (noise2(Math.cos(a) * 1.7 + 9, Math.sin(a) * 1.7 + 9, s) - 0.5) * 2 * wob;
+      if (!this.world && (tx < 0 || tz < 0 || tx >= this.w || tz >= this.h)) return; const dx = (tx - cx) / rx, dz = (tz - cz) / rz, a = Math.atan2(dz, dx); const n = 1 + (noise2(Math.cos(a) * 1.7 + 9, Math.sin(a) * 1.7 + 9, s) - 0.5) * 2 * wob;
       if (Math.pow(Math.abs(dx), p) + Math.pow(Math.abs(dz), p) < Math.pow(n, p) && (only === undefined || this.lv[k] === only)) this.lv[k] = lv; });
   }
   poly(pts, lv = 0) {
@@ -35,8 +36,8 @@ export class GameMap {
     const x0 = Math.min(...P.map((p) => p[0])) - reach, x1 = Math.max(...P.map((p) => p[0])) + reach, z0 = Math.min(...P.map((p) => p[1])) - reach, z1 = Math.max(...P.map((p) => p[1])) + reach;
     return this.each(x0, z0, x1, z1, (k, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const ax = P[i - 1][0], az = P[i - 1][1], bx = P[i][0] - ax, bz = P[i][1] - az, t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1)), dx = x - ax - bx * t, dz = z - az - bz * t, d = dx * dx + dz * dz; if (d < m) m = d; } if (P.length === 1) m = (x - P[0][0]) ** 2 + (z - P[0][1]) ** 2; m = Math.sqrt(m); if (m < reach) fn(k, m * TILE); });
   }
-  river(pts, width = 3, lv = WATER) { const s = this.seed + 5; return this.line(pts, width, (k, d) => { const x = k % this.cw, z = (k / this.cw) | 0; if (d < width * (0.92 + (noise2(x * 0.09, z * 0.09, s) - 0.5) * 0.4) && this.inside(k)) this.lv[k] = lv; }); }
-  inside(k) { const x = (k % this.cw) / SUB - PAD, z = ((k / this.cw) | 0) / SUB - PAD; return x >= 0 && z >= 0 && x < this.w && z < this.h; }
+  river(pts, width = 3, lv = WATER) { const s = this.seed + 5; return this.line(pts, width, (k, d) => { const x = (k % this.cw) + this.ix, z = ((k / this.cw) | 0) + this.iz; if (d < width * (0.92 + (noise2(x * 0.09, z * 0.09, s) - 0.5) * 0.4) && this.inside(k)) this.lv[k] = lv; }); }
+  inside(k) { if (this.world) return true; const x = (k % this.cw) / SUB - PAD, z = ((k / this.cw) | 0) / SUB - PAD; return x >= 0 && z >= 0 && x < this.w && z < this.h; }
   path(pts, width = 1.5) { return this.line(pts, width + 2, (k, d) => { this.pathF[k] = Math.max(this.pathF[k], width - d); }); }
   plaza(x, z, rx, rz = rx) { return this.each(x - rx - 2, z - rz - 2, x + rx + 2, z + rz + 2, (k, tx, tz) => { const d = Math.hypot((tx - x) / rx, (tz - z) / rz); this.pathF[k] = Math.max(this.pathF[k], (1 - d) * Math.min(rx, rz) * TILE); }); }
   stone(x, z, w, h) { return this.each(x - 2, z - 2, x + w + 2, z + h + 2, (k, tx, tz) => { const d = Math.min(tx - x, x + w - tx, tz - z, z + h - tz) * TILE; this.stoneF[k] = Math.max(this.stoneF[k], d); }); }
@@ -59,9 +60,9 @@ export class GameMap {
   clear(x, z, r) { this.keep.push([x * TILE, z * TILE, r * TILE]); return this; } // keep scattered props away
 
   // --- queries (world units) ---
-  cellAt(x, z) { const i = Math.floor((x - this.org) / CELL), j = Math.floor((z - this.org) / CELL); return i < 0 || j < 0 || i >= this.cw || j >= this.ch ? -1 : j * this.cw + i; }
+  cellAt(x, z) { const i = Math.floor((x - this.org) / CELL), j = Math.floor((z - this.orgz) / CELL); return i < 0 || j < 0 || i >= this.cw || j >= this.ch ? -1 : j * this.cw + i; }
   sample(F, x, z) { // bilinear, cell-centred
-    const fx = clamp((x - this.org) / CELL - 0.5, 0, this.cw - 1.001), fz = clamp((z - this.org) / CELL - 0.5, 0, this.ch - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * this.cw + i;
+    const fx = clamp((x - this.org) / CELL - 0.5, 0, this.cw - 1.001), fz = clamp((z - this.orgz) / CELL - 0.5, 0, this.ch - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * this.cw + i;
     return (F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + this.cw] * (1 - u) + F[k + this.cw + 1] * u) * v;
   }
   rampAt(x, z) { const k = this.cellAt(x, z); return k < 0 ? null : this.rampId[k] ? this.ramps[this.rampId[k] - 1] : null; }
@@ -96,8 +97,8 @@ export class GameMap {
   }
 }
 
-function spline(pts) { const o = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)]; for (let s = 0; s < 6; s++) { const t = s / 6, t2 = t * t, t3 = t2 * t; o.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } } o.push(pts[pts.length - 1].slice(0, 2)); return o; }
-function blur(a, t, w, h, r) {
+export function spline(pts) { const o = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)]; for (let s = 0; s < 6; s++) { const t = s / 6, t2 = t * t, t3 = t2 * t; o.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } } o.push(pts[pts.length - 1].slice(0, 2)); return o; }
+export function blur(a, t, w, h, r) {
   const n = 2 * r + 1; for (let j = 0; j < h; j++) { let s = 0; const o = j * w; for (let i = -r; i <= r; i++) s += a[o + clamp(i, 0, w - 1)]; for (let i = 0; i < w; i++) { t[o + i] = s / n; s += a[o + Math.min(w - 1, i + r + 1)] - a[o + Math.max(0, i - r)]; } }
   for (let i = 0; i < w; i++) { let s = 0; for (let j = -r; j <= r; j++) s += t[clamp(j, 0, h - 1) * w + i]; for (let j = 0; j < h; j++) { a[j * w + i] = s / n; s += t[Math.min(h - 1, j + r + 1) * w + i] - t[Math.max(0, j - r) * w + i]; } }
 }
@@ -112,4 +113,4 @@ export function signed(mask, w, h) {
   const n = w * h, a = new Float64Array(n), b = new Float64Array(n), o = new Float32Array(n); for (let k = 0; k < n; k++) { a[k] = mask[k] ? 0 : 1e9; b[k] = mask[k] ? 1e9 : 0; } edt(a, w, h); edt(b, w, h);
   for (let k = 0; k < n; k++) o[k] = clamp(mask[k] ? -(Math.sqrt(b[k]) - 0.5) : Math.sqrt(a[k]) - 0.5, -60, 60) * CELL; return o;
 }
-function smoothSdf(s, w, h) { const t = new Float32Array(s.length); blur(s, t, w, h, 1); return s; }
+export function smoothSdf(s, w, h) { const t = new Float32Array(s.length); blur(s, t, w, h, 1); return s; }

@@ -11,7 +11,7 @@ const V = (o, c) => o.value.setRGB(...c, THREE.LinearSRGBColorSpace);
 
 export class Level {
   constructor(map, theme, engine) {
-    this.map = map; this.theme = theme; this.e = engine; for (const p of map.props) p.shade ??= (COL[p.name]?.shade || 0) * p.s;
+    this.map = map; this.theme = theme; this.e = engine; if (map.stream) return; for (const p of map.props) p.shade ??= (COL[p.name]?.shade || 0) * p.s;
     if (map.dungeon) this.solidMask(); this.terrain = new Terrain(map, theme); this.props = new Props(map, theme); this.group = new THREE.Group(); this.group.add(this.terrain.group, this.props.group); engine.scene.add(this.group);
     this.grid = new Map(); this.dyn = new Set(); for (const c of this.props.colliders) this.insert(c); for (const b of map.boxes) this.insert({ sn: 0, cs: 1, y: 0, h: 3, ...b });
     this.nw = Math.ceil(map.ww / NAV); this.nh = Math.ceil(map.wh / NAV); this.flow = new Float32Array(this.nw * this.nh).fill(1e9); this.navT = 0; this.navBlock3 = null; this.navBlock2 = null; this.applyTheme();
