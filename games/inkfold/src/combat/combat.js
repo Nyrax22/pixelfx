@@ -1,0 +1,86 @@
+// Damage, hit queries, projectiles and the effects that go with a blow.
+import * as THREE from 'three';
+import { clamp, wrapA, TAU, dist2 } from '../core/math.js';
+import { D, F } from '../gfx/fx.js';
+import { geometry } from '../gfx/models.js';
+import { worldMat, depthMat } from '../gfx/materials.js';
+import { makeCreature } from '../gfx/creatures.js';
+import { foldAt } from '../gfx/uniforms.js';
+
+const TIP = new THREE.Vector3();
+const PAPER = [0xfdf6e4, 0xf3e4c4, 0xe9d3a8], projMat = {};
+const pmat = (tint) => (projMat[tint || 0] ||= (() => { const m = worldMat({ actor: true }); if (tint) m.uniforms.uTint.value.set(tint); return m; })());
+
+export class Combat {
+  constructor(g) { this.g = g; this.shots = []; this.combo = 0; this.comboT = 0; }
+  get P() { return this.g.parts; }
+
+  /* ---- queries ---- */
+  // Everything on the other side inside a wedge (arc in radians) of radius `range`.
+  arc(src, o) {
+    const g = this.g, out = [], list = src.team === 'hero' ? g.foes() : g.friends(); const x = o.x ?? src.x, z = o.z ?? src.z, y = o.y ?? src.y, yaw = o.yaw ?? src.yaw, R = o.range, A = o.arc ?? TAU;
+    for (const e of list) { if (e.dead || e.untouchable) continue; const d2 = dist2(x, z, e.x, e.z), rr = R + e.r; if (d2 > rr * rr) continue; if (!g.flat && !o.anyH) { const lo = e.y - (o.up ?? 1.9), hi = e.y + e.h + 0.6; if (y < lo || y > hi) continue; } const d = Math.sqrt(d2); if (A < TAU && d > e.r + 0.35) { const a = Math.abs(wrapA(Math.atan2(e.x - x, e.z - z) - yaw)); if (a > A / 2 + Math.asin(clamp(e.r / Math.max(d, e.r))) * 0.9) continue; } if (o.inner && d < o.inner - e.r) continue; if (!o.through && !g.level.los(x, z, e.x, e.z, g.flat, Math.max(y, e.y), 0.02)) continue; out.push(e); } return out;
+  }
+  // Oriented box from (x, z) forward.
+  box(src, x, z, yaw, len, wid) { const g = this.g, s = Math.sin(yaw), c = Math.cos(yaw), out = []; for (const e of src.team === 'hero' ? g.foes() : g.friends()) { if (e.dead || e.untouchable) continue; const dx = e.x - x, dz = e.z - z, f = dx * s + dz * c, w = dx * c - dz * s; if (f > -e.r && f < len + e.r && Math.abs(w) < wid + e.r) out.push(e); } return out; }
+
+  /* ---- damage ---- */
+  // o: m multiplier, kb knockback, kx kz direction, crit, heavy, brk break bonus, status {burn, freeze, stun, slow}, pierceBarrier, kind
+  hit(src, e, o = {}) {
+    const g = this.g; if (e.dead || e.untouchable) return 0; const hero = src.team === 'hero';
+    if (!hero) return g.hero.hurt(src, o);
+    const st = g.stats(src.id); let atk = st.atk * (src.rage > 0 ? 1.4 : 1); let crit = o.crit || Math.random() < st.crit + (g.flat ? st.crit2 : 0); if (src.focus > 0) { crit = true; if (!o.multi) src.focus = 0; }
+    const dim = g.flat ? '2D' : '3D', weak = e.weak && (e.weak === dim || e.weak === 'both'); let dmg = atk * (o.m ?? 1) * (0.93 + Math.random() * 0.14) * (70 / (70 + e.def)); if (crit) dmg *= 1.6 + (st.critDmg || 0); if (weak) dmg *= 1.5; if (e.broken > 0) dmg *= 1.35; if (g.flat) dmg *= 1 + (st.dmg2 || 0); else dmg *= 1 + (st.dmg3 || 0); if (o.elem && e.resist === o.elem) dmg *= 0.5;
+    const dx = o.kx ?? e.x - src.x, dz = o.kz ?? e.z - src.z, l = Math.hypot(dx, dz) || 1;
+    if (e.barrier && e.barrier.hp > 0 && !o.pierceBarrier) { // elite barriers only crack in the other dimension
+      if (e.barrier.dim !== dim) { g.over.pop(g.t(['무효', 'BLOCKED']), e.x, e.y + e.h + 0.3, e.z, { color: 0xb5bfc8, size: 15, split: false }); this.spark(e.x, e.y + e.h * 0.5, e.z, 0xb5bfc8, 5); g.sfx('clank', e); e.flash([0.6, 0.8, 1], 0.06); e.barrier.ping = 0.3; e.onBlocked?.(dim); return 0; }
+      e.barrier.hp -= dmg * (o.heavy ? 1.6 : 1); g.over.pop(Math.round(dmg), e.x, e.y + e.h + 0.2, e.z, { color: 0x7cc4e0, size: 20 }); this.spark(e.x, e.y + e.h * 0.5, e.z, 0x9fe0ff, 8); g.sfx('ice', e); g.stop(0.03); if (e.barrier.hp <= 0) { this.shatter(e); } return dmg; }
+    if (e.guard?.(src, o)) { if (g.S.time > (e.gdMsg || 0)) { e.gdMsg = g.S.time + 0.5; g.over.pop(g.t(['막힘', 'GUARD']), e.x, e.y + e.h + 0.2, e.z, { color: 0xdbe2e6, size: 17, split: false }); } this.spark(e.x - (dx / l) * 0.6, e.y + 1.1, e.z - (dz / l) * 0.6, 0xffe9a0, 7); g.sfx('clank', e); e.knock(dx, dz, 3); g.stop(0.03); return 0; }
+    dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; g.over.pop(dmg, e.x, e.y + e.h * 0.85, e.z, { color: crit ? 0xffd23a : weak ? 0xff9a5a : 0xffffff, size: crit ? 29 : weak ? 24 : 20, big: crit ? 0.8 : 0.35 }); if (weak && Math.random() < 0.5) g.over.pop(g.t(['약점!', 'WEAK!']), e.x, e.y + e.h + 0.55, e.z, { color: 0xffb36a, size: 14, split: false, life: 0.6 });
+    e.flash(crit ? [1, 0.95, 0.6] : [1, 1, 1], 0.08); e.sq = Math.max(e.sq, 0.16); if (o.kb && !e.anchor) e.knock(dx, dz, (o.kb * (e.kbMul ?? 1)) / 1.6); this.impact(e.x - (dx / l) * e.r * 0.5, e.y + Math.min(e.h * 0.55, 1.4), e.z - (dz / l) * e.r * 0.5, dx / l, dz / l, src.def?.color ?? 0xffffff, crit || o.heavy);
+    g.stop(o.stop ?? (o.heavy ? 0.075 : crit ? 0.06 : o.multi ? 0.012 : 0.035)); g.e.addKick(dx / l, dz / l, o.heavy ? 0.22 : 0.09); if (o.heavy || crit) g.e.addShake(o.heavy ? 0.42 : 0.3); g.sfx(o.sfx || (crit || o.heavy ? 'hitBig' : 'hit'), e);
+    if (crit && st.pow.bleed) e.status?.('burn', 3); if (o.status) for (const k in o.status) e.status?.(k, o.status[k], src, dmg); this.addCombo(); g.gainUlt((o.multi ? 1.1 : 2.6) * (o.ult ? 0 : 1)); if (src.rage > 0) g.heal(src, dmg * 0.06, true); if (st.leech) g.heal(src, dmg * st.leech, true);
+    const brk = (o.brk ?? 1) * (o.heavy ? 2.2 : 1) * (weak ? 1.8 : 1) * (crit ? 1.3 : 1) * (o.multi ? 0.45 : 1); e.damaged(dmg, { ...o, crit, weak, brk, dx: dx / l, dz: dz / l, src }); return dmg;
+  }
+  addCombo() { this.combo++; this.comboT = 2.6; this.g.ui?.combo(this.combo); this.g.run.maxCombo = Math.max(this.g.run.maxCombo || 0, this.combo); }
+
+  /* ---- shared effects ---- */
+  impact(x, y, z, dx, dz, color, big) {
+    const P = this.P, n = big ? 12 : 7; P.add({ x, y, z, life: 0.13, size: big ? 1.5 : 1.0, size1: big ? 2.5 : 1.7, f: F.star, rot: Math.random() * 3, color: 0xffffff, add: 1, fadeIn: 0.02 }); P.add({ x, y, z, life: 0.2, size: 0.5, size1: big ? 2.8 : 1.9, f: F.ring, color, add: 0.6, fadeIn: 0.02, a: 0.8 });
+    P.burst(n, { x, y, z, life: 0.3, size: 0.55, size1: 0.1, f: F.streak, add: 1, drag: 5, along: 1, stretch: 1.3 }, (q) => { const a = Math.atan2(dx, dz) + (Math.random() - 0.5) * 1.9, s = 5 + Math.random() * (big ? 13 : 8); q.vx = Math.sin(a) * s; q.vz = Math.cos(a) * s; q.vy = (Math.random() - 0.2) * 5; q.color = Math.random() < 0.5 ? 0xffffff : color; q.life = 0.16 + Math.random() * 0.2; });
+    P.burst(big ? 6 : 3, { x, y, z, life: 0.7, size: 0.2, grav: 13, drag: 1, add: 0 }, (q) => { const a = Math.atan2(dx, dz) + (Math.random() - 0.5) * 2; q.vx = Math.sin(a) * 4 * Math.random(); q.vz = Math.cos(a) * 4 * Math.random(); q.vy = 3 + Math.random() * 3; q.f = Math.random() < 0.5 ? F.scrap : F.scrapT; q.vr = (Math.random() - 0.5) * 16; q.color = PAPER[(Math.random() * 3) | 0]; q.size = 0.14 + Math.random() * 0.14; });
+  }
+  spark(x, y, z, color, n = 6) { this.P.burst(n, { x, y, z, life: 0.3, size: 0.4, size1: 0.08, f: F.streak, add: 1, drag: 4, along: 1, color, stretch: 1.4 }, (q) => { const a = Math.random() * TAU, s = 4 + Math.random() * 6; q.vx = Math.cos(a) * s; q.vz = Math.sin(a) * s; q.vy = 1 + Math.random() * 5; }); }
+  dust(x, y, z, n = 5, s = 1, color = 0xe9dcc0) { this.P.burst(n, { x, y: y + 0.15, z, life: 0.5, size: 0.3 * s, size1: 0.75 * s, f: F.puff, drag: 4, a: 0.55, color }, (q) => { const a = Math.random() * TAU; q.vx = Math.cos(a) * 2.4 * s; q.vz = Math.sin(a) * 2.4 * s; q.vy = 0.6 + Math.random(); q.f = Math.random() < 0.5 ? F.puff : F.puff2; q.vr = (Math.random() - 0.5) * 3; q.life = 0.35 + Math.random() * 0.3; }); }
+  ring(x, y, z, r, color, life = 0.4, a = 0.9) { this.P.add({ x, y: y + 0.12, z, life, size: r * 0.5, size1: r * 2.15, f: F.ringT, flat: 1, color, add: 0.7, a, fadeIn: 0.05, fadeOut: 0.7 }); }
+  crack(x, y, z, r, color = 0x2a1a1c, life = 2.2) { this.g.decals.add({ k: D.crack, x, y, z, sx: r, sy: r, life, color, a: 0.75, fill: false, prog: Math.random(), fadeIn: 0.03, fadeOut: 1.2, rot: Math.random() * 6 }); }
+  shock(x, y, z, r, color = 0xffe2a8) { this.ring(x, y, z, r, color, 0.38); this.crack(x, y, z, r * 0.8); this.dust(x, y, z, 10, 1.3); this.P.burst(14, { x, y: y + 0.2, z, life: 0.6, size: 0.22, grav: 16, f: F.cube, color: 0x9a7a5a }, (q) => { const a = Math.random() * TAU, d = Math.random() * r * 0.6; q.x = x + Math.cos(a) * d; q.z = z + Math.sin(a) * d; q.vx = Math.cos(a) * 3; q.vz = Math.sin(a) * 3; q.vy = 4 + Math.random() * 5; q.vr = (Math.random() - 0.5) * 14; q.size = 0.14 + Math.random() * 0.2; q.floor = y; }); }
+  ink(x, y, z, n = 10, color = 0x2a1f4a, s = 1) { this.P.burst(n, { x, y, z, life: 0.6, size: 0.3 * s, size1: 0.1, f: F.drop, grav: 14, color }, (q) => { const a = Math.random() * TAU, v = 2 + Math.random() * 4; q.vx = Math.cos(a) * v; q.vz = Math.sin(a) * v; q.vy = 3 + Math.random() * 5; q.size = (0.16 + Math.random() * 0.26) * s; q.f = Math.random() < 0.6 ? F.drop : F.disc; }); }
+  // An enemy comes apart into confetti of its own colours.
+  burstPaper(e, cols, n = 22) { const s = e.s; this.P.burst(n, { life: 1.1, grav: 7, drag: 1.6 }, (q) => { const a = Math.random() * TAU, v = 2 + Math.random() * 5; q.x = e.x + Math.cos(a) * e.r * 0.6; q.z = e.z + Math.sin(a) * e.r * 0.6; q.y = e.y + Math.random() * e.h; q.vx = Math.cos(a) * v; q.vz = Math.sin(a) * v; q.vy = 2 + Math.random() * 5; q.f = [F.scrap, F.scrapT, F.scrap, F.page][(Math.random() * 4) | 0]; q.vr = (Math.random() - 0.5) * 18; q.color = cols[(Math.random() * cols.length) | 0]; q.size = (0.2 + Math.random() * 0.28) * Math.min(1.8, s); q.life = 0.7 + Math.random() * 0.8; q.floor = e.gy * (1 - foldAt(e.x, e.z)) + 0.05; }); this.P.add({ x: e.x, y: e.y + e.h / 2, z: e.z, life: 0.24, size: 0.8 * s, size1: 3.4 * s, f: F.ring, color: 0xffffff, add: 1 }); this.dust(e.x, e.y, e.z, 7, 1.2 * s, 0xfaf1dc); }
+  shatter(e) { const g = this.g; g.over.pop(g.t(['방벽 파괴!', 'BARRIER DOWN!']), e.x, e.y + e.h + 0.7, e.z, { color: 0x9fe0ff, size: 22, split: false, life: 1.1, big: 0.5 }); this.P.burst(20, { x: e.x, y: e.y + e.h * 0.5, z: e.z, life: 0.7, size: 0.4, f: F.shard, color: 0x9fe0ff, add: 0.7, grav: 8 }, (q) => { const a = Math.random() * TAU, v = 4 + Math.random() * 6; q.vx = Math.cos(a) * v; q.vz = Math.sin(a) * v; q.vy = 2 + Math.random() * 6; q.vr = (Math.random() - 0.5) * 14; }); this.ring(e.x, e.y, e.z, 3, 0x9fe0ff, 0.5); g.sfx('shatter', e); g.e.addShake(0.5); g.stop(0.12); e.barrier = null; e.status?.('stun', 1.2); }
+
+  /* ---- projectiles ---- */
+  // o: x y z yaw speed r life m look(model|orb) color pierce homing grav boom kb status flatOnly
+  shoot(src, o) {
+    const s = { t: 0, r: 0.35, life: 1.6, pierce: 0, hits: new Set(), src, team: src.team, vy: 0, spin: 0, trail: 0, ...o }; s.vx = Math.sin(o.yaw) * o.speed; s.vz = Math.cos(o.yaw) * o.speed; if (o.model) { const m = o.creature ? makeCreature(o.model) : new THREE.Mesh(geometry(o.model), pmat(o.tint)); if (!o.creature) { m.customDepthMaterial = shotDepth; m.castShadow = true; m.frustumCulled = false; } m.scale.setScalar(o.scale ?? 1); this.g.e.scene.add(m); s.mesh = m; } this.shots.push(s); return s;
+  }
+  kill(s) { if (s.mesh) { this.g.e.scene.remove(s.mesh); if (s.creature) s.mesh.dispose(); } s.gone = true; }
+  clear() { for (const s of this.shots) this.kill(s); this.shots = []; }
+  update(dt) {
+    const g = this.g, P = this.P; this.comboT -= dt; if (this.comboT <= 0 && this.combo) { this.combo = 0; g.ui?.combo(0); }
+    for (const s of this.shots) {
+      if (s.gone) continue; s.t += dt; const hostile = s.team !== 'hero'; if (s.homing) { let best = null, bd = 100; for (const e of hostile ? g.friends() : g.foes()) { if (e.dead || e.untouchable) continue; const d = dist2(s.x, s.z, e.x, e.z); if (d < bd) { bd = d; best = e; } } if (best) { const v = Math.hypot(s.vx, s.vz), a = Math.atan2(s.vx, s.vz), b = Math.atan2(best.x - s.x, best.z - s.z), na = a + clamp(wrapA(b - a), -s.homing * dt, s.homing * dt); s.vx = Math.sin(na) * v; s.vz = Math.cos(na) * v; s.y += (best.y + best.h * 0.5 - s.y) * Math.min(1, dt * 7); } }
+      if (s.accel) { const k = 1 + s.accel * dt; s.vx *= k; s.vz *= k; } s.x += s.vx * dt; s.z += s.vz * dt; if (s.grav) { s.vy -= s.grav * dt; s.y += s.vy * dt; }
+      const f = foldAt(s.x, s.z), gy = g.level.height(s.x, s.z), dy = s.y - gy * f * (s.y > 0 ? 1 : 0); let end = s.t >= s.life; const flat = g.flat;
+      if (!end && !s.ghost) { const lv = g.level, m = lv.map; if (flat ? m.sample(m.sdf2, s.x, s.z) < 0 : m.heightAt(s.x, s.z) > s.y + 0.15) end = 'wall'; else for (const c of lv.near(s.x, s.z)) { if (c.off || (c.h ?? 9) < 1.1 || (c.mode && (c.mode === '2D') !== flat)) continue; if (!flat && s.y > (c.y ?? 0) + (c.h ?? 9)) continue; const dx = s.x - c.x, dz = s.z - c.z; if (c.r ? dx * dx + dz * dz < c.r * c.r : Math.abs(dx * c.cs - dz * c.sn) < c.hx && Math.abs(dx * c.sn + dz * c.cs) < c.hz) { end = 'wall'; if (!hostile) c.onShot?.(s); break; } } if (s.grav && s.y < gy + 0.1) end = 'ground'; }
+      if (!end || end === true) for (const e of hostile ? g.friends() : g.foes()) { if (e.dead || e.untouchable || s.hits.has(e)) continue; const R = s.r + e.r; if (dist2(s.x, s.z, e.x, e.z) > R * R) continue; if (!flat && (s.y < e.y - 0.5 || s.y > e.y + e.h + 0.6)) continue; s.hits.add(e); if (s.boom) { end = 'hit'; break; } this.hit(s.src, e, { m: s.m, kb: s.kb, kx: s.vx, kz: s.vz, status: s.status, heavy: s.heavy, multi: s.multi, elem: s.elem, dmg: s.dmg, sfx: s.sfx, shot: s }); if (s.pierce-- <= 0) { end = 'hit'; break; } }
+      if (s.mesh) { s.mesh.position.set(s.x, dy, s.z); s.mesh.rotation.order = 'YXZ'; s.mesh.rotation.set((s.pitch ?? 0) + (s.spin ? s.t * s.spin : 0) + (s.grav ? -Math.atan2(s.vy, Math.hypot(s.vx, s.vz)) : 0), Math.atan2(s.vx, s.vz), 0); if (s.creature) s.mesh.tick(dt, 0); }
+      if (s.orb) { P.put(s.x, dy, s.z, s.orb * 1.9, F.dot, s.color, 0.8, 0, 1); P.put(s.x, dy, s.z, s.orb * 1.1, s.orbF ?? F.disc, s.core ?? 0xffffff, 1, s.t * 9, s.orbF ? 0 : 1); g.decals.put(D.glow, s.x, gy, s.z, 0, s.orb * 2.6, s.orb * 2.6, 0, s.color, 0.35); }
+      s.trail -= dt; if (s.trail <= 0 && s.tr) { s.trail = s.tr.every ?? 0.03; P.add({ x: s.x, y: dy, z: s.z, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.8, vz: (Math.random() - 0.5) * 0.8, life: s.tr.life ?? 0.3, size: s.tr.size ?? 0.35, size1: s.tr.size1 ?? 0.05, f: s.tr.f ?? F.dot, color: s.tr.color ?? s.color, add: s.tr.add ?? 1, a: s.tr.a ?? 0.7, rot: s.tr.along ? Math.atan2(-s.vz * 0.7, s.vx) : Math.random() * 6 }); }
+      if (end) { if (s.boom) s.boom(s.x, gy, s.z, dy); else if (end === 'wall' || end === 'ground') { this.spark(s.x, dy, s.z, s.color ?? 0xffffff, 4); if (s.mesh && !s.creature && end === 'wall') this.P.add({ x: s.x, y: dy, z: s.z, life: 0.3, size: 0.5, size1: 0.9, f: F.puff, color: 0xe9dcc0, a: 0.6 }); } this.kill(s); }
+    }
+    this.shots = this.shots.filter((s) => !s.gone);
+  }
+}
+const shotDepth = depthMat({}); void TIP;

@@ -27,7 +27,7 @@ export class Actor {
   sync(dt) {
     const m = this.m; if (!m) return; const f = foldAt(this.x, this.z), g = this.g; this.t += dt; m.visible = this.visible; let yaw = this.yaw; if (f > 0.5 && !this.freeYaw) yaw = Math.round(yaw / (TAU / 8)) * (TAU / 8);
     this.sq = damp(this.sq, 0, 12, dt); const s = this.s * (1 + 0.1 * f), q = this.sq; m.position.set(this.x, this.gy * (1 - f) + this.air * (1 - 0.15 * f) + rippleAt(this.x, this.z) * 0.8, this.z); m.rotation.set(-0.5 * f + this.lean, yaw, 0); m.scale.set(s * (1 + q * 0.5), s * (1 - q), s * (1 + q * 0.5));
-    if (this.visible) m.tick(dt * (this.animRate ?? 1), g.flat && !g.e.folding ? 1 / 11 : 0); const u = m.mat.uniforms; this.flashT = Math.max(0, this.flashT - dt); u.uFlash.value.set(this.flashC[0], this.flashC[1], this.flashC[2], this.flashT > 0 ? 0.85 : 0); m.updateMatrixWorld(true);
+    if (this.visible) m.tick(dt * (this.animRate ?? 1), g.flat && !g.e.folding ? 1 / 11 : 0); const u = m.mat.uniforms; this.flashT = Math.max(0, this.flashT - Math.max(dt, (g.rdt || 0) * 0.8)); u.uFlash.value.set(this.flashC[0], this.flashC[1], this.flashC[2], this.flashT > 0 ? 0.35 + 5 * Math.min(0.08, this.flashT) : 0); m.updateMatrixWorld(true);
   }
   shadow() { if (!this.visible || this.shA <= 0) return; const f = foldAt(this.x, this.z), a = (U.uShadowAmt.value > 0 ? 0.28 : 0.45) * (1 - f) + 0.42 * f, k = clamp(1 - this.air * 0.06, 0.55, 1); this.g.decals.put(D.shadow, this.x, this.gy, this.z, 0, this.r * 1.25 * k + 0.12, this.r * (1.25 - 0.4 * f) * k + 0.1, 0, 0x1c1230, a * this.shA); }
   remove() { if (this.m) { this.g.e.scene.remove(this.m); this.m.dispose?.(); } this.gone = true; }

@@ -41,10 +41,10 @@ export class Level {
   }
   // Move by (dx, dz) in small steps, then settle on the ground.
   move(a, dx, dz, flat, fly = false) {
-    const d = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(d / 0.32)); let hit = false; a.hitC = null; for (let i = 0; i < n; i++) { a.x += dx / n; a.z += dz / n; if (this.resolve(a, flat, fly)) hit = true; if (!flat && !fly) this.ground(a); } if (flat || fly) this.ground(a, fly); return hit;
+    const d = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(d / 0.32)); let hit = false; a.hitC = null; for (let i = 0; i < n; i++) { a.x += dx / n; a.z += dz / n; if (this.resolve(a, flat, fly)) hit = true; if (!flat && !fly) this.ground(a); } if (flat || fly) this.ground(a, fly, flat); return hit;
   }
-  ground(a, fly) {
-    const m = this.map, k = m.cellAt(a.x, a.z); if (k < 0) return; const r = m.rampId[k], l = r ? m.ramps[r - 1].from + 1 : m.clv[k]; const h = r ? m.rampH(m.ramps[r - 1], a.x, a.z) : l >= 0 ? l * LH : fly ? 0 : l === WATER ? 0 : 0; if (l >= 0 || fly) a.lv = Math.max(0, l); if (h < a.gy - 0.35 && !fly) a.air = (a.air || 0) + (a.gy - h); a.gy = h;
+  ground(a, fly, flat) {
+    const m = this.map, k = m.cellAt(a.x, a.z); if (k < 0) return; const r = m.rampId[k], l = r ? m.ramps[r - 1].from + 1 : m.clv[k]; const h = r ? m.rampH(m.ramps[r - 1], a.x, a.z) : l >= 0 ? l * LH : fly ? 0 : l === WATER ? 0 : 0; if (l >= 0 || fly || flat) a.lv = Math.max(0, l); if (h < a.gy - 0.35 && !fly && !flat) a.air = (a.air || 0) + (a.gy - h); a.gy = h;
   }
   height(x, z) { const m = this.map; return Math.max(m.heightAt(x, z), PAGE_Y); }
   dryAt(x, z, r = 0.45) { const m = this.map, k = m.cellAt(x, z); if (k < 0) return false; if (m.sample(m.dry, x, z) < r) return false; for (const c of this.near(x, z)) { if (c.off || c.mode === '2D') continue; if (c.r ? (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r + r) ** 2 : obbDist(c, x, z) < r) return false; } return true; }
