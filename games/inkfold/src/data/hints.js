@@ -1,0 +1,22 @@
+// One-time tips. {action} becomes the button name or key.
+export const HINTS = {
+  move: { ic: 'boot', n: ['움직이기', 'Moving'], t: ['화면 왼쪽을 밀면 걷습니다.', 'Slide your thumb on the left side to walk.'], k: ['WASD나 방향키로 걷습니다.', 'Walk with WASD or the arrow keys.'], p: ['왼쪽 스틱으로 걷습니다.', 'Walk with the left stick.'] },
+  attack: { ic: 'sword', b: 'attack', n: ['공격', 'Attack'], t: ['{attack}을 계속 누르면 연속으로 벱니다.', 'Hold {attack} to chain your blows.'] },
+  dodge: { ic: 'dodge', b: 'dodge', n: ['회피', 'Dodge'], t: ['붉은 표시가 차오르면 {dodge}으로 구르세요. 딱 맞춰 피하면 시간이 느려집니다.', 'When a red mark fills up, roll with {dodge}. Time slows if you cut it close.'] },
+  fold: { ic: 'to2d', b: 'fold', n: ['세계 접기', 'Folding the World'], t: ['{fold}을 누르면 세계가 2D로 접힙니다. 2D에는 높이가 없어 절벽도 물도 걸어서 지나갑니다.', 'Press {fold} to fold the world to 2D. There is no height in 2D, so you can walk over cliffs and water.'] },
+  ink: { ic: 'ink', b: 'fold', n: ['잉크', 'Ink'], t: ['2D에 있는 동안 잉크가 줄어듭니다. 3D로 돌아오면 다시 찹니다.', 'Staying in 2D uses ink. It refills in 3D.'] },
+  inkout: { ic: 'ink', n: ['잉크가 떨어졌습니다', 'Out of Ink'], t: ['잉크가 없으면 저절로 펼쳐집니다. 물 위였다면 빠집니다.', 'With no ink the world unfolds by itself. Over water, you fall in.'] },
+  wall: { ic: 'edge', n: ['잉크 선', 'Ink Lines'], t: ['굵은 잉크 선은 2D에서 벽이 되고, 3D에서는 그냥 얼룩입니다.', 'Thick ink lines are walls in 2D and mere stains in 3D.'] },
+  crane: { ic: 'to2d', b: 'fold', n: ['날아다니는 적', 'Flying Enemies'], t: ['하늘의 적은 칼이 닿지 않습니다. 접으면 같은 종이 위에 놓입니다.', 'Your blade cannot reach the sky. Fold, and you share the same sheet of paper.'] },
+  shield: { ic: 'shield', n: ['방패를 든 적', 'Shield Bearers'], t: ['3D에서는 정면을 막습니다. 접거나 뒤를 노리세요.', 'They block from the front in 3D. Fold, or strike from behind.'] },
+  flip: { ic: 'clock', b: 'fold', n: ['퍼펙트 플립', 'Perfect Flip'], t: ['맞기 직전에 접거나 펼치면 공격을 흘리고 시간이 느려집니다.', 'Fold or unfold just before a hit lands to let it pass and slow down time.'] },
+  splash: { ic: 'drop', n: ['물에 빠뜨리기', 'Sink Them'], t: ['적이 물 위에 있을 때 펼치면 적이 빠집니다.', 'Unfold while an enemy stands on water and it falls in.'] },
+  barrier: { ic: 'lock', n: ['차원 방벽', 'Dimension Barrier'], t: ['머리 위에 적힌 차원에서만 방벽이 깨집니다.', 'A barrier only cracks in the dimension written above it.'] },
+  skill: { ic: 'whirl', b: 's1', n: ['기술', 'Skills'], t: ['{s1}으로 기술을 씁니다. 메뉴의 파티에서 새 기술을 배울 수 있습니다.', 'Use {s1} for your skill. Learn more under Party in the menu.'] },
+  ult: { ic: 'star', b: 'ult', n: ['필살기', 'Ultimate'], t: ['게이지가 가득 찼습니다. {ult}을 누르세요!', 'The gauge is full. Press {ult}!'] },
+  swap: { ic: 'swap', n: ['동료 교대', 'Switching Heroes'], t: ['{swap}을 누르면 동료와 교대합니다. 나오면서 주위의 적을 밀어냅니다.', 'Press {swap} to switch. The newcomer shoves nearby enemies away.'] },
+  colors: { ic: 'eye', n: ['빛의 색', 'Colours of Light'], t: ['주황 표시는 3D에서만, 파란 표시는 2D에서만 아픕니다.', 'Orange marks only hurt in 3D, blue ones only in 2D.'] },
+  block: { ic: 'hand', n: ['상자', 'Crates'], t: ['3D에서 상자 쪽으로 걸으면 한 칸씩 밉니다.', 'In 3D, walk into a crate to push it one step.'] },
+  mark: { ic: 'mark', n: ['책갈피', 'Bookmarks'], t: ['책갈피에서 쉬면 체력과 물약이 차고 저장됩니다. 지도에서 책갈피로 바로 이동할 수 있습니다.', 'Rest at a bookmark to heal, refill potions and save. Travel between them from the map.'] },
+  gear: { ic: 'bag', b: 'pause', n: ['새 장비', 'New Gear'], t: ['{pause}을 눌러 가방에서 장비를 입으세요.', 'Open {pause} and put your new gear on in the Bag.'] },
+};

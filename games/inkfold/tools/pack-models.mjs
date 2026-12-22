@@ -172,7 +172,8 @@ function writeMesh(name, m, extra = {}) {
 let tris = 0;
 for (const p of [...props, ...gear]) {
   const doc = await io.read(p.file); const parts = { '': empty() }, pivots = {};
-  const S = [p.scale || 1, 0, 0, 0, 0, p.scale || 1, 0, 0, 0, 0, p.scale || 1, 0, 0, 0, 0, 1];
+  let S = [p.scale || 1, 0, 0, 0, 0, p.scale || 1, 0, 0, 0, 0, p.scale || 1, 0, 0, 0, 0, 1];
+  if (/^fence_(wood|stone)$/.test(p.name)) S = mul([0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 3.48, 1].map((v, i) => (i === 14 ? -v : v)), S); // these sit on a hexagon's edge: centre them and lay them along x
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh(); if (!mesh) continue; let part = '';
     for (const [k, re] of Object.entries(p.split || {})) if (new RegExp(re).test(node.getName())) part = k;

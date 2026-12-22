@@ -1,1 +1,25 @@
-export const NPCS = { galpi: { name: ['갈피', 'Galpi'], look: 'fairy', h: 1, fly: 1.4 } };
+// People of the book. hue: [r, g, b, mix] recolours a character model.
+const V = (o) => ({ h: 2.2, ...o });
+export const NPCS = {
+  galpi: { name: ['갈피', 'Galpi'], look: 'fairy', h: 1, fly: 1.4 },
+  elder: V({ name: ['이음 할멈', 'Granny Ieum'], char: 'mage', gear: { r: ['g_staff', '2H_Staff'] }, hue: [0.72, 0.66, 0.86, 0.72], h: 2.6 }),
+  doodle: V({ name: ['두들', 'Doodle'], char: 'barbarian', gear: { r: ['g_mug', 'Mug'] }, hue: [0.95, 0.66, 0.42, 0.55], h: 2.5 }),
+  note: V({ name: ['쪽지', 'Note'], char: 'rogue', hue: [0.98, 0.78, 0.36, 0.6], s: 0.82, h: 2.2 }),
+  dot: V({ name: ['방점', 'Dot'], char: 'hooded', hue: [0.95, 0.5, 0.46, 0.65], s: 0.68, h: 2.2 }),
+  comma: V({ name: ['쉼표', 'Comma'], char: 'rogue', hue: [0.5, 0.78, 0.92, 0.65], s: 0.64, h: 2.2 }),
+  miller: V({ name: ['방앗간 주인', 'Miller'], char: 'barbarian', hue: [0.9, 0.86, 0.74, 0.7], h: 2.5 }),
+  farmer: V({ name: ['농부 단락', 'Farmer Dallak'], char: 'rogue', hue: [0.62, 0.8, 0.42, 0.62], h: 2.2 }),
+  guard: V({ name: ['문지기 괄호', 'Gatekeeper Bracket'], char: 'knight', gear: { r: ['g_sword', '1H_Sword'], l: ['g_shield_badge', 'Badge_Shield'] }, hue: [0.6, 0.72, 0.82, 0.5], h: 2.4 }),
+  bones: V({ name: ['뼈다귀 씨', 'Mr. Bones'], char: 'sk_minion', hue: [0.86, 0.95, 0.9, 0.3], h: 2.1 }),
+  keeper: V({ name: ['묘지기 마침표', 'Keeper Period'], char: 'hooded', hue: [0.5, 0.46, 0.72, 0.65], h: 2.2 }),
+  climber: V({ name: ['등산가 각주', 'Climber Footnote'], char: 'hooded', hue: [0.92, 0.46, 0.34, 0.65], h: 2.2 }),
+  soldierGood: { name: ['겁쟁이 병정', 'Timid Soldier'], look: 'soldier', h: 2.4 },
+  queenGood: { name: ['종이학 여왕', 'The Crane Queen'], look: 'craneQueen', h: 1.4, s: 1.9, fly: 1.2 },
+  kingGood: { name: ['납작왕', 'The Flat King'], look: 'king', h: 2.6 },
+  libGood: V({ name: ['뼈 사서', 'The Bone Librarian'], char: 'sk_mage', gear: { l: ['g_book_open', 'Spellbook_open'] }, h: 2.4 }),
+  rianN: V({ name: ['리안', 'Rian'], char: 'knight', h: 2.4 }),
+  sera: V({ name: ['세라', 'Sera'], char: 'rogue', gear: { r: ['g_crossbow2', '2H_Crossbow'] }, h: 2.2 }),
+  mori: V({ name: ['모리', 'Mori'], char: 'mage', gear: { r: ['g_staff', '2H_Staff'] }, h: 2.6 }),
+  bram: V({ name: ['브람', 'Bram'], char: 'barbarian', gear: { r: ['g_axe2', '2H_Axe'] }, h: 2.5 }),
+  narrator: { name: ['', ''], look: 'fairy' },
+};

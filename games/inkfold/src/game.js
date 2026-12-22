@@ -21,6 +21,9 @@ import { lvGain } from './data/enemies.js';
 import { RARITY, rollItem, itemName, BASES, itemPower } from './data/items.js';
 import { heroStats, xpNeed, MAXLV, BAG } from './rpg/state.js';
 import { THEMES } from './data/themes.js';
+import { REGIONS } from './world/regions.js';
+import { makeCreature } from './gfx/creatures.js';
+import { Actor } from './actors/actor.js';
 
 // Difficulty: damage taken, how many enemies may attack at once, pause between attacks.
 export const DIFFS = [{ dmg: 0.6, tokens: 1, rest: 1.6, hp: 0.85 }, { dmg: 1, tokens: 2, rest: 1, hp: 1 }, { dmg: 1.45, tokens: 3, rest: 0.6, hp: 1.2 }];
@@ -36,18 +39,21 @@ export class Game {
   get inCombat() { return this.combatT > 0; }
   t(p, v) { return t(p, v); }
   run_(gen) { return this.runner.start(gen); }
+  // Run fn once every scene is over (menus must not open inside one).
+  after(fn) { const g = this; this.run_((function* () { while (g.lock) yield; yield 0.05; fn(); })()); }
+  get region() { return REGIONS[this.map?.reg || this.map?.id]; }
   sfx(n, at, vol = 1) { if (!this.audio) return; let pan = 0, v = vol; if (at && at !== this.hero && this.hero) { const dx = at.x - this.hero.x, dz = at.z - this.hero.z, d = Math.hypot(dx, dz); v *= clamp(1.25 - d / 26); pan = clamp(dx / 16, -0.8, 0.8); } if (v > 0.02) this.audio.sfx(n, v, pan); }
   haptic(ms) { if (settings.haptic) try { if (window.InkfoldNative?.vibrate) window.InkfoldNative.vibrate(ms); else navigator.vibrate?.(ms); } catch { /* no motor */ } }
   toast(p, icon) { this.ui.toast(t(p), icon); }
   hint(id) { this.ui.hint?.(id); }
   title3(name, color) { this.ui.skillName?.(t(name), color); }
-  track(k, n = 1, d) { this.quests?.track(k, n, d); }
+  track(k, n = 1, d) { if (k === 'splash') this.S.st.splash = (this.S.st.splash || 0) + 1; this.quests?.track(k, n, d); }
   foes() { return this.enemies; }
   friends() { return this.hero && this.hero.state !== 'dead' ? [this.hero] : []; }
 
   /* ---- numbers ---- */
   stats(id) { return (this.stCache[id] ||= this.calc(id)); }
-  calc(id) { const s = heroStats(this.S, id); s.guard = 0; return s; }
+  calc(id) { const s = heroStats(this.S, id); s.guard = 0; this.boon?.(s); return s; }
   dirty() { this.stCache = {}; for (const id of this.S.party) { const h = this.S.heroes[id], m = this.stats(id).hp; if (h.hp > m) h.hp = m; } }
   weaponOf(id) { const it = this.S?.heroes[id]?.eq.w; if (!it) return null; const b = BASES[it.b]; return { model: b.m, scale: b.s || 1 }; }
   get inkMax() { return this.stats(this.hero.id).inkMax; }
@@ -58,7 +64,7 @@ export class Game {
     const S = this.S; v = Math.round(v * (1 + this.stats(this.hero.id).xp)); if (S.lvl >= MAXLV) return; S.xp += v; let up = 0; while (S.lvl < MAXLV && S.xp >= xpNeed(S.lvl)) { S.xp -= xpNeed(S.lvl); S.lvl++; up++; } if (S.lvl >= MAXLV) S.xp = 0; if (!up) return;
     this.dirty(); for (const id in S.heroes) { S.heroes[id].sp += up; S.heroes[id].hp = this.calc(id).hp; } S.fp += up; const h = this.hero; this.sfx('levelup'); this.ui.levelUp(S.lvl, up); this.haptic(30); this.combat.ring(h.x, h.dy, h.z, 4, 0xffe08a, 0.7); for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; this.parts.add({ x: h.x + Math.cos(a) * 1.1, y: h.dy + 0.2, z: h.z + Math.sin(a) * 1.1, vy: 4 + Math.random() * 4, life: 0.9 + Math.random() * 0.4, size: 0.5, size1: 0.1, f: F.star, color: [0xffe08a, 0xfff6d0, 0xffb84a][i % 3], add: 1, drag: 1.5, vr: 4 }); } this.quests?.check();
   }
-  give(it, quiet) { const S = this.S; if (S.inv.length >= BAG) { const w = S.inv.filter((q) => !q.lock).sort((a, b) => itemPower(a) - itemPower(b))[0]; if (w) { S.inv.splice(S.inv.indexOf(w), 1); this.addGold(20 + w.l * 4); this.toast(['가방이 가득 차 약한 장비를 팔았습니다.', 'Bag full: sold your weakest piece.']); } } it.n = 1; S.inv.push(it); if (!quiet) { this.ui.item(it); this.sfx(it.r >= 3 ? 'rare' : 'item'); } this.track('item', 1, it); return it; }
+  give(it, quiet) { const S = this.S; if (S.inv.length >= BAG) { const w = S.inv.filter((q) => !q.lock).sort((a, b) => itemPower(a) - itemPower(b))[0]; if (w) { S.inv.splice(S.inv.indexOf(w), 1); this.addGold(20 + w.l * 4); this.toast(['가방이 가득 차 약한 장비를 팔았습니다.', 'Bag full: sold your weakest piece.']); } } it.n = 1; S.inv.push(it); if (it.r >= 3) S.st.epic = (S.st.epic || 0) + 1; if (!quiet) { this.ui.item(it); this.sfx(it.r >= 3 ? 'rare' : 'item'); } this.track('item', 1, it); return it; }
 
   /* ---- time ---- */
   stop(s) { this.stopT = Math.min(0.16, Math.max(this.stopT, s)); }
@@ -72,6 +78,8 @@ export class Game {
   unmesh(m) { this.e.scene.remove(m); m.material.dispose(); const i = this.extra.indexOf(m); if (i >= 0) this.extra.splice(i, 1); }
   spike(name, x, z, s = 1, life = 0.5) { this.run_(this.spikeGen(name, x, z, s, life)); }
   *spikeGen(name, x, z, s, life) { const m = this.mesh(name), y = this.level.height(x, z), yaw = Math.random() * TAU; m.rotation.y = yaw; let q = 0; while (q < life + 0.35) { q += this.dt; const up = q < 0.09 ? q / 0.09 : q < 0.16 ? 1.12 - ((q - 0.09) / 0.07) * 0.12 : q > life ? Math.max(0, 1 - (q - life) / 0.3) : 1; m.position.set(x, y * (1 - foldAt(x, z)), z); m.scale.set(s * (0.6 + 0.4 * up), Math.max(0.01, s * up), s * (0.6 + 0.4 * up)); yield; } this.unmesh(m); }
+  // A flying cut thrown by a finishing blow (the Echoing Line power).
+  wave2(h) { const s = Math.sin(h.yaw), c = Math.cos(h.yaw); this.sfx('gust', h, 0.6); this.combat.shoot(h, { x: h.x + s * 1.2, z: h.z + c * 1.2, y: h.y + 1.05, yaw: h.yaw, speed: 17, life: 0.55, r: 1.1, m: 0.9, kb: 5, pierce: 9, multi: 1, orb: 0.7, orbF: F.smear, color: 0xffe08a, core: 0xfffbe8, tr: { f: F.streak, size: 1, life: 0.2, every: 0.02, along: 1 } }); }
   // A ground shockwave: it runs along the floor, so it misses anyone folded flat or in the air.
   wave(src, x, z, R, speed, m, color = 0xff8a4a) { this.run_(this.waveGen(src, x, z, R, speed, m, color)); }
   *waveGen(src, x, z, R, speed, m, color) { let r = 1.4; const y = this.level.height(x, z); let hit = false; const lv = this.level.map.levelAt(x, z); while (r < R) { r += speed * this.dt; const a = clamp((R - r) / 2) * 0.9; if (!this.flat) this.decals.put(D.ring, x, y, z, r, r / 0.88, r / 0.88, 0, color, a); for (let i = 0; i < 3 && !this.flat; i++) { const q = Math.random() * TAU; this.parts.add({ x: x + Math.cos(q) * r, y: y + 0.1, z: z + Math.sin(q) * r, vy: 2.5, life: 0.3, size: 0.6, size1: 0.2, f: F.puff, color: 0xe9d3a8, a: 0.7 }); } const h = this.hero; if (!hit && !this.flat && h.state !== 'dead' && h.air < 0.6 && Math.abs(Math.hypot(h.x - x, h.z - z) - r) < 0.55 && this.level.map.levelAt(h.x, h.z) === lv) { hit = true; h.hurt(src, { m, kb: 6, kx: h.x - x, kz: h.z - z }); } yield; } }
@@ -132,7 +140,7 @@ export class Game {
   npc(id) { return this.npcs.find((n) => n.id === id); }
 
   /* ---- loading a map ---- */
-  clearMap() { this.runner.clear(); this.combat.clear(); this.parts.clear(); this.decals.clear(); for (const l of [this.enemies, this.things, this.npcs]) { for (const o of l) if (!o.gone) o.remove(); l.length = 0; } for (const m of [...this.extra]) this.unmesh(m); this.lights = []; this.tokens = 0; this.boss = null; this.ui.boss?.(null); this.sw = {}; this.camAt = null; this.noFold = null; this.flatLock = this.dimLock = 0; this.zoomT = 0; this.stopT = this.slowT = 0; this.level?.dispose(); this.level = null; }
+  clearMap() { if (this.gp) { this.gp.remove(); this.gp = null; } this.runner.clear(); this.combat.clear(); this.parts.clear(); this.decals.clear(); for (const l of [this.enemies, this.things, this.npcs]) { for (const o of l) if (!o.gone) o.remove(); l.length = 0; } for (const m of [...this.extra]) this.unmesh(m); this.lights = []; this.tokens = 0; this.boss = null; this.ui.boss?.(null); this.sw = {}; this.camAt = null; this.noFold = null; this.flatLock = this.dimLock = 0; this.zoomT = 0; this.stopT = this.slowT = 0; this.level?.dispose(); this.level = null; }
   loadMap(map, at) {
     this.clearMap(); const th = THEMES[map.theme]; this.level = new Level(map, th, this.e); this.map = map; if (this.flat) { this.flat = false; this.ui.flat(false); this.audio?.fold(false); } this.e.setFlat(false); this.parts.ambient(AMB[th.amb] || null); this.setParty(); const p = typeof at === 'string' ? map.marks[at] : at; const h = this.hero, q = p || map.marks.start || { x: map.ww / 2, z: map.wh / 2 }; for (const id in this.heroes) { const a = this.heroes[id]; a.x = q.x; a.z = q.z; a.air = a.vair = 0; a.kx = a.kz = a.vx = a.vz = a.pt = 0; a.gy = 99; this.level.ground(a, true); a.end(); a.clip = null; } if (q.yaw !== undefined) h.yaw = h.yawTo = q.yaw; this.safe = { x: q.x, z: q.z };
     map.ents.forEach((o, i) => { const id = map.id + ':' + (o.id ?? i); this.addEnt({ ...o, key: o.key ?? id, eid: id }); }); this.level.updateFlow(h.x, h.z, false); this.snap = true; this.ink = this.inkMax; this.ink = Math.min(this.ink, this.inkMax);
@@ -148,14 +156,18 @@ export class Game {
   step(dt, rdt) {
     const h = this.hero, i = input, L = this.level; this.foldCd -= rdt; this.swapCd = (this.swapCd || 0) - rdt; this.perfT -= rdt; this.combatT -= dt; this.inkWait -= dt; this.secondT -= dt; if (!this.locked) { if (i.peek('fold')) { if (this.foldCd <= 0) { i.take('fold'); this.tryFold(); } } if (i.take('potion')) this.potion(); if (i.take('swap')) this.nextHero(); if (i.take('use')) this.useNow(); }
     const d = this.map.inkRate ?? 1; if (this.flat) { this.ink -= 9 * dt * d * (this.locked || this.flatLock > 0 ? 0 : 1); if (this.ink <= 0) this.popUp(); } else if (this.inkWait <= 0) { this.ink = Math.min(this.inkMax, this.ink + 14 * this.stats(h.id).inkRe * dt * (this.inCombat ? 1 : 1.8)); if (L.dryAt(h.x, h.z, 0.4) && h.air < 0.1) { this.safe.x = h.x; this.safe.z = h.z; } }
-    this.runner.update(dt); if (!this.level) return; h.update(dt); this.flowT -= dt; if (this.flowT <= 0 && this.enemies.some((e) => e.aggro && !e.dead)) { this.flowT = 0.22; L.updateFlow(h.x, h.z, this.flat, 32); }
+    this.runner.update(dt); if (!this.level) return; h.update(dt); this.moveGalpi(dt); this.flowT -= dt; if (this.flowT <= 0 && this.enemies.some((e) => e.aggro && !e.dead)) { this.flowT = 0.22; L.updateFlow(h.x, h.z, this.flat, 32); }
     for (const e of this.enemies) { const far = !e.boss && Math.abs(e.x - h.x) + Math.abs(e.z - h.z) > 44; e.asleep = far; if (far) { e.m.visible = false; if (e.dead) e.remove(); continue; } e.update(dt); if (e.aggro && !e.dead && !this.locked && e.distTo(h) < 20) this.combatT = 2.2; } for (const n of this.npcs) n.update(dt); for (const q of this.things) q.update(dt); this.combat.update(dt); const gone = (o) => !o.gone; if (!this.enemies.every(gone)) this.enemies = this.enemies.filter(gone); if (!this.things.every(gone)) this.things = this.things.filter(gone);
     let best = null, bd = 1e9; if (!this.locked) for (const l of [this.npcs, this.things]) for (const q of l) { if (!q.use || !q.canUse()) continue; const r = Math.hypot(q.x - h.x, q.z - h.z) - (q.useR || 1.9); if (r < 0 && r < bd) { bd = r; best = q; } } if (this.focusUse !== best) { this.focusUse = best; this.ui.focus?.(best); }
   }
+  // Galpi floats behind the hero's shoulder once she has been freed.
+  moveGalpi(dt) {
+    const h = this.hero, on = this.S.flags.fold && this.mode !== 'idle' && !this.npc('galpi') && !this.S.flags.noGalpi; if (!on) { if (this.gp) { this.gp.remove(); this.gp = null; } return; } let q = this.gp; if (!q || q.gone) { q = this.gp = new Actor(this, makeCreature('fairy'), { x: h.x - 1, z: h.z - 1, r: 0.3, s: 0.62 }); q.height = 1; q.a = 0; } q.a += dt; const s = Math.sin(h.yaw), c = Math.cos(h.yaw), tx = h.x - s * 1.1 + c * 1.15, tz = h.z - c * 0.9 - s * 1.15, d = Math.hypot(tx - q.x, tz - q.z); if (d > 14) { q.x = tx; q.z = tz; } else { q.x = damp(q.x, tx, 4.2, dt); q.z = damp(q.z, tz, 4.2, dt); } q.gy = damp(q.gy, h.gy, 6, dt); q.air = 1.9 + Math.sin(q.a * 2.4) * 0.18 + h.air; if (d > 0.7) q.face(tx, tz); else q.yawTo = h.yaw; q.yaw += (((q.yawTo - q.yaw + Math.PI * 5) % TAU) - Math.PI) * (1 - Math.exp(-8 * dt)); if (Math.random() < dt * 5) this.parts.add({ x: q.x, y: q.dy + 0.2, z: q.z, vy: -0.3, life: 0.7, size: 0.22, size1: 0.05, f: F.star, color: 0xffb0a0, add: 1 });
+  }
   useNow() { const q = this.focusUse; if (!q || this.locked) return false; input.clear(); this.hero.vx = this.hero.vz = 0; q.use(); return true; }
   draw(dt, fdt, rdt) {
-    const h = this.hero, e = this.e, L = this.level, u = this.S; void u; h.sync(dt); h.shadow(); const sc = Math.min(innerHeight, innerWidth) / 390; for (const q of this.enemies) { if (q.asleep) continue; q.sync(dt); q.shadow(); if (!this.lock) q.bar(sc); } for (const q of this.npcs) q.draw(dt, sc); for (const q of this.things) q.draw(dt, sc);
-    this.zoomT -= rdt; const near = this.boss ? 1.22 : this.inCombat ? 1.05 : 1; e.zoomTo = this.camZoom ?? (this.zoomT > 0 ? this.zoomV : near); const c = this.camAt; if (c) e.follow(c.x, c.y ?? L.height(c.x, c.z), c.z, rdt * (c.k ?? 0.6), this.snap); else { const bx = this.boss && !this.boss.dead ? (this.boss.x - h.x) * 0.22 : 0, bz = this.boss && !this.boss.dead ? (this.boss.z - h.z) * 0.22 : 0; e.follow(h.x + h.vx * 0.12 + clamp(bx, -3, 3), h.gy + h.air * 0.3, h.z + h.vz * 0.12 + clamp(bz, -3, 3), rdt, this.snap); }
+    const h = this.hero, e = this.e, L = this.level, u = this.S; void u; h.sync(dt); h.shadow(); const sc = Math.min(innerHeight, innerWidth) / 390; for (const q of this.enemies) { if (q.asleep) continue; q.sync(dt); q.shadow(); if (!this.lock) q.bar(sc); } for (const q of this.npcs) q.draw(dt, sc); for (const q of this.things) q.draw(dt, sc); if (this.gp) { this.gp.visible = !this.cine || !this.npc('galpi'); this.gp.sync(dt); this.gp.shadow(); }
+    this.zoomT -= rdt; const near = this.boss ? 1.22 : this.inCombat ? 1.05 : 1; e.zoomTo = this.camZoom ?? (this.zoomT > 0 ? this.zoomV : near); const c = this.camAt || (this.mode === 'title' ? this.titleCam() : null); if (c) e.follow(c.x, c.y ?? L.height(c.x, c.z), c.z, rdt * (c.k ?? 0.6), this.snap); else { const bx = this.boss && !this.boss.dead ? (this.boss.x - h.x) * 0.22 : 0, bz = this.boss && !this.boss.dead ? (this.boss.z - h.z) * 0.22 : 0; e.follow(h.x + h.vx * 0.12 + clamp(bx, -3, 3), h.gy + h.air * 0.3, h.z + h.vz * 0.12 + clamp(bz, -3, 3), rdt, this.snap); }
     U.uHero.value.set(h.x, h.m.position.y, h.z, 1); e.heroPos.set(h.x, h.m.position.y + 1, h.z); const P = L.props.push; if (P) { P[0].set(h.x, h.z, 1.3, 0); let n = 1; for (const q of this.enemies) { if (n >= 6) break; if (q.asleep || q.fly || q.dead) continue; P[n++].set(q.x, q.z, q.r + 0.7, 0); } for (; n < 6; n++) P[n].set(0, 0, 0, 0); }
     this.updLights(fdt); this.parts.update(fdt, e.target); this.slashes.update(fdt); this.decals.update(fdt); e.update(fdt, rdt); L.terrain.setFlat(e.flat && !e.folding); L.tick?.(fdt); this.over.update(fdt); e.render(); if (this.snap) { this.snap = false; e.render(); }
   }

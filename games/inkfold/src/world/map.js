@@ -42,6 +42,8 @@ export class GameMap {
   stoneRound(x, z, rx, rz = rx) { return this.each(x - rx - 2, z - rz - 2, x + rx + 2, z + rz + 2, (k, tx, tz) => { const d = Math.hypot((tx - x) / rx, (tz - z) / rz); this.stoneF[k] = Math.max(this.stoneF[k], (1 - d) * Math.min(rx, rz) * TILE); }); }
   ink(pts, width = 0.62, smooth = true) { return this.line(pts, width + 2, (k, d) => { this.inkF[k] = Math.max(this.inkF[k], width - d); }, smooth); }
   inkRing(x, z, r, width = 0.62) { const p = []; for (let i = 0; i <= 32; i++) p.push([x + Math.cos((i / 32) * Math.PI * 2) * r, z + Math.sin((i / 32) * Math.PI * 2) * r]); return this.ink(p, width, false); }
+  // A hole: cannot be walked in 3D, but the page is whole again in 2D.
+  hole(x, z, w, h) { this.pit ||= new Uint8Array(this.cw * this.ch); return this.each(x, z, x + w, z + h, (k, tx, tz) => { if (tx >= x && tx < x + w && tz >= z && tz < z + h) { this.lv[k] = VOID; this.pit[k] = 1; } }); }
   // Stairs: a rectangle of tiles that climbs one level towards `dir`.
   ramp(x, z, w, h, dir, from = 0) { const id = this.ramps.push({ x, z, w, h, dir, from }); this.each(x, z, x + w, z + h, (k, tx, tz) => { if (tx >= x && tx < x + w && tz >= z && tz < z + h) { this.lv[k] = from; this.rampId[k] = id; } }); return this; }
   // A plank deck over water or a pit: walkable at level `lv`.
@@ -76,7 +78,8 @@ export class GameMap {
     this.clv = new Int8Array(n); for (let k = 0; k < n; k++) { let l = -1; while (l < max && this.F[l + 1][k] > 0.5) l++; if (l < 0) l = this.nearWet(k) ? WATER : VOID; if (this.deck[k] && l < 0) l = this.deck[k] - 1; if (this.rampId[k]) l = this.ramps[this.rampId[k] - 1].from; this.clv[k] = l; }
     this.sdf3 = []; const m = new Uint8Array(n), rails = this.railMask();
     for (let L = 0; L <= max; L++) { for (let k = 0; k < n; k++) { const r = this.rampId[k], ok = r ? this.ramps[r - 1].from === L || this.ramps[r - 1].from + 1 === L : this.clv[k] >= 0 && this.clv[k] <= L; m[k] = !ok || rails[k] ? 1 : 0; } this.sdf3.push(smoothSdf(signed(m, cw, ch), cw, ch)); }
-    for (let k = 0; k < n; k++) m[k] = this.inside(k) ? 0 : 1; const e = signed(m, cw, ch); this.edgeSdf = e; this.sdf2 = new Float32Array(n); for (let k = 0; k < n; k++) this.sdf2[k] = Math.min(e[k], -this.inkF[k]);
+    // the page edge; in dungeons the rock around the rooms is solid in both dimensions
+    for (let k = 0; k < n; k++) m[k] = this.inside(k) && (!this.dungeon || this.lv[k] > VOID || this.pit?.[k]) ? 0 : 1; const e = signed(m, cw, ch); this.edgeSdf = e; this.sdf2 = new Float32Array(n); for (let k = 0; k < n; k++) this.sdf2[k] = Math.min(e[k], -this.inkF[k]);
     // valid standing ground for popping back out of 2D
     for (let k = 0; k < n; k++) m[k] = this.clv[k] < 0 || rails[k] ? 1 : 0; this.dry = signed(m, cw, ch);
     for (let k = 0; k < n; k++) m[k] = this.clv[k] === WATER ? 0 : 1; this.shore = smoothSdf(signed(m, cw, ch), cw, ch);
