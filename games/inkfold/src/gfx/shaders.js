@@ -123,7 +123,8 @@ uniform vec3 uSunDir, uSunCol, uSky, uGround, uFogCol, uRim, uCam, uFoliage, uFo
 uniform sampler2D uNoise, uLightMap; uniform sampler2DShadow uShadowMap;
 uniform vec4 uPL[4]; uniform vec3 uPLC[4]; uniform vec2 uWx;
 varying vec3 vN; varying vec3 vW; varying vec4 vC; varying vec4 vS; varying float vK; varying float vF;
-vec3 toSrgb(vec3 c){ c = max(c, 0.0); return max(1.055 * pow(c, vec3(0.4166667)) - 0.055, 0.0); }
+// Very bright colours are pressed together below white, so that snow and plaster keep their shape in the sun.
+vec3 toSrgb(vec3 c){ c = max(c, 0.0); float m = max(c.r, max(c.g, c.b)); if (m > 0.66) c = mix(min(c, 1.0), c * (0.66 + 0.34 * (1.0 - exp((0.66 - m) * 2.94))) / m, 0.8); return max(1.055 * pow(c, vec3(0.4166667)) - 0.055, 0.0); }
 float bayer(vec2 p){ ivec2 i = ivec2(p) & 3; int k = i.x + i.y * 4;
   const float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (m[k] + 0.5) / 16.0; }
 float shadowAt(){
