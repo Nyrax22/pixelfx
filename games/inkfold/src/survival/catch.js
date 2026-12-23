@@ -87,7 +87,7 @@ Object.assign(Isle.prototype, {
   /* ---------- insects ---------- */
   swarm(dt) {
     const g = this.g, h = g.hero, l = (this.bugs ||= []); for (let i = l.length - 1; i >= 0; i--) { const b = l[i]; this.flit(b, dt); if (b.gone && b.a < 0.03) { g.unmesh(b.m); l.splice(i, 1); } else if (hyp(b.x - h.x, b.z - h.z) > 26) { g.unmesh(b.m); l.splice(i, 1); } }
-    this.swT = (this.swT ?? 5) - dt; if (this.swT > 0) return; this.swT = 2.4; if (l.length >= 3 || g.inCombat || g.boss || this.big || this.sky_ === 'rain') return; const b = this.breed(); if (b) this.swT = 5 + R() * 7;
+    this.swT = (this.swT ?? 5) - dt; if (this.swT > 0) return; this.swT = 2.4; const fine = this.sky_ === 'sun'; if (l.length >= (fine ? 5 : 3) || g.inCombat || g.boss || this.big || this.sky_ === 'rain') return; const b = this.breed(); if (b) this.swT = (5 + R() * 7) * (fine ? 0.5 : 1);
   },
   // One more insect, a little way off, where its kind likes to be.
   breed(only) {
@@ -109,7 +109,7 @@ Object.assign(Isle.prototype, {
     if (K.go === 'flutter') {
       if (b.rest > 0) { b.rest -= dt; b.y = damp(b.y, gy + 0.3, 5, dt); b.vx = b.vz = 0; } else { if ((b.tt -= dt) < 0) { b.tt = 0.9 + R() * 1.6; o(3.4); if (R() < 0.2 && b.t > 4) b.rest = 1.8 + R() * 1.8; } const dx = b.tx - b.x, dz = b.tz - b.z, l = hyp(dx, dz) || 1, s = Math.min(1.7, l * 1.4); b.vx = damp(b.vx, (dx / l) * s, 3, dt); b.vz = damp(b.vz, (dz / l) * s, 3, dt); b.y = damp(b.y, gy + 1.15 + Math.sin(b.t * 2.3) * 0.32, 5, dt); if (l > 0.4) b.yaw += wrapA(Math.atan2(b.vx, b.vz) - b.yaw) * Math.min(1, dt * 4); } b.x += b.vx * dt; b.z += b.vz * dt;
     } else if (K.go === 'dart') { if ((b.tt -= dt) < 0) { b.tt = 1 + R() * 1.3; o(4.4); b.ox = b.x; b.oz = b.z; b.dq = 0; b.yaw = Math.atan2(b.tx - b.x, b.tz - b.z); } if (b.dq < 1) { b.dq = Math.min(1, b.dq + dt / 0.36); const u = 1 - (1 - b.dq) ** 3; b.x = lerp(b.ox, b.tx, u); b.z = lerp(b.oz, b.tz, u); } b.y = damp(b.y, gy + 1.15 + Math.sin(b.t * 9) * 0.03, 5, dt); }
-    else if (K.go === 'hop') { if (b.hop > 0) { b.hop = Math.max(0, b.hop - dt / 0.42); const u = 1 - b.hop; b.x = lerp(b.ox, b.tx, u); b.z = lerp(b.oz, b.tz, u); b.y = gy + Math.sin(u * Math.PI) * 1; } else { b.y = gy; if ((b.tt -= dt) < 0) { b.tt = 1.6 + R() * 2.4; o(2.2); b.ox = b.x; b.oz = b.z; b.hop = 1; b.yaw = Math.atan2(b.tx - b.x, b.tz - b.z); if (b.id === 'cricket') { for (let i = 0; i < 3; i++) g.after?.(() => ting(g, 6 + (i % 2), 0.16), i * 0.16); } } } }
+    else if (K.go === 'hop') { if (b.hop > 0) { b.hop = Math.max(0, b.hop - dt / 0.42); const u = 1 - b.hop; b.x = lerp(b.ox, b.tx, u); b.z = lerp(b.oz, b.tz, u); b.y = gy + Math.sin(u * Math.PI) * 1; } else { b.y = gy; if ((b.tt -= dt) < 0) { b.tt = 1.6 + R() * 2.4; o(2.2); b.ox = b.x; b.oz = b.z; b.hop = 1; b.yaw = Math.atan2(b.tx - b.x, b.tz - b.z); if (b.id === 'cricket') { g.run_((function* () { for (let i = 0; i < 3; i++) { ting(g, 6 + (i % 2), 0.16); yield 0.16; } })()); } } } }
     else if (K.go === 'crawl') { if ((b.tt -= dt) < 0) { b.tt = 1.4 + R() * 2; o(1.6); } const dx = b.tx - b.x, dz = b.tz - b.z, l = hyp(dx, dz); if (l > 0.1) { b.x += (dx / l) * 0.32 * dt; b.z += (dz / l) * 0.32 * dt; b.yaw += wrapA(Math.atan2(dx, dz) - b.yaw) * Math.min(1, dt * 3); } b.y = gy + 0.08; }
     else if (b.id === 'cicada' && (b.tt -= dt) < 0) { b.tt = 3 + R() * 2; if (d < 12) g.sfx('sizzle', b, 0.22); }
   },
@@ -148,7 +148,7 @@ Object.assign(Isle.prototype, {
   },
 
   /* ---------- things in the ground ---------- */
-  cracks(c) { const T = this.treat(), sv = this.sv, W = this.W, id = c.cx + ',' + c.cz, tk = 'c' + id; if (T.k[tk] || this.g.things.some((o) => !o.gone && o.tk === tk)) return; const first = sv.day === 1 && sv.vol === 1 && c.cx - Math.floor(W.start.x / 24) === 0 && c.cz - Math.floor(W.start.z / 24) === -1, r = rng(hashStr(`k${sv.seed}:${sv.vol}:${sv.day}:${id}`)); if (!first && r() > 0.19) return; const p = this.room(c, r, 0.9, first ? (x, z) => hyp(x - W.start.x * 2, z - W.start.z * 2) > 17 : null, 16); if (p) this.lay('crack', p[0], p[1], c, { tk }); },
+  cracks(c) { const T = this.treat(), sv = this.sv, W = this.W, id = c.cx + ',' + c.cz, tk = 'c' + id; if (T.k[tk] || this.g.things.some((o) => !o.gone && o.tk === tk)) return; const first = sv.day === 1 && sv.vol === 1 && c.cx - Math.floor(W.start.x / 24) === 0 && c.cz - Math.floor(W.start.z / 24) === -1, r = rng(hashStr(`k${sv.seed}:${sv.vol}:${sv.day}:${id}`)); const want = !first && this.wanted?.(c) === 'crack'; if (!first && !want && r() > (this.sky_ === 'fog' ? 0.36 : 0.19)) return; const p = this.room(c, r, 0.9, first ? (x, z) => hyp(x - W.start.x * 2, z - W.start.z * 2) > 17 : null, 16); if (p) this.lay('crack', p[0], p[1], c, { tk }); },
   // Which relic lies there: mostly one that is still missing.
   buried() { const l = Object.keys(RELICS), miss = l.filter((k) => !this.get_('relic', k)); return miss.length && R() < 0.72 ? miss[ri(0, miss.length - 1)] : l[ri(0, l.length - 1)]; },
 });

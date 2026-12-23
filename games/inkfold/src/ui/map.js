@@ -9,6 +9,7 @@ import { t } from '../core/i18n.js';
 import { clamp } from '../core/math.js';
 import { HEROES } from '../data/heroes.js';
 import { BIO, PLACE_N } from '../survival/isle.js';
+import { NOTES } from '../survival/today.js';
 import { mmss } from '../survival/jobs.js';
 import { GUARDS } from '../survival/sites.js';
 import * as pic from '../gfx/portrait.js';
@@ -67,6 +68,8 @@ function signs(N, far) {
   const l = [], g = N.g, S = g.S, day = N.sv.day, C = N.W.nc; for (const p of N.W.pois) { const s = SIGN[p.t]; if (!s) continue; const seen = N.fog[Math.floor(p.z / 24) * C + Math.floor(p.x / 24)], x = p.x * 2, z = p.z * 2; if (p.t === 'altar') { const won = N.sv.guard[p.n]; l.push({ t: p.t, p, x, z, o: 5, s: s[0], c: won ? '#b8b0b0' : s[1], k: s[3], n: seen || won ? GUARDS[p.n].n : ['알 수 없는 제단', 'Unknown altar'], q: seen || won ? '' : '?', big: 1 }); } else if (p.t === 'throne') l.push({ t: p.t, p, x, z, o: 6, s: s[0], c: s[1], k: s[3], n: ['왕좌', 'The Throne'], big: 1 }); else if (!seen || far > s[2]) continue; else if (/village|mark|start/.test(p.t)) { const id = 'isle/' + p.id, on = S.marks.includes(id); l.push({ t: p.t, p, x: x + (p.mx || 0) * 2, z: z + (p.mz || 0) * 2, o: 4, s: s[0], c: on ? s[1] : '#d8d0c4', k: s[3], n: PLACE_N[p.t], d: s[4], go: on && id, off: !on, big: p.t === 'village' }); } else if (!(N.sv.open[p.id] > day)) l.push({ t: p.t, p, x, z, o: p.t === 'cage' ? 4 : 2, s: s[0], c: s[1], k: s[3], n: PLACE_N[p.t], d: s[4], big: p.t === 'cage' }); }
   for (const b of N.sv.builds) if (b.k === 'mark') l.push({ t: 'own', x: b.x, z: b.z, o: 4.5, s: 'houseViking', c: '#a8e08a', k: 1.05, n: ['내 책갈피', 'My bookmark'], go: `isle/b${b.x},${b.z}`, d: ['내가 세운 책갈피입니다.', 'A bookmark you built.'], big: 1 }); else if (/fire|bench/.test(b.k) && far < 20) l.push({ t: 'own', x: b.x, z: b.z, o: 1, s: b.k === 'fire' ? 'campfire' : 'house', c: b.k === 'fire' ? '#ffb45a' : '#e8c89a', k: 0.72, n: b.k === 'fire' ? ['모닥불', 'Campfire'] : ['작업대', 'Workbench'], d: ['내가 세웠습니다.', 'You built this.'], mini: 1 });
   const X = N.sv.xmap; if (X) l.push({ t: 'own', x: X.x, z: X.z, o: 7, s: 'elementCross', c: '#ff5a48', k: 1.15, n: ['묻힌 보물', 'Buried Treasure'], d: ['유리병 편지에 적힌 곳입니다. 붉은 표시를 찾아 파세요.', 'The place from the letter. Find the red cross and dig.'], big: 1 });
+  const B = N.sv.bow; if (B && !B.got && B.d === N.sv.day) l.push({ t: 'own', x: B.x, z: B.z, o: 6.8, s: 'bridge', c: '#ff9ad8', k: 1.15, n: ['무지개 끝', "The Rainbow's End"], d: ['금화 항아리가 기다립니다. 내일 아침이면 사라집니다.', 'A pot of gold is waiting. It is gone by tomorrow morning.'], big: 1 });
+  if (far < 20) for (const w of N.wants?.() || []) l.push({ t: 'own', x: w.x, z: w.z, o: 6.5, s: 'banner', c: '#ffe45a', k: 0.8, n: NOTES[w.q.k].x.map((q) => q.replace('{n}', w.q.n)), d: ['오늘의 쪽지에 적힌 것입니다.', "One of today's notes asks for this."] });
   const k = N.sv.pack; if (k) l.push({ t: 'pack', x: k.x, z: k.z, o: 7, s: 'chest', c: '#ffe08a', k: 1.1, n: ['잃어버린 보따리', 'Your lost bundle'], d: ['쓰러질 때 흘린 재료가 들어 있습니다.', 'Holds what you dropped when you fell.'], big: 1 }); return l.sort((a, b) => a.o - b.o || a.z - b.z);
 }
 

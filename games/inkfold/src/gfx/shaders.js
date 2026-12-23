@@ -179,7 +179,7 @@ void main(){
 #else
   float sn = max(uSnow, uWx.x * 0.92);
 #endif
-  if (sn > 0.0 && flag < 0.9) c = mix(c, vec3(0.86, 0.91, 1.0), sn * smoothstep(0.25, 0.7, N.y + (texture(uNoise, vW.xz * 0.09).r - 0.5) * 0.6));
+  if (sn > 0.0 && flag < 0.9) c = mix(c, vec3(0.86, 0.91, 1.0) * (1.0 - 0.2 * uWx.x), sn * smoothstep(0.25, 0.7, N.y + (texture(uNoise, vW.xz * 0.09).r - 0.5) * 0.6));
 #endif
   vec3 l = lightAt(N, vW, ao);
   vec3 V = normalize(uCam - vW); float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0) * (0.4 + 0.6 * N.y) * (1.0 - vF);
@@ -242,9 +242,9 @@ void main(){
   c = mix(c, pc, k1); c = mix(c, mix(uG2, vec3(1.0, 0.95, 0.8), 0.45), (1.0 - smoothstep(0.0, 0.055, abs(w1 + 0.06))) * (1.0 - k2) * 0.6);
   // shade at the foot of cliffs and walls
   float ao = mix(0.5, 1.0, smoothstep(0.0, 0.62, g.b)); c *= mix(vec3(0.6, 0.58, 0.78), vec3(1.0), ao);
-  if (uSnow > 0.0) { float ks = uSnow * (1.0 - k1 * 0.7) * (1.0 - k2 * 0.6) * smoothstep(0.2, 0.5, n1.b + 0.25); c = mix(c, vec3(0.84, 0.9, 1.0) * (0.9 + 0.14 * n2.r) * mix(vec3(0.6, 0.66, 0.86), vec3(1.0), ao), ks); }
-  float pd = 0.0; if (uWx.y > 0.0) { c *= 1.0 - 0.2 * uWx.y; pd = smoothstep(0.585, 0.61, n2.r * 0.55 + n1.g * 0.45) * uWx.y; c = mix(c, uSky * 0.62, pd * 0.62); } // puddles
+  if (uSnow > 0.0) { float ks = uSnow * (1.0 - k1 * 0.7) * (1.0 - k2 * 0.6) * smoothstep(0.2, 0.5, n1.b + 0.25); c = mix(c, vec3(0.84, 0.9, 1.0) * (0.9 + 0.14 * n2.r - 0.2 * uWx.x) * mix(vec3(0.6, 0.66, 0.86), vec3(1.0), ao), ks); }
   vec3 l = lightAt(N, vW, 1.0); vec3 o = c * l; float glow = 0.0;
+  if (uWx.y > 0.0) { o *= 1.0 - 0.16 * uWx.y; float pn = n2.r * 0.62 + n1.g * 0.38, pd = smoothstep(0.664, 0.674, pn); vec3 rf = uSky * (1.0 + 0.6 * (n2.g - 0.5)) * vec3(0.86, 1.04, 1.2); o = mix(o, mix(o * 0.72, rf, 0.62), pd * uWx.y); o += uSky * 0.16 * uWx.y * smoothstep(0.664, 0.671, pn) * (1.0 - smoothstep(0.673, 0.683, pn)); } // wet ground, puddles that mirror the sky
   // spilled ink: a wet stain
   float wi = (g.g - 0.5) * 8.0 + (n2.b - 0.5) * 0.55; float ki = smoothstep(-0.02, 0.05, wi);
   if (ki > 0.0) {

@@ -8,7 +8,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { BOSSES } from '../actors/boss.js';
 import { RARITY, BASES, POWERS, UNIQ, STATS, itemName, itemPower } from '../data/items.js';
 import { canWear } from '../rpg/state.js';
-import { CHIEFS } from '../survival/data.js';
+import { CHIEFS, DAY } from '../survival/data.js';
 import { STAGES, EVENTS, GRADE } from '../survival/night.js';
 import * as pic from '../gfx/portrait.js';
 
@@ -38,8 +38,8 @@ Object.assign(UI.prototype, {
   },
 
   /* ---------- the page that looks ahead ---------- */
-  openNight(tab) { const g = this.g; if (g.mode !== 'play' || g.lock || !g.isle || this.layers.length) return; g.sfx('book'); this.fcHide(); this.nightPage(tab || 'night'); },
-  nightTabs() { return [['night', 'moon', ['밤', 'Nights']]]; },
+  openNight(tab) { const g = this.g; if (g.mode !== 'play' || g.lock || !g.isle || this.layers.length) return; g.sfx('book'); this.fcHide(); const N = g.isle; this.nightPage(tab || (N.sv.t >= DAY.dusk ? 'night' : 'today')); },
+  nightTabs() { return [['today', 'clip', ['오늘', 'Today']], ['night', 'moon', ['밤', 'Nights']]]; },
   nightPage(tab) { const m = this.bookEl(this.nightTabs(), tab, (q) => this.nightPage(q)); this.ntab = tab; this['np_' + tab](m.p1, m.p2, m); this.tab_ = this.tab; this.redo(m); },
   np_night(L, R) {
     const N = this.g.isle, sv = N.sv, d = sv.day, x = N.threat(d), ev = EVENTS[N.eventOf(d)], big = N.bossOn(d), C = big && N.chiefOf(d), news = N.news(d), s = N.stage(d), B = h('div.scr');

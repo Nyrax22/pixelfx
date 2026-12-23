@@ -91,15 +91,15 @@ export class Isle {
 
   /* ---------- the clock ---------- */
   step(dt, rdt) {
-    const g = this.g, h = g.hero; if (!this.warm) { this.warm = true; if (this.night) this.plot(true); } if (!g.lock) { this.clock(dt); this.body(dt); this.jobs(dt); } this.wT -= dt; if (this.wT <= 0) { this.wT = 0.4; this.roam(); this.look(); } this.tT -= rdt; if (this.tT <= 0) { this.tT = 0.1; this.eye(); } this.raid(dt); this.bash(dt); this.powers(dt); this.goals(dt); this.play?.(dt); this.nature?.(dt); this.sT -= rdt; if (this.sT <= 0 && !g.inCombat && !g.lock) { this.sT = 60; g.save(); } if (h.state === 'dead') this.stopPlan?.(true);
+    const g = this.g, h = g.hero; if (!this.warm) { this.warm = true; if (this.night) this.plot(true); } if (!g.lock) { this.clock(dt); this.body(dt); this.jobs(dt); } this.wT -= dt; if (this.wT <= 0) { this.wT = 0.4; this.roam(); this.look(); } this.tT -= rdt; if (this.tT <= 0) { this.tT = 0.1; this.eye(); } this.raid(dt); this.bash(dt); this.powers(dt); this.goals(dt); this.weather?.(dt); this.play?.(dt); this.nature?.(dt); this.sT -= rdt; if (this.sT <= 0 && !g.inCombat && !g.lock) { this.sT = 60; g.save(); } if (h.state === 'dead') this.stopPlan?.(true);
   }
   light(now) { const v = this.sv.t, d = this.level.day; d.t = v < DAY.dusk ? 0.12 + 0.42 * (v / DAY.dusk) : 0.54 + 0.06 * clamp((v - DAY.dusk) / 23); d.n = v < DAY.dusk ? 0 : smooth(DAY.dusk, DAY.night + 8, v) * (1 - smooth(DAY.dawn - 6, DAY.len, v)); if (v > DAY.dawn - 6) d.t = 0.12; d.moon = this.moon; d.d = Math.max(0, 1 - Math.abs(v - DAY.dusk - 6) / 26, 1 - Math.abs(v - DAY.dawn) / 14, v < 16 ? 1 - v / 16 : 0); if (now) this.level.sky(0, true); }
   clock(dt) {
     const sv = this.sv, o = sv.t, pass = (q) => o < q && sv.t >= q; sv.t += dt; if (pass(DAY.dusk)) this.dusk(); if (pass(DAY.night)) this.plot(); if (pass(DAY.dawn)) this.dawn(); if (sv.t >= DAY.len) { sv.t -= DAY.len; sv.day++; this.morning(); } this.light();
   }
-  morning() { const g = this.g; g.ui.omen?.('day'); g.st_ = 0; this.S.st.days = Math.max(this.S.st.days || 0, this.sv.day); this.g.ui.last.trk = null; this.fresh?.(); g.save(); }
+  morning() { const g = this.g; g.ui.omen?.('day'); g.st_ = 0; this.S.st.days = Math.max(this.S.st.days || 0, this.sv.day); this.g.ui.last.trk = null; this.greet?.(); this.fresh?.(); g.save(); }
   // The hush of the place: waves at the shore, crickets after dark.
-  air() { const h = this.g.hero, W = this.W; if (!h) return 'field'; const x = h.x / 2, z = h.z / 2; if (W.at(W.D, x, z) < 7) return 'sea'; return this.night ? 'night' : ['field', 'wood', 'night', 'wind', 'castle', 'castle'][W.biome(x, z)]; }
+  air() { const h = this.g.hero, W = this.W; if (!h) return 'field'; const x = h.x / 2, z = h.z / 2; if (this.wetness > 0.5) return 'rain'; if (W.at(W.D, x, z) < 7) return 'sea'; if (this.sky_ === 'wind') return 'wind'; return this.night ? 'night' : ['field', 'wood', 'night', 'wind', 'castle', 'castle'][W.biome(x, z)]; }
   song() { const h = this.g.hero, b = h ? this.W.biome(h.x / 2, h.z / 2) : 0; return this.night ? 'night' : ['meadow', 'grove', 'grave', 'peak', 'gate', 'castle'][b]; }
 
   /* ---------- verses ---------- */
@@ -234,7 +234,7 @@ export class Isle {
   }
 
   /* ---------- what to do next ---------- */
-  track(k) { if (k === 'slam') this.sv.nslam = (this.sv.nslam || 0) + 1; }
+  track(k, n, d) { if (k === 'slam') this.sv.nslam = (this.sv.nslam || 0) + 1; this.noted?.(k, n, d); }
   goals(dt) { this.nT -= dt; if (this.nT > 0) return; this.nT = 0.5; const g = this.g, G = GOALS[this.sv.goal]; if (!G) return; const [a, b] = G.v(this); if (a >= b) { this.sv.goal++; g.sfx('questDone'); if (G.gold) g.addGold(G.gold); g.gainXp(G.xp || 12); g.toast([`목표 달성: ${G.n[0]}`, `Done: ${G.n[1]}`], 'check'); const nx = GOALS[this.sv.goal]; if (nx?.hint) g.hint(nx.hint); g.ui.last.trk = null; } }
   find(ok, reach = 46) { const h = this.g.hero; let b = null, bd = 1e9; for (const n of this.level.nodesNear(h.x, h.z, reach)) { const N = NODES[n.name]; if (!N || n.id === undefined || !ok(N, n)) continue; const d = (n.x - h.x) ** 2 + (n.z - h.z) ** 2; if (d < bd) { bd = d; b = n; } } return b; }
   poi(ok) { const h = this.g.hero; let b = null, bd = 1e9; for (const p of this.W.pois) { if (!ok(p)) continue; const d = (p.x * 2 - h.x) ** 2 + (p.z * 2 - h.z) ** 2; if (d < bd) { bd = d; b = p; } } return b && { x: b.x * 2, z: b.z * 2, p: b }; }
