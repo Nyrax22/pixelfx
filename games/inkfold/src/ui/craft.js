@@ -24,8 +24,9 @@ const HEAD = {
 const headOf = (cat, r) => (cat === 'furn' ? r.cc : cat === 'house' ? (r.set ? 'set' : r.lay === 'edge' ? r.sty : r.lay) : cat === 'use' ? (!r.use ? 'print' : USE[r.use].drink ? 'drink' : USE[r.use].to) : '');
 
 Object.assign(UI.prototype, {
-  openCraft(cat, id) { if (this.g.mode !== 'play' || this.g.lock) return; if (cat) this.ccat = cat; if (id) this.rid = id; this.g.isle.eye(); this.openMenu('craft'); },
-  craftMenu(cat) { this.openCraft(cat); },
+  openCraft(cat, id, th) { if (this.g.mode !== 'play' || this.g.lock) return; this.stnT = th || null; if (cat) this.ccat = cat; if (id) this.rid = id; this.g.isle.eye(); this.openMenu('craft'); },
+  // Opened at a station: that station can be taken down from here as well.
+  craftMenu(cat, th) { this.openCraft(cat, null, th); },
   list_(cat) {
     const N = this.g.isle, sv = N.sv, up = (r) => (!r.tool || (r.lv <= sv.tool[r.tool] + 2 && r.lv >= sv.tool[r.tool])) && (!r.after || sv.made[r.after]); if (cat === 'now') return ALL.filter((r) => up(r) && N.makeable(r)).sort((a, b) => RANK[a.tab === 'press' ? 'use' : a.tab] - RANK[b.tab === 'press' ? 'use' : b.tab]); const l = ALL.filter((r) => r.tab === cat && up(r)); return [...l.filter((r) => N.known(r)), ...l.filter((r) => !N.known(r))];
   },
@@ -33,7 +34,8 @@ Object.assign(UI.prototype, {
   rpic(r, s = 96) { if (r.gear) { const c = HEROES[this.g.S.hero].weapon, l = Object.values(BASES).filter((b) => b.k === r.gear && (r.gear !== 'w' || b.cls === c)).sort((a, b) => a.t - b.t), b = l[Math.min(l.length - 1, Math.round((r.lv / 4) * (l.length - 1)))]; if (b?.m) return P(b.m, s); const e = I(b?.ic || 'ring'); e.style.color = TC[r.lv]; return e; } return r.set ? P('set:' + r.id, s) : r.m ? P(r.b ? bpic(r) : r.m, s) : I(r.ic || 'star'); },
   pg_craft(L, R) {
     const g = this.g, N = g.isle, re = () => this.page('craft'), cat = (this.ccat ||= 'now'), l = this.list_(cat), fresh = this.newR; if (!l.some((r) => r.id === this.rid)) this.rid = (l.find((r) => N.makeable(r)) || l[0])?.id;
-    add(L, h('div.seg.cats.nine', CATS.map(([k, ic, n]) => h('div.btn' + (k === cat ? '.sel' : ''), { onclick: () => { g.sfx('ui'); this.ccat = k; this.rid = null; re(); } }, I(ic), h('span', t(n)), fresh && [...fresh].some((q) => (ALLBY[q]?.tab === 'press' ? 'use' : ALLBY[q]?.tab) === k) ? h('span.dot') : null))));
+    const th = this.stnT; if (th && !th.gone && th.askDown) add(L, h('div.h', this.rpic({ id: th.k, b: 1, ...th.B }), t(th.B.n), h('small', h('div.btn.b2.mini', { onclick: () => th.askDown() }, I('hammer'), t(['치우기', 'Take down'])))));
+    add(L, h('div.seg.cats.nine', CATS.filter(([k]) => k === 'now' || ALL.some((r) => (r.tab === 'press' ? 'use' : r.tab) === k)).map(([k, ic, n]) => h('div.btn' + (k === cat ? '.sel' : ''), { onclick: () => { g.sfx('ui'); this.ccat = k; this.rid = null; re(); } }, I(ic), h('span', t(n)), fresh && [...fresh].some((q) => (ALLBY[q]?.tab === 'press' ? 'use' : ALLBY[q]?.tab) === k) ? h('span.dot') : null))));
     const cell = (r) => {
       if (!N.known(r)) return h('div.btn.cell.rc.dkr' + (r.id === this.rid ? '.sel' : ''), { onclick: () => { g.sfx('uiMove'); this.rid = r.id; re(); } }, h('b', '?')); const ok = N.makeable(r), done = N.done(r), k = r.b ? N.kits(r.id) : r.use ? N.amount(r.use) : r.food ? N.amount(r.food) : 0;
       return h('div.btn.cell.rc' + (r.id === this.rid ? '.sel' : '') + (ok ? '.can' : '.cant') + (done ? '.done' : ''), { onclick: () => { g.sfx('uiMove'); this.rid = r.id; fresh?.delete(r.id); re(); } }, this.rpic(r), r.gear || r.tool ? h('u.tg', { style: `background:${TC[r.gear ? r.lv : r.lv - 1]}` }, t(TN[r.gear ? r.lv : r.lv - 1])) : null, k ? h('em', '×' + k) : null, done ? I('check') : fresh?.has(r.id) ? h('span.new', 'N') : null);

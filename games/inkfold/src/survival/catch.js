@@ -29,7 +29,7 @@ Object.assign(Isle.prototype, {
   waterAt(x, z) { if (this.depth(x, z) < 0.4) return ''; const W = this.W, X = x / 2, Z = z / 2, D0 = W.at(W.D, X, Z), rd = W.at(W.RD, X, Z); if (D0 < 1) return 's'; for (const l of W.lakes) if (hyp(l.x - X, l.z - Z) < l.r + 1.5) return 'l'; return rd < 2.5 ? 'r' : D0 < 4 ? 's' : 'l'; },
   // The nearest shore with room for a line, for the arrow.
   shore_() { const h = this.g.hero, W = this.W; if (this.shX && hyp(this.shX.x - h.x, this.shX.z - h.z) < 260 && this.S.time - this.shTm < 20) return this.shX; this.shTm = this.S.time; for (let r = 4; r < 130; r += 3) for (let a = 0; a < 32; a++) { const x = h.x / 2 + Math.cos((a / 32) * TAU) * r, z = h.z / 2 + Math.sin((a / 32) * TAU) * r; if (W.at(W.D, x, z) < 0 || W.at(W.RD, x, z) < -0.5) return (this.shX = { x: x * 2, z: z * 2 }); } return null; },
-  nature(dt) { if (!this.known) this.recall(); this.shoals(dt); this.swarm(dt); },
+  nature(dt) { if (!this.met_) this.recall(); this.shoals(dt); this.swarm(dt); },
 
   /* ---------- fish ---------- */
   pickFish(w, b) { const l = [], n = this.dark_(); for (const id in FISH) { const K = FISH[id]; if (!K.w.includes(w) || (K.t && (K.t === 'n') !== n) || (K.b && !K.b.includes(b))) continue; l.push([id, RARE[K.r] * (K.b ? 2.4 : 1) * (this.get_('fish', id) ? 1 : 1.5) * (this.sky_ === 'rain' && K.r ? 2 : 1)]); } return l.length ? weighted(l, R()) : null; },

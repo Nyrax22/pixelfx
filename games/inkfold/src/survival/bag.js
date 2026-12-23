@@ -49,10 +49,15 @@ Object.assign(Isle.prototype, {
   sacksIn(c) { for (const q of this.sv.sacks || []) if (Math.floor(q.x / CU) === c.cx && Math.floor(q.z / CU) === c.cz) this.sackUp(q, c.key); },
   // Take as much as fits. Tells whether anything did.
   unsack(q, dry) { let n = 0; for (const id in q.it) { const k = Math.min(q.it[id], this.fits(id)); if (k <= 0) continue; if (dry) return true; n += k; if ((q.it[id] -= k) <= 0) delete q.it[id]; this.take(id, k, id in FOOD); } while (q.gear?.length && this.gearFits()) { if (dry) return true; const it = q.gear.pop(); this.S.inv.push(it); if (n++ < 3) this.g.ui.item(it); } return n > 0; },
+  // Everything at once?
+  fitsAll(q) { let open = this.cap() - this.used() - (q.gear?.length || 0); for (const id in q.it) { const h = this.shelf(id)[id] || 0, k = stackOf(id); open -= Math.ceil((h + q.it[id]) / k) - Math.ceil(h / k); } return open >= 0; },
+  // The belongings from the last island wait beside the hero.
+  unload() { const m = this.sv.moving, h = this.g.hero; if (!m) return; this.sv.moving = null; this.spill(m.it, { x: h.x + 2, z: h.z + 1, gear: m.gear, hand: 1 }); this.g.toast(['옮겨 온 짐이 곁의 보따리에 있습니다.', 'Your belongings are in the bundle beside you.'], 'bag'); },
   sackDone(q) { return !Object.keys(q.it).length && !q.gear?.length; },
 
   /* ---------- chests ---------- */
-  chestCap(b) { return BUILD[b.k].slots; },
+  // A bundle opens like a chest without a limit.
+  chestCap(b) { return b.k ? BUILD[b.k].slots : 9999; },
   chestUsed(b) { return slotsOf(b.it) + (b.gear?.length || 0); },
   chestFits(b, id) { return free(b.it, id, this.chestCap(b) - this.chestUsed(b)); },
   chestPut(b, id, n) { const k = Math.min(n, this.chestFits(b, id)); if (k > 0) { b.it ||= {}; b.it[id] = (b.it[id] || 0) + k; } return Math.max(0, k); },
@@ -74,9 +79,10 @@ Object.assign(Isle.prototype, {
 class Sack extends Thing {
   constructor(g, o) { super(g, o); this.add('sack', { s: 0.92 }); this.useR = 1.9; this.verb = ['담기', 'Pick up']; this.age = 0; this.wait = this.q.d ? 0 : 1.4; if (this.y < WATER_Y) this.y = WATER_Y - 0.1; }
   canUse() { return super.canUse() || Math.abs(this.g.hero.y - this.y) < 1.4; }
-  use() { const g = this.g; if (!this.grab()) { g.sfx('deny'); g.toast(['가방에 빈칸이 없습니다. 상자에 넣거나 버려서 자리를 만드세요.', 'No free slot. Put something into a chest or drop it first.'], 'bag'); } }
-  grab() { const g = this.g, I = g.isle, q = this.q; if (!I.unsack(q)) return false; g.sfx('pluck', this); for (let i = 0; i < 8; i++) { const a = R() * TAU; g.parts.add({ x: this.x, y: this.dy + 0.5, z: this.z, vx: Math.cos(a) * 2.4, vz: Math.sin(a) * 2.4, vy: 2 + R() * 2, life: 0.5, size: 0.4, size1: 0.1, f: F.star, color: 0xffe08a, add: 1 }); } if (I.sackDone(q)) { const l = I.sv.sacks, i = l.indexOf(q); if (i >= 0) l.splice(i, 1); this.remove(); } return true; }
-  update(dt) { super.update(dt); const g = this.g, h = g.hero; this.age += dt; this.wait -= dt; if (this.q.d || this.wait > 0 || g.locked || h.state === 'dead' || Math.hypot(h.x - this.x, h.z - this.z) > 1.8) return; this.wait = 0.5; if (g.isle.unsack(this.q, true)) this.grab(); }
+  use() { const g = this.g; if (!g.isle.fitsAll(this.q)) { g.sfx('chest', this, 0.6); g.ui.openChest(this.q, this); } else this.grab(); }
+  grab() { const g = this.g, I = g.isle, q = this.q; if (!I.unsack(q)) return false; g.sfx('pluck', this); for (let i = 0; i < 8; i++) { const a = R() * TAU; g.parts.add({ x: this.x, y: this.dy + 0.5, z: this.z, vx: Math.cos(a) * 2.4, vz: Math.sin(a) * 2.4, vy: 2 + R() * 2, life: 0.5, size: 0.4, size1: 0.1, f: F.star, color: 0xffe08a, add: 1 }); } this.over(); return true; }
+  over() { const I = this.g.isle, l = I.sv.sacks, i = l.indexOf(this.q); if (!I.sackDone(this.q)) return false; if (i >= 0) l.splice(i, 1); this.remove(); return true; }
+  update(dt) { super.update(dt); const g = this.g, h = g.hero; this.age += dt; this.wait -= dt; if (Math.abs(h.x - this.x) < 4 && this.over()) return; if (this.q.d || this.wait > 0 || g.locked || h.state === 'dead' || Math.hypot(h.x - this.x, h.z - this.z) > 1.8) return; this.wait = 0.5; if (g.isle.unsack(this.q, true)) this.grab(); }
   draw(dt, sc) { const g = this.g, near = Math.hypot(g.hero.x - this.x, g.hero.z - this.z); this.lift = this.y < WATER_Y ? Math.sin(this.t * 2) * 0.05 : 0; this.place(); g.decals.put(D.shadow, this.x, this.y, this.z, 0, 0.7, 0.6, 0, 0x1c1230, 0.4); g.decals.put(D.glow, this.x, this.y, this.z, 0, 1.5, 1.5, 0, 0xffd23a, 0.35 + 0.1 * Math.sin(this.t * 3)); if (near < 9) { const n = Object.keys(this.q.it).length + (this.q.gear?.length || 0); this.label(t([`보따리 (${n}가지)`, `Bundle (${n})`]), sc, 1.6, 0xffe9a8, 12); } }
 }
 addKinds({ sack: Sack });

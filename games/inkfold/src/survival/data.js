@@ -76,7 +76,7 @@ export const BUILD = {
   pot: { n: ['솥', 'Cauldron'], d: ['든든한 요리를 끓입니다. 요리마다 다른 힘을 줍니다.', 'Cooks hearty meals, each with its own strength.'], m: 'st_pot', c: { copper: 10, stone: 8, wood: 6 }, at: 'bench', hp: 160, r: 5, lum: [1.5, 0.75, 0.25], st: 1 },
   anvil: { n: ['모루', 'Anvil'], d: ['먹쇠와 별쇠를 벼리고 장비를 강화합니다.', 'Forges ink steel and star metal, and improves gear.'], m: 'st_anvil', c: { iron: 12, stone: 16, wood: 8 }, at: 'furnace', hp: 260, st: 1 },
   press: { n: ['인쇄기', 'Printing press'], d: ['종이와 먹쇠로 글귀를 찍어 냅니다.', 'Prints verses from paper and ink steel.'], m: 'st_press', c: { wood: 24, iron: 10, paper: 16 }, at: 'anvil', hp: 200, st: 1 },
-  mark: { n: ['책갈피', 'Bookmark'], d: ['쉬고, 저장하고, 다른 책갈피로 한걸음에 갑니다. 쓰러지면 이곳에서 일어납니다.', 'Rest, save, and travel to other bookmarks. You wake up here when you fall.'], m: 'bookmark', c: { wood: 12, fiber: 12, paper: 8 }, at: 'bench', hp: 400, max: 3 },
+  mark: { n: ['책갈피', 'Bookmark'], d: ['쉬고, 저장하고, 다른 책갈피로 한걸음에 갑니다.', 'Rest, save, and travel to other bookmarks.'], m: 'bookmark', c: { wood: 12, fiber: 12, paper: 8 }, at: 'bench', hp: 400, max: 3 },
   lamp: { n: ['등불', 'Lamp'], d: ['넓게 비춥니다. 불빛 안에는 적이 생기지 않습니다.', 'Lights a wide circle in which nothing appears.'], m: 'st_lamp', c: { wood: 4, coal: 2 }, at: 'bench', hp: 60, r: 10, lum: [2, 1.3, 0.55] },
   fence: { n: ['나무 울타리', 'Wooden fence'], d: ['적의 길을 막습니다.', 'Stands in the way.'], m: 'st_fence', c: { wood: 4 }, hp: 90, snap: 2 },
   gate: { n: ['나무 문', 'Wooden gate'], d: ['당신에게만 열립니다.', 'Opens for you alone.'], m: 'st_gate', c: { wood: 8 }, hp: 110, snap: 2 },

@@ -17,7 +17,7 @@ import { settings, saveSlot } from './core/save.js';
 import { clamp, damp, TAU } from './core/math.js';
 import { HEROES } from './data/heroes.js';
 import { lvGain } from './data/enemies.js';
-import { RARITY, rollItem, itemName, BASES, UNIQ, itemPower, rollUniq, uniqOf } from './data/items.js';
+import { RARITY, rollItem, itemName, BASES, UNIQ, rollUniq, uniqOf } from './data/items.js';
 import { powerKill } from './combat/powers.js';
 import { heroStats, xpNeed, MAXLV } from './rpg/state.js';
 import { THEMES } from './data/themes.js';
@@ -153,7 +153,7 @@ export class Game {
     if (h.air < 0.1 && !h.wet && L.dryAt(h.x, h.z, 0.4)) { this.safe.x = h.x; this.safe.z = h.z; }
     this.runner.update(dt); if (!this.level) return; h.update(dt); this.mates.forEach((m, i) => { m.ctl.update(dt, i); m.update(dt); }); this.moveGalpi(dt); this.flowT -= dt; if (this.flowT <= 0 && (this.flowWant || this.enemies.some((e) => e.aggro && !e.dead))) { this.flowT = 0.22; this.flowWant = false; L.updateFlow(h.x, h.z, 32); }
     for (const e of this.enemies) { const far = !e.boss && Math.abs(e.x - h.x) + Math.abs(e.z - h.z) > 44; e.asleep = far; if (far) { e.m.visible = false; if (e.dead) e.remove(); continue; } e.update(dt); if (e.aggro && !e.dead && !this.locked && e.distTo(h) < 20) this.combatT = 2.2; } for (const n of this.npcs) n.update(dt); for (const q of this.things) q.update(dt); this.combat.update(dt); this.isle?.step(dt, rdt); const gone = (o) => !o.gone; if (!this.enemies.every(gone)) this.enemies = this.enemies.filter(gone); if (!this.things.every(gone)) this.things = this.things.filter(gone);
-    let best = null, bd = 1e9; if (!this.locked) for (const l of [this.npcs, this.things]) for (const q of l) { if (!q.use || !q.canUse()) continue; const r = Math.hypot(q.x - h.x, q.z - h.z) - (q.useR || 1.9); if (r < 0 && r < bd) { bd = r; best = q; } } if (this.focusUse !== best) { this.focusUse = best; this.ui.focus?.(best); }
+    let best = null, bd = 1e9; if (!this.locked && !this.isle?.plan) for (const l of [this.npcs, this.things]) for (const q of l) { if (!q.use || !q.canUse()) continue; const r = Math.hypot(q.x - h.x, q.z - h.z) - (q.useR || 1.9); if (r < 0 && r < bd) { bd = r; best = q; } } if (this.focusUse !== best) { this.focusUse = best; this.ui.focus?.(best); }
   }
   // Galpi, the talking bookmark, floats behind the hero's shoulder.
   moveGalpi(dt) {

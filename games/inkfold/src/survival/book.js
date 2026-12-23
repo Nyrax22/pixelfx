@@ -42,7 +42,7 @@ Object.assign(Isle.prototype, {
   // Four relics that belong together.
   setDone(n) { const l = Object.keys(RELICS).filter((k) => RELICS[k].g === n); if (!l.every((k) => this.get_('relic', k))) return; const g = this.g; g.ui.great?.([`${SETS[n][0]} 완성!`, `${SETS[n][1]}: complete!`], ['결정 10개와 글귀 하나를 얻었습니다', 'You receive 10 crystals and a verse']); this.S.gem += 10; this.offer?.(3, { luck: 0.8 }, 2.4); },
   // Goods and foes write themselves down the first time.
-  note(kind, id) { const s = (this.known ||= new Set()), k = kind + ':' + id; if (s.has(k)) return false; s.add(k); if (!PAGE[kind].l.includes(id) || this.get_(kind, id)) return false; this.record(kind, id); return true; },
+  note(kind, id) { const s = (this.met_ ||= new Set()), k = kind + ':' + id; if (s.has(k)) return false; s.add(k); if (!PAGE[kind].l.includes(id) || this.get_(kind, id)) return false; this.record(kind, id); return true; },
   // What a run already knew before there was a book.
   recall() { for (const id in this.sv.got) this.old_(id in FOOD ? 'food' : 'res', id); for (const id in this.S.beast) this.old_('foe', id); saveMeta(this.g.meta); this.g.dirty(); },
   old_(kind, id) { if (PAGE[kind].l.includes(id) && !this.get_(kind, id)) this.record(kind, id, 0, true); },

@@ -4,6 +4,8 @@ import { FOOD, USE, BUILD, RECIPES, ILV, thingOf } from './data.js';
 import { rollItem } from '../data/items.js';
 import { HEROES } from '../data/heroes.js';
 import { josa } from '../core/i18n.js';
+import { has } from '../gfx/models.js';
+import { FN } from './build.js';
 
 // Found within the first steps of the island, so whatever needs nothing else is known from the start.
 const BASIC = new Set(['wood', 'stone', 'fiber', 'paper', 'berry', 'mush', 'jelly', 'wheat', 'pumpkin']);
@@ -11,6 +13,10 @@ const PAPER = /wings|boat/;
 // Everything there is to make, buildings too, in one shape.
 export const ALL = [...RECIPES, ...Object.keys(BUILD).map((k) => ({ id: k, b: 1, tab: BUILD[k].cat, ...BUILD[k] }))];
 export const ALLBY = Object.fromEntries(ALL.map((r) => [r.id, r]));
+// Takes out of the lists whatever has no model or no use yet. Called once the models are loaded.
+const JOB = /^(set|snap|dmg|shot)$/, LATER = /^(burn|bait|trap|keg|pad|chill|lob|zap|aura|heal|bell|gate)$/;
+export function prune() { for (let i = ALL.length - 1; i >= 0; i--) { const r = ALL[i], B = r.b && BUILD[r.id]; if ((!r.set && r.m && !has(r.m)) || (r.top && !has(r.top)) || (r.use && !Isle.prototype.useGood) || (B && ((B.fn && !B.slots && !FN[B.fn]) || (B.cat === 'def' && Object.keys(B).some((k) => LATER.test(k)) && !Isle.prototype.defend) || (B.set && !Isle.prototype.putSet) || B.lay))) { ALL.splice(i, 1); delete ALLBY[r.id]; } } }
+void JOB;
 // What a material goes into.
 export const usesOf = (id) => ALL.filter((r) => id in r.c);
 
