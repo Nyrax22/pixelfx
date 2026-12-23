@@ -68,7 +68,7 @@ Object.assign(TX3,{
 const DOORC={MAPLE:[108,70,45],MAPLEB:[96,74,52],ROYAL:[88,52,34],ROYALB:[70,46,40],BLOCK:[168,178,172],BLOCKB:[134,128,104],LOBBYA:[92,62,42],LOBBYB:[58,50,56],LOBBYC:[150,156,146],TOYA:[150,84,96],TOYB:[84,66,116],LOBBYD:[104,66,84],NESTA:[82,70,96],NESTB:[58,60,88]};
 // the five buildings: each has its own dead, its own trick and its own boss. gm: which sprite plays a common type there
 const STG=[
- {n:'MAPLE HOUSE',tag:'KNOCK KNOCK',fl:8,col:'#e8a850',ob:'NEIGHBOURS',ds:'EVERY DOOR HIDES SOMETHING.',ds2:'SAVE THE NEIGHBOURS. THEY PAY IT BACK.',
+ {n:'MAPLE HOUSE',tag:'KNOCK KNOCK',fl:8,col:'#e8a850',ob:'NEIGHBOURS',ds:'EVERY DOOR HIDES SOMETHING.',ds2:'RESCUE THE NEIGHBOURS. THEY PAY IT BACK.',
   shops:[7,4],ev:[6,5,3,2],evs:['perk','lock','surv','sup','fire','wave','quiet','chase','arm','fall','lift','boil','stamp'],first:['wave','fall','chase','stamp'],boss:'boss',bn:'THE SUPER',par:560,base:1,cash:30,
   mob:u=>({walk:9-u*5,run:1.5+u*4,crawl:u<.1?0:2+u*2.4,brute:u<.4?0:u*2,shld:u<.2?0:.8+u*1.4,rat:u<.25?0:1.2}),
   th:[{n:'MAPLE',from:5,pt:'stripe',props:['plant','deadplant','trash','boxes','shoes','umb','bike','bear','radiator'],walls:['board','ext','paint','poster','paint'],win:1,room:'HOME'},

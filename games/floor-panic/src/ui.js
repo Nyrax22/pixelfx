@@ -62,7 +62,7 @@ function statBar(x,y,w,v,c,h=5){x=Math.round(x);y=Math.round(y);w=Math.round(w);
 
 function gadget(){// one line per building: the thing you have to look after
  const o='  '+run.obj+' / '+run.objT;
- if(SGI===0)return['SAVED :'+o,GRNC];
+ if(SGI===0)return['RESCUED :'+o,GRNC];
  if(SGI===1)return cur.type==='shop'?['POWER : SAFE',GRNC]:cur.pw?['POWER : ON'+o,GLD]:['POWER : OFF'+o,'#7f96d8'];
  if(SGI===3){if(cur.type==='shop')return['MUSIC BOXES :'+o,'#ffb0dc'];if(cur.type==='boss')return['BOXES READY : '+cur.inter.filter(i=>i.k==='mbox'&&!(i.cd>0)).length+' / 3','#ffb0dc'];const l=cur.lul||0;return l>0?['LULLABY : '+Math.ceil(l)+' SEC'+o,l<6?(Math.sin(T*12)>0?'#ff6a9a':'#ffd0ea'):'#ffb0dc']:['TOYS ARE AWAKE'+o,'#ff6a9a']}
  if(SGI===4){const n=cur.hts?Z.filter(z=>!z.dead&&z.type==='heart').length:0;return n?['CORES '+n+'   EGGS '+run.obj+' / '+run.objT,'#ff8a6a']:['EGG CLUTCHES :'+o,'#ffb08a']}
@@ -111,13 +111,14 @@ function drawHUD(){
  const g=gadget(),q=infP(),ic=infC(),hs='INFECTION '+q+'%',o=P.own[P.g],mg=magOf(P.g),gx=P.rl>0;
  if(!tch){
   // left: infection, what this building wants, torches and cures
-  const y0=Math.round(sB+7),y1=y0+Math.max(12,Math.min(16,(UH-sB)*.26|0));T7(g[0],8,y0,g[1]);icon(bx,'virus',8,y1-1,1);T7(hs,20,y1,q>=70?ic:WHT2);infBar(8,y1+11,116,9);
-  const im=Math.round((sB+UH)/2);[['F','m_torch',P.fl,146],['C','m_med',P.med,190],['','m_axe',P.ax,238]].forEach(([k,n,c,x])=>{pic(n,x,im,1,0,c?1:.3);const kx=x+(k==='F'?12:k?20:15);if(k)key(k,kx,im-13,c?WHT2:'#5c5f66');T7('X'+c,kx+1,im+(k?3:-3),c?WHT2:'#ff6a5a')});
+  const sm=UW<408,sh=(UW-320)/2;// a small window: smaller pictures and a lower gun box, so that nothing lies on top of anything
+  const y0=Math.round(sB+7),y1=y0+Math.max(12,Math.min(16,(UH-sB)*.26|0));if(sm)text(bx,g[0],8,y0+1,g[1],1,0,'#000');else T7(g[0],8,y0,g[1]);icon(bx,'virus',8,y1-1,1);T7(hs,20,y1,q>=70?ic:WHT2);infBar(8,y1+11,sm?84:116,9);
+  const im=Math.round((sB+UH)/2);(sm?[['F',fitN('b_torch',18,32),P.fl,109+sh,10],['C',fitN('b_med',24,22),P.med,144+sh,13],['',fitN('b_axe',22,26),P.ax,181+sh,12]]:[['F','m_torch',P.fl,146,12],['C','m_med',P.med,190,20],['','m_axe',P.ax,238,15]]).forEach(([k,n,c,x,o])=>{pic(n,x,im,1,0,c?1:.3);const kx=Math.round(x+o);if(k)key(k,kx,im-13,c?WHT2:'#5c5f66');T7('X'+c,kx+1,im+(k?3:-3),c?WHT2:'#ff6a5a')});
   // right: the gun in your hands; click it to open the bag
-  const w=126,h=Math.min(44,UH-sB-8),x=UW-8-w,y=Math.round(sB+(UH-sB-h)/2),hv=mouse.in&&inR(mouse,{x,y,w,h});if(state==='play')btns.push({x,y,w,h,fn:openBag,dis:false});
+  const w=sm?104:126,h=Math.min(sm?34:44,UH-sB-8),x=UW-8-w,y=Math.round(sB+(UH-sB-h)/2),hv=mouse.in&&inR(mouse,{x,y,w,h});if(state==='play')btns.push({x,y,w,h,fn:openBag,dis:false});
   R(x,y,w,h,hv?'#4a4f5a':'#22252b');R(x+1,y+1,w-2,h-2,'#0e1013');tray(x+3,y+3,52,20,'#8791a3','#4c5462');pic('g_'+P.g,x+29,y+13);
-  const rs=G().inf?'/ --':'/ '+o.r,rw=tw7(rs);T7(rs,x+w-5,y+13,GRY,2);T7(gx?'...':String(o.m),x+w-9-rw,y+6,gx?GLD:ammoCol(),2,2);
-  T7(G().n,x+4,y+h-17,WHT2);key('B',x+w-16,y+h-19,GRY);{const l=lowMag();key('R',x+w-30,y+h-19,l===2?Math.sin(T*10)>-.3?'#ff8a6a':'#8a4a3a':l?GLD:GRY)}const bw=w-8;R(x+4,y+h-6,bw,3,'#24262b');R(x+4,y+h-6,Math.round(bw*(gx?1-P.rl/P.rlMax:o.m/mg)),3,gx?GLD:'#a8aeb6');
+  const rs=G().inf?sm?'':'/ --':(sm?'/':'/ ')+o.r,rw=rs?tw7(rs):-2,ky=y+(sm?14:h-19);if(rs)T7(rs,x+w-5,y+(sm?4:13),GRY,2);T7(gx?'...':String(o.m),x+w-(sm?7:9)-rw,y+(sm?4:6),gx?GLD:ammoCol(),2,sm?1:2);
+  if(!sm)T7(G().n,x+4,y+h-17,WHT2);key('B',x+w-16,ky,GRY);{const l=lowMag();key('R',x+w-30,ky,l===2?Math.sin(T*10)>-.3?'#ff8a6a':'#8a4a3a':l?GLD:GRY)}const bw=w-8;R(x+4,y+h-6,bw,3,'#24262b');R(x+4,y+h-6,Math.round(bw*(gx?1-P.rl/P.rlMax:o.m/mg)),3,gx?GLD:'#a8aeb6');
   // top: noise on the left, money on the right
   const ny=Math.max(4,Math.round(sT/2-9));speaker(8,ny,run.nz>.68?'#ff6a4a':GRY);T7(run.nz>.68?'TOO LOUD!':'NOISE',19,ny,run.nz>.68?'#ff6a4a':GRY);noiseBar(8,ny+10,104,9);
   T7('$ '+run.cash,UW-28,ny,ORG,2,2);if(run.cgT>0){bx.globalAlpha=Math.min(1,run.cgT*3);T7('+'+run.cg,UW-36-tw7('$ '+run.cash,2),ny+4,'#ffd9a0',2);bx.globalAlpha=1}
@@ -126,10 +127,11 @@ function drawHUD(){
   if(own.length>1)vis.forEach((id,i)=>{const y=my-30+i*20,on=id===P.g;key(String(GO.indexOf(id)+1),UW-18,y,on?WHT2:'#6a6d74');pic('g_'+id,UW-20-pf('g_'+id).w/2-2,y+5,1,0,on?1:.45)});
  }else{
   const x0=6,y0=PORT?30:4,bw=PORT?88:94;icon(bx,'virus',x0,y0-1,1);T7(hs,x0+11,y0,q>=70?ic:WHT2);infBar(x0,y0+9,bw,7);speaker(x0,y0+19,run.nz>.68?'#ff6a4a':GRY);noiseBar(x0+11,y0+17,bw-12,PORT?9:6);
-  const gy=PORT?Math.round(Math.min(sT-10,71)):Math.max(33,Math.round(sT)+3);if(PORT)T7(g[0],x0,gy,g[1]);else{R(x0-2,gy-2,tw(g[0])+4,9,'rgba(0,0,0,.66)');text(bx,g[0],x0,gy,g[1],1,0,'#000')}
+  const gy=PORT?Math.round(Math.min(sT-10,71)):Math.max(33,Math.round(sT)+3);if(PORT)T7(g[0],x0,gy,g[1]);else{R(x0-2,gy-2,tw(g[0])+4,9,'rgba(6,7,9,.9)');text(bx,g[0],x0,gy,g[1],1,0,'#000')}
   // gun, ammo, money; tapping the gun opens the bag
-  const w=PORT?92:98,h=PORT?36:23,x=UW-(PORT?6:24)-w,y=PORT?28:2;if(state==='play')btns.push({x:x-3,y:y-3,w:w+4,h:h+5,fn:openBag,dis:false});rbox(x,y,w,h,'rgba(24,26,32,.95)','#6a707c');tray(x+2,y+2,PORT?54:50,PORT?20:h-7,'#8791a3','#4c5462');
-  pic('g_'+P.g,x+(PORT?29:27),y+(PORT?12:10));T7(gx?'...':String(o.m),x+w-5-(G().inf||PORT?0:tw7('/'+o.r)+3),y+4,gx?GLD:ammoCol(),2);if(!G().inf)T7('/'+o.r,x+w-5,y+(PORT?14:4),GRY,2);
+  const w=PORT?92:98,h=PORT?36:clamp(Math.floor(sT)-2,23,27),th=PORT?20:h-7,x=UW-(PORT?6:24)-w,y=PORT?28:2;if(state==='play')btns.push({x:x-3,y:y-3,w:w+4,h:h+5,fn:openBag,dis:false});rbox(x,y,w,h,'rgba(24,26,32,.95)','#6a707c');tray(x+2,y+2,PORT?54:50,th,'#8791a3','#4c5462');
+  {const f=pf('g_'+P.g);pic((f.h+2<=th?'g_':'n_')+P.g,x+(PORT?29:27),y+2+th/2)}// the low plate of a phone held sideways takes the small picture
+  T7(gx?'...':String(o.m),x+w-5-(G().inf||PORT?0:tw7('/'+o.r)+3),y+4,gx?GLD:ammoCol(),2);if(!G().inf)T7('/'+o.r,x+w-5,y+(PORT?14:4),GRY,2);
   text(bx,PORT?G().n:'BAG',PORT?x+5:x+w-6,y+h-8,PORT?WHT2:'#c8ccd4',1,PORT?0:2);if(PORT)text(bx,'BAG',x+w-5,y+h-8,GLD,1,2);if(!PORT){R(x+3,y+h-4,48,2,'#24262b');R(x+3,y+h-4,Math.round(48*(gx?1-P.rl/P.rlMax:o.m/mg)),2,gx?GLD:'#a8aeb6')}
   T7('$ '+run.cash,PORT||NARW?UW-7:x-6,PORT?gy:NARW?Math.max(h+6,Math.min(sT+3,h+10)):5,ORG,2);
  }

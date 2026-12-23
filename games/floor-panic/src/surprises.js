@@ -180,7 +180,7 @@ function openChest(it){
 function talkNb(it){
  if(it.bit){it.st='talk';it.bt=1.3;say('"PLEASE... I FEEL SO COLD..."');return}
  it.used=1;it.st='talk';it.go=2.6;const d=depth(cur.f);
- if(room.k==='nb'){run.obj++;run.nb.push(it.nm);if(cur.pu&&!cur.pu.st)cur.pu.t+=10;say(it.nm+': "YOU SAVED ME! I WON\'T FORGET THIS."');banner('NEIGHBOUR SAVED',it.nm+' IS SAFE','#7ae08a',1)}else say('"TAKE THIS. I DON\'T NEED IT ANYMORE."');
+ if(room.k==='nb'){run.obj++;run.nb.push(it.nm);if(cur.pu&&!cur.pu.st)cur.pu.t+=10;say(it.nm+': "YOU SAVED ME! I WON\'T FORGET THIS."');banner('NEIGHBOUR RESCUED',it.nm+' IS SAFE','#7ae08a',1)}else say('"TAKE THIS. I DON\'T NEED IT ANYMORE."');
  S.perk();pay(it.x,12+d*1.5,{l:['ammo',Math.random()<.45&&'med',Math.random()<.5&&'flare']});if(Math.random()<.14){const g=newGun();if(g)drop('gun',it.x,FY-20,{g,vx:0,vy:-165})}
 }
 function useAltar(it){if(P.hp<=P.mhp*.36){S.deny();say('I AM TOO INFECTED ALREADY.');return}it.used=1;P.hp-=P.mhp*.35;hurtFx=1;S.shade();S.roar();puff(it.x,FY-24,14,1,SPO,1);puff(it.x,FY-24,14,-1,SPO,1);S.cough();openPerk()}

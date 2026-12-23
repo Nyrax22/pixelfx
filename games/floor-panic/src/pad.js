@@ -28,7 +28,7 @@ function touchLayout(){
  TC=Object.values(D).filter(c=>ed||see[c.id]!==0).map(c=>{const o=q[c.id]||[0,0,1],ww=c.w*u*o[2],hh=c.h*u*o[2],x0=(c.x+c.w/2)*u,y0=(c.y+c.h/2)*u;
   return{id:c.id,v:ed||see[c.id]==null?1:see[c.id],x0,y0,x:Math.round(clamp(x0+o[0]*UW-ww/2,1,UW-ww-1)),y:Math.round(clamp(y0+o[1]*UH-hh/2,padTop(),UH-hh-1)),w:Math.round(ww),h:Math.round(hh)}})}
 const nextGun=()=>{const o=GO.filter(id=>P.own[id]);return o[(o.indexOf(P.g)+1)%o.length]};
-const LABT={altar:'PERK +35%',valve:'VALVE',rack:'TAKE GUN',mbox:'WIND UP',brk:'LIGHT',safe:'CRACK IT',sw:'POWER',bv:'SHUT IT',nook:'HIDE',axec:'SMASH'};
+const LABT={elev:'LIFT',altar:'PERK +35%',valve:'VALVE',rack:'TAKE GUN',mbox:'WIND UP',brk:'LIGHT',safe:'CRACK IT',sw:'POWER',bv:'SHUT IT',nook:'HIDE',axec:'SMASH'};
 // fill, fill while pressed, line
 const PADC={L:['rgba(34,38,46,.72)','rgba(255,190,80,.5)','rgba(236,233,224,.8)'],T:['rgba(104,46,12,.72)','rgba(255,150,60,.6)','#ff9a4a'],M:['rgba(18,68,44,.72)','rgba(110,230,140,.55)','#7fe09a'],W:['rgba(50,58,74,.78)','rgba(190,205,235,.55)','#aebbd2'],E:['rgba(128,88,12,.86)','rgba(255,205,90,.75)',GLD],E0:['rgba(24,26,32,.6)','rgba(60,62,70,.6)','rgba(130,134,142,.6)']};PADC.R=PADC.J=PADC.L;PADC.Q=['rgba(64,52,22,.78)','rgba(255,214,110,.6)','#d8b860'];PADC.Q0=['rgba(150,30,18,.82)','rgba(255,214,110,.6)','#ffd0a0'];
 // the largest of the baked pictures that fits
@@ -49,9 +49,15 @@ function drawTouch(ed){
    else if(c.id==='J'){const n=Math.round(r*.5),lab=r>=14,t=my-Math.round(n*.8)-(lab?Math.round(r*.22):0);for(const [e,k] of [[1,'#000'],[0,col]]){for(let i=0;i<n;i++)R(mx-i+e,t+i+e,i*2+1,1,k);R(mx-(n>>1)+1+e,t+n+e,(n>>1)*2-1,Math.round(n*.55),k)}if(lab)text(bx,'JUMP',mx+1,my+Math.round(r*.36),col,1,1,'#000')}
    else if(c.id==='T'||c.id==='M'){const n=ed?3:c.id==='T'?P.fl:P.med,s=String(n),w=tw7(s);pic(c.id==='T'?fitP('t_torch',c.w-3,c.h-3):fitP('t_med',c.w-6,c.h-6),mx-(c.id==='T'?Math.round(c.w*.08):0),my-(c.id==='M'?Math.round(c.h*.06):0),1,0,n?1:.35);R(c.x+c.w-w-6,c.y+c.h-11,w+4,9,'rgba(0,0,0,.72)');T7(s,c.x+c.w-4,c.y+c.h-10,n?'#fff':'#ff6a5a',2)}
    else if(c.id==='W'){const g=ed?'smg':nextGun(),lab=c.h>=28;R(c.x+2,c.y+3,c.w-4,c.h-6,'rgba(140,152,176,.42)');inBox(c.x+1,c.y+1,c.w-2,c.h-2,()=>pic((pf('g_'+g).w<=c.w-4?'g_':'n_')+g,mx,lab?c.y+2+(c.h-9)/2:my));if(lab)text(bx,'NEXT GUN',mx,c.y+c.h-8,col,1,1,'#000')}
-   else{const s=ed?'USE':EL;tw7(s)<=c.w-3?T7(s,mx,my-3,'#fff',1):text(bx,s,mx,my-2,'#fff',1,1,'#000')}}
+   else useTx(ed?'USE':EL,c.w-4,mx,my)}
   if(ed&&PADS.id===c.id){const q=Math.sin(T*8)>0?'#fff':GLD;R(c.x-2,c.y-2,c.w+4,1,q);R(c.x-2,c.y+c.h+1,c.w+4,1,q);R(c.x-2,c.y-2,1,c.h+4,q);R(c.x+c.w+1,c.y-2,1,c.h+4,q)}}
  bx.globalAlpha=1}
+// the word on the USE button: large letters when there is room, else small ones, on two lines if need be, and without the little words if that is still too wide
+const useCut=s=>{let c=0,m=1e9;for(let i=s.indexOf(' ');i>0;i=s.indexOf(' ',i+1)){const k=Math.max(tw(s.slice(0,i)),tw(s.slice(i+1)));if(k<m){m=k;c=i}}return c?[s.slice(0,c),s.slice(c+1)]:[s]};
+const useWd=l=>Math.max(...l.map(q=>tw(q))),useLn=(s,w)=>{if(tw(s)<=w)return[s];let l=useCut(s);if(useWd(l)>w)l=useCut(s.replace(/ (THE|FOR|IT|RED|SLICE)(?= )/g,'').replace('SUPPLIES','ALL').replace('...',''));return l};
+function useTx(s,w,mx,my){
+ if(tw7(s)<=w+1){T7(s,mx,my-3,'#fff',1);return}const l=useLn(s,w);
+ l.forEach((q,i)=>text(bx,q,mx,l.length>1?my-6+i*7:my-2,'#fff',1,1,'#000'))}
 // RELOAD: the bullets of the gun in your hands, how many are in it, and a ring that empties with the magazine and runs round while he reloads
 function drawRel(c,mx,my,r,on,ed){
  const o=P&&P.own[P.g],mg=o?magOf(P.g):1,rl=!ed&&P.rl>0,n=ed?mg:o.m,k=rl?1-P.rl/P.rlMax:n/mg,lo=ed||rl?0:lowMag(),fl=lo===2&&Math.sin(T*11)>0,C=lo===2?PADC.Q0:PADC.Q,g=relG(P&&P.g),N=Math.round(r*5.2);
