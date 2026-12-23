@@ -284,7 +284,7 @@ function drawDead(){
  let b=two?y1:y+4;btn(x2,b,w2,28,'TRY AGAIN',retry,{pri:1,k:w2>=124?2:1});b+=31;text(bx,f0===TOP?'FROM THE TOP FLOOR':'FROM THE SAFE ROOM ON '+f0+'F',x2+w2/2,b,'#d8d5cc',1,1,'#000');b+=12;if(!run.revived){btn(x2,b,w2,24,'CURE ME HERE',revive,{gold:1,ad:1});b+=28}
  btn(x2,b,w2,mH(20),'BUILDINGS',()=>showTitle(SGI));if(kp.Enter)retry()}
 function drawWin(){
- dim(.74);const nx=SGI<NBLD-1,two=!PORT,w1=two?Math.round(UW*.53)-14:UW-16,x1=8,x2=two?Math.round(UW*.53)+4:Math.round(UW/2-80),w2=two?UW-x2-8:160;
+ winSky();dim(.58);const nx=SGI<NBLD-1,two=!PORT,w1=two?Math.round(UW*.53)-14:UW-16,x1=8,x2=two?Math.round(UW*.53)+4:Math.round(UW/2-80),w2=two?UW-x2-8:160;
  let y=PORT?Math.max(10,Math.round(UH/2-176)):Math.max(5,Math.round(UH/2-90));T7(UW<240?'ESCAPED!':'YOU MADE IT OUT!',UW/2,y,GRNC,1,2);y+=19;T7(SG.n+' CLEARED IN '+mmss(run.t),UW/2,y,WHT2,1);y+=15;const y1=y;
  const N=STARN(),sw=w1/3;run.stars.forEach((s,i)=>{const cx=Math.round(x1+sw*(i+.5));star(cx-10,y,s,3);wrap(N[i],Math.floor((sw-(PORT?9:2))/4)).slice(0,3).forEach((l,j)=>text(bx,l,cx,y+25+j*7,s?'#ffe27a':'#8a8e96',1,1,'#000'))});y+=48;
  drawSamples(x1,y,w1,1);y+=36;drawMis(x1+2,y,w1-2);y+=54;let b=two?y1:y+2;
@@ -313,7 +313,7 @@ const bigT=()=>UW>=400&&UH>=215;// room for the large logo
 const shortT=()=>PORT&&UH<sB+182,titleY=()=>!PORT?bigT()?36:27:shortT()?Math.round(67+Math.max(-8,(UH-192-(sB-sT))/2)):sT;
 function drawTitle(){
  const cx=UW/2,k=bigT()?4:3,jit=Math.random()<.03?1:0,w1=tw7('FLOOR',k),w2=tw7('PANIC',k),gp2=8,x0=Math.round(cx-(w1+w2+gp2)/2),sh=shortT(),P2=PORT&&!sh,ty=sh?20:PORT?26:bigT()?5:3;
- T7('FLOOR',x0+jit,ty,WHT2,0,k,'#2a2a2e');T7('PANIC',x0+w1+gp2,ty,RED,0,k,'#3a0a08');if(fresh()){drawFirst();topIcons();return}drawTitleSide();
+ titleSky();T7('FLOOR',x0+jit,ty,WHT2,0,k,'#2a2a2e');T7('PANIC',x0+w1+gp2,ty,RED,0,k,'#3a0a08');if(fresh()){drawFirst();topIcons();return}drawTitleSide();
  const s=STG[selS],op=selS<SV.un,sv=SV.st[selS],pw=PORT?UW-10:Math.min(190,Math.round(UW*.45)),tw1=PORT?UW-10:UW-14-pw,cw=Math.min(54,Math.floor((tw1+4)/NBLD)-4),bh=UH-Math.round((bigT()?36:27)+SH*WS/US)-6,ch=sh?54:PORT?60:Math.max(54,Math.min(60,bh)),y0=sh?UH-125:PORT?Math.round(sB+12):UH-ch-5,tx=PORT?Math.round(cx-(NBLD*(cw+4)-4)/2):5;
  STG.forEach((q,i)=>{const x=tx+i*(cw+4),y=y0,o=i<SV.un,on=i===selS,hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch}),st=SV.st[i];btns.push({x,y,w:cw,h:ch,fn:()=>{if(on){if(o)SV.st[i].r?contRun(i):play1(i);else S.deny()}else showTitle(i)},dis:false});
   tray(x,y,cw,ch,on?'#3a3f4a':'#22252b',on?'#1a1c21':'#101114');const bc=on?q.col:hov?'#a8adb6':'#3a3d45';R(x,y,cw,1,bc);R(x,y+ch-1,cw,1,bc);R(x,y,1,ch,bc);R(x+cw-1,y,1,ch,bc);if(on){R(x+1,y+1,cw-2,1,bc);R(x+1,y+ch-2,cw-2,1,bc)}

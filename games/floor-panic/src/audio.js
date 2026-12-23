@@ -9,7 +9,7 @@ const MIXT={_:[.35,.04,.05,3],
  hurt:[.5,.06,.12,2],cough:[.3,.05,2,1],jump:[.12,.08,.08,2],land:[.24,.08,.05,2],beat:[.62,.02,.4,1],hbeat:[.5,.03,.25,2],heal:[.42,0,.2,1],turn:[.85,0,1,1],
  cash:[.12,.05,.045,4],buy:[.34,0,.1,2],pick:[.22,.02,.06,2],deny:[.22,0,.15,1],click:[.15,.04,.03,2],tick:[.035,.1,.02,3],slot:[.1,.1,.03,3],combo:[.13,0,.05,3],perk:[.34,0,.2,1],toast:[.3,0,.3,1],win:[.4,0,.3,1],fan:[.55,0,1,1],vial:[.2,.04,.06,3],
  door:[.42,.05,.15,2],open:[.4,.06,.08,3],creak:[.32,.08,.3,2],knock:[.45,.06,.3,2],wood:[.45,.07,.03,4],bar:[.42,.07,.06,3],thud:[.52,.07,.07,3],smash:[.72,.05,.12,3],crack:[.42,.06,.05,3],crunch:[.42,.08,.05,3],glass:[.55,.05,.15,2],squish:[.4,.09,.06,4],spit:[.4,.07,.1,3],acid:[.18,.08,.12,3],burst:[.72,.06,.08,3],boom:[1,.05,.06,3],hiss:[.3,.04,.2,2],valve:[.26,.05,.25,2],zap:[.26,.08,.08,3],power:[.55,0,.3,1],pdown:[.55,0,.3,1],freeze:[.18,.06,.2,2],imm:[.26,.05,.06,2],rise:[.5,.06,.12,3],tv:[.28,.02,.3,1],phone:[.34,0,.3,2],alarm:[.34,0,.4,1],elev:[.42,0,1,1],ding:[.24,0,.3,1],thunder:[.4,.08,1,1],flare:[.42,.05,.1,2],crank:[.24,.06,.08,3],boing:[.5,.04,.3,1],ambush:[.92,.04,.35,1],banner:[.55,.02,.4,1],drip:[.12,.1,.1,3],drag:[.3,.06,.5,1],
- st0:[.1,.06,.05,3],st1:[.13,.06,.05,3],st2:[.1,.07,.05,3],st3:[.13,.07,.05,3],mbx:[.34,0,0,8],ank:[.2,.05,.2,2],rsr:[.3,0,1,1]};
+ st0:[.1,.06,.05,3],st1:[.13,.06,.05,3],st2:[.1,.07,.05,3],st3:[.13,.07,.05,3],mbx:[.34,0,0,8],ank:[.2,.05,.2,2],rsr:[.3,0,1,1],siren:[.2,.05,4,1],radio:[.24,.05,1,1],far:[.55,.08,.5,2]};
 const S={};for(const n in MIXT)S[n]=(q,o)=>snd(n,q,o);
 // ---- making the sounds in the background, the ones you hear first come first ----
 function sndMake(){
@@ -103,8 +103,8 @@ function musStep(i,t,boss){
  if(boss){mus('str',g.r+ch+12+(s&1),.03,t);if(s===4)mus('ank',b&1?-5:-7,.1,t);if(i%32===28)for(let j=0;j<4;j++)mus('tom',j*-2,.14,t+j*d)}
  return d}
 // far away: somebody upstairs, pipes, things you cannot place
-const FARS=[['knock','creak','feet','groan','door','drag','glass'],['creak','feet','drip','shade','knock','lurk','drag'],['drip','valve','ank','gurg','thud','drip','creak'],['creak','feet','squeak','knock','giggle','drag','door'],['squish','drip','gurg','creak','hbeat','brute','drip']];
-function farOff(){const n=pick(FARS[SGI]),pan=rnd(-.75,.75);if(n==='feet'){const k=ri(4,7),r=rnd(.75,.9),g=rnd(.42,.6);for(let i=0;i<k;i++)snd('thk',null,{dl:i*g+.01,lp:420,v:.8,r,pan:clamp(pan+(i-k/2)*.12,-.9,.9)})}else snd(n,null,{lp:n==='drip'?3200:rnd(420,760),v:n==='drip'?1:.55,r:rnd(.78,.92),pan})}
+const FARS=[['knock','creak','feet','groan','door','drag','glass','siren','guns','guns'],['creak','feet','drip','shade','knock','lurk','drag','siren'],['drip','valve','ank','gurg','thud','drip','creak','siren','guns','guns'],['creak','feet','squeak','knock','giggle','drag','door','siren'],['squish','drip','gurg','creak','hbeat','brute','drip','guns']];
+function farOff(){const n=pick(FARS[SGI]),pan=rnd(-.75,.75);if(n==='feet'){const k=ri(4,7),r=rnd(.75,.9),g=rnd(.42,.6);for(let i=0;i<k;i++)snd('thk',null,{dl:i*g+.01,lp:420,v:.8,r,pan:clamp(pan+(i-k/2)*.12,-.9,.9)})}else if(n==='guns'){const k=ri(4,11),r=rnd(.7,.85),g=rnd(.09,.16);for(let i=0;i<k;i++)snd('ar',null,{dl:i*g+.01+(i>k*.6?.35:0),lp:520,v:.32,r,pan})}else if(n==='siren')snd(n,null,{lp:900,v:.8,pan});else snd(n,null,{lp:n==='drip'?3200:rnd(420,760),v:n==='drip'?1:.55,r:rnd(.78,.92),pan})}
 // every frame
 function sndTick(dt){
  if(!AC||AC.state!=='running'||!cur||!P)return;const t=AC.currentTime,ti=onT(),on=!ti&&(state==='play'||state==='stairs'||state==='ride'),pl=state==='play'&&!ti;
@@ -115,9 +115,10 @@ function sndTick(dt){
  const q=ti?0:infP(),mn=!ti&&['pause','opt','pad','bag'].includes(state),fr=mn?620:P.dead&&state==='play'?420:AU.ring>.12?560:pl&&q>=70?lerp(7000,2400,Math.min(1,(q-70)/28)):18000;
  if(fr!==AU.fr){AU.flt.frequency.setTargetAtTime(fr,t,fr>AU.fr?.35:.05);AU.fr=fr}
  // beds
- const o=room?1.25:1,g=cur.gas,gn=on&&g&&g.on&&!g.off?clamp(1.1-Math.abs(P.x-g.x)/220,.12,1):0,fb=AU.fi>0?1:on&&FLA.length?.45:0,rs=resting();
- bed('rain',[.085,.1,.04,.08,.03][SGI]*o*(ti?1.2:1),1);bed('wind',[.045,.07,.07,.05,.09][SGI],1);bed('hum',on&&SGI<4&&!room?.022*(cur.pwA==null?1:cur.pwA):0,.25);bed('flsh',!ti&&SGI===4?.18:0,1);
- bed('gas',gn*.2,.4);bed('fire',fb*.2,.2);bed('flm',AU.fl>0?.22:0,.04,1,'sfx');
+ const o=room?1.25:1,g=cur.gas,gn=on&&g&&g.on&&!g.off?clamp(1.1-Math.abs(P.x-g.x)/220,.12,1):0,fb=AU.fi>0?1:Math.max(on&&FLA.length?.45:0,on||ti?nf:0,on||ti?[.13,0,.04,.07,.03][SGI]:0),rs=resting();
+ let nf=0;if(!room)for(const q of cur.props)if(q.k==='drumf')nf=Math.max(nf,.4-Math.abs(q.x-P.x)/260);
+ bed('rain',[.008,.1,.01,.008,.006][SGI]*o*(ti?1.2:1),1);bed('heli',FE.he&&(on||ti)?FE.he.k*.13:0,.3);bed('wind',[.075,.07,.085,.075,.1][SGI],1);bed('hum',on&&SGI<4&&!room?.022*(cur.pwA==null?1:cur.pwA):0,.25);bed('flsh',!ti&&SGI===4?.18:0,1);
+ bed('gas',gn*.2,.4);bed('fire',fb*.2,.35);bed('flm',AU.fl>0?.22:0,.04,1,'sfx');
  bed('pad',rs?.03:P.dead?.05:(.085+.03*AU.k)*[1,1,1.35,1,1.4][SGI],.8,Math.pow(2,SONG[SGI].r/12),'mus');bed('chr',rs?0:ti?.045:boss?.085:P.dead||state==='dead'?.05:.015+.05*AU.k,1.2,Math.pow(2,SONG[SGI].r/12),'mus');
  // far away noises, only while it is quiet; coughing when it gets bad
  if(pl&&!P.dead&&AU.k<.3&&!rs&&!evBusy()&&(AU.far-=dt)<=0){AU.far=rnd(7,15);farOff()}

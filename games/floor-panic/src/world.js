@@ -203,6 +203,7 @@ function genFloor(f){
   for(const q of cand.slice(0,n)){q.rm=mkRoom(fl,q,Rr);fl.inter.push({x:q.x+11,k:'room',d:q})}
   if(S1&&n>0)cand[Rr()*n|0].rm.nb=1;
  }
+ ruinGen(fl);
  // things that jump you in the corridor
  if(!safe&&!['boss','fire','hunt','chase','wave','quiet'].includes(type)&&!NOOBJ.has(type)){
   const n=type==='start'?1:2+(Rr()<.3+u*.4?1:0)+(Rr()<u*.5?1:0),kinds=[],mix=SURM[SGI];
@@ -283,7 +284,7 @@ function bake(fl){
  wallpaper(p,x0,x1,8,WB,th,{wear:safe?.45:.85+d*.02});floorPaint(p,x0,x1,th);
  p.rect(x0,0,x1-x0,9,[30,29,32],{z:9,t:NHH,ta:.2});p.rect(x0,8,x1-x0,1,[14,13,15],{z:4});
  wear(p,x0,x1,16,WB-4,safe?3:8+(d>>1),{mould:safe?0:.35+d*.03});
- pipes(p,x0,x1,th);if(th.pt==='vine')overgrow(p,x0,x1,9,WB,safe?.1:1);
+ ruinWall(p,fl,x0,x1);pipes(p,x0,x1,th);if(th.pt==='vine')overgrow(p,x0,x1,9,WB,safe?.1:1);
  // wall sections
  for(let i=0;i<9;i++){const x=CX0+40+i*80;if(Math.abs(x-fl.elx)<36||fl.wins.some(w=>x>w.x-10&&x<w.x+w.w+10))continue;if(f1||R2()<.42){if(BUSY.has(fl.type)&&Math.abs(x-MID)<74||(fl.hts||[]).some(q=>Math.abs(q-x)<40))continue;const s=f1?22:16;if(!fl.props.some(q=>Math.abs(q.x-x)<14)||f1)column(p,PX(x)-(s>>1)+(f1?0:(R2()*10-5|0)),s,th)}}
  for(const w of fl.wins)windowFrame(p,w,th,R2);
@@ -294,16 +295,19 @@ function bake(fl){
  for(const a of fl.art){if(a.k==='ext')p.stamp('ext',PX(a.x),WB-54,{f:FW});else WALLART[a.k](p,PX(a.x),th)}
  for(const l of fl.lamps)lampFix(p,l,th);
  for(const s of fl.scr){const x=PX(s.x),y=PX(s.y);p.txt(s.s,x,y,SPRAY[SGI],s.k,.8,0,.12);for(let i=0;i<s.s.length*.7;i++)if(R2()<.5)drip(p,x+R2()*tw(s.s,s.k),y+5*s.k-2,4+R2()*11,SPRAY[SGI],.55)}
+ ruinMarks(p,fl,x0,x1);for(const r of fl.rip)ceilRip(p,PX(r.x)-(r.w>>1),r.w);
  stairwell(p,fl,true);if(f1)storefront(p,fl);else stairwell(p,fl,false);
  if(SGI===4){overgrow(p,0,x0-12,4,WB-40,.7);overgrow(p,x1+12,BW*RS,4,WB-40,.7)}
  if(S3)hazard(p,fl,x0,x1);
  // litter and floor stains
  for(let i=0;i<(safe?4:16+d);i++){const x=x0+R2()*(x1-x0),y=WB+5+R2()*24,k=R2();if(k<.5)p.rect(x,y,2+R2()*5,1+R2()*2,[[150,146,134],[92,80,60],[70,72,76],[128,116,90]][R2()*4|0],{a:.8,f:FFL,n:.2});else if(!safe)for(let q=0;q<26;q++)p.rect(x+(R2()-.5)*40*Math.sqrt(R2()),y+(R2()-.5)*9,2+R2()*4,1,[34,30,26],{a:.3,f:FFL,n:.2})}
+ ruinFloor(p,fl,x0,x1);
  const gl=[];
  for(const q of fl.props)place(p,q,gl,0);
  if(safe)shopSet(p,fl,gl);
  for(const it of fl.inter)if(it.k==='vend')place(p,{x:it.x,k:'vend'},gl,0);
  if(f1){place(p,{x:CX0+300,k:'barr'},gl,0);if(SGI===0)p.stamp('mail',PX(CX1-250),WB-22,{f:FW})}
+ for(const w of fl.wins)if(w.hole)holeMask(p,w);
  fl.glow=gl;const o=p.finish();fl.cv=o.cv;fl.nv=o.nv;fl.g=o.g;fl.g2=o.g2;fl.ox=0;
 }
 // quarantine tape, stencils and warning stripes of the third building
@@ -328,14 +332,15 @@ const RK={
  HIVE:{f:['roots','shroom','pods','junk','sofa','roots','shroom'],c:['wardrobe','fridge']},
 };
 function bakeRoom(rm){
+ ruinRoom(rm);
  const o=PX(rm.x0-8),W=PX(rm.w+16),R2=rng(rm.sd^0x5bd1e995),p=new Paint(W,GH,R2),a=16,b=W-16,k=rm.pal,th={n:k[0],pt:k[1]},c=TX3[th.n],gl=[];rm.th=th;
  p.rect(0,0,W,GH,[13,13,15]);wallpaper(p,a,b,8,WB,th,{wear:.9});
  if(th.pt==='vine')overgrow(p,a,b,9,WB,.8);if(th.pt==='toy')pipes(p,a,b,th);
  const ft=['tile','panel','toy','vine'].includes(th.pt)?{n:th.n,pt:th.pt}:{n:th.n==='HOTEL'?'HOTEL':'APARTMENTS',pt:th.n==='HOTEL'?'damask':'stripe'};floorPaint(p,a,b,ft);
- p.rect(a,0,b-a,9,[26,25,28],{z:9,t:NHH,ta:.2});wear(p,a,b,16,WB-4,4,{mould:.7});p.cable(a,9,a+(b-a)*.6,9,9,[24,22,24],1,7);
+ p.rect(a,0,b-a,9,[26,25,28],{z:9,t:NHH,ta:.2});wear(p,a,b,16,WB-4,4,{mould:.7});for(let i=0;i<2;i++)if(R2()<.7)bricks(p,a+30+R2()*(b-a-60),36+R2()*80,18+R2()*20,12+R2()*16);p.cable(a,9,a+(b-a)*.6,9,9,[24,22,24],1,7);
  for(const x of [0,b]){p.rect(x,0,16,GH,[52,50,50],{z:15,t:NC,ta:.3});p.rect(x===0?14:b,0,2,GH,[84,80,78],{z:12})}
  p.gh(a,8,26,GH-8,.5,1);p.gh(b-26,8,26,GH-8,1,.5);
- for(const w of rm.wins){const q={...w,x:w.x-o/RS};windowFrame(p,q,th,R2);w.gl=q.gl}
+ for(const w of rm.wins){const q={...w,x:w.x-o/RS};windowFrame(p,q,th,R2);w.gl=q.gl;w.tq=q}
  {const x=PX(rm.dc)-o,y=PX(DBY-44);doorFrame(p,x-22,y,44,88,th);p.rect(x-22,y,44,88,[54,48,42],{z:-3,t:NC});p.gv(x-22,y,44,88,1.1,.5);p.rect(x-22,WB-20,44,20,[34,30,28],{z:-2})}
  for(const q of rm.art||[]){WALLART[q.k](p,PX(q.x)-o,th)}
  if(rm.lamp)lampFix(p,{x:rm.lamp.x-o/RS,on:rm.lamp.on},th);
@@ -344,6 +349,7 @@ function bakeRoom(rm){
  for(let i=0;i<4;i++){const x=a+R2()*(b-a),y=WB+8+R2()*18;for(let q=0;q<40;q++)p.rect(x+(R2()-.5)*46*Math.sqrt(R2()),y+(R2()-.5)*10,2+R2()*4,1,[34,30,26],{a:.32,f:FFL})}
  if(rm.msg)p.txt(rm.msg.s,PX(rm.msg.x)-o,PX(rm.msg.y),SPRAY[SGI],2,.8,0,.12);
  for(const q of rm.props)place(p,q,gl,o);
+ for(const w of rm.wins){if(w.hole){holeMask(p,w.tq);w.mk=w.tq.mk;w.mk.x+=o}w.tq=null}
  rm.glow=gl;const z=p.finish();rm.cv=z.cv;rm.nv=z.nv;rm.g=z.g;rm.g2=z.g2;rm.ox=o;
 }
 // ---- decals, painted straight onto the current scene ----

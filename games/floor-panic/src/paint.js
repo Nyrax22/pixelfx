@@ -137,7 +137,7 @@ function overgrow(p,x0,x1,y0,y1,k=1){const sx=p.R()*256|0,sy=p.R()*256|0,H=y1-y0
 function column(p,x,w,th){const c=TX3[th.n];p.ao(x,10,w,WB-10,8,.4);const q=th.pt==='marble'?c.w2:th.pt==='tile'?c.w1:c.pl;p.rect(x,10,w,WB-10,mulc(q,th.pt==='vine'?.55:.74),{z:8,b:3,t:NC,ta:.22,sx:x});p.rect(x-3,10,w+6,7,c.tr,{z:10,b:2});p.rect(x-3,WB-13,w+6,13,c.wd2,{z:10,b:2});p.gv(x,17,w,18,.55,1);p.gv(x,WB-60,w,47,1,.7)}
 function beam(p,x,w){p.rect(x,0,w,19,[27,26,30],{z:12,b:2,t:NC,ta:.25});p.gv(x-4,19,w+8,9,.5,1)}
 // ---- windows, doors ----
-function windowFrame(p,w,th,Rr){const c=TX3[th.n],x=w.x*RS,y=(w.y+TPM)*RS,W=w.w*RS,H=w.h*RS;
+function windowFrame(p,w,th,Rr){if(w.hole){holePaint(p,w,th);return}const c=TX3[th.n],x=w.x*RS,y=(w.y+TPM)*RS,W=w.w*RS,H=w.h*RS;
  p.ao(x-5,y-5,W+10,H+12,8,.45);p.rect(x-5,y-5,W+10,H+10,mulc(c.tr,.86),{z:5,b:2,t:NHH,ta:.1});p.rect(x-8,y+H+3,W+16,5,mulc(c.tr,1.05),{z:9,b:2});p.gv(x-6,y+H+8,W+12,8,.6,1);
  p.rect(x,y,W,H,[7,8,11],{z:-3,n:0});
  if(w.bd){for(let k=0,m=H>70?4:3;k<m;k++)p.stamp(k&1?'plank2':'plank',x+W/2+(Rr()*6-3|0),y+8+k*(H-10)/(m-1)|0,{f:FW});return}

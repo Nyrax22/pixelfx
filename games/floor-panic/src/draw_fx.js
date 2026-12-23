@@ -45,7 +45,7 @@ function drawCorr(fl){
   if(tube){eR(sX(x)-29,sY(0)+15,58,4,'#f4fff6',a);light(x-9,ly,13,96,lc,1.25*a,{dy:1,co:.3,ci:.85,k:.16,sh:.5});light(x+9,ly,13,96,lc,1.25*a,{dy:1,co:.3,ci:.85,k:.16,sh:.5});haze(0,x,ly+1,88,lc,.24*a,[.62,0,0],{w:13})}
   else{bulb(x,th.pt,a);light(x,ly,14,104,lc,2.5*a,{dy:1,co:.46,ci:.86,k:.16,sh:.55});light(x,ly+2,16,26,lc,.8*a);haze(0,x,ly+1,90,lc,.34*a,[.78,0,0],{w:6})}}
  for(const d of fl.doors)drawDoor(d,th);
- drawElev(fl);glows(fl.glow);drawEventBack(fl);
+ drawElev(fl);glows(fl.glow);drawRuin(fl);drawEventBack(fl);
  // stairwell lamps and signs
  if(fl.f>1){const x=fl.er?CX1+30:CX0-30,ok=canExit();if(fl.type!=='lift')sign(fl.er?CX1+25:CX0-25,14,(ok?'* ':'X ')+(fl.f-1)+'F',ok?'#5aff8a':'#ff5a4a',ok?GRNL:REDL);const X=sX(fl.er?CX1+25:CX0-25)-tw((fl.f-1)+'F',2)/2-3|0;if(ok){aR(X-7,sY(14)+1,11,12,'#0a0f0c');nR(X-7,sY(14)+1,11,12,0);eR(X-7,sY(14)+1,11,12,'#0a1f12');const b=Math.round((Math.sin(T*5)+1)*.8);eR(X-3,sY(14)+2+b,3,5,'#5aff8a');for(let i=0;i<4;i++)eR(X-5+i,sY(14)+7+b+i,7-i*2,1,'#5aff8a')}
   light(x,24,14,90,[.75,.85,1],1.0,{dy:1,co:.2,ci:.9,wr:.2})}
@@ -98,6 +98,7 @@ function drawFx(){
  if(!room)for(const s of cur.sur){if(s.k!=='lampz')continue;if(s.sp){glowOn();for(let i=0;i<5;i++)eR(sX(s.x)+rnd(-12,12),sY(TPM+9)+rnd(-3,6),2,1,'#ffe08a');glowOff()}if(s.fall){const X=sX(s.x),Y=sY(s.y);for(let j=0;j<11;j++)aR(X-4-j,Y+j,9+j*2,1,j<2?'#2c2a2c':'#5a6058');aR(X,Y-14,1,14,'#1a181a')}}
  for(const g of GRN){aR(sX(g.x)-4,sY(g.y)-3,8,6,'#5a6a3a');aR(sX(g.x)-2,sY(g.y)-3,4,2,'#a8b878')}
  for(const a of ACD){const X=sX(a.x),Y=sY(a.y);glowOn();eR(X-3,Y-3,6,6,'#b8e83a');eR(X-1,Y-2,3,3,'#f0ffb0');eR(X-3-a.vx*.02,Y-2-a.vy*.02,5,4,'#7aa81e',.7);glowOff();light(a.x,a.y,13,30,[.6,1,.2],1.1,{dk:0})}
+ drawAir();
  for(const p of PT){if(p.add)continue;aR(sX(p.x),sY(p.y),p.s,p.s,p.c,p.a||1)}
  glowOn();
  ex.fillStyle='rgba(255,226,160,.75)';for(const t of TR){ex.globalAlpha=clamp(t.t/.06,0,1);line2(ex,sX(t.x1),sY(t.y1),sX(t.x2),sY(t.y2),1)}ex.globalAlpha=1;
@@ -167,7 +168,7 @@ function drawWorld(){
  // scene mood
  const dark=SGI===1&&!cur.pwA&&cur.type!=='shop',m=room?lerp(.23,.98,Math.min(1,room.la)):dark?.2:cur.type==='shop'?1.25:1,bl=1-cur.bo*.86,k=m*bl+flash*.22,pw=cur.pwA||0;
  const mm=!room&&SGI===1&&cur.type!=='shop'?lerp(.2,1,pw)*bl+flash*.22:k;
- GX.amb=c.amb.map(v=>v*1.05*mm);GX.amb2=c.amb.map(v=>v*.55*mm);GX.pl=P.dead?[0,0,1,0]:[P.x*RS-OX,(P.y-16)*RS,64,room||dark?.17:.12];
+ GX.amb=c.amb.map((v,i)=>(v*1.08+CITY[SGI].w[i]*.022)*mm);GX.amb2=c.amb.map(v=>v*.55*mm);GX.pl=P.dead?[0,0,1,0]:[P.x*RS-OX,(P.y-16)*RS,64,room||dark?.17:.12];
  const d=room?null:cur.dz;if(d){DK.x0=d.x0*RS-OX;DK.x1=d.x1*RS-OX;DK.s=34;DK.k=d.k*.985}else{DK.x0=0;DK.x1=0;DK.s=1;DK.k=0}
  GX.gloss=c.gloss;GX.tint=c.tint;GX.exp=1.15;
  const ga=!room&&cur.gas;if(ga&&ga.k>0){const x=ga.x*RS-OX;GX.gas=cur.er?[-400,x,46,ga.k]:[x,GW+400,46,ga.k]}else GX.gas=[0,0,1,0];

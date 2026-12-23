@@ -4,7 +4,7 @@ const fs=require('fs'),zlib=require('zlib'),H=require('./human.js'),{render,crop
 const WT=require('worker_threads'),t0=Date.now(),W=4;let groups={},A=[],NN=[],total=0;
 const ONLY=WT.isMainThread?null:new Set(WT.workerData.only);const want=g=>ONLY&&ONLY.has(g);
 const path=require('path'),CD=path.join(require('os').tmpdir(),'floor-panic-art'),src=q=>fs.readFileSync(path.join(__dirname,q+'.js')),HS={};
-const keep=n=>{const k=n[0]==='p'&&(n==='pl'||n==='pd'||n.startsWith('pu_'))?'player guns kit tex':n.startsWith('props')?'props items kit zed guns tex player':N.NPC[n]?'npc player zed guns kit tex':'zed types types2';if(!HS[k]){const h=require('crypto').createHash('sha1');for(const q of ['bake','sdf','human',...k.split(' ')])h.update(src(q));HS[k]=h.digest('hex').slice(0,16)}return path.join(CD,n+'-'+HS[k])};
+const keep=n=>{const k=n[0]==='p'&&(n==='pl'||n==='pd'||n.startsWith('pu_'))?'player guns kit tex':n.startsWith('props')?'props items ruins kit zed guns tex player':N.NPC[n]?'npc player zed guns kit tex':'zed types types2';if(!HS[k]){const h=require('crypto').createHash('sha1');for(const q of ['bake','sdf','human',...k.split(' ')])h.update(src(q));HS[k]=h.digest('hex').slice(0,16)}return path.join(CD,n+'-'+HS[k])};
 const ALL=[];// filled below: [name, cost, fn]
 const job=(n,cost,fn)=>ALL.push([n,cost,fn]);
 const add=(g,f,x={})=>{groups[g].fr.push([f.w,f.h,f.ox,f.oy,...(x.e||[])]);A.push(f.a);NN.push(x.flat?new Uint8Array(f.n.length):f.n);total+=f.w*f.h;return groups[g].fr.length-1};

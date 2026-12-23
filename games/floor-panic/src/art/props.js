@@ -107,6 +107,8 @@ def('plank2',({B})=>{B(0,0,-1,13.6,1.7,.6,wood('#64492f','#74563b','#503925'),.2
 // ---------------- pickups and icons ----------------
 // worn things for the shop, the floor and the thumb buttons: see items.js
 require('./items.js')(def);
+// what the end of the world left in the corridors: see ruins.js
+require('./ruins.js')(def);
 for(const g of ['pistol','smg','magnum','shotgun','ar','rifle','flamer','lmg','launcher']){const k=g==='pistol'?1.42:1;PROPS['g_'+g]={gun:g,sc:2*k};PROPS['n_'+g]={gun:g,sc:1.56*k};PROPS['b_'+g]={gun:g,sc:4*k,w:230,h:120,oy:70}}// n_: a bit smaller, for the button on narrow phones. // b_: the big picture used in menus. The first gun is small, so its pictures are drawn closer
 // large versions of the pickups for the shop, the item buttons and the HUD
 for(const [n,s] of [['med',6],['ammo',6],['vest',5],['mod',6],['sil',6],['perk',6],['torch',4],['cash',5],['vial',5],['shield',5.4],['mag',5],['bag',5.4],['life',5.6]])PROPS['b_'+n]={...PROPS['i_'+n],sc:s,w:170,h:150,oy:130};PROPS.b_torch=null;

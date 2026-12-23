@@ -192,7 +192,7 @@ function updRoom2(dt){const rm=room,ev=rm.ev,d=depth(cur.f),lg=touchUI?.8:1;
  if(ev.k==='rw'){
   if(!ev.st&&!P.dead&&(Math.abs(P.x-rm.dc)>42||rm.t>5)){ev.st=1;ev.w=0;ev.n=d>12?3:2+(Math.random()<.5?1:0);ev.br=1.5;ev.q=[];rm.red=1;shutRoom(rm,'ITS AN AMBUSH!');S.alarm()}
   if(ev.st===1){if(ev.br>0){if(ev.br>2.2&&ev.br-dt<=2.2)S.rsr();ev.br-=dt;if(ev.br<=0){ev.w++;const n=Math.round(2+d*.16+ev.w);for(let i=0;i<n;i++)ev.q.push(waveType(ev.w));ev.t=.2;S.horde();banner('WAVE '+ev.w+' / '+ev.n,'','#ff6a4a',1)}}
-   else{ev.t-=dt;if(ev.q.length&&ev.t<=0&&aliveN()<4+d*.14){ev.t=rnd(.4,.9)/lg;const w=rm.wins.length&&Math.random()<.35?rm.wins[0]:null,ty=ev.q.shift();if(w){const x=w.x+w.w/2,z=mkZ(ty,x,true,{cm:.7});if(!w.brk){w.brk=1;w.pn=null;S.glass(x)}z.y=TPM+w.y+w.h;z.vy=-50;z.kv=sgn(P.x-x)*50}else{const z=roomSpawn(ty==='shade'?'run':ty);z.cm=.7}}
+   else{ev.t-=dt;if(ev.q.length&&ev.t<=0&&aliveN()<4+d*.14){ev.t=rnd(.4,.9)/lg;const w=rm.wins.length&&Math.random()<.35?rm.wins[0]:null,ty=ev.q.shift();if(w){const x=w.x+w.w/2,z=mkZ(ty,x,true,{cm:.7});if(!w.brk){w.brk=1;w.pn=null;w.hole?S.crunch(x):S.glass(x)}z.y=TPM+w.y+w.h;z.vy=-50;z.kv=sgn(P.x-x)*50}else{const z=roomSpawn(ty==='shade'?'run':ty);z.cm=.7}}
     if(!ev.q.length&&!aliveN()){if(ev.w>=ev.n){ev.st=2;ev.k='done';openRoom(rm);big(P.x);const c=rm.inter.find(i=>i.k==='chest');if(c)c.lk=0;else big(P.x)}else{ev.br=2.4;S.pick();supply(P.x,['ammo'])}}}}
  }
  // the bear moves whenever you are not looking
