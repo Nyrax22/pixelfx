@@ -26,16 +26,16 @@ function updCam(dt){
 function step(dt){
  T+=dt;if(state!=='pause'){updWeather(dt);updFar(dt);updText(dt);if(state==='play')updToast(dt)}
  if(!cur)return;
- if(state==='title'||onT()&&state!=='busy'){updDemo(dt);updZ(dt);updLamps(dt);updFX(dt);updCam(dt);return}
+ if(state==='title'||onT()&&state!=='busy'){updDemo(dt);updZ(dt);updDog(dt);updLamps(dt);updFX(dt);updCam(dt);return}
  if(TRN){if(state!=='pause')updTrans(dt);muzzle-=dt;if(rideOn()){P.it+=dt;updFX(dt)}if(room)updRoomLamp(dt);return}
  if(state==='play'){
   if(hitstop>0){hitstop-=dt;return}
   run.t+=dt;updP(dt);if(!(P.x>-1e5&&P.x<1e5)){P.x=clamp(P.lx||W0+20,W0+6,W1-6);P.vx=P.kx=0}else P.lx=P.x;
-  if(state==='play'){updTut(dt);updZ(dt);updNoise(dt);updLull(dt);updSlp(dt);updWRN(dt);if(room){updRoom(dt);updRoom2(dt)}else{updPhones(dt);updDoors(dt);updEvent(dt);updElevDoor(dt);updInter(dt);updSur(dt);updTanks(dt)}updPu(dt);updPK(dt);updFLA(dt);updGRN(dt);updFM(dt);updACD(dt);updSec(dt);findNear()}
+  if(state==='play'){updTut(dt);updZ(dt);updNoise(dt);updLull(dt);updSlp(dt);updWRN(dt);if(room){updRoom(dt);updRoom2(dt)}else{updPhones(dt);updDoors(dt);updEvent(dt);updElevDoor(dt);updInter(dt);updSur(dt);updTanks(dt)}updPu(dt);updPK(dt);updFLA(dt);updGRN(dt);updFM(dt);updACD(dt);updSec(dt);updDog(dt);updTied(dt);findNear()}
   updFX(dt);if(!room)updLamps(dt);
   if(P.nm>0)P.nm-=dt;if(newG&&(newG.t+=dt)>4.2)newG=null;
   if(P.hp<P.mhp*.3&&!P.dead){beatT-=dt;if(beatT<=0){beatT=.85;S.beat()}}
- }else if(state==='stairs'){updStairs(dt);updFX(dt);updLamps(dt)}
+ }else if(state==='stairs'){updStairs(dt);dogStairs(dt);updFX(dt);updLamps(dt)}
  if(state==='shop')shopT+=dt;
  muzzle-=dt;hurtFx=Math.max(0,hurtFx-dt*2.2);
  updCam(dt)}

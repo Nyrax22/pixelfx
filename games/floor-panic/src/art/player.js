@@ -89,7 +89,9 @@ const CHOP=[
  [{n:[34,8,40,4],f:[-24,8,14,16]},{lean:22,nod:-6,axe:{p:[6.8,2.0,-.2],r:-71,n:-1.4}}],
  [{n:[28,8,32,2],f:[-20,8,12,10]},{lean:14,nod:-4,axe:{p:[5.2,2.6,0],r:-60,n:-1.2}}]];
 const chop=(k,yaw=-34)=>full({...CHOP[k][0],yaw},{hyaw:-6,...CHOP[k][1]});
+// down on one knee, a hand that strokes something small: 0 far, 1 half way, 2 close
+const pet=k=>full({n:[84,9,92,8],f:[4,9,96,34],yaw:15,tilt:2},{lean:15-k*2,nod:-15,nk:4,hyaw:-5,arms:[[101-k*6,2,2+k*15],[40,9,74]]});
 // whole body in one piece: hurt, death, title poses
 function full(ps,uo){const m=new Model(),yaw=ps.yaw==null?18:ps.yaw,pf=new Fr([0,0,0],V).sub(0,0,0,RZ(ps.body||0),RY(-yaw),RZ(-(ps.tilt||0)));
  legs(m,pf,[leg(pf,1,D,ps.n),leg(pf,-1,D,ps.f)]);upper({yaw:0,...uo},m,pf);ground(m,ps.lift||0);return m}
-module.exports={lower,upper,full,cycle,CY,PAL,D,WAIST,G,chop,CHOP,axe};
+module.exports={lower,upper,full,cycle,CY,PAL,D,WAIST,G,chop,CHOP,axe,pet};

@@ -118,6 +118,7 @@ function drawP(){
  if(P.dead){if(P.dt>1.15){drawTurned(X,Y,fl);return}const pd=atlas('pd',pal,pk2,FPL),tw=P.dt>.8?Math.round(Math.sin(T*70)*1.5):0;shadow(P.x,24,.8);put(pd,pk2,frIn('pd','die',P.dt/.75),X+tw,Y,fl);if(P.dt>.75)light(P.x,P.y-6,12,46,[.5,1,.3],(P.dt-.75)*3,{dk:0});return}
  if(!pitAt(P.x,3))shadow(P.x,P.onG?20:14,P.onG?1:.5);
  let k,o={hit:P.hf>0?.4:0};
+ if(petting()){put(atlas('px',pal,pk2,FPL),pk2,GR.px.an.pet[0]+[0,1,2,1][Math.floor(T*6)%4],X,Y,fl,o);return}
  if(P.cp){put(atlas('px',pal,pk2,FPL),pk2,GR.px.an.chop[0]+chopF(P.cp),X,Y,fl,o);return}
  if(P.tn>0&&P.onG)k=an.turn[0]+(P.tn>.06?1:0);
  else if(!P.onG)k=P.vy<30?an.jump[0]:an.fall[0];

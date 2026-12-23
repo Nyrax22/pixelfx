@@ -33,7 +33,8 @@ job('pd',10,()=>{grp('pd');groups.pd.an.die=[0,7];const L=(a,b,t)=>a+(b-a)*t,mix
  for(let i=0;i<7;i++){const t=i/6;let k=0;while(k<K.length-2&&t>K[k+1][0])k++;const a=K[k],b=K[k+1],u=Math.pow((t-a[0])/(b[0]-a[0]),1.3),[n,f,body,q]=mix(a.slice(1),b.slice(1),u);
   add('pd',shot(P.full({n,f,body},{lean:q[0],arms:q[1],nod:q[2],hyaw:q[3]}),{w:140,ox:70}))}});
 // breaking a door with the axe
-job('px',9,()=>{grp('px');groups.px.an.chop=[0,6];for(let i=0;i<6;i++)add('px',shot(P.chop(i),{w:150,ox:75,h:130,oy:106}))});
+job('px',9,()=>{grp('px');groups.px.an.chop=[0,6];for(let i=0;i<6;i++)add('px',shot(P.chop(i),{w:150,ox:75,h:130,oy:106}));
+ groups.px.an.pet=[6,3];for(let i=0;i<3;i++)add('px',shot(P.pet(i),{w:150,ox:75,h:130,oy:106}))});
 // ---- the dead ----
 for(const id in T)job(id,Object.values(T[id].an).reduce((s,a)=>s+a[0],0)*(id==='queen'?5:id==='bteddy'?3:id==='rat'||id==='mouse'||id==='larva'||id==='egg'?.4:id==='boss'||id==='king'||id==='zero'?2.4:id==='brute'||id==='bloat'?1.5:1),()=>{grp(id);const an=T[id].an;for(const a in an){const n=an[a][0];groups[id].an[a]=[groups[id].fr.length,n];
  for(let i=0;i<n;i++){const m=build(id,a,i),sc=T[id].sc||2,f=shot(m,{w:240,h:230,ox:120,oy:a==='ceil'?80:185,sc}),k=m.marks||{},e=[];for(const q of ['eye','eye2'])if(k[q])e.push(Math.round(k[q][0]*sc),Math.round(-k[q][1]*sc));add(id,f,{e})}}});

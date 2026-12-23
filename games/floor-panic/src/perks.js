@@ -25,7 +25,7 @@ const pkOf=id=>PERKS.find(p=>p.id===id),pkD=p=>P.pk[p.id]>0&&p.d2||p.d,duo=(a,b)
 const makes=p=>P.pk[p.id]?null:COMBOS.find(c=>c.a===p.id&&P.pk[c.b]||c.b===p.id&&P.pk[c.a]);
 // three cards: one or two of the visible kind, the first time two. A missing half of a combo turns up more often than the rest
 function perkOffer(){
- const av=shuffle(PERKS.filter(p=>P.pk[p.id]<p.max)),fx=av.filter(p=>p.fx),pl=av.filter(p=>!p.fx),half=fx.filter(makes),n=Math.min(fx.length,Math.max(3-pl.length,!fxLv()||Math.random()<.45?2:1)),L=[];
+ const av=shuffle(PERKS.filter(p=>P.pk[p.id]<p.max&&(!p.nd||run.dog))),fx=av.filter(p=>p.fx),pl=av.filter(p=>!p.fx),half=fx.filter(makes),n=Math.min(fx.length,Math.max(3-pl.length,!fxLv()||Math.random()<.45?2:1)),L=[];
  if(half.length&&Math.random()<.55)L.push(half[0]);for(const p of fx)if(L.length<n&&!L.includes(p))L.push(p);return shuffle([...L,...pl.slice(0,3-L.length)])}
 
 const ARCS=[],RINGS=[],GFI=[],BLQ=[];FXA.push(ARCS,RINGS,GFI,BLQ);

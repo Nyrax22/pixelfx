@@ -197,7 +197,7 @@ function genFloor(f){
  }
  if(S4&&f===1)for(const [i,x] of [[0,CX0+150],[1,MID+4],[2,CX1-170]])fl.inter.push({x,k:'mbox',i,cd:0});
  if(S2&&f===1){fl.pw=0;for(const [i,x] of [[0,CX0+150],[1,MID+4],[2,CX1-170]])fl.inter.push({x,k:'brk',i,t:0,cd:0})}
- axeCase(fl,Rr,spot);
+ dogCase(fl,Rr,spot);axeCase(fl,Rr,spot);
  // some doors are left ajar: homes you can enter
  if(!safe&&!['boss','fire','chase'].includes(type)&&!NOOBJ.has(type)){// homes
   const cand=shuffle(fl.doors.filter(q=>!q.bd),Rr),n=clamp((S1||S4?2:1)+(Rr()<.45+u*.3?1:0)+(S1&&u>.5?1:0),1,Math.max(1,cand.length-1));

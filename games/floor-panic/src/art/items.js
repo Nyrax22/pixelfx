@@ -100,6 +100,12 @@ module.exports=(def)=>{
  // a boot comes down, the floor answers
  pk('quake',g=>{boot(g,.3,2.6,'#7a6448','#564632','#d8cba4');const fl=grime('#6b6257','#544c43',.6,1);g.G();g.b(-4.4,1.05,-.4,3.0,.95,1.9,fl,.12,RZ(7));g.b(4.6,1.05,-.4,2.8,.95,1.9,fl,.12,RZ(-8));g.b(.2,.55,-.4,2.4,.95,1.9,fl,.12);g.G();for(const [l,r] of [[[[-1.7,2.0],[-2.4,1.2],[-1.8,.6],[-2.5,-.3]],.3],[[[2.0,2.0],[2.6,1.3],[2.0,.5],[2.6,-.3]],.3]])for(let i=1;i<l.length;i++)g.c([...l[i-1],1.6],[...l[i],1.6],r,'!*#ff9a34');
   for(const s of [1,-1]){for(const [r,w,c] of [[5.4,.42,E3],[7.2,.5,E2]]){g.G();for(let i=1;i<5;i++){const a=i*.16,b=(i+1)*.16;g.c([s*cos(a)*r,1.6+sin(a)*r*1.05,-1.2],[s*cos(b)*r,1.6+sin(b)*r*1.05,-1.2],w*(1-Math.abs(i-2.5)*.2),c)}}g.G();g.b(s*6.6,3.4,.8,.7,.5,.7,'#8a8072',.1,RZ(s*36));g.b(s*4.7,3.6,1.2,.5,.4,.5,'#7a7064',.1,RZ(s*-20))}});
+ // a well chewed bone with a collar round it, and a brass tag with a paw
+ pk('dog',g=>{const bn=grime('#e9ddbf','#c4b08a',.62,.9,2),a=.5,P=(t,s,z=0)=>[t*cos(a)-s*sin(a),6.1+t*sin(a)+s*cos(a),z],R=RZ(-(90-a*180/PI));
+  g.G(.55);g.c(P(-4.3,0),P(4.3,0),1.35,bn);for(const t of [-1,1])for(const s of [-1,1])g.e(...P(t*4.9,s*1.45,.1),1.85,1.85,1.45,bn);
+  g.G();for(const [t,s] of [[-2.9,.95],[-2.35,1.0],[2.6,1.0],[3.15,.9]])g.c(P(t,s,1.05),P(t+.3,s-.5,1.32),.2,'#8f7a56');
+  g.G();{const c=P(.1,0);g.y(c[0],c[1],c[2],1.72,.95,'#b5362a',.25,R);g.G();for(const d of [-.72,.72]){const e=P(.1+d,0);g.y(e[0],e[1],e[2],1.78,.12,'#7d2018',.05,R)}g.G();const b=P(.1,.55,1.62);g.b(b[0],b[1],b[2],.75,.62,.22,'^#c3cad0',.12,RZ(a*180/PI));g.b(b[0],b[1],b[2]+.12,.36,.28,.22,'#5e1812',.05,RZ(a*180/PI))}
+  g.G();g.t(1.0,3.95,1.5,.5,.17,STEEL,RX(90));g.G();g.z(1.15,1.7,1.5,2.2,.3,BRASS,.14);g.G();g.e(1.15,1.05,1.85,.86,.7,.16,'#4a3414');for(const [x,y] of [[-.98,1.05],[-.36,1.55],[.36,1.55],[.98,1.05]])g.e(1.15+x,1.0+y,1.85,.34,.42,.14,'#4a3414')},{pitch:4,yaw:-6});
  // the heap of ice around somebody who has frozen solid
  I('frost',g=>{for(const [x,z,q,l,w,c] of [[-5.2,-1,-34,5.6,.95,ICE3],[5.4,-1,32,5.2,.95,ICE3],[-3.0,.4,-16,7.6,1.15,ICE1],[3.4,.4,20,6.6,1.1,ICE1],[-6.6,.6,-46,3.6,.7,ICE1],[6.8,.6,44,3.8,.7,ICE1],[-1.2,1.6,-6,4.6,.95,ICE2],[1.6,1.6,10,3.8,.85,ICE2]])crys(g,x,.1,z,q,l,w,c,'#ffffff');g.G(.5);g.e(0,.25,.6,7.6,.6,2.2,'#d8f0fa')},{pitch:6});
  // ---------------- what every gun eats: eight pictures, each in the colours of its gun ----------------

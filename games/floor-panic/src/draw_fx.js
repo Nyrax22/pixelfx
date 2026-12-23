@@ -152,7 +152,7 @@ function drawRideW(){
  aR(L+W-30,T0+52,18,54,'#9aa0a2');aR(L+W-30,T0+52,18,1,'#d8dcdc');for(let i=0;i<10;i++){const bx=L+W-27+(i%2)*7,by=T0+57+(i>>1)*9,on=i===Math.min(9,RIDE.to-1);aR(bx,by,5,5,'#3a3e40');if(on)eR(bx,by,5,5,'#ffb03a')}
  aR(X-27,T0+8,54,18,'#0b0c0d');nR(X-27,T0+8,54,18,0);text(ex,Math.round(nf)+'F',X-5,T0+11,'#ff4a2a',2,1);for(let i=0;i<4;i++)eR(X+17-i,up?T0+14+i:T0+20-i,i*2+1,1,'#ff4a2a');
  for(const s of [-1,1]){aR(X+s*66-22,T0+1,44,4,'#d8dcd8');eR(X+s*66-22,T0+1,44,4,RIDE.si===2?'#e8fff4':'#ffeccb',fk);light(P.x+s*33,TPM+9,14,92,c.l,2.1*fk,{dy:1,co:.2,ci:.8,k:.2,sh:.5,dk:0});haze(0,P.x+s*33,TPM+9,74,c.l,.22*fk,[.6,0,0],{w:10,dk:0})}
- light(P.x,FY-46,34,64,c.l,1.15*fk,{dk:0,wr:.3});drawP();for(const p of PT)if(!p.add)aR(sX(p.x),sY(p.y),p.s,p.s,p.c);
+ light(P.x,FY-46,34,64,c.l,1.15*fk,{dk:0,wr:.3});if(run.dog)drawDogAt(run.dog.co,P.x+(P.face>0?-22:22),FY,P.face<0,'sit',T*.8);drawP();for(const p of PT)if(!p.add)aR(sX(p.x),sY(p.y),p.s,p.s,p.c);
  for(const s of [-1,1]){aR(X+s*108-5,T0-6,10,H+16,'#3c4246');aR(X+s*108-5,T0-6,2,H+16,'#7f888d')}
  const a=TX3[cur.th.n];GX.amb=[.09,.1,.12];GX.amb2=[.05,.055,.065];GX.pl=[P.x*RS-OX,(P.y-16)*RS,64,.14*fk];DK.x0=DK.x1=0;DK.s=1;DK.k=0;GX.gloss=.12;GX.tint=a.tint;GX.exp=1.15;GX.gas=[0,0,1,0];GX.fire=[0,0,0,0];GX.hurt=GX.low=GX.ab=0;GX.sat=1.04;
  glDraw()}
@@ -165,8 +165,8 @@ function drawWorld(){
  DZL=0;for(const q of CP)drawCorpse(q);
  for(const p of PK)drawPK(p);
  const zs=Z.filter(z=>!z.dead).sort((a,b)=>a.oy-b.oy);for(const z of zs)if(z.oy<=0)drawZ(z);
- drawCat();drawP();if(P.hid)drawHid();
- for(const z of zs)if(z.oy>0)drawZ(z);if(P.gb)drawArms();
+ drawCat();drawDog(0);drawP();if(P.hid)drawHid();
+ for(const z of zs)if(z.oy>0)drawZ(z);drawDog(1);if(P.gb)drawArms();
  if(room&&room.sx&&SEC[room.sx].fr)SEC[room.sx].fr(room);
  drawFx();drawLight();
  // scene mood

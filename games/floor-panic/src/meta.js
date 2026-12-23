@@ -37,9 +37,10 @@ const MIS={
  clean:[[1,4,10],[10,16,28],n=>n>1?n+' FLOORS WITHOUT A BITE':'A FLOOR WITHOUT A BITE'],
  combo:[[1,5,15],[10,14,24],n=>n>1?'5 QUICK KILLS, '+n+' TIMES':'5 KILLS IN A ROW'],
  boss:[[1,2,4],[20,30,45],n=>n>1?'BEAT '+n+' BOSSES':'BEAT A BOSS'],
+ dog:[[1,6,15],[8,14,22],n=>n>1?'PET THE DOG '+n+' TIMES':'PET THE DOG'],
 };
 function newMis(){const have=SV.ms=(SV.ms||[]).filter(m=>!m.done&&MIS[m.k]),mt=SV.mt||(SV.mt={}),pool=!SV.runs&&!have.length?['kill','gun','axe']:shuffle(Object.keys(MIS));
- for(const k of pool){if(have.length>=3)break;if(have.some(m=>m.k===k)||SV.lk===k)continue;const M=MIS[k],i=Math.min(mt[k]|0,M[0].length-1);have.push({k,n:M[0][i],r:M[1][i],p:0})}save()}
+ for(const k of pool){if(have.length>=3)break;if(have.some(m=>m.k===k)||SV.lk===k||k==='dog'&&!SV.dg)continue;const M=MIS[k],i=Math.min(mt[k]|0,M[0].length-1);have.push({k,n:M[0][i],r:M[1][i],p:0})}save()}
 function mis(k,n=1){if(SV.ms&&!onT())for(const m of SV.ms)if(m.k===k&&!m.done){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n){m.done=1;SV.lk=k;SV.sm=(SV.sm|0)+m.r;run.smM=(run.smM|0)+m.r;SV.mt[k]=(SV.mt[k]|0)+1;TOA.push({t:0,b:MIS[k][2](m.n),r:m.r});S.toast();save()}}}
 const TOA=[];
 function updToast(dt){if(TOA.length&&(TOA[0].t+=dt)>3.6)TOA.shift()}

@@ -25,7 +25,7 @@ function mkRun(si){setStage(si);const r=run={seed:(Math.random()*1e9)>>>0,si,f:T
 // keep: straight on from a building you just cleared. The guns come along, the money does not
 function newRun(si,keep){
  const o=keep&&P&&run?{own:P.own,pk:P.pk,vest:P.vest,sil:P.sil,dmgUp:P.dmgUp,mhp:P.mhp,fl:Math.max(3,P.fl),med:Math.max(1,P.med),ax:Math.max(3,P.ax),g:P.g}:null;
- mkRun(si);P=mkP();run.cash=SG.cash;run.mz=SV.st[si].m|0;
+ {const dg=o&&run.dog;mkRun(si);P=mkP();if(dg)run.dog=Object.assign(dg,{fl:null,m:'',z:null,p:null})}run.cash=SG.cash;run.mz=SV.st[si].m|0;
  if(o){Object.assign(P,o);P.hp=P.mhp;refill(.5);for(const g in P.own)P.own[g].m=magOf(g)}
  else{P.fl=[2,5,3,3,3][si];P.med=(si?2:1)+(run.mz>1?1:0)}
  P.fl=Math.min(8,P.fl+lab('fire'));if(tutOn())startTut();
@@ -190,7 +190,7 @@ const elevN=()=>{let n=0;for(const F of FLR.values())if(F.vis&&F.type!=='fall')n
 function findNear(){near=null;if(state!=='play'||P.dead||TRN||!P.onG||P.gb||P.cp||P.ar)return;let bd=1e9;
  for(const it of room?room.inter:cur.inter){if(it.used||it.gone)continue;if(it.k==='elev'&&!elevN()&&cur.type!=='lift')continue;if(it.k==='brk'&&(it.t>0||it.cd>0))continue;if(it.k==='safe'&&it.on)continue;if((it.k==='valve'||it.k==='mbox'||it.k==='bv')&&it.trn>0||it.k==='bv'&&cur.ev.st!=='on'||it.k==='mbox'&&it.cd>0||it.k==='phone'&&!it.rg||it.k==='jack')continue;
   const d=Math.abs(P.x-it.x);if(d<(it.nr||NEARR[it.k]||22)&&d<bd){bd=d;near=it}}
- if(!near&&!room)near=nearLock()}
+ if(!near&&!room)near=nearLock();if(!near)near=nearDog()}
 function doInteract(){if(!near||state!=='play'||TRN)return;const it=near;
  switch(it.k){case 'shop':openShop('shop');break;case 'dealer':openShop('dealer');break;case 'crate':it.used=1;S.open(it);openPerk();break;case 'box':openSup(it);break;
   case 'elev':cur.type==='lift'?liftUse():openElev();break;case 'sw':pullSwitch(it);break;case 'bv':it.trn=1.2;S.valve();break;case 'nook':hideIn(it);break;case 'room':enterRoom(it);break;case 'exit':exitRoom();break;case 'search':search(it);break;case 'chest':openChest(it);break;
@@ -297,5 +297,6 @@ function showTitle(si){
  hurtFx=0;TOA.length=0;if(SV.runs)newMis();cur.lul=0;demoOn();
  // the house without power: torches on the floor, or the first thing you see is a black screen
  if(SGI===1)for(let i=0;i<5;i++)FLA.push({x:CX0+60+i*142+rnd(-14,14),y:FY-1,vx:0,vy:0,t:1+i,life:1e9,land:1,rest:1});
- for(let i=0;i<24;i++)updLamps(.05);setState('title');
+ for(let i=0;i<24;i++)updLamps(.05);
+ if(SV.dg){const n=pick(DNAM);getDog(P.x-26,n[0],n[1])}setState('title');
 }
