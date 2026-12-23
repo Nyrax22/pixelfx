@@ -2,7 +2,13 @@
 const keys={},kp={},mouse={x:0,y:0,down:false,in:false},ptr=new Map();
 let useMouse=false,ctrl={L:0,R:0,J:0,W:0,E:0,F:0,T:0,M:0,Q:0},btns=[],TC=[],jPress=false;
 // stk: the fire pad (drag it to tilt the gun), tap: a finger held on the scene itself. Nothing is ever aimed for the player
-const stk={on:0,ox:0,oy:0,dx:0,dy:0},tap={on:0,x:0,y:0};
+const stk={on:0,ox:0,oy:0,dx:0,dy:0,b:0,l:0,k:0,t:0,off:-9},tap={on:0,x:0,y:0};
+// the fire pad is a slider: up and down tilts the gun, a hair's breadth at a time near the middle and faster further out. y in CSS px, the same feel on every screen
+const padE=y=>{const a=Math.max(0,Math.abs(y)-3);return sgn(y)*(.5*a+.013*a*a)*Math.PI/180};
+// whoever taps shot by shot does not start from the middle every time: a tilt that was held stays for a moment (b: where this touch started, k: what was held last)
+const PADK=.7;
+function padOn(p){if(T-stk.off>PADK)stk.k=0;stk.on=1;stk.ox=p.x;stk.oy=p.y;stk.dx=stk.dy=0;stk.b=stk.l=stk.k;stk.t=0}
+function padOff(){if(!stk.on)return;stk.on=0;if(stk.t>.25)stk.k=stk.l;stk.off=T}
 const PREV=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','PageUp','PageDown','Home','End'];// the page around the game must not scroll
 addEventListener('keydown',e=>{if(PREV.includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;kp[e.code]=true;initAudio()});
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -26,7 +32,7 @@ cv.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'&&state!=='play'&&state!=='pad'){let b=null,bd=7;for(const q of btns){const d=Math.hypot(Math.max(q.x-p.x,0,p.x-q.x-q.w),Math.max(q.y-p.y,0,p.y-q.y-q.h));if(d<bd&&!q.dis){bd=d;b=q}}if(b){press(b);return}}
  if(state==='pad'){padDown(p,e.pointerId);return}
  const c=ctrlAt(p);
- if(c){ptr.set(e.pointerId,c);ctrl[c]=1;vib(6);if(c==='F'){stk.on=1;stk.ox=p.x;stk.oy=p.y;stk.dx=stk.dy=0}else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();else if(c==='Q')askReload();return}
+ if(c){ptr.set(e.pointerId,c);ctrl[c]=1;vib(6);if(c==='F')padOn(p);else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();else if(c==='Q')askReload();return}
  if(e.pointerType==='touch'&&state==='play'&&p.y>sT&&p.y<sB){ptr.set(e.pointerId,'A');tap.on=1;tap.x=p.x;tap.y=p.y;return}
  if(e.pointerType==='mouse'&&e.button===0)mouse.down=true;
  if(e.pointerType==='mouse'&&e.button===2)throwFlare();
@@ -36,7 +42,7 @@ cv.addEventListener('pointermove',e=>{const p=toB(e);if(e.pointerType==='mouse')
  const c=ptr.get(e.pointerId);if(c==='A'){tap.x=p.x;tap.y=p.y}
  if(c==='F'){let x=p.x-stk.ox,y=p.y-stk.oy;const l=Math.hypot(x,y);const m=56*DPR/US;if(l>m){x*=m/l;y*=m/l;stk.ox=p.x-x;stk.oy=p.y-y}stk.dx=x;stk.dy=y}
  if(c==='L'||c==='R'){const n=walkAt(p,c);if(n!==c){ctrl[c]=0;ctrl[n]=1;ptr.set(e.pointerId,n)}}});
-function pUp(e){if(PADS.pid===e.pointerId){PADS.pid=null;PADS.mv=0;save()}const c=ptr.get(e.pointerId);if(c){if(c==='F')stk.on=0;if(c==='A')tap.on=0;else ctrl[c]=0;ptr.delete(e.pointerId)}if(e.pointerType==='mouse'&&e.button===0)mouse.down=false}
+function pUp(e){if(PADS.pid===e.pointerId){PADS.pid=null;PADS.mv=0;save()}const c=ptr.get(e.pointerId);if(c){if(c==='F')padOff();if(c==='A')tap.on=0;else ctrl[c]=0;ptr.delete(e.pointerId)}if(e.pointerType==='mouse'&&e.button===0)mouse.down=false}
 addEventListener('pointerup',pUp);addEventListener('pointercancel',pUp);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')mouse.in=false});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(state==='play')swapGun(e.deltaY>0?1:-1)},{passive:false});

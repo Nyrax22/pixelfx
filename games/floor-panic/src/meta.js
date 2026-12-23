@@ -92,10 +92,10 @@ function drawFirst(){btns.push({x:0,y:0,w:UW,h:UH,fn:()=>play1(0),dis:false});co
 // ---- the first floor of a first-time player: one thing at a time, shown with pictures ----
 const tutOn=()=>!SV.tut&&SGI===0&&run&&run.f===TOP&&!run.kit;
 const TUT={s:0,t:0,x:null};
-function startTut(){TUT.s=0;TUT.t=0;TUT.x=null}
+function startTut(){TUT.s=TUT.t=TUT.tp=0;TUT.x=null}
 // what goes through your head while you are turning
 function updInf(){if(P.dead)return;const q=infP();if(q>=50&&!run.i5){run.i5=1;say(pick(['MY SKIN IS TURNING GREY.','MY HANDS FEEL COLD.','THE BITE IS BURNING.']))}if(q>=75&&!run.i7){run.i7=1;say(P.med>0?'I AM TURNING. I NEED A CURE. NOW.':'I AM TURNING. I HAVE TO FIND A CURE.')}if(q<30)run.i5=run.i7=0}
-function updTut(dt){updInf();if(!tutOn()||room)return;TUT.t+=dt;if(TUT.x==null&&P.onG)TUT.x=P.x;
+function updTut(dt){updInf();if(!tutOn()||room)return;if(tap.on)TUT.tp=1;TUT.t+=dt;if(TUT.x==null&&P.onG)TUT.x=P.x;
  if(TUT.s===0&&TUT.x!=null&&(Math.abs(P.x-TUT.x)>34||run.kills>0)){TUT.s=1;TUT.t=0}else if(TUT.s===1&&run.kills>0){TUT.s=2;TUT.t=0}}
 function hand(x,y){const m=['..11....','.1221...','.1221...','.1221111','11222212','12222221','.1222221','..122221','..111111'];for(let j=0;j<9;j++)for(let i=0;i<8;i++){const c=m[j][i];if(c!=='.')R(x+i*2,y+j*2,2,2,c==='1'?'#000':'#fff')}}
 function mouseIc(x,y,on){R(x+1,y,9,14,'#000');R(x,y+1,11,12,'#000');R(x+1,y+1,9,12,'#d8d6ce');R(x+1,y+1,4,5,on?'#ff5a3a':'#d8d6ce');R(x+5,y+1,1,5,'#000');R(x+1,y+6,9,1,'#000')}
@@ -108,6 +108,9 @@ function drawTut(){tipOn=0;if(P.dead||state!=='play')return;const px=Math.round(
  if(room)return;
  // a cure in the bag and nobody told you: point at it once
  if(!SV.hc&&P.med>0&&infP()>=45&&!(cur.type==='shop')){if(touchUI)padTip('M','TAP TO CURE',Math.sin(T*7)*2);else bub('CURE YOURSELF',(x,y)=>key('C',x,y+1,bl?GLD:WHT2));return}
+ // after the first one is down: a finger may also point right at them
+ if(tutOn()&&TUT.s===2&&touchUI&&!TUT.tp&&TUT.t>1.2&&TUT.t<11){const z=Z.filter(z=>!z.dead&&z.al>.5&&z.st!=='lurk'&&!inDark(z.x)&&Math.abs(z.x-P.x)>34&&Math.abs(z.x-cam.x-VW/2)<VW/2-24).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];
+  if(z){const x=Math.round(uX(z.x)),y=Math.round(uY(z.y-z.h*.5)),s='OR TOUCH THE ZOMBIE',w=tw7(s)+10,X=Math.round(clamp(x-w/2,3,UW-w-3)),Y=Math.round(uY(z.y-z.h))-20;R(X,Y,w,14,'#000');R(X+1,Y+1,w-2,12,'#4a3a12');R(X+1,Y+1,w-2,1,GLD);T7(s,X+w/2,Y+4,GLD,1);hand(x-3,y+Math.round(Math.sin(T*7)*2))}}
  if(!tutOn()||TUT.s>1)return;
  if(touchUI){if(TUT.s===0)padTip(cur.er?'R':'L','HOLD TO WALK',Math.sin(T*7)*2);else padTip('F','HOLD TO FIRE, SLIDE TO AIM',Math.sin(T*3)*12)}
  else if(TUT.s===0)bub('WALK',(x,y)=>key(cur.er?'D':'A',x,y+1,bl?GLD:WHT2));

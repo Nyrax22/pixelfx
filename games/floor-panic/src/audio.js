@@ -3,7 +3,7 @@ let AC=null,adOn=false;
 const AU={b:{},q:{},lp:{},n:0,k:0,mt:0,mi:0,fl:0,fi:0,ring:0,far:6,cgh:9,fr:18000,left:-1};
 // how loud, how much the pitch wanders, seconds before the same sound may come again, how many at once
 const MIXT={_:[.35,.04,.05,3],
- pistol:[.38,.03,.02,5],smg:[.32,.05,.02,6],magnum:[.74,.03,.05,3],shotgun:[.8,.03,.05,3],ar:[.42,.04,.02,6],rifle:[.74,.03,.05,3],lmg:[.42,.04,.02,6],gl:[.72,.04,.05,3],ign:[.35,.06,.3,1],empty:[.22,.05,.1,2],rel:[.26,.04,.1,2],reld:[.3,.04,.1,2],shell:[.24,.05,.08,4],swap:[.2,.05,.05,2],cock:[.4,.02,.1,1],
+ pistol:[.32,.03,.02,5],smg:[.3,.05,.02,6],magnum:[.78,.03,.05,3],shotgun:[.96,.03,.05,3],ar:[.5,.04,.02,6],rifle:[.94,.03,.05,3],lmg:[.6,.04,.02,6],gl:[1,.04,.05,3],tail:[.3,.05,.2,3],ign:[.35,.06,.3,1],empty:[.22,.05,.1,2],rel:[.26,.04,.1,2],reld:[.3,.04,.1,2],shell:[.24,.05,.08,4],swap:[.2,.05,.05,2],cock:[.4,.02,.1,1],
  hit:[.36,.09,.028,5],hitp:[.3,.09,.028,4],hitc:[.42,.09,.028,4],head:[.6,.05,.035,4],zdie:[.42,.08,.05,4],fizz:[.16,.1,.07,4],thk:[.35,.08,.04,4],ping:[.12,.1,.035,4],fuse:[.2,.08,.06,4],
  bark:[.46,.06,.12,2],whine:[.24,.05,.3,2],growl:[.34,.05,.3,2],yelp:[.36,.05,.3,1],
  groan:[.32,.07,.25,3],snarl:[.38,.08,.2,3],brute:[.44,.05,.3,2],gurg:[.32,.08,.25,2],grr:[.4,.06,.3,2],lurk:[.4,.06,.8,2],shade:[.38,.08,.15,3],wail:[.5,.05,.4,2],scream:[.6,.04,.4,1],roar:[.85,.05,.4,2],giggle:[.34,.06,.35,2],squeak:[.16,.12,.06,4],horde:[.8,.03,1.5,1],
@@ -64,6 +64,7 @@ Object.assign(S,{
  combo(n){snd('combo',null,{r:Math.pow(2,Math.min(9,n-2)*2/12)})},
  note(f,k=1,dl=0){snd('mbx',null,{r:f/783.99,v:k,dl})},
  flame(){if(AU.fl<=0)snd('ign');AU.fl=.26},
+ tail(l){snd('tail',null,{v:[0,0,0,.45,.85,1.1][l]});if(l>3)duck(.5,.12)},
  fire(){AU.fi=.8},
  rel(){const g=P&&P.g,t=P?P.rlMax:1;if(g==='shotgun'||g==='launcher')for(let i=0;i<4;i++)snd('shell',null,{dl:.12+i*t*.2,r:g==='launcher'?.72:1});else snd('rel',null,{r:g==='lmg'||g==='flamer'?.76:g==='pistol'||g==='magnum'?1.1:1})},
  reld(){const g=P&&P.g;if(g==='shotgun'||g==='launcher')snd('cock',null,{v:.75});else snd('reld',null,{r:g==='lmg'||g==='flamer'?.78:g==='pistol'?1.12:1})},

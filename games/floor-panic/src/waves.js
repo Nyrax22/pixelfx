@@ -5,11 +5,20 @@ const LOCKT=new Set(['lock','arm']),STILL=new Set(['heart','egg','tent','stalk',
 const locked=()=>!!cur.ev.on&&LOCKT.has(cur.type);
 const evBusy=()=>{const e=cur.ev;return!room&&(locked()||cur.type==='wave'&&e.st==='on'||cur.type==='boss'||cur.type==='surv'&&e.st==='on'||cur.type==='chase'||cur.type==='fire'&&!e.out||setOn()||rushOn())||!!(room&&room.shut)};
 const hType=()=>{const q=Math.random();return SGI===3?(q<.5?'doll':q<.75?'walk':'rat'):SGI===4?(q<.45?'run':q<.75?'walk':'rat'):SGI===1?(q<.4?'shade':q<.75?'run':'walk'):q<.5?'run':q<.85?'walk':'crawl'};
-function loud(n){
+function loud(n,ec=1){
  if(!run||!cur||state!=='play')return;const qt=cur.type==='quiet'&&!cur.ev.up&&!room;
- run.nz=Math.min(1,run.nz+n*(.7+.4*Math.min(2.5,P.ht))*(qt?2.2:1)*(P.sil?.65:1));run.nzT=1;if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
+ run.nz=Math.min(1,run.nz+n*shotK()*(qt?2.2:1));run.nzT=Math.max(run.nzT,ec);if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
  if(run.nz>.68&&!run.nzW){run.nzW=1;pop(P.x,P.y-44,'TOO LOUD!','#ff8a3a');if(!run.nzH){run.nzH=1;say('TOO MUCH NOISE. THEY WILL ALL COME.','SHORT BURSTS. GO FOR THE HEAD.')}}}
+// the price of a strong gun: the bar jumps, the echo keeps it up there for longer, they wake up far away, and every few shots one more of them comes to look
+const shotK=()=>(.7+.4*Math.min(2.5,P.ht))*(P.sil?.65:1);// a trigger that stays down gets louder, a silencer helps
+function bang(gd){const k=P.sil?.65:1;loud(gd.nz,.8+gd.lv*.3);alertZ(P.x,gd.hr*k);if(gd.dr&&!tdIs('gun'))run.dr=Math.min(1.8,(run.dr||0)+gd.dr*k)}
+function updGuest(dt){
+ if(!(run.dr>=1)){run.drT=.5;return}if(P.dead||room||cur.type==='shop'||cur.type==='quiet'&&!cur.ev.up||cur.hd||evBusy()||breached()||aliveN()>=6+depth(cur.f)*.4)return;
+ if((run.drT-=dt)>0)return;run.drT=.9;run.dr-=1;const t=doorType(),o={cm:.4,gst:1},ds=cur.doors.filter(d=>!d.bd&&!d.rm&&!d.brk&&d.ot<=0&&!d.pend&&Math.abs(d.x+11-P.x)>44&&Math.abs(d.x+11-P.x)<VW/2-12);let x;
+ if(ds.length&&Math.random()<.7){const d=pick(ds);d.ot=1.5;d.pend=t;d.po=o;S.door(d);x=d.x+11}else{const z=sideSpawn(t,Math.random()<.6?P.face:-P.face,o);x=P.x+sgn((z?z.x:P.x+P.face)-P.x)*(VW/2-26)}
+ pop(x,FY-54,'HEARD THAT!','#ffab5a');if(!run.drN){run.drN=1;say('THAT GUN IS LOUD. THEY COME TO LOOK.','THE PISTOL DOES NOT CARRY THAT FAR.')}}
 function updNoise(dt){
+ updGuest(dt);
  const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.045:cur.type==='shop'&&!room?.22:.15));if(run.nz<.45)run.nzW=0;
  // full: a horde. In the middle of something else more of them join in; while you run for your life they wait for you one storey further down
  if(full&&!P.dead&&(room||cur.type!=='shop')){if(cur.type==='quiet'&&!cur.ev.up&&!room)wakeAll();else if(run.hdC<=0&&!cur.hd&&!(cur.hn&&cur.f===TOP&&SGI===0)&&(room||!(setOn()||cur.type==='chase'||cur.type==='fire'&&!cur.ev.out)))(!room&&(evBusy()||breached())?moreZ:horde)()}

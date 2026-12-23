@@ -83,6 +83,8 @@ function synthLib(){
   ar:[4,i=>fin(gun({cr:1.1,bt:.0005,bd:.085,b0:8200,b1:480,cf:1750,cq:1.3,ca:1.15,t0:185,t1:60,td:.075,ta:1,k:3.1,wet:.26,rt:.42,len:.12,mech:[[.04,1.3,.08]]}))],
   rifle:[2,i=>fin(gun({cr:1.6,bt:.0006,bd:.15,b0:9000,b1:260,cf:1250,cq:.9,ca:1,t0:170,t1:46,td:.14,ta:1.15,k:3.6,wet:.42,rt:1.3,sz:1.35,dk:2600,len:.56,echo:[[.105,.2,1800],[.21,.11,1200]],mech:[[.3,.9,.11],[.33,1.2,.07],[.42,.85,.14],[.445,1.1,.08]]}))],
   lmg:[4,i=>fin(gun({cr:1.1,bt:.0009,bd:.095,b0:6400,b1:300,cf:900,cq:1,ca:1.2,t0:160,t1:50,td:.09,ta:1.25,k:3.6,wet:.22,rt:.4,len:.11,mech:[[.03,1,.12],[.055,1.7,.06]]}))],
+  // what a strong gun leaves behind: the shot rolls through stairwells and empty halls
+  tail:[2,i=>{const o=B(.55);add(o,env(lp(noise(.34),glide(2400,260,.22)),.006,.2),0,1);add(o,env(bn(.4,240,.7),.004,.26),0,.7);add(o,env(osc(.4,glide(92,38,.22)),.004,.24),0,.8);drv(o,1.6);const w=verb(o,1.1,2.3,2.2,1300,.045),q=lp(o.slice(),620);for(const [t,v] of [[.17+i*.035,.55],[.36+i*.02,.34],[.62,.18],[.93,.09]])add(w,q,t,v);return fin(w,.35,48)}],
   gl:[2,i=>{const o=B(.5);add(o,modes(.4,[[118,.2,1],[207,.15,.7],[334,.1,.45],[520,.05,.25]],0));add(o,env(lp(noise(.2),glide(1500,220,.14),1),.002,.15),0,.9);add(o,env(osc(.3,glide(240,78,.12)),.002,.2),0,.8);drv(o,1.8);add(o,clack(.55),.2,.12);return fin(verb(o,.4,.7,1.1,1500))}],
   flm:[1,i=>{const d=2.4,o=lp(noise(d),t=>900+520*Math.sin(t*37+2*Math.sin(t*13)),.8),h=hp(noise(d),4200),b=bp(brown(d),150,1);let k=1,g=1;for(let j=0;j<o.length;j++){if(!(j%700))g=rr(.5,1.25);k+=(g-k)*.004;o[j]=(o[j]*1.3+h[j]*.2+b[j]*.35)*k}return loop(drv(o,1.4),.4)}],
   ign:[1,i=>{const o=env(lp(noise(.5),path(0,400,.09,3200,.5,500),1),.05,.42);add(o,env(hp(noise(.05),3500),.001,.03),0,.4);return fin(o)}],

@@ -1,15 +1,16 @@
 // ================= guns, player, the dead =================
 // nz: noise per shot, bl/bw: how fast and how far holding the trigger spreads the shots, tr: what the bag and the shop say about it, hv: breaks doors
+// lv: how loud it is to the ear (0 to 5), hr: how far it wakes them, dr: how much of an uninvited guest one shot brings along. The stronger, the louder (bang() in waves.js)
 const GUNS={
- pistol:{n:'PISTOL',ds:'NEVER RUNS DRY',tr:['NEVER RUNS DRY','EASY TO AIM'],nz:.034,bl:.13,bw:.09,mz:11.8,dmg:2,rate:3.6,mag:12,rel:.9,spr:.025,rng:300,kb:40,pel:1,pr:0,inf:1,snd:'pistol',sh:1,fl:.8},
- smg:{n:'SMG',ds:'VERY FAST',tr:['VERY FAST','KICKS WHEN SPRAYED'],nz:.021,bl:.1,bw:.13,mz:15.9,dmg:1.35,rate:10,mag:30,rel:1.4,spr:.07,rng:260,kb:18,pel:1,pr:0,max:240,snd:'smg',price:90,ap:20,sh:.6,fl:.8},
- magnum:{n:'MAGNUM',ds:'HEAVY ROUND',tr:['HEAVY ROUND','SMASHES DOORS'],nz:.085,bl:.3,bw:.08,mz:15.5,dmg:6,rate:2.1,mag:6,rel:1.5,spr:.012,rng:340,kb:75,pel:1,pr:1,max:42,snd:'magnum',price:120,ap:22,sh:3.5,fl:1.4,th:3,hv:2},
- shotgun:{n:'SHOTGUN',ds:'CLOSE RANGE',tr:['6 PELLETS A SHOT','DEADLY UP CLOSE'],nz:.15,bl:.1,bw:.05,mz:18.2,dmg:1.7,rate:1.25,mag:6,rel:1.7,spr:.16,rng:165,kb:26,pel:6,pr:0,max:42,snd:'shotgun',price:140,ap:24,sh:3,fl:1.5,th:3,hv:1.2},
- ar:{n:'ASSAULT RIFLE',ds:'ALL-ROUNDER',tr:['GOOD AT EVERYTHING','STEADY IN BURSTS'],nz:.028,bl:.085,bw:.11,mz:19.1,dmg:2.3,rate:8.5,mag:30,rel:1.5,spr:.04,rng:340,kb:24,pel:1,pr:0,max:210,snd:'ar',price:220,ap:28,sh:.9,fl:1},
- rifle:{n:'HUNTING RIFLE',ds:'PIERCES 3',tr:['GOES THROUGH 3','LONGEST RANGE'],nz:.11,bl:.3,bw:.05,mz:20.4,dmg:7,rate:1.7,mag:8,rel:1.5,spr:.004,rng:460,kb:90,pel:1,pr:2,max:56,snd:'rifle',price:230,ap:30,sh:2,fl:1.2,th:3,hv:2},
- flamer:{n:'FLAMER',ds:'BURNS CROWDS',tr:['SETS THEM ON FIRE','NEARLY SILENT'],nz:.002,bl:0,bw:0,ty:'flame',mz:17.6,dmg:.4,rate:22,mag:120,rel:2,spr:.13,rng:100,kb:5,pel:1,pr:0,max:480,snd:'flame',price:260,ap:30,sh:.15},
- lmg:{n:'MACHINE GUN',ds:'90 ROUND BELT',tr:['90 ROUND BELT','HEAVY: YOU WALK SLOWER'],nz:.022,bl:.055,bw:.14,mz:20.5,dmg:2,rate:13,mag:90,rel:3,spr:.075,rng:320,kb:20,pel:1,pr:1,max:360,snd:'lmg',price:330,ap:36,sh:1.1,slow:.74,fl:1.2},
- launcher:{n:'LAUNCHER',ds:'EXPLODES',tr:['EXPLODES ON IMPACT','VERY LOUD'],nz:.28,bl:0,bw:0,ty:'gl',mz:17,dmg:16,rate:1.1,mag:4,rel:2.2,spr:.02,rng:0,kb:130,pel:1,pr:0,max:24,snd:'gl',price:360,ap:40,sh:2.5,th:3,fl:.8,hv:9},
+ pistol:{n:'PISTOL',ds:'NEVER RUNS DRY',tr:['NEVER RUNS DRY','EASY TO AIM'],nz:.034,lv:1,hr:190,bl:.13,bw:.09,mz:11.8,dmg:2,rate:3.6,mag:12,rel:.9,spr:.025,rng:300,kb:40,pel:1,pr:0,inf:1,snd:'pistol',sh:1,fl:.8},
+ smg:{n:'SMG',ds:'VERY FAST',tr:['VERY FAST','KICKS WHEN SPRAYED'],nz:.022,lv:2,hr:230,bl:.1,bw:.13,mz:15.9,dmg:1.35,rate:10,mag:30,rel:1.4,spr:.07,rng:260,kb:18,pel:1,pr:0,max:240,snd:'smg',price:90,ap:20,sh:.6,fl:.8},
+ magnum:{n:'MAGNUM',ds:'HEAVY ROUND',tr:['HEAVY ROUND','SMASHES DOORS'],nz:.11,lv:3,hr:330,dr:.19,bl:.3,bw:.08,mz:15.5,dmg:6,rate:2.1,mag:6,rel:1.5,spr:.012,rng:340,kb:75,pel:1,pr:1,max:42,snd:'magnum',price:120,ap:22,sh:3.5,fl:1.4,th:3,hv:2},
+ shotgun:{n:'SHOTGUN',ds:'CLOSE RANGE',tr:['6 PELLETS A SHOT','DEADLY UP CLOSE'],nz:.18,lv:4,hr:380,dr:.26,bl:.1,bw:.05,mz:18.2,dmg:1.7,rate:1.25,mag:6,rel:1.7,spr:.16,rng:165,kb:26,pel:6,pr:0,max:42,snd:'shotgun',price:140,ap:24,sh:3,fl:1.5,th:3,hv:1.2},
+ ar:{n:'ASSAULT RIFLE',ds:'ALL-ROUNDER',tr:['GOOD AT EVERYTHING','STEADY IN BURSTS'],nz:.034,lv:3,hr:320,dr:.036,bl:.085,bw:.11,mz:19.1,dmg:2.3,rate:8.5,mag:30,rel:1.5,spr:.04,rng:340,kb:24,pel:1,pr:0,max:210,snd:'ar',price:220,ap:28,sh:.9,fl:1},
+ rifle:{n:'HUNTING RIFLE',ds:'PIERCES 3',tr:['GOES THROUGH 3','LONGEST RANGE'],nz:.15,lv:4,hr:470,dr:.24,bl:.3,bw:.05,mz:20.4,dmg:7,rate:1.7,mag:8,rel:1.5,spr:.004,rng:460,kb:90,pel:1,pr:2,max:56,snd:'rifle',price:230,ap:30,sh:2,fl:1.2,th:3,hv:2},
+ flamer:{n:'FLAMER',ds:'BURNS CROWDS',tr:['SETS THEM ON FIRE','NEARLY SILENT'],nz:.002,lv:0,hr:120,bl:0,bw:0,ty:'flame',mz:17.6,dmg:.4,rate:22,mag:120,rel:2,spr:.13,rng:100,kb:5,pel:1,pr:0,max:480,snd:'flame',price:260,ap:30,sh:.15},
+ lmg:{n:'MACHINE GUN',ds:'90 ROUND BELT',tr:['90 ROUND BELT','HEAVY: YOU WALK SLOWER'],nz:.032,lv:5,hr:520,dr:.042,bl:.055,bw:.14,mz:20.5,dmg:2,rate:13,mag:90,rel:3,spr:.075,rng:320,kb:20,pel:1,pr:1,max:360,snd:'lmg',price:330,ap:36,sh:1.1,slow:.74,fl:1.2},
+ launcher:{n:'LAUNCHER',ds:'EXPLODES',tr:['EXPLODES ON IMPACT','CLEARS A WHOLE CROWD'],nz:.34,lv:5,hr:900,dr:.5,bl:0,bw:0,ty:'gl',mz:17,dmg:16,rate:1.1,mag:4,rel:2.2,spr:.02,rng:0,kb:130,pel:1,pr:0,max:24,snd:'gl',price:360,ap:40,sh:2.5,th:3,fl:.8,hv:9},
 };
 const GO=['pistol','smg','magnum','shotgun','ar','rifle','flamer','lmg','launcher'];
 // w,h: hit box, hh: head height, sd: distance covered by one walk cycle, gt: how much it lurches
@@ -98,19 +99,19 @@ function shoot(){
  const gd=G(),o=P.own[P.g];
  if(P.rl>0||P.cd>0)return;
  if(o.m<=0)return;
- o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2)*(P.ad>0?1.25:1));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;loud(gd.nz);
+ o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2)*(P.ad>0?1.25:1));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;bang(gd);
  const ca=Math.cos(P.a),sa=Math.sin(P.a),sx=P.x,sy=P.y-16,mx=sx+ca*gd.mz,my=sy+sa*gd.mz;
  P.mx=mx;P.my=my;
  const q=shotFx(o),dm=gd.dmg*dmgMul()*(q.lst?2:1);
  if(gd.ty==='flame'){
-  muzzle=Math.max(muzzle,.03);if((P.ff-=1)<=0){P.ff=4;S.flame()}alertZ(P.x,170);if(q.lst&&o.m===0)lastBreath();
+  muzzle=Math.max(muzzle,.03);if((P.ff-=1)<=0){P.ff=4;S.flame()}if(q.lst&&o.m===0)lastBreath();
   for(let k=0;k<2;k++){const a=P.a+rnd(-gd.spr,gd.spr),v=rnd(200,245),l=gd.rng/218;FM.push({x:mx,y:my,vx:Math.cos(a)*v+P.vx*.5,vy:Math.sin(a)*v-8,life:l,ml:l,hit:[],dm,q:1})}
   return}
- muzzle=.06;S[gd.snd]();shake(gd.sh);alertZ(P.x,280);
+ muzzle=.06;S[gd.snd]();if(gd.lv>2)S.tail(gd.lv);shake(gd.sh);
  if(gd.ty==='gl'){GRN.push({x:mx,y:my,vx:ca*320+P.vx*.3,vy:sa*320-45,t:0,dm,q});P.kx-=ca*55;return}
  PT.push({x:sx+ca*5,y:sy+sa*5-1,vx:-P.face*rnd(30,70),vy:rnd(-110,-70),life:1.6,c:P.g==='shotgun'?'#c83a2a':'#d8b040',s:2,g:520,bnc:1});
  if(gd.sh>1.5)smoke(mx,my,2,'#8a8480',.18);
- const pr=gd.pr+P.pk.pierce,sp=gd.spr*(P.mv||!P.onG?1.5:1)+P.bl*gd.bw*(1+.55*Math.min(2,P.ht));P.bl=Math.min(1,P.bl+gd.bl);
+ const pr=gd.pr+P.pk.pierce,sp=gd.spr*(P.mv||!P.onG?1.5:1)*(touchUI?.8:1)+P.bl*gd.bw*(1+.55*Math.min(2,P.ht));P.bl=Math.min(1,P.bl+gd.bl);
  for(let p=0;p<gd.pel;p++)ray(sx+ca*4,sy+sa*4,P.a+(Math.random()-.5)*2*sp,gd.rng+gd.mz,dm,pr,gd.kb,gd.mz-4,p&&q.lst?{...q,lst:0}:q);
 }
 const zh=z=>z.st==='down'?8:z.h;
@@ -118,6 +119,9 @@ function slab(x,y,dx,dy,tm,x0,x1,y0,y1){let t0=0,t1=tm;
  if(Math.abs(dx)<1e-6){if(x<x0||x>x1)return -1}else{let p=(x0-x)/dx,q=(x1-x)/dx;if(p>q)[p,q]=[q,p];t0=Math.max(t0,p);t1=Math.min(t1,q)}
  if(Math.abs(dy)<1e-6){if(y<y0||y>y1)return -1}else{let p=(y0-y)/dy,q=(y1-y)/dy;if(p>q)[p,q]=[q,p];t0=Math.max(t0,p);t1=Math.min(t1,q)}
  return t0<=t1?t0:-1}
+// under a thumb a bullet that brushes past counts as a hit, a little more so with the small ones. The gun still never turns by itself
+const zSlab=(z,x,y,dx,dy,tm)=>{const hw=z.t.w/2+(touchUI?1.8:0),h=zh(z);return slab(x,y,dx,dy,tm,z.x-hw,z.x+hw,z.y-h-(touchUI?h<12?2.6:1.2:0),z.y+1)};
+const isHead=(z,y)=>z.st!=='down'&&y<z.y-z.h+z.t.hh-.5;
 function ray(x,y,a,len,dm,pr,kb,skip=0,q=NOFX){
  const dx=Math.cos(a),dy=Math.sin(a);
  let tm=len,env=false;
@@ -126,14 +130,14 @@ function ray(x,y,a,len,dm,pr,kb,skip=0,q=NOFX){
  if(dx>.001)lim((W1+4-x)/dx);else if(dx<-.001)lim((W0-4-x)/dx);
  let me=0;if(q.bk&&!P.dead){const t=slab(x,y,dx,dy,tm,P.x-4,P.x+4,P.y-20,P.y);if(t>=0){tm=t;env=false;me=1}}
  const hits=[];
- for(const z of Z){if(z.dead||z.al<.12||z===q.ex)continue;const hw=z.t.w/2,t=slab(x,y,dx,dy,tm,z.x-hw,z.x+hw,z.y-zh(z),z.y+1);if(t>=0)hits.push({z,t})}
+ for(const z of Z){if(z.dead||z.al<.12||z===q.ex)continue;const t=zSlab(z,x,y,dx,dy,tm);if(t>=0)hits.push({z,t})}
  if(P.tk&&!P.tk.gone){const k=P.tk,t=slab(x,y,dx,dy,tm,k.x-5,k.x+5,(k.y||FY)-19,(k.y||FY)+2);if(t>=0)hits.push({k,t})}
  if(room&&room.tg)for(const g of room.tg){if(g.off)continue;const t=slab(x,y,dx,dy,tm,g.x-g.w/2,g.x+g.w/2,g.y-g.h,g.y);if(t>=0)hits.push({q:g,t})}
  hits.sort((a,b)=>a.t-b.t);
  let end=tm,n=0,zs=0;
  for(const h of hits){const hx=x+dx*h.t,hy=y+dy*h.t;if(h.k){hitTank(h.k);sparks(hx,hy,6);end=h.t;env=false;break}
   if(h.q){sparks(hx,hy,3);h.q.hit(h.q,hx,hy,dm);if(h.q.thru)continue;end=h.t;env=false;break}
-  const z=h.z,head=z.st!=='down'&&hy<z.y-z.h+z.t.hh-.5,h0=z.hp;
+  const z=h.z,head=isHead(z,hy),h0=z.hp;
   hitZ(z,dm*(head?(P.pk.crit?3:2):1),head,sgn(dx)*kb,hx+dx*3,hy);if(z.dead||z.hp<h0)hitFx(z,hx,hy,a,dm,q);if(z.dead&&q.bn)trick(z);
   if(++n>pr){end=h.t;env=false;zs=1;break}}
  const ex=x+dx*end,ey=y+dy*end;
@@ -189,7 +193,8 @@ function updP(dt){
   if(!room)for(const t of cur.tanks)if(!t.gone&&Math.abs(t.x-wx)<8&&Math.abs((t.y||FY)-9-wy)<13&&Math.abs(t.x-P.x)>8)P.tk=t}
  else{// fire pad or keyboard: shoots straight ahead, dragging the pad (or I / K) tilts the gun
   want=!!(ctrl.F||keys.KeyJ||keys.KeyX);let el=(keys.KeyK?.42:0)-(keys.KeyI?.42:0);
-  if(stk.on){const u=US/DPR,x=stk.dx*u,y=stk.dy*u;if(Math.abs(x)>15)setFace(sgn(x));if(Math.abs(y)>4)el=Math.atan2(y,Math.max(Math.abs(x),36))}// in CSS px: the same feel on every screen
+  // sideways turns him round, but only when the thumb really goes sideways
+  if(stk.on){const u=US/DPR,x=stk.dx*u,y=stk.dy*u;if(Math.abs(x)>16&&Math.abs(x)>Math.abs(y)*.8)setFace(sgn(x));stk.t+=dt;el=stk.l=clamp(stk.b+padE(y),-1.1,1.1)}else if(touchUI&&T-stk.off<PADK)el=stk.k;
   if(mv&&!want)setFace(mv);
   P.tl+=(clamp(el,-1.1,1.1)-P.tl)*Math.min(1,dt*20);P.a=P.face>0?P.tl:Math.PI-P.tl;
   if(!room&&P.tl>.07)for(const t of cur.tanks){const d=(t.x-P.x)*P.face,y=P.y-16+Math.tan(P.tl)*d;if(!t.gone&&d>8&&y>(t.y||FY)-19&&y<(t.y||FY)+2&&(!P.tk||d<(P.tk.x-P.x)*P.face))P.tk=t}}
@@ -242,7 +247,8 @@ function doorSpawn(type,minD=60,maxD=240){
  const d=pick(ds);d.ot=1.5;d.pend=type;S.door(d);
 }
 function edgeSpawn(type){mkZ(type||ztype(),P.x>MID?CX0+10:CX1-10,true)}
-function updDoors(dt){for(const d of cur.doors){if(d.kn>0)d.kn-=dt;if(d.ot>0){d.ot-=dt;d.op=d.ot>1.2?(1.5-d.ot)/.3:d.ot>.3?1:Math.max(0,d.ot/.3);if(d.pend&&d.ot<1.2){const z=mkZ(d.pend,d.x+11,true);if(d.po){Object.assign(z,d.po);d.po=null}d.pend=null}}else d.op=0}}
+function updDoors(dt){for(const d of cur.doors){if(d.kn>0)d.kn-=dt;if(d.ot>0){d.ot-=dt;d.op=d.ot>1.2?(1.5-d.ot)/.3:d.ot>.3?1:Math.max(0,d.ot/.3)}else d.op=0;
+ if(d.pend&&!(d.ot>=1.2)){const z=mkZ(d.pend,d.x+11,true);if(d.po){Object.assign(z,d.po);d.po=null}d.pend=null}}}// also when the door was smashed in the meantime: whoever stood behind it still comes out
 // is any light touching it? (torch, flare, explosion, lightning, working lamps)
 function lightOn(z){
  if(flash>.3)return true;

@@ -52,12 +52,15 @@ const ammoCol=()=>{const o=P.own[P.g],mag=magOf(P.g);return o.m===0?'#ff5a4a':o.
 const PLAYS=new Set(['play','stairs','busy','ride']);
 // ---- what a gun can do, in words and bars (bag, shop, armory and the card for a new gun) ----
 const gDmg=g=>Math.round(GUNS[g].dmg*10*dmgMul());
-function gStat(g){const q=GUNS[g],fl=q.ty==='flame',gl=q.ty==='gl',nz=q.nz*q.rate;return[
+// how loud: a little loudspeaker with up to five bars, on every picture of a gun
+const LDN=['SILENT','QUIET','MEDIUM','LOUD','VERY LOUD','DEAFENING'],LDC=['#7ac05a','#7ac05a','#d8c84a','#ffb03a','#ff7a3a','#ff4a34'],LDW={3:'- NOW AND THEN ONE COMES TO LOOK',4:'- EVERY FEW SHOTS ONE COMES TO LOOK',5:'- EVERY ZOMBIE ON THE FLOOR HEARS IT'};
+function loudI(x,y,g,on=1){const l=GUNS[g].lv,c=on?LDC[l]:'#6a7080';x=Math.round(x);y=Math.round(y);R(x-2,y-2,27,11,'rgba(6,7,9,.72)');R(x,y+2,2,3,c);R(x+2,y+1,1,5,c);R(x+3,y,1,7,c);for(let i=0;i<5;i++)R(x+7+i*3,y+4-i,2,3+i,i<l?c:'#363a42')}
+function gStat(g){const q=GUNS[g],fl=q.ty==='flame',gl=q.ty==='gl';return[
  ['DAMAGE',fl?'BURNS':gDmg(g)+(q.pel>1?' X '+q.pel:''),clamp(Math.sqrt((fl?3.4:q.dmg*q.pel)/16),.1,1),'#ff6a4a'],
  ['FIRE RATE',fl?'STREAM':q.rate.toFixed(1)+' / S',fl?1:clamp(Math.sqrt(q.rate/13),.1,1),'#ffb84a'],
  ['RANGE',gl?'LOBBED':q.rng>400?'VERY LONG':q.rng>310?'LONG':q.rng>200?'MEDIUM':'SHORT',gl?.62:clamp(q.rng/460,.15,1),'#7ac8e8'],
  ['MAGAZINE',String(magOf(g)),clamp(Math.sqrt(q.mag/120),.1,1),'#d8c070'],
- ['NOISE',nz<.06?'SILENT':nz<.15?'LOW':nz<.22?'MEDIUM':'LOUD',clamp(nz/.3,.06,1),'#c88ae0']]}
+ ['NOISE',LDN[q.lv],clamp(q.lv/5,.06,1),LDC[q.lv]]]}
 function statBar(x,y,w,v,c,h=5){x=Math.round(x);y=Math.round(y);w=Math.round(w);R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'#24272e');R(x+1,y+1,Math.max(1,Math.round((w-2)*v)),h-2,c);R(x+1,y+1,Math.max(1,Math.round((w-2)*v)),1,'rgba(255,255,255,.3)')}
 
 function gadget(){// one line per building: the thing you have to look after
@@ -92,8 +95,9 @@ function infBar(x,y,w,h){const q=infP()/100,fv=clamp(P.fv/P.mhp,0,1-q),W=w-2,a=M
  R(x,y,w,h,'#000');R(x+1,y+1,W,h-2,'#1d2217');if(b>a)R(x+1+a,y+1,b-a,h-2,Math.sin(T*14)>0?'#8a9a34':'#566324');
  R(x+1,y+1,a,h-2,infC());if(a)R(x+1,y+1,a,1,'rgba(255,255,255,.35)');for(const t of [.25,.5,.75])R(x+1+Math.round(W*t),y+1,1,h-2,'rgba(0,0,0,.6)')}
 // ---- how loud you are: full means a horde ----
-function noiseBar(x,y,w,h){const q=run.nz,n=Math.floor(w/4),on=Math.round(n*q),hot=q>.68;
- for(let i=0;i<n;i++){const k=2+Math.round((h-2)*i/(n-1)),c=i<on?(i/n>.68?(hot&&Math.sin(T*18)>0?'#ff8a5a':'#ff4a34'):i/n>.4?'#ffc23a':'#7ac05a'):'#2b2e35';R(x+i*4,y+h-k,3,k,c)}}
+// (the dim part is what the next shot of the gun in your hands will add)
+function noiseBar(x,y,w,h){const q=run.nz,n=Math.floor(w/4),on=Math.round(n*q),hot=q>.68,nx=G().lv>2&&P.rl<=0?Math.round(n*Math.min(1,q+G().nz*shotK())):on;
+ for(let i=0;i<n;i++){const k=2+Math.round((h-2)*i/(n-1)),c=i<on?(i/n>.68?(hot&&Math.sin(T*18)>0?'#ff8a5a':'#ff4a34'):i/n>.4?'#ffc23a':'#7ac05a'):i<nx?(i/n>.68?'#8a3428':i/n>.4?'#7a6230':'#43603a'):'#2b2e35';R(x+i*4,y+h-k,3,k,c)}}
 const speaker=(x,y,c)=>{R(x,y+2,2,3,c);R(x+2,y+1,1,5,c);R(x+3,y,1,7,c);R(x+5,y+2,1,3,c);R(x+7,y+1,1,5,c)};
 
 function drawHUD(){
@@ -151,16 +155,24 @@ function drawPrompt(){
  if(touchUI){for(let i=0;i<5;i++){R(x-5+i,y-6+i+b,11-i*2,1,'#000');if(i<4)R(x-4+i,y-6+i+b,9-i*2,1,bad?'#ff6a5a':GLD)}if(bad)T7(lab,x,y+1,'#ff6a5a',1);return}
  key('E',x-5,y-13+b,bad?'#ff6a5a':'#fff');T7(lab,x,y+1,bad?'#ff6a5a':WHT2,1)}
 
-// nothing aims for you: a dotted line shows where the barrel points
-function drawAim(){if(state!=='play'||P.dead||TRN||useMouse&&!touchUI)return;const c=Math.cos(P.a),s=Math.sin(P.a),r=Math.min(130,G().rng||130),hot=ctrl.F||tap.on||keys.KeyJ||keys.KeyX;
- for(let d=20;d<r;d+=7){const x=P.x+c*d,y=P.y-16+s*d;if(y>FY+2||y<CEIL)break;bx.globalAlpha=(hot?.85:.42)*(1-d/r*.75);R(uX(x),uY(y),1,1,'#ffe9b0')}bx.globalAlpha=1}
+// nothing aims for you: a dotted line shows where the barrel points and what it would hit right now, red for a head
+function aimEnd(){const g=G(),c=Math.cos(P.a),s=Math.sin(P.a),pts=[],see=z=>!z.dead&&z.al>.3&&z.st!=='lurk'&&(z.type==='heart'||!inDark(z.x));let e=null;
+ if(g.ty==='gl'){let x=P.x+c*g.mz,y=P.y-16+s*g.mz,vx=c*320+P.vx*.3,vy=s*320-45,l=0;const h=1/90;for(let i=0;i<220&&!e;i++){vy+=300*GV()*h;x+=vx*h;y+=vy*h;l+=Math.hypot(vx,vy)*h;if(l>=6){l-=6;pts.push([x,y])}if(Z.some(z=>see(z)&&Math.abs(x-z.x)<z.t.w/2+2&&y>z.y-zh(z)&&y<z.y))e=[x,y,1];else if(y>=FY-1||y<CEIL+1||x<W0-2||x>W1+2)e=[x,y,0]}}
+ else{const x=P.x+c*4,y=P.y-16+s*4;let tm=Math.min(g.rng+g.mz,210),z1=null;if(s>.001)tm=Math.min(tm,(FY+1-y)/s);else if(s<-.001)tm=Math.min(tm,(CEIL-y)/s);if(c>.001)tm=Math.min(tm,(W1+2-x)/c);else if(c<-.001)tm=Math.min(tm,(W0-2-x)/c);
+  for(const z of Z){if(!see(z))continue;const t=zSlab(z,x,y,c,s,tm);if(t>=0){tm=t;z1=z}}
+  for(let d=16;d<tm-2;d+=6)pts.push([x+c*d,y+s*d]);e=[x+c*tm,y+s*tm,z1?isHead(z1,y+s*tm)?2:1:P.tk?1:0]}
+ return[pts,e]}
+function drawAim(){if(state!=='play'||P.dead||TRN||P.cp||P.gb||P.hid||useMouse&&!touchUI)return;const hot=ctrl.F||tap.on||keys.KeyJ||keys.KeyX,[pts,e]=aimEnd(),n=pts.length,q=hot?1:.62;
+ pts.forEach(([x,y],i)=>{bx.globalAlpha=q*(e&&e[2]?1-.45*i/n:Math.max(.06,1-1.1*i/n));R(uX(x),uY(y),1,1,'#ffe9b0')});
+ if(e&&e[2]){const x=Math.round(uX(e[0])),y=Math.round(uY(e[1])),c=e[2]>1?'#ff5a48':'#fff',g=e[2]>1&&hot?1:2;bx.globalAlpha=q;for(const [a,b,w,h] of [[-g-3,0,3,1],[g+1,0,3,1],[0,-g-3,1,3],[0,g+1,1,3]]){R(x+a,y+b+1,w,h,'rgba(0,0,0,.6)');R(x+a,y+b,w,h,c)}R(x,y,1,1,c)}
+ bx.globalAlpha=1}
 // names over guns lying around and over your head after a swap
 function drawLabels(){if(state!=='play'||P.dead)return;
  for(const p of PK)if(p.k==='gun'&&Math.abs(p.x-P.x)<90){const x=uX(p.x),y=uY(p.y-22)+Math.round(Math.sin(T*4));T7(GUNS[p.g].n,x,y-8,GLD,1);text(bx,'DAMAGE '+(GUNS[p.g].ty==='flame'?'BURNS':gDmg(p.g)+(GUNS[p.g].pel>1?' X '+GUNS[p.g].pel:'')),x,y+2,WHT2,1,1,'#000')}
  if(P.nm>0&&!newG){bx.globalAlpha=Math.min(1,P.nm*2.5);T7(G().n,uX(P.x),uY(FY-45),GLD,1);bx.globalAlpha=1}}
 // a card for every gun you get: name, damage and what is special about it
 function drawNewGun(){if(!newG||state!=='play'||P.dead)return;const g=newG.id,t=newG.t,a=t<.15?t/.15:t>3.7?Math.max(0,(4.2-t)/.5):1,w=Math.min(212,UW-12),h=62,x=Math.round((UW-w)/2),y=Math.round(sT+(PORT?6:4)-(1-Math.min(1,t/.15))*8),S2=gStat(g);bx.globalAlpha=a;
- R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'rgba(16,18,22,.95)');R(x+1,y+1,w-2,1,GLD);tray(x+4,y+5,96,36);picIn('b_'+g,x+4,y+5,96,36);T7(GUNS[g].n,x+52,y+46,GLD,1);
+ R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'rgba(16,18,22,.95)');R(x+1,y+1,w-2,1,GLD);tray(x+4,y+5,96,36);picIn('b_'+g,x+4,y+5,96,36);loudI(x+75,y+31,g);T7(GUNS[g].n,x+52,y+46,GLD,1);
  T7('NEW GUN',x+w-5,y+5,GRNC,2);S2.slice(0,2).forEach((s,i)=>{const yy=y+17+i*11;text(bx,s[0],x+106,yy,GRY,1);T7(String(s[1]),x+w-5,yy-1,WHT2,2);statBar(x+106,yy+6,w-111,s[2],s[3],3)});
  GUNS[g].tr.forEach((s,i)=>text(bx,'+ '+s,x+106,y+42+i*8,'#c8e08a',1));bx.globalAlpha=1}
 function drawBanner(){
@@ -198,7 +210,7 @@ function ammoRow(g,x,y,w){const r=P.own[g]?P.own[g].r:0,q=GUNS[g].max,s=r+'/'+q,
 // one gun: its picture, its name and how hard it hits. A gun you have shows its bullets, and the strip below sells more of them
 function gunCard(it,x,y,w,h,i,foot){
  const g=it.gun,ow=it.own,hov=!touchUI&&inR(mouse,{x,y,w,h}),S2=gStat(g),fh=h>=78?14:12,g2=h>=78?3:2,av=h-fh-16-g2,am=ow&&it.am;let n=av>=33||am?1:0;while(n&&n<3&&av-n*7-5>=32)n++;const tr=am?0:clamp(Math.floor((av-n*7+2-40-3)/9),0,2),ph=Math.min(40,av-n*7+2-(tr?tr*9+3:0));
- card(x,y,w,h,hov,GLD);tray(x+3,y+3,w-6,ph,ow?'#3f5a48':'#525966',ow?'#22342a':'#2a2f37');picIn('b_'+g,x+3,y+3,w-6,ph,ph<36?2:3);digit(i,x+4,y+4);
+ card(x,y,w,h,hov,GLD);tray(x+3,y+3,w-6,ph,ow?'#3f5a48':'#525966',ow?'#22342a':'#2a2f37');picIn('b_'+g,x+3,y+3,w-6,ph,ph<36?2:3);digit(i,x+4,y+4);loudI(x+w-28,y+ph-6,g);
  T7(gunN(g,w-8),x+w/2,y+ph+6,ow?'#a8e8b4':WHT2,1);const by=y+ph+13+g2;
  for(let k=0;k<n;k++){if(am&&!k){ammoRow(g,x+5,by,w-10);continue}const j=am?k-1:k,s=S2[j];text(bx,['DAMAGE','SPEED','RANGE'][j],x+5,by+k*7,'#a8adb6',1);statBar(x+32,by+k*7,w-37,s[2],s[3])}
  for(let k=0;k<tr;k++)text(bx,'+ '+GUNS[g].tr[k],x+5,by+n*7+2+k*9,'#c8f08a',1);
@@ -236,9 +248,9 @@ function drawBag(){
  const cw=PORT?UW-12:Math.min(210,Math.round(UW*.5)),ch=PORT?Math.min(212,UH-hd-138):UH-hd-9,cx0=PORT?6:UW-6-cw,cy=hd+4;panel(cx0,cy,cw,ch);
  const ph=cw>=150&&ch>=(PORT?200:168)?66:Math.min(46,Math.max(38,ch*.26|0));tray(cx0+4,cy+4,cw-8,ph,own?'#5a6270':'#30343c',own?'#2c323b':'#1c1f24');picIn('b_'+g,cx0+4,cy+4,cw-8,ph,4,own?0:1);if(own&&!q.inf&&cw-8-pf(fitN('b_'+g,cw-16,ph-8)).w>=64)picIn('b_am_'+g,cx0+cw-34,cy+4+ph-34,30,34,3);if(!own)lock(Math.round(cx0+cw/2)-3,Math.round(cy+ph/2));
  let y=cy+ph+9;const nk=ch>=180&&tw7(q.n,2)<cw-60?2:1;T7(q.n,cx0+6,y,own?WHT2:'#9aa0aa',0,nk);T7(inH?'IN HAND':own?(infG(g)?'NO LIMIT':'AMMO '+o.m+' / '+o.r):'$'+q.price,cx0+cw-6,y+(nk-1)*3,inH?GRNC:own?'#d8c070':ORG,2);y+=7*nk+5;
- const st=gStat(g),bh=mH(17),left=cy+ch-bh-6-y,tl=q.tr.length*10,rh=clamp(Math.floor((left-tl-2)/5),7,13);
+ const st=gStat(g),bh=mH(17),left=cy+ch-bh-6-y,tl=q.tr.length*10+(LDW[q.lv]?10:0),rh=clamp(Math.floor((left-tl-2)/5),7,13);
  st.forEach((s,i)=>{const yy=y+i*rh;if(yy+7>cy+ch-bh-5)return;T7(s[0],cx0+6,yy,'#a8adb6');statBar(cx0+68,yy+1,cw-68-62,s[2],own?s[3]:'#5c616b');T7(String(s[1]),cx0+cw-6,yy,WHT2,2)});y+=5*rh+2;
- q.tr.forEach((s,i)=>{const yy=y+i*10;if(yy+7<=cy+ch-bh-4)T7('+ '+s,cx0+6,yy,own?'#c8e08a':'#8a927a')});
+ q.tr.map(s=>'+ '+s).concat(LDW[q.lv]||[]).forEach((s,i)=>{const yy=y+i*10,bad=s[0]==='-';if(yy+7<=cy+ch-bh-4)tw7(s)>cw-12?text(bx,s,cx0+6,yy+1,own?bad?'#ff9a7a':'#c8e08a':bad?'#9a7a70':'#8a927a',1):T7(s,cx0+6,yy,own?bad?'#ff9a7a':'#c8e08a':bad?'#9a7a70':'#8a927a')});
  const rdy=own&&hasB(g);btn(cx0+4,cy+ch-bh-4,cw-8,bh,inH?'IN YOUR HANDS':rdy?'EQUIP':own?'NO BULLETS LEFT':'BUY IT FROM A TRADER : $'+q.price,()=>{if(rdy){setGunNow(g);closeUI()}},{grn:rdy&&!inH,dis:!rdy||inH});
  // the nine slots
  const gx=6,gw=PORT?UW-12:UW-18-cw,gy=PORT?cy+ch+5:cy,gh=PORT?UH-gy-5:ch,sw=Math.floor((gw-8)/3),sh=Math.floor((gh-8)/3);

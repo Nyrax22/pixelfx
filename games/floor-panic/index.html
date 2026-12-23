@@ -228,6 +228,8 @@ function synthLib(){
   ar:[4,i=>fin(gun({cr:1.1,bt:.0005,bd:.085,b0:8200,b1:480,cf:1750,cq:1.3,ca:1.15,t0:185,t1:60,td:.075,ta:1,k:3.1,wet:.26,rt:.42,len:.12,mech:[[.04,1.3,.08]]}))],
   rifle:[2,i=>fin(gun({cr:1.6,bt:.0006,bd:.15,b0:9000,b1:260,cf:1250,cq:.9,ca:1,t0:170,t1:46,td:.14,ta:1.15,k:3.6,wet:.42,rt:1.3,sz:1.35,dk:2600,len:.56,echo:[[.105,.2,1800],[.21,.11,1200]],mech:[[.3,.9,.11],[.33,1.2,.07],[.42,.85,.14],[.445,1.1,.08]]}))],
   lmg:[4,i=>fin(gun({cr:1.1,bt:.0009,bd:.095,b0:6400,b1:300,cf:900,cq:1,ca:1.2,t0:160,t1:50,td:.09,ta:1.25,k:3.6,wet:.22,rt:.4,len:.11,mech:[[.03,1,.12],[.055,1.7,.06]]}))],
+  // what a strong gun leaves behind: the shot rolls through stairwells and empty halls
+  tail:[2,i=>{const o=B(.55);add(o,env(lp(noise(.34),glide(2400,260,.22)),.006,.2),0,1);add(o,env(bn(.4,240,.7),.004,.26),0,.7);add(o,env(osc(.4,glide(92,38,.22)),.004,.24),0,.8);drv(o,1.6);const w=verb(o,1.1,2.3,2.2,1300,.045),q=lp(o.slice(),620);for(const [t,v] of [[.17+i*.035,.55],[.36+i*.02,.34],[.62,.18],[.93,.09]])add(w,q,t,v);return fin(w,.35,48)}],
   gl:[2,i=>{const o=B(.5);add(o,modes(.4,[[118,.2,1],[207,.15,.7],[334,.1,.45],[520,.05,.25]],0));add(o,env(lp(noise(.2),glide(1500,220,.14),1),.002,.15),0,.9);add(o,env(osc(.3,glide(240,78,.12)),.002,.2),0,.8);drv(o,1.8);add(o,clack(.55),.2,.12);return fin(verb(o,.4,.7,1.1,1500))}],
   flm:[1,i=>{const d=2.4,o=lp(noise(d),t=>900+520*Math.sin(t*37+2*Math.sin(t*13)),.8),h=hp(noise(d),4200),b=bp(brown(d),150,1);let k=1,g=1;for(let j=0;j<o.length;j++){if(!(j%700))g=rr(.5,1.25);k+=(g-k)*.004;o[j]=(o[j]*1.3+h[j]*.2+b[j]*.35)*k}return loop(drv(o,1.4),.4)}],
   ign:[1,i=>{const o=env(lp(noise(.5),path(0,400,.09,3200,.5,500),1),.05,.42);add(o,env(hp(noise(.05),3500),.001,.03),0,.4);return fin(o)}],
@@ -380,7 +382,7 @@ let AC=null,adOn=false;
 const AU={b:{},q:{},lp:{},n:0,k:0,mt:0,mi:0,fl:0,fi:0,ring:0,far:6,cgh:9,fr:18000,left:-1};
 // how loud, how much the pitch wanders, seconds before the same sound may come again, how many at once
 const MIXT={_:[.35,.04,.05,3],
- pistol:[.38,.03,.02,5],smg:[.32,.05,.02,6],magnum:[.74,.03,.05,3],shotgun:[.8,.03,.05,3],ar:[.42,.04,.02,6],rifle:[.74,.03,.05,3],lmg:[.42,.04,.02,6],gl:[.72,.04,.05,3],ign:[.35,.06,.3,1],empty:[.22,.05,.1,2],rel:[.26,.04,.1,2],reld:[.3,.04,.1,2],shell:[.24,.05,.08,4],swap:[.2,.05,.05,2],cock:[.4,.02,.1,1],
+ pistol:[.32,.03,.02,5],smg:[.3,.05,.02,6],magnum:[.78,.03,.05,3],shotgun:[.96,.03,.05,3],ar:[.5,.04,.02,6],rifle:[.94,.03,.05,3],lmg:[.6,.04,.02,6],gl:[1,.04,.05,3],tail:[.3,.05,.2,3],ign:[.35,.06,.3,1],empty:[.22,.05,.1,2],rel:[.26,.04,.1,2],reld:[.3,.04,.1,2],shell:[.24,.05,.08,4],swap:[.2,.05,.05,2],cock:[.4,.02,.1,1],
  hit:[.36,.09,.028,5],hitp:[.3,.09,.028,4],hitc:[.42,.09,.028,4],head:[.6,.05,.035,4],zdie:[.42,.08,.05,4],fizz:[.16,.1,.07,4],thk:[.35,.08,.04,4],ping:[.12,.1,.035,4],fuse:[.2,.08,.06,4],
  bark:[.46,.06,.12,2],whine:[.24,.05,.3,2],growl:[.34,.05,.3,2],yelp:[.36,.05,.3,1],
  groan:[.32,.07,.25,3],snarl:[.38,.08,.2,3],brute:[.44,.05,.3,2],gurg:[.32,.08,.25,2],grr:[.4,.06,.3,2],lurk:[.4,.06,.8,2],shade:[.38,.08,.15,3],wail:[.5,.05,.4,2],scream:[.6,.04,.4,1],roar:[.85,.05,.4,2],giggle:[.34,.06,.35,2],squeak:[.16,.12,.06,4],horde:[.8,.03,1.5,1],
@@ -441,6 +443,7 @@ Object.assign(S,{
  combo(n){snd('combo',null,{r:Math.pow(2,Math.min(9,n-2)*2/12)})},
  note(f,k=1,dl=0){snd('mbx',null,{r:f/783.99,v:k,dl})},
  flame(){if(AU.fl<=0)snd('ign');AU.fl=.26},
+ tail(l){snd('tail',null,{v:[0,0,0,.45,.85,1.1][l]});if(l>3)duck(.5,.12)},
  fire(){AU.fi=.8},
  rel(){const g=P&&P.g,t=P?P.rlMax:1;if(g==='shotgun'||g==='launcher')for(let i=0;i<4;i++)snd('shell',null,{dl:.12+i*t*.2,r:g==='launcher'?.72:1});else snd('rel',null,{r:g==='lmg'||g==='flamer'?.76:g==='pistol'||g==='magnum'?1.1:1})},
  reld(){const g=P&&P.g;if(g==='shotgun'||g==='launcher')snd('cock',null,{v:.75});else snd('reld',null,{r:g==='lmg'||g==='flamer'?.78:g==='pistol'?1.12:1})},
@@ -802,7 +805,13 @@ let ELF=null;function elevLeaf(){if(ELF)return ELF;const p=new Paint(28,98,rng(5
 const keys={},kp={},mouse={x:0,y:0,down:false,in:false},ptr=new Map();
 let useMouse=false,ctrl={L:0,R:0,J:0,W:0,E:0,F:0,T:0,M:0,Q:0},btns=[],TC=[],jPress=false;
 // stk: the fire pad (drag it to tilt the gun), tap: a finger held on the scene itself. Nothing is ever aimed for the player
-const stk={on:0,ox:0,oy:0,dx:0,dy:0},tap={on:0,x:0,y:0};
+const stk={on:0,ox:0,oy:0,dx:0,dy:0,b:0,l:0,k:0,t:0,off:-9},tap={on:0,x:0,y:0};
+// the fire pad is a slider: up and down tilts the gun, a hair's breadth at a time near the middle and faster further out. y in CSS px, the same feel on every screen
+const padE=y=>{const a=Math.max(0,Math.abs(y)-3);return sgn(y)*(.5*a+.013*a*a)*Math.PI/180};
+// whoever taps shot by shot does not start from the middle every time: a tilt that was held stays for a moment (b: where this touch started, k: what was held last)
+const PADK=.7;
+function padOn(p){if(T-stk.off>PADK)stk.k=0;stk.on=1;stk.ox=p.x;stk.oy=p.y;stk.dx=stk.dy=0;stk.b=stk.l=stk.k;stk.t=0}
+function padOff(){if(!stk.on)return;stk.on=0;if(stk.t>.25)stk.k=stk.l;stk.off=T}
 const PREV=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','PageUp','PageDown','Home','End'];// the page around the game must not scroll
 addEventListener('keydown',e=>{if(PREV.includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;kp[e.code]=true;initAudio()});
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -826,7 +835,7 @@ cv.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'&&state!=='play'&&state!=='pad'){let b=null,bd=7;for(const q of btns){const d=Math.hypot(Math.max(q.x-p.x,0,p.x-q.x-q.w),Math.max(q.y-p.y,0,p.y-q.y-q.h));if(d<bd&&!q.dis){bd=d;b=q}}if(b){press(b);return}}
  if(state==='pad'){padDown(p,e.pointerId);return}
  const c=ctrlAt(p);
- if(c){ptr.set(e.pointerId,c);ctrl[c]=1;vib(6);if(c==='F'){stk.on=1;stk.ox=p.x;stk.oy=p.y;stk.dx=stk.dy=0}else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();else if(c==='Q')askReload();return}
+ if(c){ptr.set(e.pointerId,c);ctrl[c]=1;vib(6);if(c==='F')padOn(p);else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();else if(c==='Q')askReload();return}
  if(e.pointerType==='touch'&&state==='play'&&p.y>sT&&p.y<sB){ptr.set(e.pointerId,'A');tap.on=1;tap.x=p.x;tap.y=p.y;return}
  if(e.pointerType==='mouse'&&e.button===0)mouse.down=true;
  if(e.pointerType==='mouse'&&e.button===2)throwFlare();
@@ -836,7 +845,7 @@ cv.addEventListener('pointermove',e=>{const p=toB(e);if(e.pointerType==='mouse')
  const c=ptr.get(e.pointerId);if(c==='A'){tap.x=p.x;tap.y=p.y}
  if(c==='F'){let x=p.x-stk.ox,y=p.y-stk.oy;const l=Math.hypot(x,y);const m=56*DPR/US;if(l>m){x*=m/l;y*=m/l;stk.ox=p.x-x;stk.oy=p.y-y}stk.dx=x;stk.dy=y}
  if(c==='L'||c==='R'){const n=walkAt(p,c);if(n!==c){ctrl[c]=0;ctrl[n]=1;ptr.set(e.pointerId,n)}}});
-function pUp(e){if(PADS.pid===e.pointerId){PADS.pid=null;PADS.mv=0;save()}const c=ptr.get(e.pointerId);if(c){if(c==='F')stk.on=0;if(c==='A')tap.on=0;else ctrl[c]=0;ptr.delete(e.pointerId)}if(e.pointerType==='mouse'&&e.button===0)mouse.down=false}
+function pUp(e){if(PADS.pid===e.pointerId){PADS.pid=null;PADS.mv=0;save()}const c=ptr.get(e.pointerId);if(c){if(c==='F')padOff();if(c==='A')tap.on=0;else ctrl[c]=0;ptr.delete(e.pointerId)}if(e.pointerType==='mouse'&&e.button===0)mouse.down=false}
 addEventListener('pointerup',pUp);addEventListener('pointercancel',pUp);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')mouse.in=false});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(state==='play')swapGun(e.deltaY>0?1:-1)},{passive:false});
@@ -1173,16 +1182,17 @@ function wallBreak(x){const s=scn(),g=dg(),g2=s.g2,X=Math.round(x*RS-s.ox),y0=60
  for(let i=0;i<60;i++){const q=rnd(-60,60),w=2+(Math.random()*7|0);rrg(g,X+q,WB+3+Math.random()*24,w,1+(Math.random()*4|0),pick(['#6e665c','#4c4640','#857a6c','#352f2c']),1)}}
 // ================= guns, player, the dead =================
 // nz: noise per shot, bl/bw: how fast and how far holding the trigger spreads the shots, tr: what the bag and the shop say about it, hv: breaks doors
+// lv: how loud it is to the ear (0 to 5), hr: how far it wakes them, dr: how much of an uninvited guest one shot brings along. The stronger, the louder (bang() in waves.js)
 const GUNS={
- pistol:{n:'PISTOL',ds:'NEVER RUNS DRY',tr:['NEVER RUNS DRY','EASY TO AIM'],nz:.034,bl:.13,bw:.09,mz:11.8,dmg:2,rate:3.6,mag:12,rel:.9,spr:.025,rng:300,kb:40,pel:1,pr:0,inf:1,snd:'pistol',sh:1,fl:.8},
- smg:{n:'SMG',ds:'VERY FAST',tr:['VERY FAST','KICKS WHEN SPRAYED'],nz:.021,bl:.1,bw:.13,mz:15.9,dmg:1.35,rate:10,mag:30,rel:1.4,spr:.07,rng:260,kb:18,pel:1,pr:0,max:240,snd:'smg',price:90,ap:20,sh:.6,fl:.8},
- magnum:{n:'MAGNUM',ds:'HEAVY ROUND',tr:['HEAVY ROUND','SMASHES DOORS'],nz:.085,bl:.3,bw:.08,mz:15.5,dmg:6,rate:2.1,mag:6,rel:1.5,spr:.012,rng:340,kb:75,pel:1,pr:1,max:42,snd:'magnum',price:120,ap:22,sh:3.5,fl:1.4,th:3,hv:2},
- shotgun:{n:'SHOTGUN',ds:'CLOSE RANGE',tr:['6 PELLETS A SHOT','DEADLY UP CLOSE'],nz:.15,bl:.1,bw:.05,mz:18.2,dmg:1.7,rate:1.25,mag:6,rel:1.7,spr:.16,rng:165,kb:26,pel:6,pr:0,max:42,snd:'shotgun',price:140,ap:24,sh:3,fl:1.5,th:3,hv:1.2},
- ar:{n:'ASSAULT RIFLE',ds:'ALL-ROUNDER',tr:['GOOD AT EVERYTHING','STEADY IN BURSTS'],nz:.028,bl:.085,bw:.11,mz:19.1,dmg:2.3,rate:8.5,mag:30,rel:1.5,spr:.04,rng:340,kb:24,pel:1,pr:0,max:210,snd:'ar',price:220,ap:28,sh:.9,fl:1},
- rifle:{n:'HUNTING RIFLE',ds:'PIERCES 3',tr:['GOES THROUGH 3','LONGEST RANGE'],nz:.11,bl:.3,bw:.05,mz:20.4,dmg:7,rate:1.7,mag:8,rel:1.5,spr:.004,rng:460,kb:90,pel:1,pr:2,max:56,snd:'rifle',price:230,ap:30,sh:2,fl:1.2,th:3,hv:2},
- flamer:{n:'FLAMER',ds:'BURNS CROWDS',tr:['SETS THEM ON FIRE','NEARLY SILENT'],nz:.002,bl:0,bw:0,ty:'flame',mz:17.6,dmg:.4,rate:22,mag:120,rel:2,spr:.13,rng:100,kb:5,pel:1,pr:0,max:480,snd:'flame',price:260,ap:30,sh:.15},
- lmg:{n:'MACHINE GUN',ds:'90 ROUND BELT',tr:['90 ROUND BELT','HEAVY: YOU WALK SLOWER'],nz:.022,bl:.055,bw:.14,mz:20.5,dmg:2,rate:13,mag:90,rel:3,spr:.075,rng:320,kb:20,pel:1,pr:1,max:360,snd:'lmg',price:330,ap:36,sh:1.1,slow:.74,fl:1.2},
- launcher:{n:'LAUNCHER',ds:'EXPLODES',tr:['EXPLODES ON IMPACT','VERY LOUD'],nz:.28,bl:0,bw:0,ty:'gl',mz:17,dmg:16,rate:1.1,mag:4,rel:2.2,spr:.02,rng:0,kb:130,pel:1,pr:0,max:24,snd:'gl',price:360,ap:40,sh:2.5,th:3,fl:.8,hv:9},
+ pistol:{n:'PISTOL',ds:'NEVER RUNS DRY',tr:['NEVER RUNS DRY','EASY TO AIM'],nz:.034,lv:1,hr:190,bl:.13,bw:.09,mz:11.8,dmg:2,rate:3.6,mag:12,rel:.9,spr:.025,rng:300,kb:40,pel:1,pr:0,inf:1,snd:'pistol',sh:1,fl:.8},
+ smg:{n:'SMG',ds:'VERY FAST',tr:['VERY FAST','KICKS WHEN SPRAYED'],nz:.022,lv:2,hr:230,bl:.1,bw:.13,mz:15.9,dmg:1.35,rate:10,mag:30,rel:1.4,spr:.07,rng:260,kb:18,pel:1,pr:0,max:240,snd:'smg',price:90,ap:20,sh:.6,fl:.8},
+ magnum:{n:'MAGNUM',ds:'HEAVY ROUND',tr:['HEAVY ROUND','SMASHES DOORS'],nz:.11,lv:3,hr:330,dr:.19,bl:.3,bw:.08,mz:15.5,dmg:6,rate:2.1,mag:6,rel:1.5,spr:.012,rng:340,kb:75,pel:1,pr:1,max:42,snd:'magnum',price:120,ap:22,sh:3.5,fl:1.4,th:3,hv:2},
+ shotgun:{n:'SHOTGUN',ds:'CLOSE RANGE',tr:['6 PELLETS A SHOT','DEADLY UP CLOSE'],nz:.18,lv:4,hr:380,dr:.26,bl:.1,bw:.05,mz:18.2,dmg:1.7,rate:1.25,mag:6,rel:1.7,spr:.16,rng:165,kb:26,pel:6,pr:0,max:42,snd:'shotgun',price:140,ap:24,sh:3,fl:1.5,th:3,hv:1.2},
+ ar:{n:'ASSAULT RIFLE',ds:'ALL-ROUNDER',tr:['GOOD AT EVERYTHING','STEADY IN BURSTS'],nz:.034,lv:3,hr:320,dr:.036,bl:.085,bw:.11,mz:19.1,dmg:2.3,rate:8.5,mag:30,rel:1.5,spr:.04,rng:340,kb:24,pel:1,pr:0,max:210,snd:'ar',price:220,ap:28,sh:.9,fl:1},
+ rifle:{n:'HUNTING RIFLE',ds:'PIERCES 3',tr:['GOES THROUGH 3','LONGEST RANGE'],nz:.15,lv:4,hr:470,dr:.24,bl:.3,bw:.05,mz:20.4,dmg:7,rate:1.7,mag:8,rel:1.5,spr:.004,rng:460,kb:90,pel:1,pr:2,max:56,snd:'rifle',price:230,ap:30,sh:2,fl:1.2,th:3,hv:2},
+ flamer:{n:'FLAMER',ds:'BURNS CROWDS',tr:['SETS THEM ON FIRE','NEARLY SILENT'],nz:.002,lv:0,hr:120,bl:0,bw:0,ty:'flame',mz:17.6,dmg:.4,rate:22,mag:120,rel:2,spr:.13,rng:100,kb:5,pel:1,pr:0,max:480,snd:'flame',price:260,ap:30,sh:.15},
+ lmg:{n:'MACHINE GUN',ds:'90 ROUND BELT',tr:['90 ROUND BELT','HEAVY: YOU WALK SLOWER'],nz:.032,lv:5,hr:520,dr:.042,bl:.055,bw:.14,mz:20.5,dmg:2,rate:13,mag:90,rel:3,spr:.075,rng:320,kb:20,pel:1,pr:1,max:360,snd:'lmg',price:330,ap:36,sh:1.1,slow:.74,fl:1.2},
+ launcher:{n:'LAUNCHER',ds:'EXPLODES',tr:['EXPLODES ON IMPACT','CLEARS A WHOLE CROWD'],nz:.34,lv:5,hr:900,dr:.5,bl:0,bw:0,ty:'gl',mz:17,dmg:16,rate:1.1,mag:4,rel:2.2,spr:.02,rng:0,kb:130,pel:1,pr:0,max:24,snd:'gl',price:360,ap:40,sh:2.5,th:3,fl:.8,hv:9},
 };
 const GO=['pistol','smg','magnum','shotgun','ar','rifle','flamer','lmg','launcher'];
 // w,h: hit box, hh: head height, sd: distance covered by one walk cycle, gt: how much it lurches
@@ -1271,19 +1281,19 @@ function shoot(){
  const gd=G(),o=P.own[P.g];
  if(P.rl>0||P.cd>0)return;
  if(o.m<=0)return;
- o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2)*(P.ad>0?1.25:1));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;loud(gd.nz);
+ o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2)*(P.ad>0?1.25:1));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;bang(gd);
  const ca=Math.cos(P.a),sa=Math.sin(P.a),sx=P.x,sy=P.y-16,mx=sx+ca*gd.mz,my=sy+sa*gd.mz;
  P.mx=mx;P.my=my;
  const q=shotFx(o),dm=gd.dmg*dmgMul()*(q.lst?2:1);
  if(gd.ty==='flame'){
-  muzzle=Math.max(muzzle,.03);if((P.ff-=1)<=0){P.ff=4;S.flame()}alertZ(P.x,170);if(q.lst&&o.m===0)lastBreath();
+  muzzle=Math.max(muzzle,.03);if((P.ff-=1)<=0){P.ff=4;S.flame()}if(q.lst&&o.m===0)lastBreath();
   for(let k=0;k<2;k++){const a=P.a+rnd(-gd.spr,gd.spr),v=rnd(200,245),l=gd.rng/218;FM.push({x:mx,y:my,vx:Math.cos(a)*v+P.vx*.5,vy:Math.sin(a)*v-8,life:l,ml:l,hit:[],dm,q:1})}
   return}
- muzzle=.06;S[gd.snd]();shake(gd.sh);alertZ(P.x,280);
+ muzzle=.06;S[gd.snd]();if(gd.lv>2)S.tail(gd.lv);shake(gd.sh);
  if(gd.ty==='gl'){GRN.push({x:mx,y:my,vx:ca*320+P.vx*.3,vy:sa*320-45,t:0,dm,q});P.kx-=ca*55;return}
  PT.push({x:sx+ca*5,y:sy+sa*5-1,vx:-P.face*rnd(30,70),vy:rnd(-110,-70),life:1.6,c:P.g==='shotgun'?'#c83a2a':'#d8b040',s:2,g:520,bnc:1});
  if(gd.sh>1.5)smoke(mx,my,2,'#8a8480',.18);
- const pr=gd.pr+P.pk.pierce,sp=gd.spr*(P.mv||!P.onG?1.5:1)+P.bl*gd.bw*(1+.55*Math.min(2,P.ht));P.bl=Math.min(1,P.bl+gd.bl);
+ const pr=gd.pr+P.pk.pierce,sp=gd.spr*(P.mv||!P.onG?1.5:1)*(touchUI?.8:1)+P.bl*gd.bw*(1+.55*Math.min(2,P.ht));P.bl=Math.min(1,P.bl+gd.bl);
  for(let p=0;p<gd.pel;p++)ray(sx+ca*4,sy+sa*4,P.a+(Math.random()-.5)*2*sp,gd.rng+gd.mz,dm,pr,gd.kb,gd.mz-4,p&&q.lst?{...q,lst:0}:q);
 }
 const zh=z=>z.st==='down'?8:z.h;
@@ -1291,6 +1301,9 @@ function slab(x,y,dx,dy,tm,x0,x1,y0,y1){let t0=0,t1=tm;
  if(Math.abs(dx)<1e-6){if(x<x0||x>x1)return -1}else{let p=(x0-x)/dx,q=(x1-x)/dx;if(p>q)[p,q]=[q,p];t0=Math.max(t0,p);t1=Math.min(t1,q)}
  if(Math.abs(dy)<1e-6){if(y<y0||y>y1)return -1}else{let p=(y0-y)/dy,q=(y1-y)/dy;if(p>q)[p,q]=[q,p];t0=Math.max(t0,p);t1=Math.min(t1,q)}
  return t0<=t1?t0:-1}
+// under a thumb a bullet that brushes past counts as a hit, a little more so with the small ones. The gun still never turns by itself
+const zSlab=(z,x,y,dx,dy,tm)=>{const hw=z.t.w/2+(touchUI?1.8:0),h=zh(z);return slab(x,y,dx,dy,tm,z.x-hw,z.x+hw,z.y-h-(touchUI?h<12?2.6:1.2:0),z.y+1)};
+const isHead=(z,y)=>z.st!=='down'&&y<z.y-z.h+z.t.hh-.5;
 function ray(x,y,a,len,dm,pr,kb,skip=0,q=NOFX){
  const dx=Math.cos(a),dy=Math.sin(a);
  let tm=len,env=false;
@@ -1299,14 +1312,14 @@ function ray(x,y,a,len,dm,pr,kb,skip=0,q=NOFX){
  if(dx>.001)lim((W1+4-x)/dx);else if(dx<-.001)lim((W0-4-x)/dx);
  let me=0;if(q.bk&&!P.dead){const t=slab(x,y,dx,dy,tm,P.x-4,P.x+4,P.y-20,P.y);if(t>=0){tm=t;env=false;me=1}}
  const hits=[];
- for(const z of Z){if(z.dead||z.al<.12||z===q.ex)continue;const hw=z.t.w/2,t=slab(x,y,dx,dy,tm,z.x-hw,z.x+hw,z.y-zh(z),z.y+1);if(t>=0)hits.push({z,t})}
+ for(const z of Z){if(z.dead||z.al<.12||z===q.ex)continue;const t=zSlab(z,x,y,dx,dy,tm);if(t>=0)hits.push({z,t})}
  if(P.tk&&!P.tk.gone){const k=P.tk,t=slab(x,y,dx,dy,tm,k.x-5,k.x+5,(k.y||FY)-19,(k.y||FY)+2);if(t>=0)hits.push({k,t})}
  if(room&&room.tg)for(const g of room.tg){if(g.off)continue;const t=slab(x,y,dx,dy,tm,g.x-g.w/2,g.x+g.w/2,g.y-g.h,g.y);if(t>=0)hits.push({q:g,t})}
  hits.sort((a,b)=>a.t-b.t);
  let end=tm,n=0,zs=0;
  for(const h of hits){const hx=x+dx*h.t,hy=y+dy*h.t;if(h.k){hitTank(h.k);sparks(hx,hy,6);end=h.t;env=false;break}
   if(h.q){sparks(hx,hy,3);h.q.hit(h.q,hx,hy,dm);if(h.q.thru)continue;end=h.t;env=false;break}
-  const z=h.z,head=z.st!=='down'&&hy<z.y-z.h+z.t.hh-.5,h0=z.hp;
+  const z=h.z,head=isHead(z,hy),h0=z.hp;
   hitZ(z,dm*(head?(P.pk.crit?3:2):1),head,sgn(dx)*kb,hx+dx*3,hy);if(z.dead||z.hp<h0)hitFx(z,hx,hy,a,dm,q);if(z.dead&&q.bn)trick(z);
   if(++n>pr){end=h.t;env=false;zs=1;break}}
  const ex=x+dx*end,ey=y+dy*end;
@@ -1362,7 +1375,8 @@ function updP(dt){
   if(!room)for(const t of cur.tanks)if(!t.gone&&Math.abs(t.x-wx)<8&&Math.abs((t.y||FY)-9-wy)<13&&Math.abs(t.x-P.x)>8)P.tk=t}
  else{// fire pad or keyboard: shoots straight ahead, dragging the pad (or I / K) tilts the gun
   want=!!(ctrl.F||keys.KeyJ||keys.KeyX);let el=(keys.KeyK?.42:0)-(keys.KeyI?.42:0);
-  if(stk.on){const u=US/DPR,x=stk.dx*u,y=stk.dy*u;if(Math.abs(x)>15)setFace(sgn(x));if(Math.abs(y)>4)el=Math.atan2(y,Math.max(Math.abs(x),36))}// in CSS px: the same feel on every screen
+  // sideways turns him round, but only when the thumb really goes sideways
+  if(stk.on){const u=US/DPR,x=stk.dx*u,y=stk.dy*u;if(Math.abs(x)>16&&Math.abs(x)>Math.abs(y)*.8)setFace(sgn(x));stk.t+=dt;el=stk.l=clamp(stk.b+padE(y),-1.1,1.1)}else if(touchUI&&T-stk.off<PADK)el=stk.k;
   if(mv&&!want)setFace(mv);
   P.tl+=(clamp(el,-1.1,1.1)-P.tl)*Math.min(1,dt*20);P.a=P.face>0?P.tl:Math.PI-P.tl;
   if(!room&&P.tl>.07)for(const t of cur.tanks){const d=(t.x-P.x)*P.face,y=P.y-16+Math.tan(P.tl)*d;if(!t.gone&&d>8&&y>(t.y||FY)-19&&y<(t.y||FY)+2&&(!P.tk||d<(P.tk.x-P.x)*P.face))P.tk=t}}
@@ -1415,7 +1429,8 @@ function doorSpawn(type,minD=60,maxD=240){
  const d=pick(ds);d.ot=1.5;d.pend=type;S.door(d);
 }
 function edgeSpawn(type){mkZ(type||ztype(),P.x>MID?CX0+10:CX1-10,true)}
-function updDoors(dt){for(const d of cur.doors){if(d.kn>0)d.kn-=dt;if(d.ot>0){d.ot-=dt;d.op=d.ot>1.2?(1.5-d.ot)/.3:d.ot>.3?1:Math.max(0,d.ot/.3);if(d.pend&&d.ot<1.2){const z=mkZ(d.pend,d.x+11,true);if(d.po){Object.assign(z,d.po);d.po=null}d.pend=null}}else d.op=0}}
+function updDoors(dt){for(const d of cur.doors){if(d.kn>0)d.kn-=dt;if(d.ot>0){d.ot-=dt;d.op=d.ot>1.2?(1.5-d.ot)/.3:d.ot>.3?1:Math.max(0,d.ot/.3)}else d.op=0;
+ if(d.pend&&!(d.ot>=1.2)){const z=mkZ(d.pend,d.x+11,true);if(d.po){Object.assign(z,d.po);d.po=null}d.pend=null}}}// also when the door was smashed in the meantime: whoever stood behind it still comes out
 // is any light touching it? (torch, flare, explosion, lightning, working lamps)
 function lightOn(z){
  if(flash>.3)return true;
@@ -1895,11 +1910,20 @@ const LOCKT=new Set(['lock','arm']),STILL=new Set(['heart','egg','tent','stalk',
 const locked=()=>!!cur.ev.on&&LOCKT.has(cur.type);
 const evBusy=()=>{const e=cur.ev;return!room&&(locked()||cur.type==='wave'&&e.st==='on'||cur.type==='boss'||cur.type==='surv'&&e.st==='on'||cur.type==='chase'||cur.type==='fire'&&!e.out||setOn()||rushOn())||!!(room&&room.shut)};
 const hType=()=>{const q=Math.random();return SGI===3?(q<.5?'doll':q<.75?'walk':'rat'):SGI===4?(q<.45?'run':q<.75?'walk':'rat'):SGI===1?(q<.4?'shade':q<.75?'run':'walk'):q<.5?'run':q<.85?'walk':'crawl'};
-function loud(n){
+function loud(n,ec=1){
  if(!run||!cur||state!=='play')return;const qt=cur.type==='quiet'&&!cur.ev.up&&!room;
- run.nz=Math.min(1,run.nz+n*(.7+.4*Math.min(2.5,P.ht))*(qt?2.2:1)*(P.sil?.65:1));run.nzT=1;if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
+ run.nz=Math.min(1,run.nz+n*shotK()*(qt?2.2:1));run.nzT=Math.max(run.nzT,ec);if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
  if(run.nz>.68&&!run.nzW){run.nzW=1;pop(P.x,P.y-44,'TOO LOUD!','#ff8a3a');if(!run.nzH){run.nzH=1;say('TOO MUCH NOISE. THEY WILL ALL COME.','SHORT BURSTS. GO FOR THE HEAD.')}}}
+// the price of a strong gun: the bar jumps, the echo keeps it up there for longer, they wake up far away, and every few shots one more of them comes to look
+const shotK=()=>(.7+.4*Math.min(2.5,P.ht))*(P.sil?.65:1);// a trigger that stays down gets louder, a silencer helps
+function bang(gd){const k=P.sil?.65:1;loud(gd.nz,.8+gd.lv*.3);alertZ(P.x,gd.hr*k);if(gd.dr&&!tdIs('gun'))run.dr=Math.min(1.8,(run.dr||0)+gd.dr*k)}
+function updGuest(dt){
+ if(!(run.dr>=1)){run.drT=.5;return}if(P.dead||room||cur.type==='shop'||cur.type==='quiet'&&!cur.ev.up||cur.hd||evBusy()||breached()||aliveN()>=6+depth(cur.f)*.4)return;
+ if((run.drT-=dt)>0)return;run.drT=.9;run.dr-=1;const t=doorType(),o={cm:.4,gst:1},ds=cur.doors.filter(d=>!d.bd&&!d.rm&&!d.brk&&d.ot<=0&&!d.pend&&Math.abs(d.x+11-P.x)>44&&Math.abs(d.x+11-P.x)<VW/2-12);let x;
+ if(ds.length&&Math.random()<.7){const d=pick(ds);d.ot=1.5;d.pend=t;d.po=o;S.door(d);x=d.x+11}else{const z=sideSpawn(t,Math.random()<.6?P.face:-P.face,o);x=P.x+sgn((z?z.x:P.x+P.face)-P.x)*(VW/2-26)}
+ pop(x,FY-54,'HEARD THAT!','#ffab5a');if(!run.drN){run.drN=1;say('THAT GUN IS LOUD. THEY COME TO LOOK.','THE PISTOL DOES NOT CARRY THAT FAR.')}}
 function updNoise(dt){
+ updGuest(dt);
  const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.045:cur.type==='shop'&&!room?.22:.15));if(run.nz<.45)run.nzW=0;
  // full: a horde. In the middle of something else more of them join in; while you run for your life they wait for you one storey further down
  if(full&&!P.dead&&(room||cur.type!=='shop')){if(cur.type==='quiet'&&!cur.ev.up&&!room)wakeAll();else if(run.hdC<=0&&!cur.hd&&!(cur.hn&&cur.f===TOP&&SGI===0)&&(room||!(setOn()||cur.type==='chase'||cur.type==='fire'&&!cur.ev.out)))(!room&&(evBusy()||breached())?moreZ:horde)()}
@@ -4081,12 +4105,15 @@ const ammoCol=()=>{const o=P.own[P.g],mag=magOf(P.g);return o.m===0?'#ff5a4a':o.
 const PLAYS=new Set(['play','stairs','busy','ride']);
 // ---- what a gun can do, in words and bars (bag, shop, armory and the card for a new gun) ----
 const gDmg=g=>Math.round(GUNS[g].dmg*10*dmgMul());
-function gStat(g){const q=GUNS[g],fl=q.ty==='flame',gl=q.ty==='gl',nz=q.nz*q.rate;return[
+// how loud: a little loudspeaker with up to five bars, on every picture of a gun
+const LDN=['SILENT','QUIET','MEDIUM','LOUD','VERY LOUD','DEAFENING'],LDC=['#7ac05a','#7ac05a','#d8c84a','#ffb03a','#ff7a3a','#ff4a34'],LDW={3:'- NOW AND THEN ONE COMES TO LOOK',4:'- EVERY FEW SHOTS ONE COMES TO LOOK',5:'- EVERY ZOMBIE ON THE FLOOR HEARS IT'};
+function loudI(x,y,g,on=1){const l=GUNS[g].lv,c=on?LDC[l]:'#6a7080';x=Math.round(x);y=Math.round(y);R(x-2,y-2,27,11,'rgba(6,7,9,.72)');R(x,y+2,2,3,c);R(x+2,y+1,1,5,c);R(x+3,y,1,7,c);for(let i=0;i<5;i++)R(x+7+i*3,y+4-i,2,3+i,i<l?c:'#363a42')}
+function gStat(g){const q=GUNS[g],fl=q.ty==='flame',gl=q.ty==='gl';return[
  ['DAMAGE',fl?'BURNS':gDmg(g)+(q.pel>1?' X '+q.pel:''),clamp(Math.sqrt((fl?3.4:q.dmg*q.pel)/16),.1,1),'#ff6a4a'],
  ['FIRE RATE',fl?'STREAM':q.rate.toFixed(1)+' / S',fl?1:clamp(Math.sqrt(q.rate/13),.1,1),'#ffb84a'],
  ['RANGE',gl?'LOBBED':q.rng>400?'VERY LONG':q.rng>310?'LONG':q.rng>200?'MEDIUM':'SHORT',gl?.62:clamp(q.rng/460,.15,1),'#7ac8e8'],
  ['MAGAZINE',String(magOf(g)),clamp(Math.sqrt(q.mag/120),.1,1),'#d8c070'],
- ['NOISE',nz<.06?'SILENT':nz<.15?'LOW':nz<.22?'MEDIUM':'LOUD',clamp(nz/.3,.06,1),'#c88ae0']]}
+ ['NOISE',LDN[q.lv],clamp(q.lv/5,.06,1),LDC[q.lv]]]}
 function statBar(x,y,w,v,c,h=5){x=Math.round(x);y=Math.round(y);w=Math.round(w);R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'#24272e');R(x+1,y+1,Math.max(1,Math.round((w-2)*v)),h-2,c);R(x+1,y+1,Math.max(1,Math.round((w-2)*v)),1,'rgba(255,255,255,.3)')}
 
 function gadget(){// one line per building: the thing you have to look after
@@ -4121,8 +4148,9 @@ function infBar(x,y,w,h){const q=infP()/100,fv=clamp(P.fv/P.mhp,0,1-q),W=w-2,a=M
  R(x,y,w,h,'#000');R(x+1,y+1,W,h-2,'#1d2217');if(b>a)R(x+1+a,y+1,b-a,h-2,Math.sin(T*14)>0?'#8a9a34':'#566324');
  R(x+1,y+1,a,h-2,infC());if(a)R(x+1,y+1,a,1,'rgba(255,255,255,.35)');for(const t of [.25,.5,.75])R(x+1+Math.round(W*t),y+1,1,h-2,'rgba(0,0,0,.6)')}
 // ---- how loud you are: full means a horde ----
-function noiseBar(x,y,w,h){const q=run.nz,n=Math.floor(w/4),on=Math.round(n*q),hot=q>.68;
- for(let i=0;i<n;i++){const k=2+Math.round((h-2)*i/(n-1)),c=i<on?(i/n>.68?(hot&&Math.sin(T*18)>0?'#ff8a5a':'#ff4a34'):i/n>.4?'#ffc23a':'#7ac05a'):'#2b2e35';R(x+i*4,y+h-k,3,k,c)}}
+// (the dim part is what the next shot of the gun in your hands will add)
+function noiseBar(x,y,w,h){const q=run.nz,n=Math.floor(w/4),on=Math.round(n*q),hot=q>.68,nx=G().lv>2&&P.rl<=0?Math.round(n*Math.min(1,q+G().nz*shotK())):on;
+ for(let i=0;i<n;i++){const k=2+Math.round((h-2)*i/(n-1)),c=i<on?(i/n>.68?(hot&&Math.sin(T*18)>0?'#ff8a5a':'#ff4a34'):i/n>.4?'#ffc23a':'#7ac05a'):i<nx?(i/n>.68?'#8a3428':i/n>.4?'#7a6230':'#43603a'):'#2b2e35';R(x+i*4,y+h-k,3,k,c)}}
 const speaker=(x,y,c)=>{R(x,y+2,2,3,c);R(x+2,y+1,1,5,c);R(x+3,y,1,7,c);R(x+5,y+2,1,3,c);R(x+7,y+1,1,5,c)};
 
 function drawHUD(){
@@ -4180,16 +4208,24 @@ function drawPrompt(){
  if(touchUI){for(let i=0;i<5;i++){R(x-5+i,y-6+i+b,11-i*2,1,'#000');if(i<4)R(x-4+i,y-6+i+b,9-i*2,1,bad?'#ff6a5a':GLD)}if(bad)T7(lab,x,y+1,'#ff6a5a',1);return}
  key('E',x-5,y-13+b,bad?'#ff6a5a':'#fff');T7(lab,x,y+1,bad?'#ff6a5a':WHT2,1)}
 
-// nothing aims for you: a dotted line shows where the barrel points
-function drawAim(){if(state!=='play'||P.dead||TRN||useMouse&&!touchUI)return;const c=Math.cos(P.a),s=Math.sin(P.a),r=Math.min(130,G().rng||130),hot=ctrl.F||tap.on||keys.KeyJ||keys.KeyX;
- for(let d=20;d<r;d+=7){const x=P.x+c*d,y=P.y-16+s*d;if(y>FY+2||y<CEIL)break;bx.globalAlpha=(hot?.85:.42)*(1-d/r*.75);R(uX(x),uY(y),1,1,'#ffe9b0')}bx.globalAlpha=1}
+// nothing aims for you: a dotted line shows where the barrel points and what it would hit right now, red for a head
+function aimEnd(){const g=G(),c=Math.cos(P.a),s=Math.sin(P.a),pts=[],see=z=>!z.dead&&z.al>.3&&z.st!=='lurk'&&(z.type==='heart'||!inDark(z.x));let e=null;
+ if(g.ty==='gl'){let x=P.x+c*g.mz,y=P.y-16+s*g.mz,vx=c*320+P.vx*.3,vy=s*320-45,l=0;const h=1/90;for(let i=0;i<220&&!e;i++){vy+=300*GV()*h;x+=vx*h;y+=vy*h;l+=Math.hypot(vx,vy)*h;if(l>=6){l-=6;pts.push([x,y])}if(Z.some(z=>see(z)&&Math.abs(x-z.x)<z.t.w/2+2&&y>z.y-zh(z)&&y<z.y))e=[x,y,1];else if(y>=FY-1||y<CEIL+1||x<W0-2||x>W1+2)e=[x,y,0]}}
+ else{const x=P.x+c*4,y=P.y-16+s*4;let tm=Math.min(g.rng+g.mz,210),z1=null;if(s>.001)tm=Math.min(tm,(FY+1-y)/s);else if(s<-.001)tm=Math.min(tm,(CEIL-y)/s);if(c>.001)tm=Math.min(tm,(W1+2-x)/c);else if(c<-.001)tm=Math.min(tm,(W0-2-x)/c);
+  for(const z of Z){if(!see(z))continue;const t=zSlab(z,x,y,c,s,tm);if(t>=0){tm=t;z1=z}}
+  for(let d=16;d<tm-2;d+=6)pts.push([x+c*d,y+s*d]);e=[x+c*tm,y+s*tm,z1?isHead(z1,y+s*tm)?2:1:P.tk?1:0]}
+ return[pts,e]}
+function drawAim(){if(state!=='play'||P.dead||TRN||P.cp||P.gb||P.hid||useMouse&&!touchUI)return;const hot=ctrl.F||tap.on||keys.KeyJ||keys.KeyX,[pts,e]=aimEnd(),n=pts.length,q=hot?1:.62;
+ pts.forEach(([x,y],i)=>{bx.globalAlpha=q*(e&&e[2]?1-.45*i/n:Math.max(.06,1-1.1*i/n));R(uX(x),uY(y),1,1,'#ffe9b0')});
+ if(e&&e[2]){const x=Math.round(uX(e[0])),y=Math.round(uY(e[1])),c=e[2]>1?'#ff5a48':'#fff',g=e[2]>1&&hot?1:2;bx.globalAlpha=q;for(const [a,b,w,h] of [[-g-3,0,3,1],[g+1,0,3,1],[0,-g-3,1,3],[0,g+1,1,3]]){R(x+a,y+b+1,w,h,'rgba(0,0,0,.6)');R(x+a,y+b,w,h,c)}R(x,y,1,1,c)}
+ bx.globalAlpha=1}
 // names over guns lying around and over your head after a swap
 function drawLabels(){if(state!=='play'||P.dead)return;
  for(const p of PK)if(p.k==='gun'&&Math.abs(p.x-P.x)<90){const x=uX(p.x),y=uY(p.y-22)+Math.round(Math.sin(T*4));T7(GUNS[p.g].n,x,y-8,GLD,1);text(bx,'DAMAGE '+(GUNS[p.g].ty==='flame'?'BURNS':gDmg(p.g)+(GUNS[p.g].pel>1?' X '+GUNS[p.g].pel:'')),x,y+2,WHT2,1,1,'#000')}
  if(P.nm>0&&!newG){bx.globalAlpha=Math.min(1,P.nm*2.5);T7(G().n,uX(P.x),uY(FY-45),GLD,1);bx.globalAlpha=1}}
 // a card for every gun you get: name, damage and what is special about it
 function drawNewGun(){if(!newG||state!=='play'||P.dead)return;const g=newG.id,t=newG.t,a=t<.15?t/.15:t>3.7?Math.max(0,(4.2-t)/.5):1,w=Math.min(212,UW-12),h=62,x=Math.round((UW-w)/2),y=Math.round(sT+(PORT?6:4)-(1-Math.min(1,t/.15))*8),S2=gStat(g);bx.globalAlpha=a;
- R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'rgba(16,18,22,.95)');R(x+1,y+1,w-2,1,GLD);tray(x+4,y+5,96,36);picIn('b_'+g,x+4,y+5,96,36);T7(GUNS[g].n,x+52,y+46,GLD,1);
+ R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'rgba(16,18,22,.95)');R(x+1,y+1,w-2,1,GLD);tray(x+4,y+5,96,36);picIn('b_'+g,x+4,y+5,96,36);loudI(x+75,y+31,g);T7(GUNS[g].n,x+52,y+46,GLD,1);
  T7('NEW GUN',x+w-5,y+5,GRNC,2);S2.slice(0,2).forEach((s,i)=>{const yy=y+17+i*11;text(bx,s[0],x+106,yy,GRY,1);T7(String(s[1]),x+w-5,yy-1,WHT2,2);statBar(x+106,yy+6,w-111,s[2],s[3],3)});
  GUNS[g].tr.forEach((s,i)=>text(bx,'+ '+s,x+106,y+42+i*8,'#c8e08a',1));bx.globalAlpha=1}
 function drawBanner(){
@@ -4227,7 +4263,7 @@ function ammoRow(g,x,y,w){const r=P.own[g]?P.own[g].r:0,q=GUNS[g].max,s=r+'/'+q,
 // one gun: its picture, its name and how hard it hits. A gun you have shows its bullets, and the strip below sells more of them
 function gunCard(it,x,y,w,h,i,foot){
  const g=it.gun,ow=it.own,hov=!touchUI&&inR(mouse,{x,y,w,h}),S2=gStat(g),fh=h>=78?14:12,g2=h>=78?3:2,av=h-fh-16-g2,am=ow&&it.am;let n=av>=33||am?1:0;while(n&&n<3&&av-n*7-5>=32)n++;const tr=am?0:clamp(Math.floor((av-n*7+2-40-3)/9),0,2),ph=Math.min(40,av-n*7+2-(tr?tr*9+3:0));
- card(x,y,w,h,hov,GLD);tray(x+3,y+3,w-6,ph,ow?'#3f5a48':'#525966',ow?'#22342a':'#2a2f37');picIn('b_'+g,x+3,y+3,w-6,ph,ph<36?2:3);digit(i,x+4,y+4);
+ card(x,y,w,h,hov,GLD);tray(x+3,y+3,w-6,ph,ow?'#3f5a48':'#525966',ow?'#22342a':'#2a2f37');picIn('b_'+g,x+3,y+3,w-6,ph,ph<36?2:3);digit(i,x+4,y+4);loudI(x+w-28,y+ph-6,g);
  T7(gunN(g,w-8),x+w/2,y+ph+6,ow?'#a8e8b4':WHT2,1);const by=y+ph+13+g2;
  for(let k=0;k<n;k++){if(am&&!k){ammoRow(g,x+5,by,w-10);continue}const j=am?k-1:k,s=S2[j];text(bx,['DAMAGE','SPEED','RANGE'][j],x+5,by+k*7,'#a8adb6',1);statBar(x+32,by+k*7,w-37,s[2],s[3])}
  for(let k=0;k<tr;k++)text(bx,'+ '+GUNS[g].tr[k],x+5,by+n*7+2+k*9,'#c8f08a',1);
@@ -4265,9 +4301,9 @@ function drawBag(){
  const cw=PORT?UW-12:Math.min(210,Math.round(UW*.5)),ch=PORT?Math.min(212,UH-hd-138):UH-hd-9,cx0=PORT?6:UW-6-cw,cy=hd+4;panel(cx0,cy,cw,ch);
  const ph=cw>=150&&ch>=(PORT?200:168)?66:Math.min(46,Math.max(38,ch*.26|0));tray(cx0+4,cy+4,cw-8,ph,own?'#5a6270':'#30343c',own?'#2c323b':'#1c1f24');picIn('b_'+g,cx0+4,cy+4,cw-8,ph,4,own?0:1);if(own&&!q.inf&&cw-8-pf(fitN('b_'+g,cw-16,ph-8)).w>=64)picIn('b_am_'+g,cx0+cw-34,cy+4+ph-34,30,34,3);if(!own)lock(Math.round(cx0+cw/2)-3,Math.round(cy+ph/2));
  let y=cy+ph+9;const nk=ch>=180&&tw7(q.n,2)<cw-60?2:1;T7(q.n,cx0+6,y,own?WHT2:'#9aa0aa',0,nk);T7(inH?'IN HAND':own?(infG(g)?'NO LIMIT':'AMMO '+o.m+' / '+o.r):'$'+q.price,cx0+cw-6,y+(nk-1)*3,inH?GRNC:own?'#d8c070':ORG,2);y+=7*nk+5;
- const st=gStat(g),bh=mH(17),left=cy+ch-bh-6-y,tl=q.tr.length*10,rh=clamp(Math.floor((left-tl-2)/5),7,13);
+ const st=gStat(g),bh=mH(17),left=cy+ch-bh-6-y,tl=q.tr.length*10+(LDW[q.lv]?10:0),rh=clamp(Math.floor((left-tl-2)/5),7,13);
  st.forEach((s,i)=>{const yy=y+i*rh;if(yy+7>cy+ch-bh-5)return;T7(s[0],cx0+6,yy,'#a8adb6');statBar(cx0+68,yy+1,cw-68-62,s[2],own?s[3]:'#5c616b');T7(String(s[1]),cx0+cw-6,yy,WHT2,2)});y+=5*rh+2;
- q.tr.forEach((s,i)=>{const yy=y+i*10;if(yy+7<=cy+ch-bh-4)T7('+ '+s,cx0+6,yy,own?'#c8e08a':'#8a927a')});
+ q.tr.map(s=>'+ '+s).concat(LDW[q.lv]||[]).forEach((s,i)=>{const yy=y+i*10,bad=s[0]==='-';if(yy+7<=cy+ch-bh-4)tw7(s)>cw-12?text(bx,s,cx0+6,yy+1,own?bad?'#ff9a7a':'#c8e08a':bad?'#9a7a70':'#8a927a',1):T7(s,cx0+6,yy,own?bad?'#ff9a7a':'#c8e08a':bad?'#9a7a70':'#8a927a')});
  const rdy=own&&hasB(g);btn(cx0+4,cy+ch-bh-4,cw-8,bh,inH?'IN YOUR HANDS':rdy?'EQUIP':own?'NO BULLETS LEFT':'BUY IT FROM A TRADER : $'+q.price,()=>{if(rdy){setGunNow(g);closeUI()}},{grn:rdy&&!inH,dis:!rdy||inH});
  // the nine slots
  const gx=6,gw=PORT?UW-12:UW-18-cw,gy=PORT?cy+ch+5:cy,gh=PORT?UH-gy-5:ch,sw=Math.floor((gw-8)/3),sh=Math.floor((gh-8)/3);
@@ -4585,10 +4621,10 @@ function drawFirst(){btns.push({x:0,y:0,w:UW,h:UH,fn:()=>play1(0),dis:false});co
 // ---- the first floor of a first-time player: one thing at a time, shown with pictures ----
 const tutOn=()=>!SV.tut&&SGI===0&&run&&run.f===TOP&&!run.kit;
 const TUT={s:0,t:0,x:null};
-function startTut(){TUT.s=0;TUT.t=0;TUT.x=null}
+function startTut(){TUT.s=TUT.t=TUT.tp=0;TUT.x=null}
 // what goes through your head while you are turning
 function updInf(){if(P.dead)return;const q=infP();if(q>=50&&!run.i5){run.i5=1;say(pick(['MY SKIN IS TURNING GREY.','MY HANDS FEEL COLD.','THE BITE IS BURNING.']))}if(q>=75&&!run.i7){run.i7=1;say(P.med>0?'I AM TURNING. I NEED A CURE. NOW.':'I AM TURNING. I HAVE TO FIND A CURE.')}if(q<30)run.i5=run.i7=0}
-function updTut(dt){updInf();if(!tutOn()||room)return;TUT.t+=dt;if(TUT.x==null&&P.onG)TUT.x=P.x;
+function updTut(dt){updInf();if(!tutOn()||room)return;if(tap.on)TUT.tp=1;TUT.t+=dt;if(TUT.x==null&&P.onG)TUT.x=P.x;
  if(TUT.s===0&&TUT.x!=null&&(Math.abs(P.x-TUT.x)>34||run.kills>0)){TUT.s=1;TUT.t=0}else if(TUT.s===1&&run.kills>0){TUT.s=2;TUT.t=0}}
 function hand(x,y){const m=['..11....','.1221...','.1221...','.1221111','11222212','12222221','.1222221','..122221','..111111'];for(let j=0;j<9;j++)for(let i=0;i<8;i++){const c=m[j][i];if(c!=='.')R(x+i*2,y+j*2,2,2,c==='1'?'#000':'#fff')}}
 function mouseIc(x,y,on){R(x+1,y,9,14,'#000');R(x,y+1,11,12,'#000');R(x+1,y+1,9,12,'#d8d6ce');R(x+1,y+1,4,5,on?'#ff5a3a':'#d8d6ce');R(x+5,y+1,1,5,'#000');R(x+1,y+6,9,1,'#000')}
@@ -4601,6 +4637,9 @@ function drawTut(){tipOn=0;if(P.dead||state!=='play')return;const px=Math.round(
  if(room)return;
  // a cure in the bag and nobody told you: point at it once
  if(!SV.hc&&P.med>0&&infP()>=45&&!(cur.type==='shop')){if(touchUI)padTip('M','TAP TO CURE',Math.sin(T*7)*2);else bub('CURE YOURSELF',(x,y)=>key('C',x,y+1,bl?GLD:WHT2));return}
+ // after the first one is down: a finger may also point right at them
+ if(tutOn()&&TUT.s===2&&touchUI&&!TUT.tp&&TUT.t>1.2&&TUT.t<11){const z=Z.filter(z=>!z.dead&&z.al>.5&&z.st!=='lurk'&&!inDark(z.x)&&Math.abs(z.x-P.x)>34&&Math.abs(z.x-cam.x-VW/2)<VW/2-24).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];
+  if(z){const x=Math.round(uX(z.x)),y=Math.round(uY(z.y-z.h*.5)),s='OR TOUCH THE ZOMBIE',w=tw7(s)+10,X=Math.round(clamp(x-w/2,3,UW-w-3)),Y=Math.round(uY(z.y-z.h))-20;R(X,Y,w,14,'#000');R(X+1,Y+1,w-2,12,'#4a3a12');R(X+1,Y+1,w-2,1,GLD);T7(s,X+w/2,Y+4,GLD,1);hand(x-3,y+Math.round(Math.sin(T*7)*2))}}
  if(!tutOn()||TUT.s>1)return;
  if(touchUI){if(TUT.s===0)padTip(cur.er?'R':'L','HOLD TO WALK',Math.sin(T*7)*2);else padTip('F','HOLD TO FIRE, SLIDE TO AIM',Math.sin(T*3)*12)}
  else if(TUT.s===0)bub('WALK',(x,y)=>key(cur.er?'D':'A',x,y+1,bl?GLD:WHT2));
