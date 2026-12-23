@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Facets } from '../gfx/proc.js';
 import { rng, TAU } from '../core/math.js';
 import { TOYS } from './toys.js';
+import { CRITTERS } from './critters.js';
 
 const FOL = 80, FOL2 = 118;
 // A lump: jittered ball, flat underneath. fn(y) gives the shade.
@@ -109,7 +110,7 @@ function bouncer() {
 }
 
 export const ISLE = {
-  ...TOYS,
+  ...TOYS, ...CRITTERS,
   bouncer, paper_boat: paperBoat, paper_wings: paperWings, doll_fire: dollFire,
   mail_plane: plane,
   st_fire: hearth, f_leg: () => leg(0xe8737a, 0xf6a5a2), f_roast: () => leg(0xa85a2a, 0xd08a45), f_sheaf: sheaf, f_soup2: () => bowl(0xf3e4c4, 0xe9b06a, [0xc9744a, 0xf1dcb0, 0x7fae48], 6), f_porr2: () => bowl(0x6fa0c8, 0xf0a23a, [0xfff2d0, 0xe07a26], 5), f_stew2: () => bowl(0x8a5a3a, 0x9c4f2c, [0xd98a4a, 0xe8c25a, 0x6f9a40, 0x7a3a24], 8), f_curry2: () => bowl(0xc8434a, 0xe8892a, [0xfdf6e4, 0xfdf6e4, 0xc8342a, 0x7fae48], 8),

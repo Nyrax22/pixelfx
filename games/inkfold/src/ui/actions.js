@@ -10,7 +10,7 @@ import { TRAITS } from '../combat/traits.js';
 import * as pic from '../gfx/portrait.js';
 
 const HANDS = { sword: 'g_sword', bow: 'g_crossbow2', staff: 'g_staff', axe: 'g_axe2' };
-const WORDS = { attack: ['공격', 'Attack'], hit: ['치기', 'Hit'], chop: ['나무 베기', 'Chop'], mine: ['캐기', 'Mine'], pluck: ['뜯기', 'Pick'], put: ['여기 놓기', 'Place'], counter: ['반격!', 'Counter!'], slam: ['내려찍기!', 'Slam!'], ult: ['필살기', 'Ultimate'], potion: ['물약', 'Potion'], eat: ['먹기', 'Eat'], nofood: ['음식 없음', 'No food'], craft: ['만들기', 'Craft'], turn: ['돌리기', 'Turn'], stop: ['그만', 'Cancel'] };
+const WORDS = { attack: ['공격', 'Attack'], hit: ['치기', 'Hit'], chop: ['나무 베기', 'Chop'], mine: ['캐기', 'Mine'], pluck: ['뜯기', 'Pick'], put: ['여기 놓기', 'Place'], counter: ['반격!', 'Counter!'], slam: ['내려찍기!', 'Slam!'], ult: ['필살기', 'Ultimate'], potion: ['물약', 'Potion'], eat: ['먹기', 'Eat'], nofood: ['음식 없음', 'No food'], net: ['잡기', 'Catch'], rod: ['낚시', 'Fish'], wait: ['기다리기', 'Wait'], bite: ['당기기!', 'Pull!'], pull: ['연타!', 'Tap fast!'], craft: ['만들기', 'Craft'], turn: ['돌리기', 'Turn'], stop: ['그만', 'Cancel'] };
 const JUMP = { jump: ['점프', 'Jump'], up: ['오르기', 'Climb'], out: ['물 밖으로', 'Get out'], glide: ['날개 펴기', 'Glide'] };
 
 Object.assign(UI.prototype, {
@@ -22,8 +22,8 @@ Object.assign(UI.prototype, {
   },
   // The big button.
   actMain() {
-    const g = this.g, b = this.el.b.attack, q = this.useQ, d = HEROES[g.hero.id], v = this.vic, tool = g.isle?.sv.tool; const sky = this.last.sky, talk = q && !q.soft && !sky, arm = this.last.arm || 0; b.classList.toggle('talk', !!talk); b.classList.toggle('sky', !!sky); b.classList.toggle('armed', arm > 0 && !talk);
-    if (sky) { this.face_(b, 'slam'); this.word(b, WORDS.slam); } else if (talk) { this.face_(b, q.npc ? 'talk' : 'grab'); this.word(b, this.useV); } else if (v === 'hammer') { this.face_(b, 'hammer'); this.word(b, WORDS.put); } else if (v === 'axe' || v === 'pick') { const lv = tool?.[v] || 0; this.face_(b, v, lv ? pic.thing((v === 'axe' ? 'g_taxe' : 'g_tpick') + (lv - 1)) : ''); this.word(b, v === 'axe' ? WORDS.chop : WORDS.mine); } else if (v === 'hand') { this.face_(b, 'grab'); this.word(b, WORDS.pluck); }
+    const g = this.g, b = this.el.b.attack, q = this.useQ, d = HEROES[g.hero.id], v = this.vic, tool = g.isle?.sv.tool; const sky = this.last.sky, talk = q && !q.soft && !sky, arm = this.last.arm || 0; b.classList.toggle('talk', !!talk); b.classList.toggle('sky', !!sky); b.classList.toggle('armed', (arm > 0 && !talk) || v === 'bite' || v === 'pull'); const line = v === 'wait' || v === 'bite' || v === 'pull'; if (line) b.classList.remove('talk', 'sky');
+    if (line || ((v === 'rod' || v === 'net') && !talk && !sky)) { this.face_(b, v === 'net' ? 'net' : 'rod', pic.thing(v === 'net' ? 't_net' : 't_rod')); this.word(b, WORDS[v]); } else if (sky) { this.face_(b, 'slam'); this.word(b, WORDS.slam); } else if (talk) { this.face_(b, q.npc ? 'talk' : 'grab'); this.word(b, this.useV); } else if (v === 'hammer') { this.face_(b, 'hammer'); this.word(b, WORDS.put); } else if (v === 'axe' || v === 'pick') { const lv = tool?.[v] || 0; this.face_(b, v, lv ? pic.thing((v === 'axe' ? 'g_taxe' : 'g_tpick') + (lv - 1)) : ''); this.word(b, v === 'axe' ? WORDS.chop : WORDS.mine); } else if (v === 'hand') { this.face_(b, 'grab'); this.word(b, WORDS.pluck); }
     else { this.face_(b, { sword: 'sword', bow: 'bow', staff: 'staff', axe: 'axe' }[d.weapon], pic.thing(g.weaponOf(d.id || g.hero.id)?.model || HANDS[d.weapon])); this.word(b, arm === 1 ? WORDS.counter : v === 'hit' ? WORDS.hit : WORDS.attack); }
   },
   // The knight's answer or the archer's piercing bolt is ready, or there is air to come down from: the big button says so.

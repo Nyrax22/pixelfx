@@ -11,6 +11,8 @@ import './night.js';
 import './gimmicks.js';
 import './finds.js';
 import './daily.js';
+import './book.js';
+import './catch.js';
 
 Object.defineProperty(Game.prototype, 'meta', { get() { return (this.meta_ ||= loadMeta()); }, configurable: true });
 Object.assign(Game.prototype, {
@@ -23,6 +25,7 @@ Object.assign(Game.prototype, {
   },
   // Things that stay: what was found, felled, freed. Called from all over the island.
   found(kind, id) { const M = this.meta; if (kind === 'dawn') { const I = this.isle, n = 1 + Math.floor(I.sv.day / 3) + (I.sv.vol - 1) * 2 + (I.bossNight ? 2 : 0); this.earn(n); M.best.day = Math.max(M.best.day, I.sv.day); M.best.vol = Math.max(M.best.vol, I.sv.vol); } else if (kind === 'guard') { M.guards[id] = (M.guards[id] || 0) + 1; this.earn(5); } else if (kind === 'chief') { M.chiefs[id] = (M.chiefs[id] || 0) + 1; this.earn(3); } else if (kind === 'hero') M.heroes[id] = 1; else if (kind === 'win') { M.wins++; this.earn(25 + id * 10); } else if (kind === 'verse') M.found[id] = (M.found[id] || 0) + 1; else if (kind === 'uniq') { M.uq ||= {}; if (!M.uq[id]) this.earn(4); M.uq[id] = (M.uq[id] || 0) + 1; } saveMeta(M); },
+  keepMeta() { saveMeta(this.meta); },
   earn(n) { const M = this.meta; M.type += n; M.all += n; const sv = this.isle?.sv; if (sv) sv.type = (sv.type || 0) + n; this.ui.got?.('type', n, M.type); },
   // No pages left: the run is over and leaves its mark in the archive.
   runOver() { const S = this.S, sv = S.sv, M = this.meta; M.best.day = Math.max(M.best.day, sv.day); M.best.kills = Math.max(M.best.kills, sv.kills); M.last.unshift({ day: sv.day, vol: sv.vol, kills: sv.kills, hero: S.hero, lvl: S.lvl }); M.last.length = Math.min(M.last.length, 8); saveMeta(M); this.noSave = true; dropSlot(S.slot); },

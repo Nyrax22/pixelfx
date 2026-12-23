@@ -6,8 +6,6 @@ import { t, lang } from '../core/i18n.js';
 import { settings, saveSettings } from '../core/save.js';
 import { HEROES, ORDER, MAX_SKILL, skillMul, skillCd } from '../data/heroes.js';
 import { TRAITS, trLv, trText } from '../combat/traits.js';
-import { ENEMIES } from '../data/enemies.js';
-import { BOSSES } from '../actors/boss.js';
 import { RARITY, BASES, STATS, POWERS, itemName, itemStats, itemPower, sellPrice, enhCost } from '../data/items.js';
 import { TREE, canWear, BAG, xpNeed, heroStats } from '../rpg/state.js';
 import { DIFFS } from '../game.js';
@@ -64,14 +62,6 @@ Object.assign(UI.prototype, {
   /* ---- map and travelling ---- */
   pg_map(L, R) { const g = this.g, N = g.isle, b = N.W.biome(g.hero.x / 2, g.hero.z / 2), re = () => { clr.style.visibility = N.pin ? '' : 'hidden'; }, m = this.isleMap(() => re()), clr = h('div.btn.b2.sm_', { onclick: () => { N.pin = null; g.sfx('ui'); m.ask(); re(); } }, I('close'), t(['표시 지우기', 'Clear pin'])); L.parentElement.classList.add('mapbook'); L.append(h('div.h', I('map'), t(BIO[b][0]), h('small', t([`${N.sv.vol}권 · ${N.sv.day}일째`, `Volume ${N.sv.vol}, day ${N.sv.day}`]))), m, h('div.rowb', h('div.btn.b2.sm_', { onclick: () => { g.sfx('ui'); m.look(g.hero.x / 48, g.hero.z / 48, 13); } }, I('target'), t(['내 위치', 'Find me'])), h('div.btn.sm_', { onclick: () => { this.popAll(); this.openMap(); } }, I('bigmap'), t(['크게 보기', 'Full screen'])), clr)); re(); R.append(h('div.h', I('mark'), t(['책갈피로 이동', 'Travel'])), this.isleMarks()); },
   markMenu(b) { if (this.g.isle) this.isleTravel(b.id); },
-
-  /* ---- bestiary and achievements ---- */
-  pg_beast(L, R) {
-    const g = this.g, S = g.S, A = { ...ENEMIES, ...BOSSES }, ach = this.btab === 'ach'; L.append(h('div.seg', [[0, ['적', 'Foes']], ['uq', ['고유 장비', 'Treasures']], ['ach', ['업적', 'Feats']]].map(([k, n]) => h('div.btn' + (k === (this.btab || 0) ? '.sel' : ''), { onclick: () => { this.btab = k; g.sfx('uiMove'); this.page('beast'); } }, t(n))))); if (this.btab === 'uq') { this.uniqs(L, R); return; }
-    if (ach) { const l = g.quests.achs(), half = Math.ceil(l.length / 2), row = (a) => h('div.li', { style: 'display:flex' + (a.done ? '' : ';opacity:.8') }, I(a.done ? 'medal' : 'lock'), h('div', { style: 'flex:1' }, t(a.n), h('small', t(a.d)), h('div.bar', { style: 'height:calc(var(--u)*1.3)' }, h('i', { style: `width:${Math.min(100, (a.v / a.max) * 100)}%` }))), h('span.r', `${fmt(Math.min(a.v, a.max))}/${fmt(a.max)}`)); L.append(h('div.scr', l.slice(0, half).map(row))); R.append(h('div.sub', t(['업적을 이룰 때마다 잉크 결정을 얻습니다.', 'Each feat rewards ink crystals.'])), h('div.scr', l.slice(half).map(row))); return; }
-    const ids = Object.keys(A), cur = ids.includes(this.bsel) ? this.bsel : ids.find((i) => S.beast[i]); L.append(h('div.scr', h('div.grid', ids.map((i) => { const k = S.beast[i]; return h('div.btn.cell' + (i === cur ? '.sel' : '') + (k ? '' : '.off'), { onclick: () => { this.bsel = i; g.sfx('uiMove'); this.page('beast'); } }, k ? h('i', { style: `background-image:url(${pic.face(i)})` }) : '?'); })))); if (!cur) { R.append(h('div.empty', t(['쓰러뜨린 적이 여기에 기록됩니다.', 'Foes you defeat are recorded here.']))); return; }
-    const e = A[cur], W = { slam: ['내려찍기에 약함', 'Weak to slams'], back: ['등 뒤가 약점', 'Weak from behind'] }[e.weak]; R.append(h('div.h', t(e.name), h('small', t(['처치 {n}', 'Defeated {n}'], { n: S.beast[cur] || 0 }))), h('div.bodyp', { style: `background-image:url(${pic.body(cur, [], 400, 400)});max-height:55%` }), h('div.rowb', W ? h('span.pill', { style: `background:${e.weak === 'slam' ? '#d0742a' : '#2f86b8'}` }, I(e.weak === 'slam' ? 'slam' : 'turn'), t(W)) : null, e.fly ? h('span.pill', t(['비행', 'Flying'])) : null, e.shield ? h('span.pill', t(['방패', 'Shield'])) : null, e.resist ? h('span.pill', t(e.resist === 'fire' ? ['불에 강함', 'Resists fire'] : ['얼음에 강함', 'Resists ice'])) : null), h('div.txt', t(e.info || ['', ''])));
-  },
 
   /* ---- settings ---- */
   pg_set(L) { L.append(h('div.h', I('gear'), t(['설정', 'Settings'])), h('div.scr', this.settings_(() => this.page('set'))), h('div.rowb.end', h('div.btn.b2', { onclick: () => { this.g.save(); this.g.sfx('bookmark'); this.toast(t(['저장했습니다.', 'Saved.'])); } }, I('mark'), t(['저장', 'Save'])), h('div.grow'), h('div.btn.br', { onclick: () => this.confirm(t(['저장하고 타이틀로 돌아갈까요?', 'Save and return to the title?']), t(['돌아가기', 'Return']), () => { this.popAll(); this.g.save(); this.g.toTitle(); }) }, t(['타이틀로', 'Title'])))); },

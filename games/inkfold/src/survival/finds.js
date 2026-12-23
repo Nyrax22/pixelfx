@@ -7,9 +7,9 @@ import { TAU, clamp, damp, easeOutBack, lerp } from '../core/math.js';
 import { Toy, ting, shout, shotAt, confetti } from './gimmicks.js';
 
 const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), hyp = Math.hypot;
-const soil = (g, x, y, z, n = 8) => { g.combat.dust(x, y, z, 3, 0.9, 0xcaa06a); g.parts.burst(n, { x, y: y + 0.2, z, life: 0.7, grav: 15 }, (q) => { const a = R() * TAU; q.vx = Math.cos(a) * 2.6; q.vz = Math.sin(a) * 2.6; q.vy = 3 + R() * 4; q.f = F.cube; q.vr = 9; q.color = [0xb98a56, 0x8a5f36][ri(0, 1)]; q.size = 0.12 + R() * 0.18; q.floor = y; }); };
+export const soil = (g, x, y, z, n = 8) => { g.combat.dust(x, y, z, 3, 0.9, 0xcaa06a); g.parts.burst(n, { x, y: y + 0.2, z, life: 0.7, grav: 15 }, (q) => { const a = R() * TAU; q.vx = Math.cos(a) * 2.6; q.vz = Math.sin(a) * 2.6; q.vy = 3 + R() * 4; q.f = F.cube; q.vr = 9; q.color = [0xb98a56, 0x8a5f36][ri(0, 1)]; q.size = 0.12 + R() * 0.18; q.floor = y; }); };
 // The hero digs n times at a spot.
-function* dig(g, h, at, n = 3) { h.yaw = h.yawTo = Math.atan2(at.x - h.x, at.z - h.z); for (let i = 0; i < n; i++) { h.play('1H_Melee_Attack_Chop', { speed: 2, from: 0.22, fade: 0.05, loop: false }); yield 0.17; g.sfx('dig', at); g.haptic?.(8); g.e.addKick(0, 1, 0.07); soil(g, at.x, at.y, at.z); yield 0.16; } }
+export function* dig(g, h, at, n = 3) { h.yaw = h.yawTo = Math.atan2(at.x - h.x, at.z - h.z); for (let i = 0; i < n; i++) { h.play('1H_Melee_Attack_Chop', { speed: 2, from: 0.22, fade: 0.05, loop: false }); yield 0.17; g.sfx('dig', at); g.haptic?.(8); g.e.addKick(0, 1, 0.07); soil(g, at.x, at.y, at.z); yield 0.16; } }
 
 /* ---------- a letter from the sea ---------- */
 class Bottle extends Toy {
