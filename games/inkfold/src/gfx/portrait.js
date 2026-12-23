@@ -37,7 +37,7 @@ export const face = (id, size = 192) => once('f' + size + id, () => { const [m, 
 // Whole body with weapons in hand.
 export const body = (id, gear = [], w = 320, h = 400) => once('b' + w + id + gear.join(), () => { const [m, H, cr] = charOf(id); const d = HEROES[id]; if (d) { m.equip('r', gear[0], { grip: d.grip, scale: gear[1] || 1 }); if (d.offhand) m.equip('l', d.offhand[0], { grip: d.offhand[1] }); m.anim.play(d.weapon === 'bow' ? '2H_Ranged_Aiming' : 'Idle_Combat', { fade: 0, from: 0.3 }); } m.rotation.y = d?.weapon === 'bow' ? -0.6 : 0.35; m.tick(0.1, 0); m.updateMatrixWorld(true); scene.add(m); cam.aspect = w / h; cam.updateProjectionMatrix(); const k = cr ? Math.max(1.4, H) * 1.2 : H; look(0.2, k * 0.8 + 0.6, k * 3.5, 0, k * 0.5, 0); const u = shoot(w, h); cam.aspect = 1; cam.updateProjectionMatrix(); free(m); return u; }, 'b:' + w + id + (gear[0] || '') + (gear[1] || ''));
 // A weapon, laid diagonally across the frame.
-const ACROSS = /^(g_|res_wood|res_bone|bone_|f_pepper|f_skewer|f_corn|res_feather|st_bow)/;
+const ACROSS = /^(g_|res_wood|res_bone|bone_|f_pepper|f_skewer|f_corn$|res_feather|st_bow)/;
 // Fish and insects are drawn as in a picture book: from the side, or from above, and as large as the frame allows.
 const PLATE = /^(fish_|bug_)/;
 // model: a name, or two joined like 'st_turret+st_bow@1.06' (the second one raised).
