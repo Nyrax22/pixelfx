@@ -58,7 +58,7 @@ function drawRel(c,mx,my,r,on,ed){
  if(lo===2&&!on){const q=(T*1.5)%1,a=bx.globalAlpha;bx.globalAlpha=a*(1-q);pxC(mx,my,r+1+Math.round(q*4),'rgba(0,0,0,0)','#ff7a5a');bx.globalAlpha=a}
  pxC(mx,my,r,on?C[1]:C[0],on?'#ffe08a':fl?'#fff':'rgba(0,0,0,.6)');
  for(let i=0;i<N;i++){const a=i/N*Math.PI*2-Math.PI/2;R(mx+Math.cos(a)*(r-1.6),my+Math.sin(a)*(r-1.6),1,1,i/N<k?(rl?'#fff':lo?'#ffab5a':'#f0c848'):'rgba(0,0,0,.55)')}
- const big=r>=13;inBox(mx-r+2,my-r+1,r*2-3,r*2-1,()=>pic(fitP(g,r*2-9,r*2-(big?14:9)),mx,my-(big?4:0),1,0,rl?.5:1));
+ const big=r>=13;inBox(mx-r+2,my-r+1,r*2-3,r*2-1,()=>pic(fitN(g,r*2-6,r*2-(big?11:6)),mx,my-(big?4:0),1,0,rl?.5:1));
  // two arrows chasing each other: the sign for reloading everywhere
  if(big)text(bx,rl?'...':ed?'RELOAD':String(n),mx+1,my+r-9,lo===2?'#fff':on?'#fff':'#ffe9b0',1,1,'#000')}
 const relG=g=>'b_am_'+(g&&g!=='pistol'?g:'pistol');

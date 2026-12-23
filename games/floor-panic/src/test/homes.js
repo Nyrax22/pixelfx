@@ -7,7 +7,26 @@ const { open } = require('./lib.js');
     window.tSim = (n, f) => { for (let i = 0; i < n * 60; i++) { if (f) f(i); step(1 / 60); shakeA = 0 } };
     window.tFresh = (f, ty) => { ts = 0; slowT = 0; newRun(si); ST = null; TRN = null; run.plan[f] = ty || 'normal'; FLR.delete(f); setState('play'); enterFloor(f); ST = null; TRN = null; P.y = FY; Z.length = 0; cur.res = 0; cur.zk = 0; cur.sur.forEach(s => s.done = 1); cur.rs = null; setState('play') };
     window.tOff = () => { for (const k of ['KeyA', 'KeyD', 'KeyW', 'KeyJ']) keys[k] = false; mouse.down = false };
-    window.tDoor = b => { let d = tDoor(0); if (d) { Z.length = 0; P.ax = 0; P.x = d.x + 11; P.vx = 0; tSim(.2); findNear(); o.no = near && near.k === 'lock' && lockBad(near); doInteract(); tSim(.5); o.no = o.no && !P.cp && !d.brk; P.ax = 1; cur.hd = { t: 1 }; o.wave = noHome(); cur.hd = null }
+    window.tDoor = b => { let d = cur.doors.find(d => lockD(d) && !d.brk); if (!d) { d = cur.doors.find(d => !d.nk && !d.brk) || cur.doors[0]; cur.inter = cur.inter.filter(i => i.d !== d); Object.assign(d, { rm: null, nk: 0, brk: 0, axd: 0, sx: 'cat' }) } d.dmg = 0; d.bd = b ? 1 : 0; return d };
+    window.tBad = () => { const o = []; for (const [n, l] of [['P', [P]], ['cam', [cam]], ['Z', Z], ['PK', PK], ['PT', PT], ['CP', CP]]) for (const q of l) for (const k in q) if (typeof q[k] === 'number' && !isFinite(q[k]) && !(k === 'gT')) o.push(n + '.' + k); return [...new Set(o)].slice(0, 6) };
+    window.tGo = () => { let n = 0; while ((TRN || state !== 'play') && n++ < 600) { if (state === 'perk') choosePerk(uiP[0]); else if (state === 'sup') takeSup(SUPD.L[0]); else if (state === 'shop' || state === 'bag') closeUI(); else if (state === 'rack') takeRack(rackL[0]); step(1 / 60) } }
+  }, si);
+  // what the generator makes
+  const g = await ev(si => {
+    const o = { doors: 0, open: 0, nook: 0, dead: 0, axe: [], rep: 0, kinds: new Set(), seen: 0, first: {} };
+    for (let k = 0; k < 14; k++) { mkRun(si); let ax = 0; const L = []; for (let f = TOP; f >= 1; f--) { const fl = genFloor(f); ax += fl.inter.filter(i => i.k === 'axec').length; for (const d of fl.doors) { if (d.rm) o.open++; else if (d.nk) o.nook++; else if (fl.type !== 'shop') { o.doors++; if (!lockD(d) || !SEC[d.sx]) o.dead++; else { L.push(d.sx); o.kinds.add(d.sx) } } } } o.axe.push(ax); for (let i = 0; i < Math.min(L.length, SXN.length); i++) if (L.indexOf(L[i]) < i) o.rep++; o.first[L[0]] = 1; o.seen = Math.max(o.seen, L.length) }
+    o.kinds = o.kinds.size; o.n = SXN.length; o.first = Object.keys(o.first); o.easy = o.first.every(k => EASYS.includes(k)); return o
+  }, si);
+  ok('every locked door can be broken', g && g.doors > 100 && !g.dead, g && [g.doors, g.dead]); ok('all homes turn up, none twice before the others', g && g.kinds === g.n && !g.rep, g && [g.kinds, g.n, g.rep, g.seen]);
+  ok('fire cases on the way down', g && g.axe.every(n => n >= 1) && g.axe.reduce((a, b) => a + b) / g.axe.length > 2, g && g.axe.join(' ')); ok('the first doors are the friendly ones', g && g.easy, g && g.first);
+  // the axe itself
+  const a = await ev(() => {
+    const o = {}; tFresh(TOP - 2);
+    let d = tDoor(0); P.ax = 3; P.x = d.x + 11; findNear(); o.near = near && near.k; doInteract(); let t = 0; o.cp = !!P.cp; while (!d.brk && t < 6) { step(1 / 60); t += 1 / 60 } o.t = +t.toFixed(2); o.ax = P.ax; tSim(.3); findNear(); o.open = near && near.k;
+    // a boarded one takes longer; walking off keeps the notches
+    d = tDoor(1); Z.length = 0; cur.sur.length = 0; P.x = d.x + 11; P.vx = 0; findNear(); doInteract(); t = 0; while ((d.dmg | 0) < 2 && t < 5) { step(1 / 60); t += 1 / 60 } keys.KeyD = true; tSim(.25); keys.KeyD = false; o.off = !P.cp && (d.dmg | 0) === 2 && !d.brk; P.x = d.x + 11; P.vx = 0; tSim(.2); findNear(); doInteract(); let t2 = 0; while (!d.brk && t2 < 6) { step(1 / 60); t2 += 1 / 60 } o.tb = +(t + t2).toFixed(2); o.ax2 = P.ax;
+    // no axe, no way in; no time while a wave is on
+    d = tDoor(0); if (d) { Z.length = 0; P.ax = 0; P.x = d.x + 11; P.vx = 0; tSim(.2); findNear(); o.no = near && near.k === 'lock' && lockBad(near); doInteract(); tSim(.5); o.no = o.no && !P.cp && !d.brk; P.ax = 1; cur.hd = { t: 1 }; o.wave = noHome(); cur.hd = null }
     // the case and the trader
     P.ax = 0; const it = { k: 'axec', x: P.x, used: 0 }; takeAxe(it); o.cs = P.ax; P.ax = 0; run.cash = 200; const c0 = P.ax; openShop('shop'); shopTab = 2; const c = shopItems().find(q => /AXE/.test(q.n)); o.sh = c && !c.dis && c.p; if (c) buy(c); o.sh2 = P.ax - c0; closeUI(); return o
   });

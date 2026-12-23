@@ -2,8 +2,8 @@
 // 'spray' holds the trigger and walks to the exit, 'spray2' does the same but turns towards the nearest zombie
 window.BOT=async function(si,o={}){
  ts=0;slowT=0;const L=[],cnt={},spray=/^spray/.test(o.mode||'');if(!window._H){window._H=1;const h0=hurtP,b0=burnP;const who=()=>{const s=(new Error().stack||'').split('\n').slice(3,7).map(q=>(q.match(/at (?:Object\.)?([\w.]+)/)||[])[1]).filter(q=>q&&q!=='updZ');return s[0]||'melee'};window.WHO={};hurtP=function(d,dir,ar){const a=P.hp;h0(d,dir,ar);const l=a-P.hp;if(l>0){let w=who();if(w==='strike'||w==='melee'||w==='slam'){const z=Z.filter(z=>!z.dead&&(z.atk>0||z.cool>.3)).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];w=z?z.type:w}WHO[w]=(WHO[w]||0)+Math.round(l);run.lastHit=w}};burnP=function(d){const a=P.hp;b0(d);const l=a-P.hp;if(l>0){const w='burn_'+who();WHO[w]=(WHO[w]||0)+Math.round(l);run.lastHit=w}}}window.WHO={};const C=k=>{cnt[k]=(cnt[k]||0)+1};
- if(!o.cont)newRun(si,o.keep);ts=0;const t00=performance.now();
- let fl={f:run.f,t:o.cont?run.t:0,hp:P.hp,k:o.cont?run.kills:0,lost:0,healed:0},lastHp=P.hp,react=0,tgt=null,ex=0,ey=0,stuck=0,lx=0,deaths=[],roomT=0,flT=0,runN=0,hush=0,visited=new WeakSet(),tried=new WeakMap();
+ newRun(si,o.keep);ts=0;const t00=performance.now();
+ let fl={f:run.f,t:0,hp:P.hp,k:0,lost:0,healed:0},lastHp=P.hp,react=0,tgt=null,ex=0,ey=0,stuck=0,lx=0,deaths=[],roomT=0,flT=0,runN=0,hush=0,visited=new WeakSet(),tried=new WeakMap(),want=new WeakMap(),rlT=0,arT=0;
  for(const q in cnt)delete cnt[q];cnt.WHO=WHO;const g=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return u-2};
  const h1=horde;if(!window._HD){window._HD=1;horde=function(k){window.HDN=(window.HDN||0)+1;return h1(k)}}window.HDN=0;
  const K=c=>{for(const k of ['KeyA','KeyD','KeyW'])keys[k]=false;for(const q of c)keys[q]=true;if(c.includes('KeyW'))kp.KeyW=true};
@@ -44,7 +44,11 @@ window.BOT=async function(si,o={}){
     const dv=pc?pc.hid||pc.stay||Math.abs(pc.g-P.x)<4?0:sgn(pc.g-P.x):dir;if(P.gb){if(i%18===0)gbS^=1;c.push(gbS?'KeyD':'KeyA')}else if(dv)c.push(dv>0?'KeyD':'KeyA');if(pc&&pc.jump||!P.onG&&P.vy<0||dv&&P.vx*dv<5&&Math.random()<.06)c.push('KeyW');K(c);const fd=o.mode==='spray2'&&n?sgn(n.x-P.x):dir;ex=fd;
     if(near&&(near.k==='crate'||near.k==='rack'||near.k==='exit'||near.k==='mbox'&&Math.random()<.02||near.k==='brk'))doInteract();
     if(run.t-fl.t>(o.fmax||150)&&!o.immortal)return res('GAVE UP '+run.f+'F '+run.plan[run.f])}
+   if(P.own[P.g].m<=0)askReload();
    mouse.in=true;useMouse=true;mouse.x=uX(P.x+ex*70);mouse.y=uY(P.y-16);mouse.down=true;frameKeys();delete kp.KeyW;step(1/120);shakeA=0;continue}
+  if(P.ar){arT+=1/120;K(arT>6?['KeyA']:[]);mouse.down=false;frameKeys();delete kp.KeyW;step(1/120);shakeA=0;continue}arT=0;
+  // chopping: hands still, unless somebody comes close
+  if(P.cp&&!Z.some(z=>!z.dead&&z.st!=='idle'&&z.st!=='down'&&z.st!=='lurk'&&Math.abs(z.x-P.x)<44)){K([]);mouse.down=false;frameKeys();delete kp.KeyW;step(1/120);shakeA=0;continue}
   // ---- think every few steps ----
   if(i%sl===0){
    const quiet=!room&&cur.type==='quiet'&&!cur.ev.up,vis=Z.filter(z=>!z.dead&&!z.qs&&!z.slp&&!(z.fk&&z.st==='idle')&&z.st!=='lurk'&&z.al>.12&&Math.abs(z.x-P.x)<200&&!(z.st==='down'&&Math.abs(z.x-P.x)>90)&&(z.type==='heart'||z.st==='spit'||z.type==='spit'&&run.t-(z._sp||-9)<6||!inDark(z.x))||(!z.dead&&!z.qs&&!z.slp&&!(z.fk&&z.st==='idle')&&z.st!=='lurk'&&Math.abs(z.x-P.x)<60));
@@ -66,9 +70,11 @@ window.BOT=async function(si,o={}){
     if(clk<9&&!room.shut){goal=room.dc;lv=1}
    }else{
     const rm=cur.inter.find(q=>q.k==='room'&&!visited.has(q)&&Math.abs(q.x-P.x)<110&&(!cur.gas||cur.gas.off||Math.abs(cur.gas.x-P.x)>150)&&P.hp>P.mhp*.4&&!(cur.type==='fire'&&!cur.ev.out)&&!evBusy()&&!cur.hd&&cur.type!=='quiet'&&clk>24);
-    const it=cur.inter.find(q=>(['crate','fuse','valve','vend','box','shop','rack'].includes(q.k)||q.k==='phone'&&q.rg||q.k==='mbox'&&!boss&&!(q.n>0&&cur.lul>5)&&!(q.n>2)&&!(q.cd>0))&&!q.used&&!(q.k==='vend'&&(run.cash<vendP()+10||P.hp>70))&&!(q.k==='shop'&&q.bv)&&Math.abs(q.x-P.x)<(q.k==='mbox'?170:130)&&(tried.get(q)||0)<20&&!(evBusy()&&cur.type!=='wave'));
+    const it=cur.inter.find(q=>(['crate','fuse','valve','vend','box','shop','rack'].includes(q.k)||q.k==='axec'&&P.ax<AXMAX-1||q.k==='phone'&&q.rg||q.k==='mbox'&&!boss&&!(q.n>0&&cur.lul>5)&&!(q.n>2)&&!(q.cd>0))&&!q.used&&!(q.k==='vend'&&(run.cash<vendP()+10||P.hp>70))&&!(q.k==='shop'&&q.bv)&&Math.abs(q.x-P.x)<(q.k==='mbox'?170:130)&&(tried.get(q)||0)<20&&!(evBusy()&&cur.type!=='wave'));
     const loot=PK.find(k=>k.t>.3&&k.y>=FY-1&&Math.abs(k.x-P.x)<90&&!(cur.gas&&cur.gas.on&&!cur.gas.off&&(cur.er?k.x<cur.gas.x+44:k.x>cur.gas.x-44))),ht=Z.find(z=>!z.dead&&z.type==='heart');
-    goal=it?it.x:loot?loot.x:rm?rm.x:P.x+dir*200;
+    // a locked door: every other one looks worth an axe, as long as it is quiet and he feels well
+    const lk=P.ax>0&&!rm&&cur.doors.find(d=>lockD(d)&&!d.brk&&Math.abs(d.x+11-P.x)<90&&(want.has(d)||want.set(d,Math.random()<.45),want.get(d))&&!noHome()&&P.hp>P.mhp*.6&&!(cur.type==='fire'&&!cur.ev.out)&&!evBusy()&&cur.type!=='quiet'&&clk>34&&(!cur.gas||cur.gas.off));
+    goal=it?it.x:loot?loot.x:rm?rm.x:lk?lk.x+11:P.x+dir*200;
     if(ht&&(ht.x-P.x)*dir<90)goal=ht.x-dir*70;
     if(cur.type==='surv'&&cur.ev.st==='on')goal=MID-30*dir;
     if(cur.type==='wave'&&cur.ev.st==='on')goal=loot?loot.x:MID;
@@ -87,6 +93,8 @@ window.BOT=async function(si,o={}){
    flT-=.05*sl/6;hush=quiet||(!room&&cur.lul>0&&!vis.some(z=>z.st!=='idle'&&Math.abs(z.x-P.x)<130));
    // threats decide the footwork
    const thr=vis.filter(z=>z.st!=='idle'&&z.st!=='down'&&z.type!=='gold'&&z.type!=='heart'&&z.type!=='egg'),t0=thr.sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];
+   // the gun is loaded by hand: a moment after it clicks empty, and whenever it is quiet
+   {const q=P.own[P.g];if(P.rl<=0){if(q.m<=0){rlT+=.05*sl/6;if(rlT>.12+Math.random()*.3*skill){askReload();rlT=0}}else{rlT=0;if(q.m<magOf(P.g)*.6&&!thr.some(z=>Math.abs(z.x-P.x)<150))askReload()}}}
    let mv=0;const frozen=t0&&t0.type==='shade'&&t0.fz;
    const inGas=x=>!room&&cur.gas&&cur.gas.on&&!cur.gas.off&&(cur.er?x<cur.gas.x+20:x>cur.gas.x-20);const run1=pc&&pc.run&&(pc.run===1||pc.stay||!t0||Math.abs(t0.x-P.x)>38||(t0.x-P.x)*(pc.g-P.x)<0),burn=!!run1||!!lv||!room&&breached()&&!coreOn()||(!room&&cur.gas&&cur.gas.on&&!cur.gas.off&&(cur.er?P.x<cur.gas.x+20:P.x>cur.gas.x-20))||(!room&&cur.type==='fire'&&!cur.ev.out&&cur.ev.t>1)||!room&&cur.type==='chase'&&cur.ev.st==='on';
    const wr=WRN.find(w=>Math.abs(w.x-P.x)<17)||Z.find(z=>!z.dead&&z.type==='tent'&&Math.abs(z.x-P.x)<20);
@@ -114,6 +122,7 @@ window.BOT=async function(si,o={}){
     else if(boss&&k==='mbox'){const b=cur.ev.boss;if(b.st!=='zzz'){doInteract();C('bbox')}}
     else if(k==='exit'){if((!thr.length||lv)&&goal===room.dc&&!room.shut)doInteract()}
     else if(k==='room'){if(!visited.has(n)&&!thr.length&&goal===n.x){visited.add(n);doInteract()}}
+    else if(k==='lock'){if(goal===n.x&&!thr.length&&!P.cp&&!lockBad(n)){doInteract();C('axe')}}
     else if(k==='elev'||k==='brk'){}
     else if(!thr.length||k==='safe'||k==='mbox'){if(k==='shop'){if(!n.bv){n.bv=1;doInteract()}}else if(!(k==='altar'&&P.hp<80)&&!(k==='vend'&&(run.cash<vendP()+10||P.hp>70))&&goal!=null&&Math.abs(goal-n.x)<30){tried.set(n,(tried.get(n)||0)+1);doInteract();C(k)}}}
    // weapon choice

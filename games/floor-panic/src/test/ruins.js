@@ -27,7 +27,7 @@ const { open } = require('./lib.js');
     const share = m => { const d = m.c.getContext('2d').getImageData(0, 0, m.c.width, m.c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (!d[i]) n++; return n / (d.length / 4) }, a = [], r = [];
     SV.un = NBLD; newRun(si); ST = null; setState('play');
     for (let f = TOP; f > 1 && a.length < 5; f--) { const w0 = P.x; enterFloor(f); render(); for (const w of cur.wins) if (w.hole) a.push(w.mk ? +share(w.mk).toFixed(2) : 0) }
-    for (let i = 0; i < 60 && r.length < 3; i++) { mkRun(si); const fl = genFloor(3 + i % 4), d = fl.doors.find(d => d.rm); if (!d) continue; const rm = d.rm; genRoom(rm); bakeRoom(rm); for (const w of rm.wins) if (w.hole) r.push(w.mk ? +share(w.mk).toFixed(2) : 0) }
+    for (let i = 0; i < 900 && r.length < 3; i++) { mkRun(si); const fl = genFloor(3 + i % 4), d = fl.doors.find(d => d.rm); if (!d) continue; const rm = d.rm; genRoom(rm); ruinRoom(rm); if (!rm.wins.some(w => w.hole)) continue; bakeRoom(rm); for (const w of rm.wins) if (w.hole) r.push(w.mk ? +share(w.mk).toFixed(2) : 0) }
     return { a, r }
   }, si);
   ok('corridor holes are open', p && p.a.length > 1 && p.a.every(v => v > .16 && v < .8), p && p.a); ok('holes in homes are open', p && p.r.length > 0 && p.r.every(v => v > .16 && v < .8), p && p.r);
@@ -35,7 +35,7 @@ const { open } = require('./lib.js');
   const q = await ev(async si => {
     initAudio(); const s = []; const _s = snd; showTitle(si); let ev0 = 0, he = 0; const run1 = (n, f) => { for (let i = 0; i < n * 60; i++) { step(1 / 60); if (f) f(); if (FE.ev.length) ev0++; if (FE.he) he++; if (i % 6 === 0) { sndTick(.1); render() } } };
     run1(40); const t = [ev0, he]; ev0 = he = 0; newRun(si); ST = null; setState('play'); const h = cur.wins.find(w => w.hole); let cr = 0, big = 0, line = 0;
-    run1(26, () => { P.hp = P.mhp; if (cur.f === TOP) { Z.length = 0; P.x = h ? h.x - 30 : P.x } if (FE.he && FE.he.cr) cr++; if (FE.ev.some(e => e.big)) big++; if (subCur && /HELICOPTER/.test(subCur.s) || SUBS.some(q => /HELICOPTER/.test(q.s || q))) line++; });
+    run1(44, () => { P.hp = P.mhp; if (cur.f === TOP) { Z.length = 0; P.x = h ? h.x - 30 : P.x } if (FE.he && FE.he.cr) cr++; if (FE.ev.some(e => e.big)) big++; if (subCur && /HELICOPTER/.test(subCur.s) || SUBS.some(q => /HELICOPTER/.test(q.s || q))) line++; });
     return { t, p: [ev0, he], cr, big, line, st: state, ac: AC && AC.state }
   }, si);
   ok('the title has far fires and a helicopter', q && q.t[0] > 0 && q.t[1] > 0, q && q.t); ok('they go on while you play', q && q.p[0] > 0, q && q.p);
