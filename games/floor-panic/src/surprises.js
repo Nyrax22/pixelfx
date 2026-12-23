@@ -58,7 +58,7 @@ function explode(x,y,dm,r=46,tank){
  S.boom(x);shake(tank?11:9);hitstop=Math.max(hitstop,.03);
  LX.push({x,y,r:tank?210:170,t:0,d:.45});BM.push({x,y,t:0,d:tank?.75:.6,r:tank?31:23,s:Math.random()*99});
  xpl=1;for(const z of Z){if(z.dead||z.al<.12)continue;const dx=z.x-x,dy=(z.y-z.h/2)-y,d=Math.hypot(dx,dy*.6)-z.t.w/2;
-  if(d<r){const b=z.t.boss;hitZ(z,dm*(1-.55*Math.max(0,d)/r)*(b&&tank?1.35:1),false,sgn(dx)*130,z.x,z.y-z.h/2);if(!z.dead){z.stun=Math.max(z.stun,.5);z.burn=Math.max(z.burn,1.4);if(z.type==='zero'&&tank&&z.st!=='tired'){z.st='tired';z.tm=1.5;z.sp1=0;pop(z.x,z.y-z.h-8,'STAGGERED!','#ffd27a')}}}}xpl=0;
+  if(d<r){const b=z.t.boss;hitZ(z,dm*(1-.55*Math.max(0,d)/r)*(b&&tank?1.35:1),false,sgn(dx)*130,z.x,z.y-z.h/2);if(!z.dead){z.stun=Math.max(z.stun,.5);z.burn=Math.max(z.burn,1.4);if(z.type==='zero'&&tank&&z.st!=='tired'){z.st='tired';z.tm=1.5;z.sp1=0;pop(z.x,z.y-z.h-8,'STAGGERED!','#ffd27a')}}}}xpl=0;if(room&&room.tg)for(const q of room.tg)if(!q.off&&Math.hypot(q.x-x,(q.y-q.h/2-y)*.7)<r)q.hit(q,q.x,q.y-q.h/2,dm);
  for(let i=0;i<30;i++){const a=rnd(0,Math.PI*2),v=rnd(40,220);PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:rnd(.2,.65),c:pick(['#ffe08a','#ffb040','#ff6a1a']),s:ri(2,4),add:1,g:200})}
  for(let i=0;i<8;i++)FM.push({x:x+rnd(-14,14),y:y+rnd(-14,8),vx:rnd(-50,50),vy:rnd(-70,-10),life:rnd(.25,.6),ml:.6,hit:Z.slice(),dm:0});
  smoke(x,y,14,'#2e2a2c',.55);
@@ -72,6 +72,7 @@ function updFM(dt){
   if(p.y>FY-2){p.y=FY-2;p.vy=-Math.abs(p.vy)*.2}if(p.y<CEIL+2){p.y=CEIL+2;p.vy=Math.abs(p.vy)*.2}
   if(p.x<W0||p.x>W1){p.life=Math.min(p.life,.06);p.vx*=-.2}
   if(p.dm)for(const z of Z){if(z.dead||p.hit.includes(z))continue;if(Math.abs(p.x-z.x)<z.t.w/2+3&&p.y>z.y-zh(z)-2&&p.y<z.y+1){p.hit.push(z);z.burn=Math.max(z.burn,2.2);hitZ(z,p.dm,false,sgn(p.vx)*5,p.x,p.y,1)}}
+  if(p.dm&&room&&room.tg)for(const q of room.tg)if(!q.off&&!p.hit.includes(q)&&Math.abs(p.x-q.x)<q.w/2+2&&p.y<q.y&&p.y>q.y-q.h){p.hit.push(q);if(Math.random()<.3)q.hit(q,p.x,p.y,p.dm)}
  }
 }
 // ---- homes ----
@@ -115,6 +116,7 @@ function genRoom(rm){
  else if(k==='jackr'){const w=Rr()<.5;add('search',far,{kind:'jack',jk:1,rich:1,boo:w});add('search',null,{kind:'jack',jk:1,rich:1,boo:!w});cont();cash(2)}
  else if(k==='eggs'||k==='rats'){add('chest',far,{free:1,rt:k==='rats'});cont();cash(2,1.4)}
  else if(k==='ceil'||k==='bloat'){add('chest',far,{free:1});cont();cash(2,1.3)}
+ {const q=take();eggAt(rm,q==null?clamp(rm.dc+side*30,rm.x0+16,rm.x1-16):q,Rr)}
  for(let i=0;i<4&&slots.length;i++)rm.props.push({x:take(),k:pk(kit.f),flip:Rr()<.5});
  // a window, a picture and a lamp, clear of each other
  const occ=[[rm.dc-22,rm.dc+22]];const clr=(x,w)=>x-w>rm.x0+8&&x+w<rm.x1-8&&!occ.some(q=>x+w>q[0]&&x-w<q[1]);
@@ -134,6 +136,7 @@ function genRoom(rm){
  if(k==='ceil')rm.mk.push(['cling',far-side*30,0],['cling',far-side*74,0]);
  if(k==='bloat')rm.mk.push(['bloat',far-side*26,0],['walk',far-side*60,0]);
  if(k==='down'){const n=Math.min(6,3+(d/4|0));for(let i=0;i<n;i++)rm.mk.push([Rr()<.3?'run':'walk',far-side*(14+i*20+Rr()*8),2])}
+ whoHome(rm,k,far,side,start,Rr);
 }
 function enterRoom(it){
  const rm=it.d.rm;
@@ -142,10 +145,10 @@ function enterRoom(it){
   cur.st={};stash(cur.st);clearFx();for(const d of cur.doors){d.ot=0;d.op=0;d.pend=null}run.hq.length=0;
   room=rm;setBounds();const first=!rm.gen;if(first)genRoom(rm);if(!rm.cv)bakeRoom(rm);if(first&&rm.tvG)for(const g of rm.glow)if(g.k==='tv')g.on=0;
   unstash(rm.st);rm.st=null;it.d.vis=1;
-  if(first){for(const x of rm.lurk)lurker(x,rng(rm.sd+(x|0)),depth(cur.f));for(const [ty,x,m] of rm.mk){const z=mkZ(ty,x,false);z.wan=0;if(m===2){z.st='down';z.wr=20}}}
+  if(first){for(const x of rm.lurk)lurker(x,rng(rm.sd+(x|0)),depth(cur.f));for(const [ty,x,m] of rm.mk){const z=mkZ(ty,x,false);z.wan=0;if(m===2){z.st='down';z.wr=20}if(m===3)Object.assign(z,{br:'still',lk:1,hat:hatOn('h_chef'),wkf(){tale('"STEVE! NO!"')}})}}
   if(first&&rm.sx)secFirst(rm);
   P.x=rm.dc;P.y=FY;P.vx=P.kx=P.vy=0;P.onG=true;P.mv=0;near=null;rm.la=rm.lamp.on?1:0;snapCam();SUBS.length=0;subCur=null;if(BN&&!BN.small)BN=null;
-  if(first){run.rooms++;mis('room');const m={lurk:['IT\'S PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['THEY ARE LYING EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?'],altar:['GLOWING SPORES... BREATHING THEM IN CHANGES YOU.'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DON\'T LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['THERE IS A TUNE COMING FROM THAT CRIB.'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
+  if(first){run.rooms++;mis('room');const m={lurk:['IT\'S PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['THEY ARE LYING EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?','"THAT IS STEVE. HE WORKS HERE. DONT SHOOT."'],altar:['GLOWING SPORES... BREATHING THEM IN CHANGES YOU.'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DON\'T LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['THERE IS A TUNE COMING FROM THAT CRIB.'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
  }))return;
  S.door();
 }
@@ -173,7 +176,7 @@ function scare(rm){rm.sc=.01}
 function openChest(it){
  const rm=room;if(it.lk){S.deny();pop(it.x,FY-34,'LOCKED','#ff6a5a');return}it.used=1;if(it.rt)rm.ratT=.9;
  if(it.free){S.open(it);big(it.x);alertZ(it.x,400);return}
- rm.shut=1;rm.ev={k:'trap',n:Math.round(5+depth(cur.f)*.45),sp:0,t:.5,x:it.x};S.smash();shake(8);rm.la=0;rm.lamp.on=false;say('THE DOOR SLAMMED SHUT!');pop(rm.dc,FY-52,'LOCKED','#ff4a3a')}
+ rm.shut=1;rm.ev={k:'trap',n:Math.round(5+depth(cur.f)*.45),sp:0,t:.5,x:it.x};S.smash();shake(8);rm.la=0;rm.lamp.on=false;wakeR();say('THE DOOR SLAMMED SHUT!');pop(rm.dc,FY-52,'LOCKED','#ff4a3a')}
 function talkNb(it){
  if(it.bit){it.st='talk';it.bt=1.3;say('"PLEASE... I FEEL SO COLD..."');return}
  it.used=1;it.st='talk';it.go=2.6;const d=depth(cur.f);
@@ -193,7 +196,7 @@ function updRoom(dt){
  for(const it of rm.inter){
   if(it.bt>0){it.bt-=dt;if(it.bt<=0){it.gone=it.used=1;S.ambush(it);const z=mkZ('run',it.x,true);z.stun=.25;shake(5)}}
   if(it.go>0&&(it.go-=dt)<=0){it.gone=1;S.door(it);dust(it.x,FY,6)}
-  if(it.k==='safe'&&it.on&&!it.used){if(Math.abs(P.x-it.x)<30&&!P.dead){it.p+=dt/6.5;if(Math.random()<dt*9)S.tick()}else it.p=Math.max(0,it.p-dt*.06);it.sT-=dt;if(it.sT<=0&&aliveN()<4+depth(cur.f)*.18){it.sT=rnd(1.1,1.8);roomSpawn(null,rm.dc)}if(it.p>=1){it.used=1;S.win();pop(it.x,FY-30,'CRACKED!','#f0c848');pay(it.x,54+depth(cur.f)*4,{l:['ammo']});if(Math.random()<.5)drop('perk',it.x,FY-16,{vx:0,vy:-160})}}}
+  if(it.k==='safe'&&it.on&&!it.used){if(Math.abs(P.x-it.x)<30&&!P.dead){it.p=(it.p||0)+dt/6.5;if(Math.random()<dt*9)S.tick()}else it.p=Math.max(0,it.p-dt*.06);it.sT-=dt;if(it.sT<=0&&aliveN()<4+depth(cur.f)*.18){it.sT=rnd(1.1,1.8);roomSpawn(null,rm.dc)}if(it.p>=1){it.used=1;S.win();pop(it.x,FY-30,'CRACKED!','#f0c848');pay(it.x,54+depth(cur.f)*4,{l:['ammo']});if(Math.random()<.5)drop('perk',it.x,FY-16,{vx:0,vy:-160})}}}
 }
 // ---- elevator ----
 const elevOK=()=>!cur.hd&&!(cur.type==='fire'&&cur.ev.t>0&&!cur.ev.out)&&!locked()&&!(cur.type==='wave'&&cur.ev.st==='on')&&!(cur.type==='chase'&&cur.ev.st==='on')&&!(cur.type==='boss'&&cur.ev.aw&&!cur.ev.done)&&!noLift();

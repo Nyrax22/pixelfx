@@ -174,12 +174,12 @@ function freeP(g,s){P.gb=null;P.inv=.8;const z=g.z,d=z.face||1;if(!z.dead){z.stu
 // called first in updP: what is left of your steering while something holds you
 function heldP(dt,mv){
  if(P.ad>0){P.ad-=dt;if(P.mv&&Math.random()<dt*30)PT.push({x:P.x-P.face*rnd(2,8),y:P.y-rnd(2,26),vx:-P.vx*.2,vy:rnd(-12,4),life:.35,c:'#ffd24a',s:2,add:1})}
- const g=P.gb;if(g){P.cp=null;
+ const g=P.gb;if(g){P.cp=P.ar=null;
   g.t+=dt;P.x+=(g.x-P.x)*Math.min(1,dt*12);P.vx=0;const j=P.jb>0,f=!!(ctrl.F||tap.on||keys.KeyJ||keys.KeyX||mouse.down&&mouse.in);P.jb=0;
   if(mv&&mv!==g.m||j||f&&!g.f){g.n++;shake(2.4);S.thk(g.x,{v:.7});P.x+=(mv||rnd(-1,1))*2.4;vib(10)}g.m=mv;g.f=f;
   g.bt-=dt;if(g.bt<=0){g.bt=.62;infect(2.2)}if(P.dead){P.gb=null;return 0}
   if(g.z.dead||g.n>=7)freeP(g,1);else if(g.t>3.2)freeP(g,0);return 0}
- if(P.cp)return updChop(dt,mv);
+ if(P.cp)return updChop(dt,mv);if(P.ar)return arcTick(dt,mv);
  if(P.hid){if(!mv)P.hr=1;if(!P.onG||P.hr&&(mv||P.jb>0))P.hid=0;else{P.vx=0;P.jb=0;P.x+=(P.hx-P.x)*Math.min(1,dt*14);return 0}}
  return mv}
 // six in a row and your blood is up: faster feet, faster gun, faster hands

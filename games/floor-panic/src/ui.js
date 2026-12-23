@@ -112,12 +112,12 @@ function drawHUD(){
  if(!tch){
   // left: infection, what this building wants, torches and cures
   const y0=Math.round(sB+7),y1=y0+Math.max(12,Math.min(16,(UH-sB)*.26|0));T7(g[0],8,y0,g[1]);icon(bx,'virus',8,y1-1,1);T7(hs,20,y1,q>=70?ic:WHT2);infBar(8,y1+11,116,9);
-  const im=Math.round((sB+UH)/2);[['F','m_torch',P.fl,146],['C','m_med',P.med,190]].forEach(([k,n,c,x])=>{pic(n,x,im,1,0,c?1:.3);const kx=x+(k==='F'?12:20);key(k,kx,im-13,c?WHT2:'#5c5f66');T7('X'+c,kx+1,im+3,c?WHT2:'#ff6a5a')});
+  const im=Math.round((sB+UH)/2);[['F','m_torch',P.fl,146],['C','m_med',P.med,190],['','m_axe',P.ax,238]].forEach(([k,n,c,x])=>{pic(n,x,im,1,0,c?1:.3);const kx=x+(k==='F'?12:k?20:15);if(k)key(k,kx,im-13,c?WHT2:'#5c5f66');T7('X'+c,kx+1,im+(k?3:-3),c?WHT2:'#ff6a5a')});
   // right: the gun in your hands; click it to open the bag
   const w=126,h=Math.min(44,UH-sB-8),x=UW-8-w,y=Math.round(sB+(UH-sB-h)/2),hv=mouse.in&&inR(mouse,{x,y,w,h});if(state==='play')btns.push({x,y,w,h,fn:openBag,dis:false});
   R(x,y,w,h,hv?'#4a4f5a':'#22252b');R(x+1,y+1,w-2,h-2,'#0e1013');tray(x+3,y+3,52,20,'#8791a3','#4c5462');pic('g_'+P.g,x+29,y+13);
   const rs=G().inf?'/ --':'/ '+o.r,rw=tw7(rs);T7(rs,x+w-5,y+13,GRY,2);T7(gx?'...':String(o.m),x+w-9-rw,y+6,gx?GLD:ammoCol(),2,2);
-  T7(G().n,x+4,y+h-17,WHT2);key('B',x+w-16,y+h-19,GRY);const bw=w-8;R(x+4,y+h-6,bw,3,'#24262b');R(x+4,y+h-6,Math.round(bw*(gx?1-P.rl/P.rlMax:o.m/mg)),3,gx?GLD:'#a8aeb6');
+  T7(G().n,x+4,y+h-17,WHT2);key('B',x+w-16,y+h-19,GRY);{const l=lowMag();key('R',x+w-30,y+h-19,l===2?Math.sin(T*10)>-.3?'#ff8a6a':'#8a4a3a':l?GLD:GRY)}const bw=w-8;R(x+4,y+h-6,bw,3,'#24262b');R(x+4,y+h-6,Math.round(bw*(gx?1-P.rl/P.rlMax:o.m/mg)),3,gx?GLD:'#a8aeb6');
   // top: noise on the left, money on the right
   const ny=Math.max(4,Math.round(sT/2-9));speaker(8,ny,run.nz>.68?'#ff6a4a':GRY);T7(run.nz>.68?'TOO LOUD!':'NOISE',19,ny,run.nz>.68?'#ff6a4a':GRY);noiseBar(8,ny+10,104,9);
   T7('$ '+run.cash,UW-28,ny,ORG,2,2);if(run.cgT>0){bx.globalAlpha=Math.min(1,run.cgT*3);T7('+'+run.cg,UW-36-tw7('$ '+run.cash,2),ny+4,'#ffd9a0',2);bx.globalAlpha=1}
@@ -135,15 +135,16 @@ function drawHUD(){
  }
  // pause
  const pz=tch?20:16,px=UW-pz,py=PORT?5:tch?5:Math.max(4,Math.round(sT/2-9));btns.push({x:px-2,y:py-5,w:pz+2,h:tch?24:18,fn:pause,dis:false});R(px+(pz>>1)-3,py,2,9,'#c8ccd2');R(px+(pz>>1)+2,py,2,9,'#c8ccd2');
- if(!tch&&UW>330&&run.t<16&&run.f===TOP&&!run.kit&&state==='play'&&!newG){bx.globalAlpha=clamp(16-run.t,0,1);const l=useMouse?[['A','D'],'MOVE',['W'],'JUMP',['R'],'RELOAD',['E'],'USE',['B'],'BAG']:[['A','D'],'MOVE',['W'],'JUMP',['J'],'SHOOT',['I','K'],'AIM',['E'],'USE'];let w=0;for(const q of l)w+=Array.isArray(q)?q.length*13:tw(q)+9;let x=Math.round(cx-w/2);R(x-5,sB-18,w+4,17,'rgba(0,0,0,.6)');for(const q of l)if(Array.isArray(q))for(const k of q){key(k,x,sB-15,WHT2);x+=13}else{text(bx,q,x+1,sB-12,'#d8d5cc',1,0,'#000');x+=tw(q)+9}bx.globalAlpha=1}
+ if(!tch&&UW>330&&run.t<16&&run.f===TOP&&!run.kit&&state==='play'&&!newG){bx.globalAlpha=clamp(16-run.t,0,1);const l=useMouse?[['A','D'],'MOVE',['W'],'JUMP',['R'],'RELOAD',['E'],'USE',['B'],'BAG']:[['A','D'],'MOVE',['W'],'JUMP',['J'],'SHOOT',['I','K'],'AIM',['R'],'RELOAD',['E'],'USE'];let w=0;for(const q of l)w+=Array.isArray(q)?q.length*13:tw(q)+9;let x=Math.round(cx-w/2);R(x-5,sB-18,w+4,17,'rgba(0,0,0,.6)');for(const q of l)if(Array.isArray(q))for(const k of q){key(k,x,sB-15,WHT2);x+=13}else{text(bx,q,x+1,sB-12,'#d8d5cc',1,0,'#000');x+=tw(q)+9}bx.globalAlpha=1}
 }
 const bossShut=b=>b.type==='bteddy'&&b.st!=='zzz'&&b.st!=='tired'||b.type==='queen'&&b.st!=='open'&&b.st!=='spit'||b.type==='boss'&&b.st!=='tired';
 const LAB={shop:'TRADE',dealer:'TRADE',crate:'OPEN',box:'TAKE ONE',elev:'ELEVATOR',room:'ENTER',exit:'LEAVE',search:'SEARCH',chest:'OPEN',safe:'CRACK IT',altar:'PERK FOR +35%',nb:'TALK',fuse:'POWER',valve:'SHUT THE GAS',brk:'LIGHT',vend:'BUY',mbox:'WIND IT UP',rack:'TAKE A GUN',phone:'ANSWER',sw:'LIFT POWER',bv:'SHUT IT',nook:'HIDE',axec:'BREAK GLASS'};
-const HGT={axec:46,lock:71,shop:44,dealer:36,crate:24,box:44,elev:66,room:62,exit:62,search:48,chest:24,safe:28,altar:32,nb:36,fuse:50,valve:46,brk:50,vend:46,mbox:40,rack:60,phone:50,sw:50,bv:46,nook:62};
+const HGT={axec:46,lock:71,shop:44,dealer:36,crate:24,box:44,elev:66,room:71,exit:62,search:48,chest:24,safe:28,altar:32,nb:36,fuse:50,valve:46,brk:50,vend:46,mbox:40,rack:60,phone:50,sw:50,bv:46,nook:62};
 function drawPrompt(){
  if(!near||tipOn||state!=='play'||TRN||BN&&!BN.small&&BN.t<2.4&&Math.abs(uX(near.x)-UW/2)<56)return;const x=Math.round(uX(near.x)),y=Math.round(uY(FY-(near.ht||HGT[near.k]||40)));
  if(BN&&BN.small&&BN.t<2&&Math.abs(x-UW/2)<90&&y-14<uY(SH*.17)+(UW>=300?28:20))return;
  const lk7=near.k==='lock',lk=near.k==='exit'&&room.shut||near.k==='chest'&&near.lk||near.k==='room'&&(cur.hd||evBusy()),lab=rushLab()||(near.k==='vend'?'BUY $'+vendP():near.k==='elev'&&!elevOK()?'OFFLINE':lk?'LOCKED':near.k==='room'?'ENTER '+near.d.num:lk7?lockLab(near):near.lb?lbOf(near):LAB[near.k]);
+ if(lk7&&!near.d.brk&&!lockBad(near)&&SEC[near.d.sx])text(bx,SEC[near.d.sx].clue,x,y-(touchUI?16:23)+Math.round(Math.sin(T*5)),SEC[near.d.sx].cs,1,1,'#000');
  const bad=near.k==='elev'&&!elevOK()&&!(cur.type==='lift'&&cur.ev.st==='here')||lk||lk7&&lockBad(near)||near.bad&&near.bad(near),b=Math.round(Math.sin(T*5));
  if(touchUI){for(let i=0;i<5;i++){R(x-5+i,y-6+i+b,11-i*2,1,'#000');if(i<4)R(x-4+i,y-6+i+b,9-i*2,1,bad?'#ff6a5a':GLD)}if(bad)T7(lab,x,y+1,'#ff6a5a',1);return}
  key('E',x-5,y-13+b,bad?'#ff6a5a':'#fff');T7(lab,x,y+1,bad?'#ff6a5a':WHT2,1)}
@@ -331,12 +332,12 @@ function drawCross(){
  if(!useMouse||touchUI||!mouse.in||state!=='play'||P.dead)return;const x=Math.round(mouse.x),y=Math.round(mouse.y);if(y>sB+4){drawArrow(x,y);return}const g=Math.round(3+(P.rec+P.bl*.8)*4+(P.mv||!P.onG?1.5:0)+(G().pel>1?2:0));
  const wx=mwx(),wy=mwy(),hot=P.tk||Z.some(z=>!z.dead&&z.st!=='lurk'&&z.al>.3&&Math.abs(z.x-wx)<z.t.w/2+1&&wy>z.y-zh(z)&&wy<z.y+1&&(z.type==='heart'||!inDark(z.x))),c=P.rl>0?'#8a8f9a':hot?'#ff5a48':'#fff';
  for(const [a,b,w,h] of [[-g-4,0,5,1],[g,0,5,1],[0,-g-4,1,5],[0,g,1,5]]){R(x+a,y+b+1,w,h,'rgba(0,0,0,.6)');R(x+a,y+b,w,h,c)}
- if(P.rl>0){R(x-7,y+g+7,15,2,'#222');R(x-7,y+g+7,Math.round(15*(1-P.rl/P.rlMax)),2,GLD)}else if(P.own[P.g].m<=Math.ceil(magOf(P.g)*.25))T7(String(P.own[P.g].m),x+g+3,y+g,P.own[P.g].m?'#ffab5a':'#ff5a4a')}
+ if(P.rl>0){R(x-7,y+g+7,15,2,'#222');R(x-7,y+g+7,Math.round(15*(1-P.rl/P.rlMax)),2,GLD)}else{const n=P.own[P.g].m,l=lowMag();if(n<=Math.ceil(magOf(P.g)*.25))T7(String(n),x+g+3,y+g,n?'#ffab5a':'#ff5a4a');if(l===2){const q=Math.sin(T*10)>-.3;key('R',x-5,y+g+6,q?'#ff8a6a':'#8a4a3a');T7('RELOAD',x,y+g+19,q?'#ffb09a':'#a86a5a',1)}else if(l)key('R',x-5,y+g+6,'#6a6d74')}}
 function drawArrow(x,y){for(let i=0;i<8;i++)R(x-1,y+i-1,Math.ceil(i*.7)+3,1,'#000');for(let i=0;i<8;i++)R(x,y+i,Math.max(1,Math.ceil(i*.6)),1,'#fff');R(x,y+8,2,2,'#fff')}
 function drawMenuCursor(){if(touchUI||!mouse.in||state==='play'&&!TRN&&!P.dead)return;drawArrow(Math.round(mouse.x),Math.round(mouse.y))}
 function drawOverlay(){
  btns=[];bx.clearRect(0,0,UW,UH);sT=(STY-SH/2*WS)/US;sB=(STY+SH/2*WS)/US;
  if(state==='title'){TC=[];drawTitle();drawMenuCursor();return}
- if(PLAYS.has(state)){if(state!=='ride'){drawAim();drawLabels()}drawPops();if(state!=='ride'){drawPrompt();drawSub();drawRushHud()}drawHUD();if(state!=='ride'){drawBanner();drawNewGun();drawToast()}if(touchUI&&state==='play'&&!P.dead&&!TRN)drawTouch();else TC=[];if(state==='play')drawTut()}else TC=[];
+ if(PLAYS.has(state)){if(state!=='ride'){drawAim();drawLabels()}drawPops();if(state!=='ride'){drawPrompt();drawSub();drawRushHud();drawArc()}drawHUD();if(state!=='ride'){drawBanner();drawNewGun();drawToast()}if(touchUI&&state==='play'&&!P.dead&&!TRN)drawTouch();else TC=[];if(state==='play')drawTut()}else TC=[];
  switch(state){case 'shop':drawShop();break;case 'bag':drawBag();break;case 'rack':drawRack();break;case 'perk':drawPerk();break;case 'sup':drawSup();break;case 'elev':drawElevUI();break;case 'dead':drawDead();break;case 'win':drawWin();break;case 'pause':drawPause();break;case 'opt':drawOpt();break;case 'pad':drawPad();break;case 'lab':drawLab();break;case 'gift':drawGift();break;case 'mis':drawMisUI();break;case 'busy':dim(.4);T7('...',UW/2,UH/2,WHT2,1);break}
  drawCross();drawMenuCursor()}

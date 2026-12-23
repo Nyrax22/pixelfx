@@ -10,8 +10,8 @@ const noHome=()=>{const e=cur.ev,t=cur.type;return!!cur.hd||rushOn()||locked()||
 const EASYS=['disco','party','cat','ducks','pizza','gnome','robo','toilet','ice'];
 function secGen(fl,Rr){if(fl.type==='shop')return;const b=run.xbag||(run.xbag=[...shuffle(SXN.filter(k=>!EASYS.includes(k)),Rr),...shuffle(EASYS.filter(k=>SEC[k]),Rr)]);
  for(const d of fl.doors)if(!d.rm&&!d.nk&&!d.sx)d.sx=bagPick(b,()=>[...SXN],Rr)}
-// every second storey still has a fire axe behind glass
-function axeCase(fl,Rr,spot){if(fl.type==='shop'||fl.f<2||fl.f===TOP||(TOP-fl.f)%2!==1||NOOBJ.has(fl.type)||fl.type==='chase')return;
+// most storeys still have a fire axe behind glass
+function axeCase(fl,Rr,spot){if(fl.type==='shop'||fl.f<2||fl.f===TOP||NOOBJ.has(fl.type)||fl.type==='chase')return;
  const x=spot(CX0+140+Rr()*(CX1-CX0-280),380);if(x==null)return;fl.props=fl.props.filter(p=>Math.abs(p.x-x)>24);fl.inter.push({x,k:'axec'});for(const k of ['scr','hz'])fl[k]=fl[k].filter(q=>q.x>x+14||q.x+tw(q.s,q.k)/RS<x-14)}
 
 // ---- which locked door you are standing at ----
@@ -36,7 +36,7 @@ function chopHit(c){const d=c.d,x=d.x+11,f=P.face,k=blowsN(d);c.n++;d.dmg=(d.dmg
  loud(.06);alertZ(x,110);if(d.dmg>=k){breakIn(d);return}
  if(d.dmg===k-1){const q=SEC[d.sx];if(q)LX.push({x,y:FY-24,r:46,t:0,d:.5,c:q.c,i:2.4})}}
 // the home gets its shape: the door sits at one end, so there is a long way in
-function secShape(rm){const q=SEC[rm.sx],w=q.w||250,s=rm.dc+w-44>BW-12?-1:rm.dc-w+44<12?1:rm.sd&1?1:-1;rm.w=w;rm.x0=s>0?rm.dc-44:rm.dc-w+44;rm.x1=rm.x0+w;rm.s=s}
+function secShape(rm){const q=SEC[rm.sx],w=q.w||250,s=rm.dc+w-44>BW-12?-1:rm.dc-w+44<12?1:rm.sd&1?1:-1;rm.w=w;rm.x0=s>0?rm.dc-44:rm.dc-w+44;rm.x1=rm.x0+w;rm.s=s;rm.far=s>0?rm.x1-12:rm.x0+12}
 function breakIn(d,free){
  const x=d.x+11,q=SEC[d.sx];P.cp=null;if(!free){P.ax--;run.axN=(run.axN|0)+1;mis('axe')}
  d.brk=1;d.axd=1;d.bd=0;d.ot=0;d.op=0;d.pend=null;d.lk=null;S.smash(x);if(!free)S.chop(x);shake(free?4:8);vib(35);hitstop=.05;chips(x,FY-24,free?6:20,-P.face);chips(x,FY-12,free?4:10,P.face);dust(x,FY,14);smoke(x,FY-20,5,'#6e665c',.35);
@@ -63,7 +63,9 @@ function updSec(dt){
  updCat(dt);
  if(room){const q=room.sx&&SEC[room.sx];if(q&&q.upd)q.upd(room,dt,room.ev);return}
  // somebody is at home: you hear it through the door
- if(P.dead||evBusy())return;for(const d of cur.doors){if(!lockD(d)||d.brk||Math.abs(d.x+11-P.x)>74)continue;d.ct=(d.ct==null?.3:d.ct)-dt;if(d.ct<=0){const q=SEC[d.sx];d.ct=q.nt||rnd(2.6,4.4);if(q.nb)q.nb(d.x+11)}}}
+ if(P.dead||evBusy())return;for(const d of cur.doors){if(!lockD(d)||d.brk||Math.abs(d.x+11-P.x)>74)continue;
+  if(!SV.axs&&P.ax>0&&(!tutOn()||TUT.s>1)&&Math.abs(d.x+11-P.x)<46&&aliveN()<1){SV.axs=1;save();say('SOMETHING IS IN THERE.','MY AXE OPENS ANY LOCKED DOOR.')}
+  d.ct=(d.ct==null?.3:d.ct)-dt;if(d.ct<=0){const q=SEC[d.sx];d.ct=q.nt||rnd(2.6,4.4);if(q.nb)q.nb(d.x+11)}}}
 
 // ---- doors: a light under the locked ones, notches, a hole, and what the axe leaves ----
 const AXL={},GLC={};
@@ -93,6 +95,7 @@ const zN=(a,b,m=9)=>Math.min(m,Math.round(a+depth(cur.f)*b));
 const conf=(x,y,n)=>{for(let i=0;i<n;i++)PT.push({x:x+rnd(-5,5),y,vx:rnd(-95,95),vy:rnd(-175,-30),life:rnd(.8,1.9),c:pick(['#ff5a6a','#ffd24a','#5ad0ff','#7ae07a','#ff8af0','#ffffff']),s:ri(1,3),g:170,dr:1.5})};
 const nrx=(x,r)=>!P.dead&&Math.abs(P.x-x)<r;
 // people who stand there until something wakes them
+const CALM={still:1,dance:1,gnm:1};// busy with something else: you can squeeze past them
 BR.still=(z,dt,dx)=>{if(z.st!=='idle'){z.br=z.t.br||'mel';z.fa=null;z.hy=0;if(z.wkf)z.wkf(z);return false}halt(z,dt);if(z.lk)z.face=sgn(dx);return true};
 const wakeR=(k)=>{for(const z of Z)if(!z.dead&&(z.st==='idle'||z.st==='down'))wake(z)};
 // a hat sits a little behind and above the eyes

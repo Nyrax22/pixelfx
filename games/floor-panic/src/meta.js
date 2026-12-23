@@ -29,6 +29,7 @@ const MIS={
  head:[[8,25,60,120],[8,12,20,30],n=>n+' HEADSHOTS'],
  gun:[[1,3,6,12],[10,14,20,30],n=>n>1?'BUY '+n+' GUNS':'BUY A NEW GUN'],
  room:[[2,8,18,40],[8,12,18,28],n=>'SEARCH '+n+' ROOMS'],
+ axe:[[1,4,10,20],[10,14,20,30],n=>n>1?'BREAK INTO '+n+' HOMES':'BREAK INTO A HOME'],
  floor:[[6,15,40,80],[8,12,22,35],n=>'GO DOWN '+n+' FLOORS'],
  stomp:[[3,10,25],[8,14,22],n=>'STOMP ON '+n+' ZOMBIES'],
  burn:[[5,15,40],[8,14,24],n=>'BURN '+n+' ZOMBIES'],
@@ -37,7 +38,7 @@ const MIS={
  combo:[[1,5,15],[10,14,24],n=>n>1?'5 QUICK KILLS, '+n+' TIMES':'5 KILLS IN A ROW'],
  boss:[[1,2,4],[20,30,45],n=>n>1?'BEAT '+n+' BOSSES':'BEAT A BOSS'],
 };
-function newMis(){const have=SV.ms=(SV.ms||[]).filter(m=>!m.done&&MIS[m.k]),mt=SV.mt||(SV.mt={}),pool=!SV.runs&&!have.length?['kill','gun','room']:shuffle(Object.keys(MIS));
+function newMis(){const have=SV.ms=(SV.ms||[]).filter(m=>!m.done&&MIS[m.k]),mt=SV.mt||(SV.mt={}),pool=!SV.runs&&!have.length?['kill','gun','axe']:shuffle(Object.keys(MIS));
  for(const k of pool){if(have.length>=3)break;if(have.some(m=>m.k===k)||SV.lk===k)continue;const M=MIS[k],i=Math.min(mt[k]|0,M[0].length-1);have.push({k,n:M[0][i],r:M[1][i],p:0})}save()}
 function mis(k,n=1){if(SV.ms&&!onT())for(const m of SV.ms)if(m.k===k&&!m.done){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n){m.done=1;SV.lk=k;SV.sm=(SV.sm|0)+m.r;run.smM=(run.smM|0)+m.r;SV.mt[k]=(SV.mt[k]|0)+1;TOA.push({t:0,b:MIS[k][2](m.n),r:m.r});S.toast();save()}}}
 const TOA=[];
@@ -101,8 +102,11 @@ function mouseIc(x,y,on){R(x+1,y,9,14,'#000');R(x,y+1,11,12,'#000');R(x+1,y+1,9,
 function padTip(id,s,q=0,p=0){const c=TC.find(c=>c.id===id);if(!c)return;const w=tw7(s)+10,x=Math.round(clamp(c.x+c.w/2-w/2,3,UW-w-3)),y=Math.min(c.y,...TC.filter(q=>q.y<c.y&&q.x<x+w+2&&q.x+q.w>x-2).map(q=>q.y))-18-(id==='F'?4:0);R(x,y,w,14,'#000');R(x+1,y+1,w-2,12,'#4a3a12');R(x+1,y+1,w-2,1,GLD);T7(s,x+w/2,y+4,GLD,1);for(let i=0;i<3;i++)R(c.x+(c.w>>1)-2+i,y+14+i,5-i*2,1,GLD);
  R(c.x-2,c.y-2,c.w+4,1,GLD);R(c.x-2,c.y+c.h+1,c.w+4,1,GLD);R(c.x-2,c.y-2,1,c.h+4,GLD);R(c.x+c.w+1,c.y-2,1,c.h+4,GLD);hand(Math.round(c.x+c.w*.5-3+p),Math.round(c.y+c.h*.5+q))}
 let tipOn=0;// a speech bubble over your head hides the door labels behind it
-function drawTut(){tipOn=0;if(room||P.dead||state!=='play')return;const px=Math.round(uX(P.x)),py=Math.round(uY(P.y-46)),bl=Math.sin(T*8)>0;
+function drawTut(){tipOn=0;if(P.dead||state!=='play')return;const px=Math.round(uX(P.x)),py=Math.round(uY(P.y-46)),bl=Math.sin(T*8)>0;
  const bub=(s,ic)=>{tipOn=1;const w=tw7(s)+24,x=px-(w>>1);R(x,py-18,w,19,'rgba(0,0,0,.78)');R(x,py-18,w,1,GLD);ic(x+4,py-15);T7(s,x+20,py-12,WHT2)};
+ // an empty gun stays empty until you say so
+ if(P.nag>0&&lowMag()===2){if(!touchUI){if(!useMouse){bub('RELOAD',(x,y)=>key('R',x,y+1,bl?GLD:WHT2));return}}else if(!SV.rh){padTip('Q','TAP TO RELOAD',Math.sin(T*7)*2);return}}
+ if(room)return;
  // a cure in the bag and nobody told you: point at it once
  if(!SV.hc&&P.med>0&&infP()>=45&&!(cur.type==='shop')){if(touchUI)padTip('M','TAP TO CURE',Math.sin(T*7)*2);else bub('CURE YOURSELF',(x,y)=>key('C',x,y+1,bl?GLD:WHT2));return}
  if(!tutOn()||TUT.s>1)return;

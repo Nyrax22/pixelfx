@@ -65,7 +65,7 @@ const twx=()=>cam.x+VW/2+GX.fx/RS+(tap.x*US-DW/2)/WS/GX.zoom,twy=()=>SH/2+(tap.y
 
 // ---- player ----
 function mkP(){return{x:CX0+14,y:FY,vx:0,vy:0,kx:0,face:1,hp:100,mhp:100,onG:true,coy:0,jb:0,jcut:false,dju:false,inv:0,
- g:'pistol',own:{pistol:{m:12,r:0}},rl:0,rlMax:1,cd:0,a:0,rec:0,dead:false,dt:0,mx:0,my:0,tl:0,bl:0,tk:null,noT:0,hurtT:9,burnT:0,vest:0,dmgUp:0,sil:0,regT:0,fl:2,med:1,ax:3,cp:null,ff:0,fv:0,wf:0,
+ g:'pistol',own:{pistol:{m:12,r:0}},rl:0,rlMax:1,cd:0,a:0,rec:0,dead:false,dt:0,mx:0,my:0,tl:0,bl:0,tk:null,noT:0,hurtT:9,burnT:0,vest:0,dmgUp:0,sil:0,regT:0,fl:2,med:1,ax:3,cp:null,ar:null,ff:0,fv:0,wf:0,
  ad:0,gb:null,hid:0,fd:0,mv:0,leg:0,tn:0,ld:0,it:0,hf:0,lean:0,fo:1,fkT:0,fkN:rnd(5,9),
  pk:{dmg:0,rof:0,rel:0,mag:0,hp:0,spd:0,dj:0,ls:0,greed:0,crit:0,pierce:0,regen:0}}}
 const G=()=>GUNS[P.g];
@@ -84,7 +84,7 @@ let newG=null;// the card that introduces a gun you just got
 function nameG(){P.nm=1.6;for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i,1)}
 function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();nameG()}
 function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
-function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a');if(!run.amH){run.amH=1;say('NO BULLETS LEFT FOR THAT ONE.','EVERY TRADER SELLS MORE.')}}else S.empty();return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3)*(1-lab('rel')*.06);S.rel()}
+function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a');if(!run.amH){run.amH=1;say('NO BULLETS LEFT FOR THAT ONE.','EVERY TRADER SELLS MORE.')}}else{S.empty();pop(P.x,P.y-32,'NO SPARE BULLETS','#ff6a5a')}return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3)*(1-lab('rel')*.06);S.rel()}
 // an empty gun only clicks: when to reload is up to you. With nothing left to load he pulls the pistol
 // the player asks for it: with a full magazine he only pats the gun
 function askReload(){if(!P||P.dead||state!=='play'||TRN||P.gb)return;const o=P.own[P.g];if(P.rl>0)return;if(o.m>=magOf(P.g)){P.nag=0;pop(P.x,P.y-32,'FULL','#a8aeb6');return}SV.rh|=o.m<=0?1:0;P.nag=0;reload()}
@@ -153,7 +153,7 @@ function updP(dt){
  const lK=keys.KeyA||keys.ArrowLeft||ctrl.L,rK=keys.KeyD||keys.ArrowRight||ctrl.R,mv=heldP(dt,(rK?1:0)-(lK?1:0));if(P.dead)return;
  const back=mv&&mv!==P.face;
  // quick to get going, a short slide to stop, slower when walking backwards
- P.wf-=dt;const tv=mv*78*(1+P.pk.spd*.15)*(G().slow||1)*(back?.78:1)*(P.wf>0?.72:1)*(P.ad>0?1.2:1),ac=!P.onG?6:mv?(P.vx*mv<-8?16:11):14;
+ P.wf-=dt;const tv=mv*78*(1+P.pk.spd*.15)*(G().slow||1)*(back?.78:1)*(P.wf>0?.72:1)*(P.ad>0?1.2:1),ac=!P.onG?6:room&&room.slip?2.4:mv?(P.vx*mv<-8?16:11):14;
  P.vx+=(tv-P.vx)*Math.min(1,dt*ac);
  P.kx*=Math.pow(.004,dt);
  const jk=keys.KeyW||keys.ArrowUp||keys.Space||ctrl.J;
@@ -171,7 +171,7 @@ function updP(dt){
   const minX=cur.er?CX0-12:(open?CX0-60:CX0+8),maxX=cur.er?(open?CX1+60:CX1-8):CX1+12;
   P.x=clamp(P.x,minX,maxX);
   if(open&&P.onG&&(cur.er?P.x>CX1+3:P.x<CX0-3)){startStairs();return}}
- for(const z of Z){if(z.dead||z.hrd||z.pf||z.st==='grab'||z.st==='down'||z.st==='ceil'||z.st==='lurk'||z.al<.4||z.type==='king'&&!z.lit||z.t.nb&&!(z.type==='rat'&&P.vy>0))continue;const hw=(z.t.w+8)/2,d=P.x-z.x;if(Math.abs(d)>=hw)continue;const top=z.y-z.h;
+ for(const z of Z){if(z.dead||z.hrd||z.pf||z.st==='idle'&&CALM[z.br]||z.st==='grab'||z.st==='down'||z.st==='ceil'||z.st==='lurk'||z.al<.4||z.type==='king'&&!z.lit||z.t.nb&&!(z.type==='rat'&&P.vy>0))continue;const hw=(z.t.w+8)/2,d=P.x-z.x;if(Math.abs(d)>=hw)continue;const top=z.y-z.h;
   if(P.vy>95&&P.y<=top+5&&P.y>=top-8&&!z.t.boss&&!(P.stK>2)){P.stK=(P.stK||0)+1;P.vy=-195+P.stK*20;P.dju=false;z.stun=.6;z.flash=.08;z.hp-=z.type==='rat'?99:dmgMul();S.thk(z,{v:1.4});dust(P.x,P.y,3);pop(z.x,top-6,z.type==='rat'?'SQUASHED':'STOMP','#cfe8ff');if(z.hp<=0){mis('stomp');killZ(z,false,0)}continue}
   if(P.y>top+z.h*.3)P.x=clamp(z.x+(d<0?-hw:hw),W0+5-(room?0:8),W1-5+(room?0:8))}
  // feet: the cycle advances with the ground actually covered, so they never skate
@@ -215,7 +215,7 @@ function mkZ(type,x,awake,o){
  if(type==='gold'){z.pl='gold';z.wan=0}if(type==='ghost'){z.al=0;z.wan=0;z.oy=1}if(type==='stalk'){z.wan=0;z.oy=0;z.hp=z.mhp=9999}if(t.br==='tent'){z.st='rise';z.tm=z.tw=.5;z.wan=0;z.life=rnd(5,8)}if(t.sp===0)z.wan=0;
  if(t.br==='cling'&&!awake){z.st='ceil';z.y=CEIL+(z.g==='pupp'?34:20);z.oy=0}
  if(type==='shade')z.wan=0;
- if(o)Object.assign(z,o);if(z.hs&&type!=='rat')z.hp=z.mhp=z.hp*z.hs;// one of a crowd falls faster
+ if(o)Object.assign(z,o);if(run&&run.tny&&cur.f>=run.tny)tinyZ(z);if(z.hs&&type!=='rat')z.hp=z.mhp=z.hp*z.hs;// one of a crowd falls faster
  if(awake)wake(z);
  Z.push(z);return z;
 }
@@ -275,7 +275,7 @@ function killZ(z,head,kb){
  puff(z.x,z.y-z.h*.6,head?11:7,dir,cs,1);
  const an=GR[z.g].an,a=an.dieF&&(dir===z.face||Math.random()<.25)?'dieF':'die';
  if(z.y<FY-4&&z.st==='ceil')z.y=FY;
- CP.push({at:zAt(z.g,z.v,z.pl),g:z.g,an:a,t:0,d:z.t.boss?1.2:.62,x:z.x,y:z.y,oy:z.oy,fl:z.face<0,vx:kb?clamp(kb/z.t.m*.5,-60,60):0,cs,w:z.t.boss?26:z.t.w*.9+4,z:z.t.boss?2.2:.85});
+ CP.push({k:z.k,at:zAt(z.g,z.v,z.pl),g:z.g,an:a,t:0,d:z.t.boss?1.2:.62,x:z.x,y:z.y,oy:z.oy,fl:z.face<0,vx:kb?clamp(kb/z.t.m*.5,-60,60):0,cs,w:z.t.boss?26:z.t.w*.9+4,z:z.t.boss?2.2:.85});
  if(onT()){if(CP.length>14)CP.shift();return}
  const v=Math.round(z.t.cash*(z.cm==null?1:z.cm)*(1+depth(cur.f)*.03)*(1+P.pk.greed*.5)),n=v<1?0:Math.min(6,Math.max(1,Math.ceil(v/4)));
  for(let i=0;i<n;i++)drop('cash',z.x,z.y-z.h*.6,{v:Math.max(1,Math.round(v/n))});

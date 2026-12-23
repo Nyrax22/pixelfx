@@ -72,7 +72,7 @@ let DZM=null,DZC=null,DZL=0;const DW2=260,DH2=200;
 function dzInit(){const n=new Float32Array(DW2*DH2),s=new Uint32Array(257);for(let y=0;y<DH2;y++)for(let x=0;x<DW2;x++){const v=n[y*DW2+x]=nn(NC,x*2.6+11,y*2.6+5)*.6+nn(NF,x,y)*.4;s[1+(v*255|0)]++}
  for(let i=1;i<257;i++)s[i]+=s[i-1];const tot=DW2*DH2;DZM=[];for(let i=0;i<=16;i++){const c=mk(DW2,DH2),g=c.getContext('2d'),im=g.createImageData(DW2,DH2),d=im.data;for(let q=0;q<tot;q++)if(s[(n[q]*255|0)+1]/tot<=i/16+.001)d[q*4+3]=255;g.putImageData(im,0,0);DZM.push(c)}
  DZC=[0,1,2].map(()=>{const c=mk(DW2,DH2),g=c.getContext('2d');g.imageSmoothingEnabled=false;return{c,g}})}
-function drawCorpse(c){const [at,key]=c.at,k=frIn(c.g,c.an,c.t/c.d),e=(c.t-c.d-.3)/(c.z||.85);if(e<=0){if(c.t<c.d)shadow(c.x,18,.7);put(at,key,k,sX(c.x),sY(c.y+c.oy),c.fl);return}
+function drawCorpse(c){const [at,key]=c.at,k=frIn(c.g,c.an,c.t/c.d),e=(c.t-c.d-.3)/(c.z||.85);if(e<=0){if(c.t<c.d)shadow(c.x,18,.7);put(at,key,k,sX(c.x),sY(c.y+c.oy),c.fl,c.k?{sx:c.k,sy:c.k}:null);return}
  const f=at.q.F[k],X=sX(c.x),Y=sY(c.y+c.oy);if(e>=1||X+f.w<-20||X-f.w>GW+20)return;if(!DZM)dzInit();
  const i=Math.min(16,Math.floor(e*16.9)),j=Math.min(16,i+3),w=Math.min(f.w,DW2),h=Math.min(f.h,DH2),src=[at.A[key],c.fl?at.L:at.R],col=c.cs===STUFF?'#ffdca0':c.cs[1];
  // only the part of the work canvases that this body needs is touched: many can fall at once
@@ -80,7 +80,7 @@ function drawCorpse(c){const [at,key]=c.at,k=frIn(c.g,c.an,c.t/c.d),e=(c.t-c.d-.
  for(let q=0;q<2;q++){const {g}=DZC[q];g.drawImage(src[q],f.x,f.y,w,h,0,0,w,h);g.globalCompositeOperation='destination-out';g.drawImage(DZM[i],0,0,w,h,0,0,w,h)}
  {const {g}=DZC[2];g.drawImage(DZM[j],0,0,w,h,0,0,w,h);g.globalCompositeOperation='destination-in';g.drawImage(DZC[0].c,0,0,w,h,0,0,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,w,h)}
  for(const {g} of DZC)g.restore();
- const d=c.fl?-1:1;for(const g of [ax,nx,ex])setT(g,d,0,0,1,X,Y);ax.drawImage(DZC[0].c,0,0,w,h,-f.ox,-f.oy,w,h);nx.drawImage(DZC[1].c,0,0,w,h,-f.ox,-f.oy,w,h);ex.globalCompositeOperation='destination-out';ex.drawImage(DZC[0].c,0,0,w,h,-f.ox,-f.oy,w,h);ex.globalCompositeOperation='lighter';ex.globalAlpha=.8;ex.drawImage(DZC[2].c,0,0,w,h,-f.ox,-f.oy,w,h);ex.globalCompositeOperation='source-over';ex.globalAlpha=1;idT();
+ const zk=c.k||1,d=c.fl?-zk:zk;for(const g of [ax,nx,ex])setT(g,d,0,0,zk,X,Y);ax.drawImage(DZC[0].c,0,0,w,h,-f.ox,-f.oy,w,h);nx.drawImage(DZC[1].c,0,0,w,h,-f.ox,-f.oy,w,h);ex.globalCompositeOperation='destination-out';ex.drawImage(DZC[0].c,0,0,w,h,-f.ox,-f.oy,w,h);ex.globalCompositeOperation='lighter';ex.globalAlpha=.8;ex.drawImage(DZC[2].c,0,0,w,h,-f.ox,-f.oy,w,h);ex.globalCompositeOperation='source-over';ex.globalAlpha=1;idT();
  if(DZL++<6){const q=hex(col);light(c.x,FY-7,11,c.z>1?80:40,q.map(v=>v/255),(c.z>1?2:.9)*Math.sin(Math.min(1,e*1.15)*3.14),{dk:0,wr:.3})}}
 const CI={};function disc(c,x,y,r,col,a){r=Math.round(r);if(r<1||a<=0)return;let k=CI[r];if(!k){k=[];for(let j=-r;j<=r;j++)k.push(Math.round(Math.sqrt(Math.max(0,r*r+r*.8-j*j))));CI[r]=k}c.globalAlpha=a;c.fillStyle=col;x=Math.round(x);y=Math.round(y);for(let j=0;j<k.length;j++)c.fillRect(x-k[j],y-r+j,k[j]*2+1,1);c.globalAlpha=1}
 const hsh=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};

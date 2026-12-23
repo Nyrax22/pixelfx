@@ -338,7 +338,7 @@ function bakeRoom(rm){
  p.rect(0,0,W,GH,[13,13,15]);wallpaper(p,a,b,8,WB,th,{wear:.9});
  if(th.pt==='vine')overgrow(p,a,b,9,WB,.8);if(th.pt==='toy')pipes(p,a,b,th);
  const ft=['tile','panel','toy','vine'].includes(th.pt)?{n:th.n,pt:th.pt}:{n:th.n==='HOTEL'?'HOTEL':'APARTMENTS',pt:th.n==='HOTEL'?'damask':'stripe'};floorPaint(p,a,b,ft);
- p.rect(a,0,b-a,9,[26,25,28],{z:9,t:NHH,ta:.2});wear(p,a,b,16,WB-4,4,{mould:.7});for(let i=0;i<2;i++)if(R2()<.7)bricks(p,a+30+R2()*(b-a-60),36+R2()*80,18+R2()*20,12+R2()*16);p.cable(a,9,a+(b-a)*.6,9,9,[24,22,24],1,7);
+ p.rect(a,0,b-a,9,[26,25,28],{z:9,t:NHH,ta:.2});wear(p,a,b,16,WB-4,4,{mould:.7});for(let i=0;i<2;i++)if(R2()<.7&&!(rm.sx&&SEC[rm.sx].paint))bricks(p,a+30+R2()*(b-a-60),36+R2()*80,18+R2()*20,12+R2()*16);p.cable(a,9,a+(b-a)*.6,9,9,[24,22,24],1,7);
  for(const x of [0,b]){p.rect(x,0,16,GH,[52,50,50],{z:15,t:NC,ta:.3});p.rect(x===0?14:b,0,2,GH,[84,80,78],{z:12})}
  p.gh(a,8,26,GH-8,.5,1);p.gh(b-26,8,26,GH-8,1,.5);
  for(const w of rm.wins){const q={...w,x:w.x-o/RS};windowFrame(p,q,th,R2);w.gl=q.gl;w.tq=q}

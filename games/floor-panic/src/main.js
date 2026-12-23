@@ -30,7 +30,7 @@ function step(dt){
  if(TRN){if(state!=='pause')updTrans(dt);muzzle-=dt;if(rideOn()){P.it+=dt;updFX(dt)}if(room)updRoomLamp(dt);return}
  if(state==='play'){
   if(hitstop>0){hitstop-=dt;return}
-  run.t+=dt;updP(dt);
+  run.t+=dt;updP(dt);if(!(P.x>-1e5&&P.x<1e5)){P.x=clamp(P.lx||W0+20,W0+6,W1-6);P.vx=P.kx=0}else P.lx=P.x;
   if(state==='play'){updTut(dt);updZ(dt);updNoise(dt);updLull(dt);updSlp(dt);updWRN(dt);if(room){updRoom(dt);updRoom2(dt)}else{updPhones(dt);updDoors(dt);updEvent(dt);updElevDoor(dt);updInter(dt);updSur(dt);updTanks(dt)}updPu(dt);updPK(dt);updFLA(dt);updGRN(dt);updFM(dt);updACD(dt);updSec(dt);findNear()}
   updFX(dt);if(!room)updLamps(dt);
   if(P.nm>0)P.nm-=dt;if(newG&&(newG.t+=dt)>4.2)newG=null;

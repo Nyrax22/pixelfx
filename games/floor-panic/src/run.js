@@ -187,7 +187,7 @@ function updStairs(dt){
  P.a=P.face>0?.12:Math.PI-.12}
 const NEARR={mbox:18,rack:26,phone:16,room:12,exit:14,elev:16,search:16,chest:18,safe:18,altar:18,nb:22,dealer:24,fuse:16,valve:18,brk:18,vend:17,sw:18,bv:18,nook:15};
 const elevN=()=>{let n=0;for(const F of FLR.values())if(F.vis&&F.type!=='fall')n++;return n>1};// is there another floor to ride to
-function findNear(){near=null;if(state!=='play'||P.dead||TRN||!P.onG||P.gb)return;let bd=1e9;
+function findNear(){near=null;if(state!=='play'||P.dead||TRN||!P.onG||P.gb||P.cp||P.ar)return;let bd=1e9;
  for(const it of room?room.inter:cur.inter){if(it.used||it.gone)continue;if(it.k==='elev'&&!elevN()&&cur.type!=='lift')continue;if(it.k==='brk'&&(it.t>0||it.cd>0))continue;if(it.k==='safe'&&it.on)continue;if((it.k==='valve'||it.k==='mbox'||it.k==='bv')&&it.trn>0||it.k==='bv'&&cur.ev.st!=='on'||it.k==='mbox'&&it.cd>0||it.k==='phone'&&!it.rg||it.k==='jack')continue;
   const d=Math.abs(P.x-it.x);if(d<(it.nr||NEARR[it.k]||22)&&d<bd){bd=d;near=it}}
  if(!near&&!room)near=nearLock()}
