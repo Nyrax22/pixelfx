@@ -198,12 +198,15 @@ function doInteract(){if(!near||state!=='play'||TRN)return;const it=near;
   case 'brk':it.t=6.5;it.cd=9;S.power();pop(it.x,FY-44,'LIGHT!','#ffe9a0');break}
  near=null}
 const TABS=['WEAPONS','AMMO','SUPPLIES'];
+// one box of bullets for one gun. lk: you do not have that gun yet
+const ammoI=g=>{const q=GUNS[g],o=P.own[g],pk=Math.ceil(q.max*.5);return{id:'am',g,am:g,pk:o?Math.min(pk,Math.max(1,q.max-o.r)):pk,n:q.n,p:q.ap,lk:!o,dis:!!o&&o.r>=q.max}};
+let hiG='',hiT=-9;// the gun that blinks in the shop after a tap on its bullets
 function shopItems(){
  if(shopK==='dealer'){const L=[],un=GO.slice(1).filter(g=>!P.own[g]);near2.g=near2.g&&!P.own[near2.g]?near2.g:un[un.length*.7|0]||null;
   if(near2.g)L.push({id:near2.g,gun:near2.g,n:GUNS[near2.g].n,d:'35% OFF',p:Math.round(GUNS[near2.g].price*.65)});
   L.push({id:'mod',n:'GUN MOD',d:'+15% DAMAGE',ic:'b_mod',p:Math.round((80+P.dmgUp*55)*.8)},{id:'perk',n:'A PERK',d:'PICK ONE OF 3',ic:'b_perk',p:130,dis:near2.pk},{id:'all',n:'ALL AMMO',d:'+50% FOR EVERY GUN',ic:'b_ammo',p:45,dis:!GO.some(g=>P.own[g]&&!GUNS[g].inf)});return L}
- if(shopTab===0)return GO.slice(1).map(g=>({id:g,gun:g,n:GUNS[g].n,d:GUNS[g].ds,p:GUNS[g].price,own:!!P.own[g]}));
- if(shopTab===1)return GO.slice(1).filter(g=>P.own[g]).map(g=>{const gd=GUNS[g],pk=Math.ceil(gd.max*.5);return{id:'am',g,am:g,pk,n:gd.n,d:'+'+pk+' ROUNDS',p:gd.ap,dis:P.own[g].r>=gd.max}});
+ if(shopTab===0)return GO.slice(1).map(g=>({id:g,gun:g,n:GUNS[g].n,d:GUNS[g].ds,p:GUNS[g].price,...(P.own[g]?{own:true,...ammoI(g)}:{})}));// a gun you have sells its own bullets here, too
+ if(shopTab===1)return GO.slice(1).map(ammoI);
  return[
   {id:'med',n:'CURE KIT',d:'INFECTION -45%',ic:'b_med',cnt:P.med+' / '+MEDX,p:40,dis:P.med>=MEDX},
   {id:'flare',n:'TORCH X2',d:'LIGHTS AND BURNS',ic:'b_torch',cnt:P.fl+' / 6',p:30,dis:P.fl>=6},
@@ -212,7 +215,7 @@ function shopItems(){
   {id:'sil',n:'SILENCER',d:'SHOTS 35% QUIETER',ic:'b_sil',p:110,dis:P.sil>0}];
 }
 let near2={};
-function buy(it){if(it.own||it.dis||run.cash<it.p){S.deny();return}run.cash-=it.p;S.buy(GUNS[it.id]?1:0);
+function buy(it){if(it.lk){shopTab=0;hiG=it.g;hiT=T;S.click();return}if(it.own&&!it.am||it.dis||run.cash<it.p){S.deny();return}run.cash-=it.p;S.buy(GUNS[it.id]?1:0);
  if(it.id==='med'){P.med++}
  else if(it.id==='flare')P.fl=Math.min(6,P.fl+2);
  else if(it.id==='am'){const o=P.own[it.g];o.r=Math.min(GUNS[it.g].max,o.r+it.pk)}

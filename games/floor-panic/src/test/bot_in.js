@@ -13,7 +13,7 @@ window.BOT=async function(si,o={}){
   const best=()=>Math.max(0,...GO.filter(q=>P.own[q]).map(q=>GUNS[q].price||0));let n=0;
   shopTab=2;if(P.med<1&&run.cash>=40)buy(shopItems()[0]);
   shopTab=0;for(let k=0;k<2;k++){const it=shopItems().filter(q=>!q.own&&q.p<=run.cash&&(q.p>best()*.9)&&!(q.id==='flamer'&&k===0)).sort((a,b)=>b.p-a.p)[0];if(it){buy(it);C('buy_'+it.id)}}
-  shopTab=1;for(const q of shopItems())if(!q.dis&&q.p<=run.cash&&P.own[q.g].r<GUNS[q.g].max*.6)buy(q);
+  shopTab=1;for(const q of shopItems())if(!q.lk&&!q.dis&&q.p<=run.cash&&P.own[q.g].r<GUNS[q.g].max*.6)buy(q);
   shopTab=2;while(P.med<3&&run.cash>=40&&n++<4)buy(shopItems()[0]);if(P.fl<2&&run.cash>=30)buy(shopItems()[1]);shopTab=0;const nx=shopItems().filter(q=>!q.own&&q.p>best()).sort((a,b)=>a.p-b.p)[0];shopTab=2;for(const j of [3,2,4]){const it=shopItems()[j];if(!it.dis&&run.cash>=it.p+(nx?40:0)&&(!nx||run.cash<nx.p*.6))buy(it)}};
  // what the four race floors want next: where to go, what to press E on, run or stand, jump now
  let gbS=0,lv=0;const piece=()=>{if(room)return null;const e=cur.ev,t=cur.type,dir=cur.er?1:-1,nr=k=>cur.inter.filter(q=>q.k===k&&!q.used).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];
@@ -79,7 +79,7 @@ window.BOT=async function(si,o={}){
      if(SGI===3&&b.st!=='idle'){const bx=cur.inter.filter(q=>q.k==='mbox'&&!(q.cd>0)).sort((a,c)=>Math.abs(a.x-P.x)-Math.abs(c.x-P.x))[0];goal=b.st==='zzz'?b.x+sgn(P.x-b.x)*70:bx?bx.x:null}
      if(SGI===4&&b.st!=='idle')goal=b.x+150}
     if(rushOn()||cur.ev.ls>0)goal=loot?loot.x:P.x;
-    if(breached())goal=P.x+dir*300;
+    if(breached())goal=ht&&coreOn()?ht.x-sgn(ht.x-P.x)*50:P.x+dir*300;
     if(pc&&!pc.hid)goal=pc.g;
     // dark ahead: throw a torch
     if(cur.dz&&cur.dz.k>.4&&P.fl>0&&flT<=0){const e=dir>0?cur.dz.x0:cur.dz.x1;if((e-P.x)*dir>-20&&(e-P.x)*dir<60&&Z.some(z=>z.st==='lurk')){throwFlare();C('flare');flT=6}}
@@ -88,7 +88,7 @@ window.BOT=async function(si,o={}){
    // threats decide the footwork
    const thr=vis.filter(z=>z.st!=='idle'&&z.st!=='down'&&z.type!=='gold'&&z.type!=='heart'&&z.type!=='egg'),t0=thr.sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];
    let mv=0;const frozen=t0&&t0.type==='shade'&&t0.fz;
-   const inGas=x=>!room&&cur.gas&&cur.gas.on&&!cur.gas.off&&(cur.er?x<cur.gas.x+20:x>cur.gas.x-20);const run1=pc&&pc.run&&(pc.run===1||pc.stay||!t0||Math.abs(t0.x-P.x)>38||(t0.x-P.x)*(pc.g-P.x)<0),burn=!!run1||!!lv||!room&&breached()||(!room&&cur.gas&&cur.gas.on&&!cur.gas.off&&(cur.er?P.x<cur.gas.x+20:P.x>cur.gas.x-20))||(!room&&cur.type==='fire'&&!cur.ev.out&&cur.ev.t>1)||!room&&cur.type==='chase'&&cur.ev.st==='on';
+   const inGas=x=>!room&&cur.gas&&cur.gas.on&&!cur.gas.off&&(cur.er?x<cur.gas.x+20:x>cur.gas.x-20);const run1=pc&&pc.run&&(pc.run===1||pc.stay||!t0||Math.abs(t0.x-P.x)>38||(t0.x-P.x)*(pc.g-P.x)<0),burn=!!run1||!!lv||!room&&breached()&&!coreOn()||(!room&&cur.gas&&cur.gas.on&&!cur.gas.off&&(cur.er?P.x<cur.gas.x+20:P.x>cur.gas.x-20))||(!room&&cur.type==='fire'&&!cur.ev.out&&cur.ev.t>1)||!room&&cur.type==='chase'&&cur.ev.st==='on';
    const wr=WRN.find(w=>Math.abs(w.x-P.x)<17)||Z.find(z=>!z.dead&&z.type==='tent'&&Math.abs(z.x-P.x)<20);
    if(burn){mv=pc||lv?pc&&(pc.stay||pc.hid)||Math.abs(goal-P.x)<4?0:sgn(goal-P.x):dir;if(pc&&pc.jump)cmd.push('KeyW');if(mv&&t0&&(t0.x-P.x)*mv>0&&Math.abs(t0.x-P.x)<22&&!t0.t.boss)cmd.push('KeyW')}
    else if(wr)mv=wr.x>P.x?-1:1;

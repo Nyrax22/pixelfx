@@ -2,7 +2,7 @@
 const RSF=new Set(['start','normal','perk','sup','elite','hunt','nest','statue','hatch']);// floors without a set piece get a wave
 const NOOBJ=new Set(['fall','lift','boil','stamp']);// the four floors that are nothing but a race: no homes, nothing to look after
 const HOTF=new Set(['wave','lock','chase','fire','surv','elite','hunt','arm','statue','hatch','nest',...NOOBJ]);
-const rushOn=()=>!!(cur&&cur.rs&&(cur.rs.st===1||cur.rs.st===2)),breached=()=>!!(cur&&cur.pu&&cur.pu.st===1);
+const rushOn=()=>!!(cur&&cur.rs&&(cur.rs.st===1||cur.rs.st===2)),breached=()=>!!(cur&&cur.pu&&cur.pu.st===1),coreOn=()=>!!(cur&&cur.hts&&cur.hts.length&&!cur.htD);
 const tick7=()=>snd('tick',null,{v:7});// S.tick itself is only a typewriter whisper
 const setOn=()=>{const e=cur.ev;return cur.type==='fall'?!e.dn:cur.type==='lift'?e.st==='on'||e.st==='here':cur.type==='boil'?e.st==='on':cur.type==='stamp'?!!e.go&&!e.dn:false};
 // how close it is, for the music: 0 calm, 1 everything at once
@@ -61,10 +61,10 @@ function updPu(dt){
   if(p.t>0)return;
   if(room){// they find you at home, too
    if(room.shut)return;if(!p.rn){p.rn=1;p.rt=1.2;S.horde();shake(8);say('THEY FOUND ME! OUT OF HERE!')}p.rt-=dt;if(p.rt<=0&&aliveN()<4+d*.1){p.rt=rnd(1.3,2.1);S.bar(room.dc);const z=roomSpawn(hType(),room.dc);z.cm=.25}return}
-  p.st=1;p.n=Math.round((fl.type==='start'&&SGI===0?11:18)+d*.9);p.et=.2;S.smash(x);S.horde();shake(11);smoke(x,FY-24,16,'#6e665c',.6);chips(x,FY-20,20,dir);banner('THEY BROKE THROUGH','RUN FOR THE STAIRS!','#ff4a3a',1);return}
+  p.st=1;p.n=Math.round((fl.type==='start'&&SGI===0?11:18)+d*.9);p.et=.2;S.smash(x);S.horde();shake(11);smoke(x,FY-24,16,'#6e665c',.6);chips(x,FY-20,20,dir);banner('THEY BROKE THROUGH',coreOn()?'SMASH THE CORE AND RUN!':'RUN FOR THE STAIRS!','#ff4a3a',1);return}
  if(room)return;p.et-=dt;
- if(p.n>0&&p.et<=0&&aliveN()<9+d*.3){p.et=rnd(.2,.55);p.n--;const z=mkZ(hType(),x,true,{hs:.6,cm:.18,cool:.8,fi:.4,fi0:.4});z.sp*=1.1}
- if(p.n<=0&&!aliveN()){p.st=2;mis('horde');S.win();banner('NOBODY LEFT BEHIND YOU','','#7ae08a',1);reward(P.x,18+d*2,true,true)}}
+ if(p.n>0&&p.et<=0&&aliveN()<9+d*.3){p.et=rnd(.2,.55);p.n--;const z=mkZ(hType(),x,true,{hs:.6,cm:.18,cool:.8,fi:.4,fi0:.4});z.sp*=1.1;z.puz=1}
+ if(p.n<=0&&!Z.some(z=>z.puz&&!z.dead)){p.st=2;mis('horde');S.win();banner('NOBODY LEFT BEHIND YOU','','#7ae08a',1);reward(P.x,18+d*2,true,true)}}
 // ---- the last stand: the boss is down, but the gate takes its time ----
 function lastStand(){const ev=cur.ev;ev.ls=ev.l0=[12,15,16,17,18][SGI];ev.lt=1.4;ev.tk=99;alarmT=0;supply(P.x,['med','ammo','ammo'])}
 function updLast(dt){
@@ -190,7 +190,7 @@ function objRush(){
  if(ev.ls>0)return['THE GATE OPENS IN '+Math.ceil(ev.ls),q?'#ffe9a0':'#ffab3a'];
  if(r&&r.st===1)return['THEY ARE COMING',q?'#ffab3a':RED];
  if(r&&r.st===2)return[(r.wn>1?'WAVE '+r.wv+' / '+r.wn:'HOLD THEM OFF')+'   '+r.left+' LEFT',r.br>0&&q?'#ffab3a':RED];
- if(breached())return['RUN! THEY ARE BEHIND YOU',q?'#ff6a5a':RED];
+ if(breached())return[coreOn()?'SMASH THE CORE! THEY ARE BEHIND YOU':'RUN! THEY ARE BEHIND YOU',q?'#ff6a5a':RED];
  if(ty==='fall'&&!ev.dn)return[ev.go?'RUN! JUMP THE GAPS':'THE FLOOR IS CRACKING',q?'#ffab3a':RED];
  if(ty==='lift')return ev.st==='wait'?['FIND THE SWITCH FOR THE LIFT','#ffe9a0']:ev.st==='on'?['THE LIFT COMES IN '+Math.ceil(ev.t),'#ffab3a']:ev.st==='here'?['GET IN THE LIFT!',q?'#fff':GRNC]:['THE STAIRS ARE BURIED',GRY];
  if(ty==='boil'&&ev.st==='on')return['VALVES '+ev.n+' / 3   '+Math.ceil(ev.t)+' SECONDS',ev.t<10?(q?'#fff':RED):'#ffab3a'];

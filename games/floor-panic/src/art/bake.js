@@ -5,7 +5,7 @@ const WT=require('worker_threads'),t0=Date.now(),W=4;let groups={},A=[],NN=[],to
 const ONLY=WT.isMainThread?null:new Set(WT.workerData.only);const want=g=>ONLY&&ONLY.has(g);
 const ALL=[];// filled below: [name, cost, fn]
 const job=(n,cost,fn)=>ALL.push([n,cost,fn]);
-const add=(g,f,x={})=>{groups[g].fr.push([f.w,f.h,f.ox,f.oy,...(x.e||[])]);A.push(f.a);NN.push(f.n);total+=f.w*f.h;return groups[g].fr.length-1};
+const add=(g,f,x={})=>{groups[g].fr.push([f.w,f.h,f.ox,f.oy,...(x.e||[])]);A.push(f.a);NN.push(x.flat?new Uint8Array(f.n.length):f.n);total+=f.w*f.h;return groups[g].fr.length-1};
 const grp=(g,o={})=>groups[g]={fr:[],an:{},...o};
 const GP={...PRIO,[H.M.slime]:1.5,[H.M.white]:1.5,[H.M.blood]:1.5,[H.M.brow]:1.5,[H.M.red]:1.4,[H.M.wood]:1.2};
 const shot=(m,o={})=>crop(render(m,{w:o.w||120,h:o.h||110,ox:o.ox||50,oy:o.oy||86,S:3,prio:o.prio||PRIO,sc:o.sc}));
@@ -36,12 +36,14 @@ for(const id in T)job(id,Object.values(T[id].an).reduce((s,a)=>s+a[0],0)*(id==='
  for(let i=0;i<n;i++){const m=build(id,a,i),f=shot(m,{w:240,h:230,ox:120,oy:a==='ceil'?80:185}),k=m.marks||{},e=[];for(const q of ['eye','eye2'])if(k[q])e.push(Math.round(k[q][0]*2),Math.round(-k[q][1]*2));add(id,f,{e})}}});
 for(const id in N.NPC)job(id,8,()=>{grp(id,{pal:slim(N.NPC[id].pal)});const an=N.NPC[id].an;for(const a in an){const n=an[a][0];groups[id].an[a]=[groups[id].fr.length,n];for(let i=0;i<n;i++)add(id,shot(N.build(id,a,i),{w:120,ox:60}))}});
 // ---- props: one frame each, own palette ----
-job('props',90,()=>{grp('props',{names:[],pals:[]});
-for(const n in PR.PROPS){const o=PR.PROPS[n],{m,pal}=PR.make(n);add('props',shot(m,{w:o.w||190,h:o.h||150,ox:95,oy:o.oy||130,sc:o.sc,prio:o.gun?GP:PRIO}));groups.props.names.push(n);groups.props.pals.push(pal.join(','))}});
+// in four parts, so that every core has something to do; finish() joins them again
+const NP=4,PL=Object.keys(PR.PROPS);for(let k=0;k<NP;k++)job('props'+k,60,()=>{const G='props'+k;grp(G,{names:[],pals:[]});
+for(const n of PL.slice(Math.floor(PL.length*k/NP),Math.floor(PL.length*(k+1)/NP))){const o=PR.PROPS[n],{m,pal}=PR.make(n);add(G,shot(m,{w:o.w||190,h:o.h||150,ox:o.ox||95,oy:o.oy||130,sc:o.sc,prio:o.gun?GP:PRIO}),{flat:/^[bkmnt]_/.test(n)});groups[G].names.push(n);groups[G].pals.push(pal.join(','))}});
 if(ONLY){const out=[];for(const [n,,fn] of ALL)if(ONLY.has(n)){A=[];NN=[];groups={};total=0;fn();out.push([n,groups[n],Buffer.concat(A.map(a=>Buffer.from(a))),Buffer.concat(NN.map(a=>Buffer.from(a))),total])}WT.parentPort.postMessage(out)}
 else{const bins=Array.from({length:W},()=>({c:0,l:[]}));for(const [n,c] of [...ALL].sort((a,b)=>b[1]-a[1])){const b=bins.reduce((a,b)=>b.c<a.c?b:a);b.c+=c;b.l.push(n)}
 Promise.all(bins.map(b=>new Promise((ok,no)=>{const w=new WT.Worker(__filename,{workerData:{only:b.l}});w.on('message',ok);w.on('error',no)}))).then(r=>{const by={};for(const o of r.flat())by[o[0]]=o;for(const [n] of ALL){const o=by[n];groups[n]=o[1];A.push(o[2]);NN.push(o[3]);total+=o[4]}finish()})}
 function finish(){
+const q0=groups.props0;for(let k=1;k<NP;k++){const q=groups['props'+k];for(const a of ['fr','names','pals'])q0[a].push(...q[a]);delete groups['props'+k]}delete groups.props0;groups.props=q0;
 for(const g in groups){const q=groups[g];q.fr=q.fr.map(f=>f.join(' ')).join('|')}
 const buf=Buffer.concat([...A.map(a=>Buffer.from(a)),...NN.map(a=>Buffer.from(a))]),z=zlib.deflateRawSync(buf,{level:9,memLevel:9});
 const js='const ART='+JSON.stringify({groups,total,b:z.toString('base64')})+';\n';

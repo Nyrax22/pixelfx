@@ -84,7 +84,7 @@ let newG=null;// the card that introduces a gun you just got
 function nameG(){P.nm=1.6;for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i,1)}
 function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();nameG()}
 function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
-function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a')}else S.empty();return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3)*(1-lab('rel')*.06);S.rel()}
+function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a');if(!run.amH){run.amH=1;say('NO BULLETS LEFT FOR THAT ONE.','EVERY TRADER SELLS MORE.')}}else S.empty();return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3)*(1-lab('rel')*.06);S.rel()}
 function finishReload(){const gd=G(),o=P.own[P.g],need=magOf(P.g)-o.m;if(gd.inf)o.m+=need;else{const t=Math.min(need,o.r);o.m+=t;o.r-=t}S.reld()}
 function shoot(){
  const gd=G(),o=P.own[P.g];

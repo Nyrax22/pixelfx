@@ -7,7 +7,7 @@ cd "$(dirname "$0")"; mkdir -p shots; export NODE_PATH=${NODE_PATH:-$(npm root -
 J=(); j() { J+=("$*"); }
 for g in $G; do case $g in
  touch) for q in 844x390 390x844 390x664 667x375 1024x768; do j touch_$q touch.js $q; done;;
- ui) j lint lint.js; j shapes shapes.js; j meta meta.js; j sounds sounds.js; j input_a input.js a; j input_b input.js b; j input_c input.js c; j keyboard keyboard.js; j sdk sdk.js; j context context.js; j nogl_a NOGL=1 input.js a;;
+ ui) j lint lint.js; j shapes shapes.js; j meta meta.js; j shop_a shop.js 1181x647 1; j shop_b shop.js 360x660 1; j shop_c shop.js 1031x580 0; j sounds sounds.js; j input_a input.js a; j input_b input.js b; j input_c input.js c; j keyboard keyboard.js; j sdk sdk.js; j context context.js; j nogl_a NOGL=1 input.js a;;
  floors) for b in 0 1 2 3 4; do j floors_$b floors.js $b; done;;
  thrill) for b in 0 1 2 3 4; do j thrill_$b thrill.js $b; done;;
  bots) for b in 4 3 2 1 0; do j bot_$b TRIES=12 bot.js $b 3 0 2.2 0 28; done;;
