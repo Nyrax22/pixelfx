@@ -1234,7 +1234,7 @@ const twx=()=>cam.x+VW/2+GX.fx/RS+(tap.x*US-DW/2)/WS/GX.zoom,twy=()=>SH/2+(tap.y
 
 // ---- player ----
 function mkP(){return{x:CX0+14,y:FY,vx:0,vy:0,kx:0,face:1,hp:100,mhp:100,onG:true,coy:0,jb:0,jcut:false,dju:false,inv:0,
- g:'pistol',own:{pistol:{m:12,r:0}},rl:0,rlMax:1,cd:0,a:0,rec:0,dead:false,dt:0,mx:0,my:0,tl:0,bl:0,tk:null,noT:0,hurtT:9,burnT:0,vest:0,dmgUp:0,sil:0,regT:0,fl:2,med:1,ax:3,cp:null,ar:null,ff:0,fv:0,wf:0,
+ g:'pistol',own:{pistol:{m:12,r:0}},ht:0,rl:0,rlMax:1,cd:0,a:0,rec:0,dead:false,dt:0,mx:0,my:0,tl:0,bl:0,tk:null,noT:0,hurtT:9,burnT:0,vest:0,dmgUp:0,sil:0,regT:0,fl:2,med:1,ax:3,cp:null,ar:null,ff:0,fv:0,wf:0,
  ad:0,gb:null,hid:0,fd:0,mv:0,leg:0,tn:0,ld:0,it:0,hf:0,lean:0,fo:1,fkT:0,fkN:rnd(5,9),
  pk:{dmg:0,rof:0,rel:0,mag:0,hp:0,spd:0,dj:0,ls:0,greed:0,crit:0,pierce:0,regen:0,fire:0,bolt:0,ice:0,boom:0,split:0,last:0,push:0,quake:0,dog:0}}}
 const G=()=>GUNS[P.g];
@@ -1279,7 +1279,7 @@ function shoot(){
  if(gd.ty==='gl'){GRN.push({x:mx,y:my,vx:ca*320+P.vx*.3,vy:sa*320-45,t:0,dm,q});P.kx-=ca*55;return}
  PT.push({x:sx+ca*5,y:sy+sa*5-1,vx:-P.face*rnd(30,70),vy:rnd(-110,-70),life:1.6,c:P.g==='shotgun'?'#c83a2a':'#d8b040',s:2,g:520,bnc:1});
  if(gd.sh>1.5)smoke(mx,my,2,'#8a8480',.18);
- const pr=gd.pr+P.pk.pierce,sp=gd.spr*(P.mv||!P.onG?1.5:1)+P.bl*gd.bw;P.bl=Math.min(1,P.bl+gd.bl);
+ const pr=gd.pr+P.pk.pierce,sp=gd.spr*(P.mv||!P.onG?1.5:1)+P.bl*gd.bw*(1+.55*Math.min(2,P.ht));P.bl=Math.min(1,P.bl+gd.bl);
  for(let p=0;p<gd.pel;p++)ray(sx+ca*4,sy+sa*4,P.a+(Math.random()-.5)*2*sp,gd.rng+gd.mz,dm,pr,gd.kb,gd.mz-4,p&&q.lst?{...q,lst:0}:q);
 }
 const zh=z=>z.st==='down'?8:z.h;
@@ -1362,7 +1362,7 @@ function updP(dt){
   P.tl+=(clamp(el,-1.1,1.1)-P.tl)*Math.min(1,dt*20);P.a=P.face>0?P.tl:Math.PI-P.tl;
   if(!room&&P.tl>.07)for(const t of cur.tanks){const d=(t.x-P.x)*P.face,y=P.y-16+Math.tan(P.tl)*d;if(!t.gone&&d>8&&y>(t.y||FY)-19&&y<(t.y||FY)+2&&(!P.tk||d<(P.tk.x-P.x)*P.face))P.tk=t}}
  if(P.face>0)P.a=clamp(P.a>Math.PI/2||P.a<-Math.PI/2?0:P.a,-1.25,1.25);else{const a=P.a<0?P.a+2*Math.PI:P.a;P.a=clamp(a<Math.PI/2||a>Math.PI*1.5?Math.PI:a,Math.PI-1.25,Math.PI+1.25)}
- P.cd-=dt;P.rec=Math.max(0,P.rec-dt*9);P.bl=Math.max(0,P.bl-dt*(want?.35:2.6));
+ P.cd-=dt;P.rec=Math.max(0,P.rec-dt*9);P.bl=Math.max(0,P.bl-dt*(want?.35:2.6));P.ht=want?P.ht+dt:Math.max(0,P.ht-dt*5);// how long the trigger has been down
  if(P.rl>0){P.rl-=dt*(P.ad>0?1.4:1);if(P.rl<=0){P.rl=0;finishReload()}}autoReload(dt);
  if(want&&P.tn<=.05&&!P.gb&&!P.hid)shoot();
  if(want)P.noT=0;else P.noT+=dt;
@@ -1387,7 +1387,7 @@ function mkZ(type,x,awake,o){
  if(type==='gold'){z.pl='gold';z.wan=0}if(type==='ghost'){z.al=0;z.wan=0;z.oy=1}if(type==='stalk'){z.wan=0;z.oy=0;z.hp=z.mhp=9999}if(t.br==='tent'){z.st='rise';z.tm=z.tw=.5;z.wan=0;z.life=rnd(5,8)}if(t.sp===0)z.wan=0;
  if(t.br==='cling'&&!awake){z.st='ceil';z.y=CEIL+(z.g==='pupp'?34:20);z.oy=0}
  if(type==='shade')z.wan=0;
- if(o)Object.assign(z,o);if(run&&run.tny&&cur.f>=run.tny)tinyZ(z);if(z.hs&&type!=='rat')z.hp=z.mhp=z.hp*z.hs;// one of a crowd falls faster
+ if(o)Object.assign(z,o);if(z.hq)z.sp*=z.hq;if(run&&run.tny&&cur.f>=run.tny)tinyZ(z);if(z.hs&&type!=='rat')z.hp=z.mhp=z.hp*z.hs;// one of a crowd falls faster
  if(awake)wake(z);
  Z.push(z);return z;
 }
@@ -1440,7 +1440,7 @@ function hitZ(z,d,head,kb,hx,hy,q){
 function killZ(z,head,kb){
  if(z.dead)return;
  z.dead=true;run.kills++;mis('kill');dropSm(z);cur.zk=(cur.zk||0)+1;if(head){run.heads++;mis('head');pop(z.x,z.y-z.h-6,'HEADSHOT','#ff6a4a');hitstop=.035}
- run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(run.cb===5)mis('combo');if(!onT())rushKill();if(head&&run.nz)run.nz=Math.max(0,run.nz-.05);if(z.onK)z.onK(z);
+ run.cb=run.cbT>0?run.cb+1:1;run.cbT=2.4;if(run.cb===5)mis('combo');if(!onT())rushKill();if(head&&run.nz)run.nz=Math.max(0,run.nz-.08);if(z.onK)z.onK(z);
  if(run.cb>=3&&!onT()&&z.cm==null&&z.type!=='rat'){const b=Math.min(8,run.cb-1);run.cash+=b;run.earned+=b;S.combo(Math.min(8,run.cb));for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i,1);pop(P.x,P.y-(P.nm>0?55:40),'X'+run.cb+' +$'+b,'#ffb84a');PU[PU.length-1].cb=1}
  const dir=sgn(kb||-z.face),cs=spoOf(z);S.zdie(z);const gone=!onT()&&killFx(z);
  if(z.br==='bloat'){burst(z);return}
@@ -1451,7 +1451,7 @@ function killZ(z,head,kb){
  if(onT()){if(CP.length>14)CP.shift();return}
  const v=Math.round(z.t.cash*(z.cm==null?1:z.cm)*(1+depth(cur.f)*.03)*(1+P.pk.greed*.5)),n=v<1?0:Math.min(6,Math.max(1,Math.ceil(v/4)));
  for(let i=0;i<n;i++)drop('cash',z.x,z.y-z.h*.6,{v:Math.max(1,Math.round(v/n))});
- if(Math.random()<.035)drop(Math.random()<.6?'ammo':'med',z.x,z.y-12);
+ if(Math.random()<(z.hd?.012:.035))drop(Math.random()<.6?'ammo':'med',z.x,z.y-12);
  if(head&&P.pk.ls)heal(5);
  if(z.type==='scream'){drop('perk',z.x,z.y-10,{vx:0});say('IT STOPPED SCREAMING. IT DROPPED SOMETHING.')}
  if(z.t.boss)bossDown(z);
@@ -1883,21 +1883,26 @@ function surStart(s){
  else if(s.k==='burst'){S.open(x);smoke(x,CEIL+8,10,'#6e665c',.6);later(.25,()=>{const z=mkZ('bloat',x-dir*14,true);z.y=CEIL+26;z.vy=0;S.ambush(x);pop(x,40,'!!','#ff4a3a')})}
 }
 // ================= noise, hordes, the newer dead and the nastier surprises =================
-// ---- how loud you are: long bursts bring everybody, short aimed ones do not ----
+// ---- how loud you are: single aimed shots are next to nothing, a trigger that stays down gets louder and louder and brings everybody ----
+const HEAVY=[['brute'],['brute','bloat'],['brute','spit','bloat'],['teddy','spit'],['brute','spit','shld']],HDS=[.8,1,1,1,1];
 const LOCKT=new Set(['lock','arm']),STILL=new Set(['heart','egg','tent','stalk','gold']);
 const locked=()=>!!cur.ev.on&&LOCKT.has(cur.type);
 const evBusy=()=>{const e=cur.ev;return!room&&(locked()||cur.type==='wave'&&e.st==='on'||cur.type==='boss'||cur.type==='surv'&&e.st==='on'||cur.type==='chase'||cur.type==='fire'&&!e.out||setOn()||rushOn())||!!(room&&room.shut)};
 const hType=()=>{const q=Math.random();return SGI===3?(q<.5?'doll':q<.75?'walk':'rat'):SGI===4?(q<.45?'run':q<.75?'walk':'rat'):SGI===1?(q<.4?'shade':q<.75?'run':'walk'):q<.5?'run':q<.85?'walk':'crawl'};
 function loud(n){
  if(!run||!cur||state!=='play')return;const qt=cur.type==='quiet'&&!cur.ev.up&&!room;
- run.nz=Math.max(run.nz,Math.min(evBusy()||breached()?.55:cur.hd?.8:1,run.nz+n*(qt?2.2:1)*(P.sil?.65:1)));run.nzT=.7;if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
+ run.nz=Math.min(1,run.nz+n*(.7+.4*Math.min(2.5,P.ht))*(qt?2.2:1)*(P.sil?.65:1));run.nzT=1;if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
  if(run.nz>.68&&!run.nzW){run.nzW=1;pop(P.x,P.y-44,'TOO LOUD!','#ff8a3a');if(!run.nzH){run.nzH=1;say('TOO MUCH NOISE. THEY WILL ALL COME.','SHORT BURSTS. GO FOR THE HEAD.')}}}
 function updNoise(dt){
- const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.02:.16));if(run.nz<.45)run.nzW=0;
- if(full&&!P.dead&&(room||cur.type!=='shop')){if(cur.type==='quiet'&&!cur.ev.up&&!room)wakeAll();else if(run.hdC<=0)horde()}
- if(run.hq.length&&aliveN()<11+depth(cur.f)*.35){run.hqT-=dt;if(run.hqT<=0){run.hqT=rnd(.2,.5);const q=run.hq.shift();sideSpawn(q[0],q[1],{hd:1,cm:1/(1+(cur.hn||1))})}}
- if(cur.hd&&!room&&!run.hq.length&&!Z.some(z=>!z.dead&&z.hd)&&!cur.doors.some(d=>d.pend)){cur.hd=0;mis('horde');banner('THEY ARE GONE','KEEP IT QUIET','#7ae08a',1)}}
-function horde(k=1){const d=depth(cur.f),n=Math.min(18,Math.round((5+d*.55)*k*(room?.6:1)*(1+.35*Math.min(3,cur.hn||0))));run.nz=.3;run.hdC=9;cur.hn=(cur.hn||0)+1;if(!room)cur.hd=1;for(let i=0;i<n;i++)run.hq.push([hType(),Math.random()<.55?P.face:-P.face]);run.hqT=.9;S.horde();shake(9);banner('THEY HEARD YOU','A HORDE IS COMING. THE EXIT IS BLOCKED.','#ff4a3a',1)}
+ const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.045:cur.type==='shop'&&!room?.22:.15));if(run.nz<.45)run.nzW=0;
+ // full: a horde. In the middle of something else more of them join in; while you run for your life they wait for you one storey further down
+ if(full&&!P.dead&&(room||cur.type!=='shop')){if(cur.type==='quiet'&&!cur.ev.up&&!room)wakeAll();else if(run.hdC<=0&&!cur.hd&&!(cur.hn&&cur.f===TOP&&SGI===0)&&(room||!(setOn()||cur.type==='chase'||cur.type==='fire'&&!cur.ev.out)))(!room&&(evBusy()||breached())?moreZ:horde)()}
+ if(run.hq.length&&aliveN()<11+depth(cur.f)*.35){run.hqT-=dt;if(run.hqT<=0){run.hqT=rnd(.2,.5);const q=run.hq.shift();sideSpawn(q[0],q[1],{hd:1,cm:.35/(1+.4*Math.max(0,(run.hN|0)-1)),hq:1+.03*Math.min(8,run.hN|0)})}}
+ if(cur.hd&&!room&&!run.hq.length&&!Z.some(z=>!z.dead&&z.hd)&&!cur.doors.some(d=>d.pend)){cur.hd=0;run.nz=Math.min(run.nz,.5);run.hdC=Math.max(run.hdC,7);mis('horde');banner('THEY ARE GONE','KEEP IT QUIET','#7ae08a',1)}}
+const callH=n=>{const h=run.hN|0;for(let i=0;i<n;i++)run.hq.push([Math.random()<Math.min(.5,h*.08)?pick(HEAVY[SGI]):hType(),Math.random()<.55?P.face:-P.face])};
+// every horde you call in a run is bigger and heavier than the one before; storeys without one make them forget
+function horde(k=1){const d=depth(cur.f),h=run.hN|0,n=Math.min(22,Math.round((5.5+d*.6)*k*HDS[SGI]*(room?.6:1)*(1+.28*Math.min(7,h))));run.nz=.45;run.hdC=12;cur.hn=(cur.hn||0)+1;if(!room)cur.hd=1;callH(n);if(k===1)run.hN=h+1;run.hqT=.9;S.horde();shake(9);banner('THEY HEARD YOU','A HORDE IS COMING. THE EXIT IS BLOCKED.','#ff4a3a',1)}
+function moreZ(){const n=Math.min(9,Math.round((2+depth(cur.f)*.25+(run.hN|0)*.8)*HDS[SGI]));run.nz=.45;run.hdC=14;run.hN=(run.hN|0)+1;cur.hn=(cur.hn||0)+1;callH(n);run.hqT=.5;S.rsr();shake(6);banner('THEY HEARD YOU','THE NOISE BRINGS EVEN MORE','#ff6a3a',1)}
 // comes running in from just outside the picture, or through a door on that side
 function sideSpawn(type,side,o){
  if(room){const z=roomSpawn(type,side>0?room.x1-12:room.x0+12);if(o)Object.assign(z,o);return z}
@@ -2794,12 +2799,15 @@ function enterFloor(f,how){
   for(const d of cur.doors){d.ot=0;d.op=0;d.pend=null}
   cur.st={};stash(cur.st);
  }
+ if(cur&&cur.vis&&!cur.hn&&run.hN)run.hN--;
  cur=getFloor(f);run.f=f;room=null;setBounds();
  Z.length=PK.length=CP.length=FLA.length=0;clearFx();
- run.hq.length=0;run.nz=0;run.hdC=0;run.spT=4;P.gb=null;P.hid=P.fd=0;near=null;SUBS.length=0;subCur=null;cur.boT=0;cur.bo=0;P.mv=0;
+ run.hq.length=0;run.nz=(run.nz||0)*.7;run.hdC=0;run.spT=4;P.gb=null;P.hid=P.fd=0;near=null;SUBS.length=0;subCur=null;cur.boT=0;cur.bo=0;P.mv=0;
  if(cur.gas&&!cur.gas.off&&cur.vis){Object.assign(cur.gas,{x:cur.er?CX0-60:CX1+60,t:0,wait:9,on:0,k:0})}
  for(let i=0;i<24;i++)updLamps(.05);
- if(cur.vis){unstash(cur.st);cur.st=null;floorIntro(cur,1)}else{cur.vis=1;spawnFloor(cur);floorIntro(cur)}
+ if(cur.vis){unstash(cur.st);cur.st=null;floorIntro(cur,1)}else{cur.vis=1;spawnFloor(cur);floorIntro(cur);
+  // the noise comes down the stairs with you
+  if(run.nz>.5&&!['shop','quiet','boss','statue'].includes(cur.type)){let n=0;for(const z of Z)if(z.st==='idle'&&!z.qs&&!z.slp&&!CALM[z.br]&&!z.fk){wake(z);n++}if(n>2&&!run.nzD){run.nzD=1;say('THEY HEARD ME COMING.')}}}
  if(f<run.deep){run.deep=f;addSm(1);mis('floor')}
  const sv=SV.st[SGI];if(!sv.best||f<sv.best){sv.best=f;save()}
  if(how!=='elev')bankSm();
@@ -3180,16 +3188,20 @@ COMBOS.push({a:'dog',b:'fire',n:'HOT DOG',d:'WHAT YOUR DOG BITES CATCHES FIRE',c
 const DGM=[],HRT=[];FXA.push(DGM,HRT);// marks over what he smelled, hearts
 const dgAt=i=>atlas('dog',DPL[i]||(DPL[i]={...GR.dog.pal,...DCO[i]}),'d'+i,FPL);
 // a small lamp on the collar: in the dark you see at least where he is
-function drawDogAt(co,x,y,fl,an,ph,o){shadow(x,17,y<FY-2?.45:.8,Math.max(FY,y)+.5);put(dgAt(co),'d'+co,frCy('dog',an,ph),sX(x),sY(y),fl,o);const f=fl?-1:1,b=Math.sin(T*5)>.3;light(x+f*7,y-9,9,34,[1,.72,.42],b?1.1:.55,{dk:.1});if(b&&an!=='sniff'){glowOn();eR(sX(x+f*4.6),sY(y-8.4),1,2,'#ffe0a0',.9);glowOff()}}
+function drawDogAt(co,x,y,fl,an,ph,o){shadow(x,17,y<FY-2?.45:.8,Math.max(FY,y)+.5);put(dgAt(co),'d'+co,frCy('dog',an,ph),sX(x),sY(y),fl,o);const f=fl?-1:1,b=Math.sin(T*5)>.3;light(x+f*7,y-9,9,34,[1,.72,.42],b?1.1:.55,{dk:.1});light(x-f*5,y-25,7,40,[.86,.84,.92],1.15,{dk:.12});if(b&&an!=='sniff'){glowOn();eR(sX(x+f*4.6),sY(y-8.4),1,2,'#ffe0a0',.9);glowOff()}}
 function drawLeash(x,y,x2,y2){const X=sX(x),Y=sY(y),X2=sX(x2),Y2=sY(y2);let a=X,b=Y;for(let i=1;i<=9;i++){const q=i/9,c=X+(X2-X)*q,d=Y+(Y2-Y)*q+Math.sin(q*Math.PI)*9;ax.fillStyle='#8a3a2a';ax.globalAlpha=1;line2(ax,a,b,c,d,2);a=c;b=d}aR(X-3,Y-3,6,6,'#3a3e44');aR(X-2,Y-2,3,3,'#8f979e')}
 
 // ---- where he waits ----
-const DGT=new Set(['normal','perk','sup','surv','elite','nest','lock','arm']);
-// the first time right under the roof, later on one of the first three storeys that suit him
-const dogFloor=()=>{const L=[];for(let f=TOP-1;f>1;f--)if(DGT.has(run.plan[f]))L.push(f);if(!L.length)return 0;if(!SV.dg)return L[0];const n=L.filter(f=>f>=TOP-3);return n.length?pick(n):L[0]};
+const DGT=new Set(['normal','perk','sup','surv','elite','nest','lock','arm','wave','hunt','statue','hatch','shop']);// not where you have to run or be quiet
+// the first time ever with the trader right under the roof, where you have a moment for him; later on one of the first three storeys
+const dogFloor=()=>{const L=[];for(let f=TOP-1;f>1;f--)if(DGT.has(run.plan[f]))L.push(f);if(!L.length)return 0;const s=L.find(f=>run.plan[f]==='shop');if(!SV.dg)return s>=TOP-3?s:L[0];const n=L.filter(f=>f>=TOP-3);return n.length?pick(n):L[0]};
 function dogCase(fl,Rr,spot){if(run.dgF==null)run.dgF=run.dog?0:dogFloor();if(run.dgF!==fl.f||run.dog)return;
- let x=null;for(const m of [.42,.58,.3,.7,.5]){const q=spot(CX0+(CX1-CX0)*m+(Rr()-.5)*50,90);if(q!=null&&!(fl.dz&&q>fl.dz.x0-30&&q<fl.dz.x1+30)&&!fl.sur.some(s=>Math.abs(s.x-q)<30)){x=q;break}}
+ const bz=BUSY.has(fl.type),fr=x=>!(fl.dz&&x>fl.dz.x0-26&&x<fl.dz.x1+26)&&!(bz&&Math.abs(x-MID)<64)&&Math.abs(x-fl.elx)>52&&!fl.inter.some(i=>Math.abs(i.x-x)<36)&&!(fl.hts||[]).some(h=>Math.abs(h-x)<44)&&!(fl.egx!=null&&Math.abs(fl.egx-x)<44)&&!fl.tanks.some(t=>Math.abs(t.x-x)<16);
+ const sh=fl.type==='shop';let x=null;for(const m of sh?fl.er?[.72,.8,.66,.3]:[.28,.2,.34,.7]:[.42,.58,.3,.7,.5]){const q=spot(CX0+(CX1-CX0)*m+(Rr()-.5)*50,90);if(q!=null&&fr(q)){x=q;break}}
+ // no gap in the wall: make one. A window or a picture less, or one door if there are enough
+ for(let k=0;k<3&&x==null;k++){let bd=1e9;for(let q=CX0+70;q<=CX1-70;q+=10){if(!fr(q)||fl.doors.some(d=>Math.abs(d.x+11-q)<26)&&(k<1||!sh&&fl.doors.filter(d=>!d.bd).length<(k<2?5:4)))continue;const e=Math.abs(q-MID-(sh?fl.er?150:-150:0)+(Rr()-.5)*(sh?40:160));if(e<bd){bd=e;x=q}}}
  if(x==null){run.dgF=0;for(let f=fl.f-1;f>1;f--)if(DGT.has(run.plan[f])&&!FLR.has(f)){run.dgF=f;break}return}
+ fl.doors=fl.doors.filter(d=>Math.abs(d.x+11-x)>=24);fl.wins=fl.wins.filter(w=>x<w.x-14||x>w.x+w.w+14);fl.art=fl.art.filter(a=>Math.abs(a.x-x)>=30);
  const n=SV.dg?DNAM[Rr()*DNAM.length|0]:DNAM[0],w=['PLEASE TAKE HIM','GOOD BOY. TAKE HIM','HE WAITS FOR YOU'][Rr()*3|0];fl.props=fl.props.filter(p=>Math.abs(p.x-x)>30);
  for(const k of ['scr','hz'])fl[k]=fl[k].filter(q=>q.x>x+34||q.x+tw(q.s,q.k)/RS<x-34);{const L=w.length>13?[w.slice(0,w.indexOf(' ',6)),w.slice(w.indexOf(' ',6)+1)]:[w];L.forEach((s,i)=>fl.scr.push({x:clamp(x-tw(s,2)/RS/2,CX0+6,CX1-6-tw(s,2)/RS),y:24+i*7,s,k:2}))}
  fl.inter.push({x,k:'dog',lb:()=>touchUI?'UNTIE':'UNTIE HIM',nm:n[0],co:n[1],nr:20,ht:34,bt:1,ph:0,fn:untie,dr:drawTied})}
@@ -3200,8 +3212,8 @@ function updTied(dt){const it=!room&&cur.inter.find(i=>i.k==='dog'&&!i.used);if(
  if(!it.sd&&a<420){it.sd=1;say(SV.dg?'A DOG! SOMEBODY TIED HIM UP HERE.':'IS THAT... A DOG?')}}
 function untie(it){it.used=1;const n1=!SV.dg;getDog(it.x,it.nm,it.co);Object.assign(run.dog,{m:'pet',tm:1.2,pw:3,cd:2.5});setFace(sgn(it.x-P.x)||P.face);SV.dg=(SV.dg|0)+1;save();S.bark(it);S.win();vib(50);hearts(it.x,5);BN=null;banner(it.nm,'HE IS COMING WITH YOU','#ffb45a',1);SUBS.length=0;subCur=null;
  say(...(n1?['HIS TAG SAYS "'+it.nm+'". COME ON, BOY!','HE CAN SMELL THEM BEFORE I SEE THEM.']:['HIS TAG SAYS "'+it.nm+'". COME ON, BOY!']))}
-// he lets you stroke him: you are down on one knee, the gun is on your back
-const petting=()=>run.dog&&run.dog.m==='pet'&&!P.mv&&P.onG&&!(P.rl>0);
+// he lets you stroke him: you are down on one knee, the gun lies beside you and its lamp makes a small warm island
+const petting=()=>!!(run&&run.dog&&run.dog.m==='pet'&&!P.mv&&P.onG&&!(P.rl>0)&&!P.dead);
 function getDog(x,nm,co){run.dog={x,y:FY,vy:0,v:0,f:P.face,s:'idle',ph:0,t:0,st:0,m:'',z:null,p:null,tm:0,cd:1.5,bk:2,gf:rnd(8,16),pw:0,ck:0,calm:0,nm,co,fl:cur,rm:room,wn:0}}
 const hearts=(x,n)=>{for(let i=0;i<n;i++)HRT.push({x:x+rnd(-8,8),y:FY-rnd(12,20),t:-i*.11,d:rnd(.8,1.2),s:rnd(0,6)})};
 
@@ -3253,7 +3265,7 @@ function updDog(dt){
   case 'sad':{const s=sgn(c.x-P.x)||1;if(!dgGo(c,clamp(P.x+s*30,W0+9,W1-9),80,dt,4))break;c.f=-s;c.s='sit';c.ph=.6;if((c.tm-=dt)<=0){c.tm=1.9;S.whine(c)}break}
   default:{// follow. When the floor behind you is on fire or falling down he runs in front
    const lead=!room&&(cur.type==='fall'||cur.type==='fire'&&!cur.ev.out||cur.type==='chase'&&cur.ev.st==='on'),tx=clamp(P.x+(lead?(cur.er?26:-26):-P.face*(run.cat?25:21)),W0+8,W1-8),dx=tx-c.x,a=Math.abs(dx);
-   if(c.go?a>3:a>(P.mv?9:15)){c.go=1;dgGo(c,tx,a>46?Math.max(150,Math.abs(P.vx)*1.35):a>12?Math.max(74,Math.abs(P.vx)*1.02):52,dt)}
+   if(c.go?a>3:a>(P.mv?9:15)){c.go=1;dgGo(c,tx,a>46||lead&&a>5&&(tx-c.x)*P.vx>=0?Math.max(150,Math.abs(P.vx)*1.35):a>12?Math.max(74,Math.abs(P.vx)*1.02):52,dt)}
    else{c.go=0;c.v=0;c.st+=dt;if(c.st<.06&&!lead)c.f=P.face;c.s=c.st>5&&c.calm>2?'sit':'idle';c.ph+=dt*(c.s==='sit'?.8:1)}}}
  if(run.cat&&!c.ct&&!tt&&!room){c.ct=1;S.hiss(run.cat.x);say('THEY WILL GET USED TO EACH OTHER.')}
  for(let i=DGM.length-1;i>=0;i--){const m=DGM[i];if((m.t-=dt)<=0||m.z.dead||m.z.st!==m.s)DGM.splice(i,1)}
@@ -3534,7 +3546,7 @@ function drawFx(){
  if(muzzle>0)light(P.mx,P.my,14,G().ty==='flame'?70:135,[1,.76,.42],(G().ty==='flame'?1.4:4.4)*Math.min(1,muzzle/.03),{k:.8,sh:.75,ip:1,dk:0,wr:.12});
  for(const l of LX){const k=1-l.t/l.d;light(l.x,l.y,16,l.r,l.c||[1,.62,.26],(l.i||7)*k*k,{k:.7,sh:.7,dk:0,wr:.2});haze(1,l.x,l.y,l.r*.5,l.c||[1,.5,.2],1.3*k*k,[0,0,0],{dk:0})}}
 function drawLight(){// flashlight: comes out of the gun, casts big shadows on the wall
- if(P.dead)return;const fo=P.fo*(P.rl>0?.75:1),dark=cur.dz&&!room&&P.x>cur.dz.x0&&P.x<cur.dz.x1&&cur.dz.k>.4,ca=Math.cos(P.a),sa=Math.sin(P.a),mx=P.x+ca*(G().mz-2),my=P.y-16+sa*(G().mz-2);
+ if(P.dead)return;if(petting()){light((P.x+run.dog.x)/2,FY-25,17,66,[1,.84,.62],1.9*Math.max(.5,P.fo),{dk:.1,wr:.3,sh:.4});return}const fo=P.fo*(P.rl>0?.75:1),dark=cur.dz&&!room&&P.x>cur.dz.x0&&P.x<cur.dz.x1&&cur.dz.k>.4,ca=Math.cos(P.a),sa=Math.sin(P.a),mx=P.x+ca*(G().mz-2),my=P.y-16+sa*(G().mz-2);
  if(fo>.02){const r=flR();light(mx,my,11.5,r,[1,.95,.84],4.3*fo,{dx:ca,dy:sa,co:.86,ci:.995,k:.92,sh:.8,ip:1,dk:.42,wr:.34});light(mx,my,11.5,r*.5,[1,.95,.84],1.1*fo,{dx:ca,dy:sa,co:.6,ci:.96,ip:1,dk:.5,wr:.3});haze(2,mx,my,r*.8,[1,.95,.82],.2*fo,[ca,sa,.86],{dk:.35})}}
 const flR=()=>cur.dz&&!room&&cur.dz.k>.4&&P.x>cur.dz.x0-10&&P.x<cur.dz.x1+10?120:205;
 // ---- riding the elevator: the cabin hangs in an open shaft and the storeys slide past ----
@@ -4406,7 +4418,7 @@ const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1
 function addSm(n,x,y){if(hotB()===SGI)n*=2;run.sm=(run.sm|0)+n;if(x!=null){pop(x,y,'+'+n+' SAMPLE'+(n>1?'S':''),'#9af06a');S.vial()}}
 function bankSm(){const n=run.sm|0;run.smS=(run.smS|0)+n;run.sm=0;SV.sm=(SV.sm|0)+n}
 // every so many kills one of them leaves a sample; the nasty ones count for more
-function dropSm(z){if(onT())return;run.vk=(run.vk|0)+(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);if(run.vk>=12){run.vk-=12;drop('vial',z.x,z.y-z.h*.6)}}
+function dropSm(z){if(onT())return;run.vk=(run.vk||0)+(z.hd?.3:1)*(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);if(run.vk>=12){run.vk-=12;drop('vial',z.x,z.y-z.h*.6)}}
 // ---- missions: three at a time, paid at once ----
 const MIS={
  kill:[[25,60,120,250,500],[8,12,18,28,40],n=>'KILL '+n+' ZOMBIES'],

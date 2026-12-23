@@ -115,7 +115,7 @@ function drawFx(){
  if(muzzle>0)light(P.mx,P.my,14,G().ty==='flame'?70:135,[1,.76,.42],(G().ty==='flame'?1.4:4.4)*Math.min(1,muzzle/.03),{k:.8,sh:.75,ip:1,dk:0,wr:.12});
  for(const l of LX){const k=1-l.t/l.d;light(l.x,l.y,16,l.r,l.c||[1,.62,.26],(l.i||7)*k*k,{k:.7,sh:.7,dk:0,wr:.2});haze(1,l.x,l.y,l.r*.5,l.c||[1,.5,.2],1.3*k*k,[0,0,0],{dk:0})}}
 function drawLight(){// flashlight: comes out of the gun, casts big shadows on the wall
- if(P.dead)return;const fo=P.fo*(P.rl>0?.75:1),dark=cur.dz&&!room&&P.x>cur.dz.x0&&P.x<cur.dz.x1&&cur.dz.k>.4,ca=Math.cos(P.a),sa=Math.sin(P.a),mx=P.x+ca*(G().mz-2),my=P.y-16+sa*(G().mz-2);
+ if(P.dead)return;if(petting()){light((P.x+run.dog.x)/2,FY-25,17,66,[1,.84,.62],1.9*Math.max(.5,P.fo),{dk:.1,wr:.3,sh:.4});return}const fo=P.fo*(P.rl>0?.75:1),dark=cur.dz&&!room&&P.x>cur.dz.x0&&P.x<cur.dz.x1&&cur.dz.k>.4,ca=Math.cos(P.a),sa=Math.sin(P.a),mx=P.x+ca*(G().mz-2),my=P.y-16+sa*(G().mz-2);
  if(fo>.02){const r=flR();light(mx,my,11.5,r,[1,.95,.84],4.3*fo,{dx:ca,dy:sa,co:.86,ci:.995,k:.92,sh:.8,ip:1,dk:.42,wr:.34});light(mx,my,11.5,r*.5,[1,.95,.84],1.1*fo,{dx:ca,dy:sa,co:.6,ci:.96,ip:1,dk:.5,wr:.3});haze(2,mx,my,r*.8,[1,.95,.82],.2*fo,[ca,sa,.86],{dk:.35})}}
 const flR=()=>cur.dz&&!room&&cur.dz.k>.4&&P.x>cur.dz.x0-10&&P.x<cur.dz.x1+10?120:205;
 // ---- riding the elevator: the cabin hangs in an open shaft and the storeys slide past ----

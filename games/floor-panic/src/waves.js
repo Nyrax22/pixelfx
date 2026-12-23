@@ -1,19 +1,24 @@
 // ================= noise, hordes, the newer dead and the nastier surprises =================
-// ---- how loud you are: long bursts bring everybody, short aimed ones do not ----
+// ---- how loud you are: single aimed shots are next to nothing, a trigger that stays down gets louder and louder and brings everybody ----
+const HEAVY=[['brute'],['brute','bloat'],['brute','spit','bloat'],['teddy','spit'],['brute','spit','shld']],HDS=[.8,1,1,1,1];
 const LOCKT=new Set(['lock','arm']),STILL=new Set(['heart','egg','tent','stalk','gold']);
 const locked=()=>!!cur.ev.on&&LOCKT.has(cur.type);
 const evBusy=()=>{const e=cur.ev;return!room&&(locked()||cur.type==='wave'&&e.st==='on'||cur.type==='boss'||cur.type==='surv'&&e.st==='on'||cur.type==='chase'||cur.type==='fire'&&!e.out||setOn()||rushOn())||!!(room&&room.shut)};
 const hType=()=>{const q=Math.random();return SGI===3?(q<.5?'doll':q<.75?'walk':'rat'):SGI===4?(q<.45?'run':q<.75?'walk':'rat'):SGI===1?(q<.4?'shade':q<.75?'run':'walk'):q<.5?'run':q<.85?'walk':'crawl'};
 function loud(n){
  if(!run||!cur||state!=='play')return;const qt=cur.type==='quiet'&&!cur.ev.up&&!room;
- run.nz=Math.max(run.nz,Math.min(evBusy()||breached()?.55:cur.hd?.8:1,run.nz+n*(qt?2.2:1)*(P.sil?.65:1)));run.nzT=.7;if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
+ run.nz=Math.min(1,run.nz+n*(.7+.4*Math.min(2.5,P.ht))*(qt?2.2:1)*(P.sil?.65:1));run.nzT=1;if(cur.lul>0&&!room)cur.lul=Math.max(.05,cur.lul-n*13);
  if(run.nz>.68&&!run.nzW){run.nzW=1;pop(P.x,P.y-44,'TOO LOUD!','#ff8a3a');if(!run.nzH){run.nzH=1;say('TOO MUCH NOISE. THEY WILL ALL COME.','SHORT BURSTS. GO FOR THE HEAD.')}}}
 function updNoise(dt){
- const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.02:.16));if(run.nz<.45)run.nzW=0;
- if(full&&!P.dead&&(room||cur.type!=='shop')){if(cur.type==='quiet'&&!cur.ev.up&&!room)wakeAll();else if(run.hdC<=0)horde()}
- if(run.hq.length&&aliveN()<11+depth(cur.f)*.35){run.hqT-=dt;if(run.hqT<=0){run.hqT=rnd(.2,.5);const q=run.hq.shift();sideSpawn(q[0],q[1],{hd:1,cm:1/(1+(cur.hn||1))})}}
- if(cur.hd&&!room&&!run.hq.length&&!Z.some(z=>!z.dead&&z.hd)&&!cur.doors.some(d=>d.pend)){cur.hd=0;mis('horde');banner('THEY ARE GONE','KEEP IT QUIET','#7ae08a',1)}}
-function horde(k=1){const d=depth(cur.f),n=Math.min(18,Math.round((5+d*.55)*k*(room?.6:1)*(1+.35*Math.min(3,cur.hn||0))));run.nz=.3;run.hdC=9;cur.hn=(cur.hn||0)+1;if(!room)cur.hd=1;for(let i=0;i<n;i++)run.hq.push([hType(),Math.random()<.55?P.face:-P.face]);run.hqT=.9;S.horde();shake(9);banner('THEY HEARD YOU','A HORDE IS COMING. THE EXIT IS BLOCKED.','#ff4a3a',1)}
+ const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.045:cur.type==='shop'&&!room?.22:.15));if(run.nz<.45)run.nzW=0;
+ // full: a horde. In the middle of something else more of them join in; while you run for your life they wait for you one storey further down
+ if(full&&!P.dead&&(room||cur.type!=='shop')){if(cur.type==='quiet'&&!cur.ev.up&&!room)wakeAll();else if(run.hdC<=0&&!cur.hd&&!(cur.hn&&cur.f===TOP&&SGI===0)&&(room||!(setOn()||cur.type==='chase'||cur.type==='fire'&&!cur.ev.out)))(!room&&(evBusy()||breached())?moreZ:horde)()}
+ if(run.hq.length&&aliveN()<11+depth(cur.f)*.35){run.hqT-=dt;if(run.hqT<=0){run.hqT=rnd(.2,.5);const q=run.hq.shift();sideSpawn(q[0],q[1],{hd:1,cm:.35/(1+.4*Math.max(0,(run.hN|0)-1)),hq:1+.03*Math.min(8,run.hN|0)})}}
+ if(cur.hd&&!room&&!run.hq.length&&!Z.some(z=>!z.dead&&z.hd)&&!cur.doors.some(d=>d.pend)){cur.hd=0;run.nz=Math.min(run.nz,.5);run.hdC=Math.max(run.hdC,7);mis('horde');banner('THEY ARE GONE','KEEP IT QUIET','#7ae08a',1)}}
+const callH=n=>{const h=run.hN|0;for(let i=0;i<n;i++)run.hq.push([Math.random()<Math.min(.5,h*.08)?pick(HEAVY[SGI]):hType(),Math.random()<.55?P.face:-P.face])};
+// every horde you call in a run is bigger and heavier than the one before; storeys without one make them forget
+function horde(k=1){const d=depth(cur.f),h=run.hN|0,n=Math.min(22,Math.round((5.5+d*.6)*k*HDS[SGI]*(room?.6:1)*(1+.28*Math.min(7,h))));run.nz=.45;run.hdC=12;cur.hn=(cur.hn||0)+1;if(!room)cur.hd=1;callH(n);if(k===1)run.hN=h+1;run.hqT=.9;S.horde();shake(9);banner('THEY HEARD YOU','A HORDE IS COMING. THE EXIT IS BLOCKED.','#ff4a3a',1)}
+function moreZ(){const n=Math.min(9,Math.round((2+depth(cur.f)*.25+(run.hN|0)*.8)*HDS[SGI]));run.nz=.45;run.hdC=14;run.hN=(run.hN|0)+1;cur.hn=(cur.hn||0)+1;callH(n);run.hqT=.5;S.rsr();shake(6);banner('THEY HEARD YOU','THE NOISE BRINGS EVEN MORE','#ff6a3a',1)}
 // comes running in from just outside the picture, or through a door on that side
 function sideSpawn(type,side,o){
  if(room){const z=roomSpawn(type,side>0?room.x1-12:room.x0+12);if(o)Object.assign(z,o);return z}

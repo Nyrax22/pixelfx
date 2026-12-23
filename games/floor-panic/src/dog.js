@@ -7,16 +7,20 @@ COMBOS.push({a:'dog',b:'fire',n:'HOT DOG',d:'WHAT YOUR DOG BITES CATCHES FIRE',c
 const DGM=[],HRT=[];FXA.push(DGM,HRT);// marks over what he smelled, hearts
 const dgAt=i=>atlas('dog',DPL[i]||(DPL[i]={...GR.dog.pal,...DCO[i]}),'d'+i,FPL);
 // a small lamp on the collar: in the dark you see at least where he is
-function drawDogAt(co,x,y,fl,an,ph,o){shadow(x,17,y<FY-2?.45:.8,Math.max(FY,y)+.5);put(dgAt(co),'d'+co,frCy('dog',an,ph),sX(x),sY(y),fl,o);const f=fl?-1:1,b=Math.sin(T*5)>.3;light(x+f*7,y-9,9,34,[1,.72,.42],b?1.1:.55,{dk:.1});if(b&&an!=='sniff'){glowOn();eR(sX(x+f*4.6),sY(y-8.4),1,2,'#ffe0a0',.9);glowOff()}}
+function drawDogAt(co,x,y,fl,an,ph,o){shadow(x,17,y<FY-2?.45:.8,Math.max(FY,y)+.5);put(dgAt(co),'d'+co,frCy('dog',an,ph),sX(x),sY(y),fl,o);const f=fl?-1:1,b=Math.sin(T*5)>.3;light(x+f*7,y-9,9,34,[1,.72,.42],b?1.1:.55,{dk:.1});light(x-f*5,y-25,7,40,[.86,.84,.92],1.15,{dk:.12});if(b&&an!=='sniff'){glowOn();eR(sX(x+f*4.6),sY(y-8.4),1,2,'#ffe0a0',.9);glowOff()}}
 function drawLeash(x,y,x2,y2){const X=sX(x),Y=sY(y),X2=sX(x2),Y2=sY(y2);let a=X,b=Y;for(let i=1;i<=9;i++){const q=i/9,c=X+(X2-X)*q,d=Y+(Y2-Y)*q+Math.sin(q*Math.PI)*9;ax.fillStyle='#8a3a2a';ax.globalAlpha=1;line2(ax,a,b,c,d,2);a=c;b=d}aR(X-3,Y-3,6,6,'#3a3e44');aR(X-2,Y-2,3,3,'#8f979e')}
 
 // ---- where he waits ----
-const DGT=new Set(['normal','perk','sup','surv','elite','nest','lock','arm']);
-// the first time right under the roof, later on one of the first three storeys that suit him
-const dogFloor=()=>{const L=[];for(let f=TOP-1;f>1;f--)if(DGT.has(run.plan[f]))L.push(f);if(!L.length)return 0;if(!SV.dg)return L[0];const n=L.filter(f=>f>=TOP-3);return n.length?pick(n):L[0]};
+const DGT=new Set(['normal','perk','sup','surv','elite','nest','lock','arm','wave','hunt','statue','hatch','shop']);// not where you have to run or be quiet
+// the first time ever with the trader right under the roof, where you have a moment for him; later on one of the first three storeys
+const dogFloor=()=>{const L=[];for(let f=TOP-1;f>1;f--)if(DGT.has(run.plan[f]))L.push(f);if(!L.length)return 0;const s=L.find(f=>run.plan[f]==='shop');if(!SV.dg)return s>=TOP-3?s:L[0];const n=L.filter(f=>f>=TOP-3);return n.length?pick(n):L[0]};
 function dogCase(fl,Rr,spot){if(run.dgF==null)run.dgF=run.dog?0:dogFloor();if(run.dgF!==fl.f||run.dog)return;
- let x=null;for(const m of [.42,.58,.3,.7,.5]){const q=spot(CX0+(CX1-CX0)*m+(Rr()-.5)*50,90);if(q!=null&&!(fl.dz&&q>fl.dz.x0-30&&q<fl.dz.x1+30)&&!fl.sur.some(s=>Math.abs(s.x-q)<30)){x=q;break}}
+ const bz=BUSY.has(fl.type),fr=x=>!(fl.dz&&x>fl.dz.x0-26&&x<fl.dz.x1+26)&&!(bz&&Math.abs(x-MID)<64)&&Math.abs(x-fl.elx)>52&&!fl.inter.some(i=>Math.abs(i.x-x)<36)&&!(fl.hts||[]).some(h=>Math.abs(h-x)<44)&&!(fl.egx!=null&&Math.abs(fl.egx-x)<44)&&!fl.tanks.some(t=>Math.abs(t.x-x)<16);
+ const sh=fl.type==='shop';let x=null;for(const m of sh?fl.er?[.72,.8,.66,.3]:[.28,.2,.34,.7]:[.42,.58,.3,.7,.5]){const q=spot(CX0+(CX1-CX0)*m+(Rr()-.5)*50,90);if(q!=null&&fr(q)){x=q;break}}
+ // no gap in the wall: make one. A window or a picture less, or one door if there are enough
+ for(let k=0;k<3&&x==null;k++){let bd=1e9;for(let q=CX0+70;q<=CX1-70;q+=10){if(!fr(q)||fl.doors.some(d=>Math.abs(d.x+11-q)<26)&&(k<1||!sh&&fl.doors.filter(d=>!d.bd).length<(k<2?5:4)))continue;const e=Math.abs(q-MID-(sh?fl.er?150:-150:0)+(Rr()-.5)*(sh?40:160));if(e<bd){bd=e;x=q}}}
  if(x==null){run.dgF=0;for(let f=fl.f-1;f>1;f--)if(DGT.has(run.plan[f])&&!FLR.has(f)){run.dgF=f;break}return}
+ fl.doors=fl.doors.filter(d=>Math.abs(d.x+11-x)>=24);fl.wins=fl.wins.filter(w=>x<w.x-14||x>w.x+w.w+14);fl.art=fl.art.filter(a=>Math.abs(a.x-x)>=30);
  const n=SV.dg?DNAM[Rr()*DNAM.length|0]:DNAM[0],w=['PLEASE TAKE HIM','GOOD BOY. TAKE HIM','HE WAITS FOR YOU'][Rr()*3|0];fl.props=fl.props.filter(p=>Math.abs(p.x-x)>30);
  for(const k of ['scr','hz'])fl[k]=fl[k].filter(q=>q.x>x+34||q.x+tw(q.s,q.k)/RS<x-34);{const L=w.length>13?[w.slice(0,w.indexOf(' ',6)),w.slice(w.indexOf(' ',6)+1)]:[w];L.forEach((s,i)=>fl.scr.push({x:clamp(x-tw(s,2)/RS/2,CX0+6,CX1-6-tw(s,2)/RS),y:24+i*7,s,k:2}))}
  fl.inter.push({x,k:'dog',lb:()=>touchUI?'UNTIE':'UNTIE HIM',nm:n[0],co:n[1],nr:20,ht:34,bt:1,ph:0,fn:untie,dr:drawTied})}
@@ -27,8 +31,8 @@ function updTied(dt){const it=!room&&cur.inter.find(i=>i.k==='dog'&&!i.used);if(
  if(!it.sd&&a<420){it.sd=1;say(SV.dg?'A DOG! SOMEBODY TIED HIM UP HERE.':'IS THAT... A DOG?')}}
 function untie(it){it.used=1;const n1=!SV.dg;getDog(it.x,it.nm,it.co);Object.assign(run.dog,{m:'pet',tm:1.2,pw:3,cd:2.5});setFace(sgn(it.x-P.x)||P.face);SV.dg=(SV.dg|0)+1;save();S.bark(it);S.win();vib(50);hearts(it.x,5);BN=null;banner(it.nm,'HE IS COMING WITH YOU','#ffb45a',1);SUBS.length=0;subCur=null;
  say(...(n1?['HIS TAG SAYS "'+it.nm+'". COME ON, BOY!','HE CAN SMELL THEM BEFORE I SEE THEM.']:['HIS TAG SAYS "'+it.nm+'". COME ON, BOY!']))}
-// he lets you stroke him: you are down on one knee, the gun is on your back
-const petting=()=>run.dog&&run.dog.m==='pet'&&!P.mv&&P.onG&&!(P.rl>0);
+// he lets you stroke him: you are down on one knee, the gun lies beside you and its lamp makes a small warm island
+const petting=()=>!!(run&&run.dog&&run.dog.m==='pet'&&!P.mv&&P.onG&&!(P.rl>0)&&!P.dead);
 function getDog(x,nm,co){run.dog={x,y:FY,vy:0,v:0,f:P.face,s:'idle',ph:0,t:0,st:0,m:'',z:null,p:null,tm:0,cd:1.5,bk:2,gf:rnd(8,16),pw:0,ck:0,calm:0,nm,co,fl:cur,rm:room,wn:0}}
 const hearts=(x,n)=>{for(let i=0;i<n;i++)HRT.push({x:x+rnd(-8,8),y:FY-rnd(12,20),t:-i*.11,d:rnd(.8,1.2),s:rnd(0,6)})};
 
@@ -80,7 +84,7 @@ function updDog(dt){
   case 'sad':{const s=sgn(c.x-P.x)||1;if(!dgGo(c,clamp(P.x+s*30,W0+9,W1-9),80,dt,4))break;c.f=-s;c.s='sit';c.ph=.6;if((c.tm-=dt)<=0){c.tm=1.9;S.whine(c)}break}
   default:{// follow. When the floor behind you is on fire or falling down he runs in front
    const lead=!room&&(cur.type==='fall'||cur.type==='fire'&&!cur.ev.out||cur.type==='chase'&&cur.ev.st==='on'),tx=clamp(P.x+(lead?(cur.er?26:-26):-P.face*(run.cat?25:21)),W0+8,W1-8),dx=tx-c.x,a=Math.abs(dx);
-   if(c.go?a>3:a>(P.mv?9:15)){c.go=1;dgGo(c,tx,a>46?Math.max(150,Math.abs(P.vx)*1.35):a>12?Math.max(74,Math.abs(P.vx)*1.02):52,dt)}
+   if(c.go?a>3:a>(P.mv?9:15)){c.go=1;dgGo(c,tx,a>46||lead&&a>5&&(tx-c.x)*P.vx>=0?Math.max(150,Math.abs(P.vx)*1.35):a>12?Math.max(74,Math.abs(P.vx)*1.02):52,dt)}
    else{c.go=0;c.v=0;c.st+=dt;if(c.st<.06&&!lead)c.f=P.face;c.s=c.st>5&&c.calm>2?'sit':'idle';c.ph+=dt*(c.s==='sit'?.8:1)}}}
  if(run.cat&&!c.ct&&!tt&&!room){c.ct=1;S.hiss(run.cat.x);say('THEY WILL GET USED TO EACH OTHER.')}
  for(let i=DGM.length-1;i>=0;i--){const m=DGM[i];if((m.t-=dt)<=0||m.z.dead||m.z.st!==m.s)DGM.splice(i,1)}

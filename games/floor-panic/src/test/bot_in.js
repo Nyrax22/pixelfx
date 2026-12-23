@@ -1,4 +1,4 @@
-// runs inside the page: players at high speed. mode 'human' aims, dodges, keeps quiet and uses the building's trick;
+// runs inside the page: players at high speed. mode 'human' aims, dodges, keeps quiet and uses the building's trick; 'hold' does all that with the trigger held down;
 // 'spray' holds the trigger and walks to the exit, 'spray2' does the same but turns towards the nearest zombie
 window.BOT=async function(si,o={}){
  ts=0;slowT=0;const L=[],cnt={},spray=/^spray/.test(o.mode||'');if(!window._H){window._H=1;const h0=hurtP,b0=burnP;const who=()=>{const s=(new Error().stack||'').split('\n').slice(3,7).map(q=>(q.match(/at (?:Object\.)?([\w.]+)/)||[])[1]).filter(q=>q&&q!=='updZ');return s[0]||'melee'};window.WHO={};hurtP=function(d,dir,ar){const a=P.hp;h0(d,dir,ar);const l=a-P.hp;if(l>0){let w=who();if(w==='strike'||w==='melee'||w==='slam'){const z=Z.filter(z=>!z.dead&&(z.atk>0||z.cool>.3)).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];w=z?z.type:w}WHO[w]=(WHO[w]||0)+Math.round(l);run.lastHit=w}};burnP=function(d){const a=P.hp;b0(d);const l=a-P.hp;if(l>0){const w='burn_'+who();WHO[w]=(WHO[w]||0)+Math.round(l);run.lastHit=w}}}window.WHO={};const C=k=>{cnt[k]=(cnt[k]||0)+1};
@@ -7,7 +7,7 @@ window.BOT=async function(si,o={}){
  for(const q in cnt)delete cnt[q];cnt.WHO=WHO;const g=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return u-2};
  const h1=horde;if(!window._HD){window._HD=1;horde=function(k){window.HDN=(window.HDN||0)+1;return h1(k)}}window.HDN=0;
  const K=c=>{for(const k of ['KeyA','KeyD','KeyW'])keys[k]=false;for(const q of c)keys[q]=true;if(c.includes('KeyW'))kp.KeyW=true};
- const endFloor=()=>{L.push({f:fl.f,ty:run.plan[fl.f],s:Math.round(run.t-fl.t),lost:Math.round(fl.lost),k:run.kills-fl.k,hp:Math.round(P.hp),cash:run.cash,med:P.med,fl:P.fl,g:P.g,hd:HDN-(fl.hd||0)});fl={f:run.f,t:run.t,k:run.kills,lost:0,hd:HDN}};
+ const endFloor=()=>{L.push({f:fl.f,ty:run.plan[fl.f],s:Math.round(run.t-fl.t),lost:Math.round(fl.lost),k:run.kills-fl.k,hp:Math.round(P.hp),cash:run.cash,med:P.med,fl:P.fl,g:P.g,hd:HDN-(fl.hd||0),nm:Math.round((fl.nm||0)*100)});fl={f:run.f,t:run.t,k:run.kills,lost:0,hd:HDN}};
  const res=r=>{endFloor();return{r,by:run.lastHit,t:Math.round(run.t),kills:run.kills,obj:run.obj+'/'+run.objT,L,deaths,cnt,hordes:HDN,ms:Math.round(performance.now()-t00),runN,guns:GO.filter(q=>P.own[q]).join(' '),stars:(run.stars||[]).join('')}};
  const skill=o.skill==null?1:o.skill,sl=o.slow||6,shopping=()=>{// what most people do: a better gun first, then cures, ammo and torches
   const best=()=>Math.max(0,...GO.filter(q=>P.own[q]).map(q=>GUNS[q].price||0));let n=0;
@@ -137,6 +137,8 @@ window.BOT=async function(si,o={}){
   else if(tgt&&!tgt.dead){const b=tgt.t.boss,ad=Math.abs(tgt.x-P.x),hd=tgt.type==='shld'&&tgt.dr>0?.93:tgt.type==='heart'?.75:.74;ax2=tgt.x+ex;ay2=tgt.y-(tgt.st==='down'?4:tgt.arm?tgt.h-3:tgt.h*hd)+ey;fire=react<=0&&!(tgt.type==='king'&&!tgt.lit)&&!(tgt.type==='bloat'&&ad<30)&&!(tgt.type==='ghost'&&(tgt.sol||0)<.45)&&!(tgt.type==='heart'&&tgt.st!=='open'&&Math.random()<.9)&&!(tgt.type==='bteddy'&&tgt.st!=='zzz'&&tgt.st!=='tired')&&!(tgt.type==='queen'&&tgt.st!=='open'&&tgt.st!=='spit')&&!(tgt.type==='egg'&&ad>150);
    if(run.nz>.62&&ad>40&&!b&&!evBusy()&&!cur.hd)fire=false;if(hush&&ad>45)fire=false}
   else if(keys.KeyA)ax2=P.x-60;else if(keys.KeyD)ax2=P.x+60;
+  if(o.mode==='hold'){fire=true;if(tgt&&!tgt.dead&&!tk){ax2=tgt.x+ex*1.5;ay2=tgt.y-(tgt.st==='down'?4:tgt.h*.52)+ey*1.4}}// the finger never leaves the trigger: aims roughly at bodies, moves well, buys guns
+  if(cur.type!=='shop'||room){const q=run.nz;fl.nm=Math.max(fl.nm||0,q);window.NZT=window.NZT||[0,0,0];NZT[q>.68?2:q>.4?1:0]++}
   mouse.in=true;useMouse=true;mouse.x=uX(ax2);mouse.y=uY(ay2);mouse.down=fire;
   frameKeys();delete kp.KeyW;step(1/120);shakeA=0;
  }

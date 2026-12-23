@@ -22,7 +22,7 @@ const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1
 function addSm(n,x,y){if(hotB()===SGI)n*=2;run.sm=(run.sm|0)+n;if(x!=null){pop(x,y,'+'+n+' SAMPLE'+(n>1?'S':''),'#9af06a');S.vial()}}
 function bankSm(){const n=run.sm|0;run.smS=(run.smS|0)+n;run.sm=0;SV.sm=(SV.sm|0)+n}
 // every so many kills one of them leaves a sample; the nasty ones count for more
-function dropSm(z){if(onT())return;run.vk=(run.vk|0)+(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);if(run.vk>=12){run.vk-=12;drop('vial',z.x,z.y-z.h*.6)}}
+function dropSm(z){if(onT())return;run.vk=(run.vk||0)+(z.hd?.3:1)*(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);if(run.vk>=12){run.vk-=12;drop('vial',z.x,z.y-z.h*.6)}}
 // ---- missions: three at a time, paid at once ----
 const MIS={
  kill:[[25,60,120,250,500],[8,12,18,28,40],n=>'KILL '+n+' ZOMBIES'],

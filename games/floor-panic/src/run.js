@@ -42,12 +42,15 @@ function enterFloor(f,how){
   for(const d of cur.doors){d.ot=0;d.op=0;d.pend=null}
   cur.st={};stash(cur.st);
  }
+ if(cur&&cur.vis&&!cur.hn&&run.hN)run.hN--;
  cur=getFloor(f);run.f=f;room=null;setBounds();
  Z.length=PK.length=CP.length=FLA.length=0;clearFx();
- run.hq.length=0;run.nz=0;run.hdC=0;run.spT=4;P.gb=null;P.hid=P.fd=0;near=null;SUBS.length=0;subCur=null;cur.boT=0;cur.bo=0;P.mv=0;
+ run.hq.length=0;run.nz=(run.nz||0)*.7;run.hdC=0;run.spT=4;P.gb=null;P.hid=P.fd=0;near=null;SUBS.length=0;subCur=null;cur.boT=0;cur.bo=0;P.mv=0;
  if(cur.gas&&!cur.gas.off&&cur.vis){Object.assign(cur.gas,{x:cur.er?CX0-60:CX1+60,t:0,wait:9,on:0,k:0})}
  for(let i=0;i<24;i++)updLamps(.05);
- if(cur.vis){unstash(cur.st);cur.st=null;floorIntro(cur,1)}else{cur.vis=1;spawnFloor(cur);floorIntro(cur)}
+ if(cur.vis){unstash(cur.st);cur.st=null;floorIntro(cur,1)}else{cur.vis=1;spawnFloor(cur);floorIntro(cur);
+  // the noise comes down the stairs with you
+  if(run.nz>.5&&!['shop','quiet','boss','statue'].includes(cur.type)){let n=0;for(const z of Z)if(z.st==='idle'&&!z.qs&&!z.slp&&!CALM[z.br]&&!z.fk){wake(z);n++}if(n>2&&!run.nzD){run.nzD=1;say('THEY HEARD ME COMING.')}}}
  if(f<run.deep){run.deep=f;addSm(1);mis('floor')}
  const sv=SV.st[SGI];if(!sv.best||f<sv.best){sv.best=f;save()}
  if(how!=='elev')bankSm();

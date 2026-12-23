@@ -1,12 +1,12 @@
 // plays whole buildings by itself: node bot.js <building 0-4> <runs> <immortal 0/1> [skill] [verbose] [slow] [mode] [kit]
 // TRIES=n: after dying, start over up to n more times, a little kinder each time as in the game, with the samples spent in the lab (NOLAB=1: without). LAB=1: with every upgrade bought
-// "0 6 0 2.2 0 28" is roughly a first-time player; mode spray / spray2 holds the trigger and walks to the exit and must never win
+// "0 6 0 2.2 0 28" is roughly a first-time player; mode spray / spray2 holds the trigger and walks to the exit and must never win; mode hold moves and shops like a player but never lets go of the trigger
 const { open } = require('./lib.js');const fs=require('fs');
 const [, , st, n, im, sk, vb, slow, mode, kit] = process.argv;
 (async () => {
   const { b, p, errs, ev } = await open({ w: 640, h: 360 });
   await ev('window.requestAnimationFrame=()=>0;window.LOOPOFF=1;' ); await ev(fs.readFileSync(__dirname + '/bot_in.js', 'utf8'));
-  let win = 0, N = 0; const depths = [];
+  let win = 0, N = 0, hd = 0; const depths = [];
   for (let i = 0; i < +n; i++) {
     const r = await ev(async ([s, im, sk, slow, mode, kit, tries, all, nolab]) => {
       SV.st[s].m = 0; SV.lab = {}; SV.sm = 0; const T0 = performance.now();
@@ -19,10 +19,11 @@ const [, , st, n, im, sk, vb, slow, mode, kit] = process.argv;
       r.tr = tr; return r }, [+st, im === '1', sk == null ? 1 : +sk, +slow || 0, mode || 'human', kit, +process.env.TRIES || 0, !!process.env.LAB, !!process.env.NOLAB]);
     if (!r) break;
     if (/EXC/.test(r.r)) { console.log(r.r.slice(0, 400)); break }
-    N++; if (r.r === 'WIN') win++; depths.push(r.L.length);
+    N++; hd += r.hordes || 0; if (r.r === 'WIN') win++; depths.push(r.L.length);
     console.log(`S${+st + 1} ${mode || 'human'} #${i} ${r.r} by=${r.by} t=${r.t} kills=${r.kills} hordes=${r.hordes} obj=${r.obj} deaths=${(r.deaths || []).join(',')} guns=${r.guns} stars=${r.stars || ''} ${r.ms}ms ${r.tr.length ? 'after ' + r.tr.length + ' deaths [' + r.tr.join(', ') + '] lab ' + r.lab + ' ' : ''}${JSON.stringify((r.cnt || {}).WHO || {})} ${r.x || ''} ${r.z || ''}`);
-    if (+vb || /TIMEOUT|EXC/.test(r.r) || im === '1') { console.log('  ' + (r.L || []).map(l => l.STUCK ? 'STUCK' + JSON.stringify(l) : `${l.f}F ${l.ty} ${l.s}s -${l.lost}hp k${l.k} hp${l.hp} $${l.cash} m${l.med} f${l.fl} ${l.g} hd${l.hd}`).join('\n  ')); console.log('  ' + JSON.stringify(r.cnt)) }
+    if (+vb || /TIMEOUT|EXC/.test(r.r) || im === '1') { console.log('  ' + (r.L || []).map(l => l.STUCK ? 'STUCK' + JSON.stringify(l) : `${l.f}F ${l.ty} ${l.s}s -${l.lost}hp k${l.k} hp${l.hp} $${l.cash} m${l.med} f${l.fl} ${l.g} hd${l.hd} noise${l.nm}`).join('\n  ')); console.log('  ' + JSON.stringify(r.cnt)) }
   }
+  const nz = await ev(() => { const t = NZT.reduce((a, b) => a + b, 0) || 1; return NZT.map(q => Math.round(q / t * 100)) }); console.log('noise green/yellow/red % of the time:', (nz || []).join('/'), ' hordes a storey:', (hd / Math.max(1, depths.reduce((a, b) => a + b, 0))).toFixed(2));
   console.log(`== S${+st + 1} ${mode || 'human'} skill ${sk} slow ${slow}: ${win}/${N} wins, floors reached ${depths.join(' ')}`);
   if (/^spray/.test(mode || '')) console.log(win ? 'FAIL spraying forward clears building ' + (+st + 1) : 'ok   spraying forward never clears building ' + (+st + 1));
   if (errs.length) console.log('ERRORS', [...new Set(errs)].slice(0, 5).join('\n')); await b.close();
