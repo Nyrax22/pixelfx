@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { Facets } from './proc.js';
 import { worldMat, depthMat } from './materials.js';
+import { geometry, meta } from './models.js';
+import { Rig } from './poses2.js';
 import { rng, clamp, lerp, smooth, TAU, easeOutBack } from '../core/math.js';
 
 const S = Math.sin, C = Math.cos, PI = Math.PI;
@@ -124,10 +126,25 @@ export class Creature extends THREE.Group {
   dispose() { this.mat.dispose(); this.body.customDepthMaterial.dispose(); }
 }
 export const LOOKS = {
-  slime: ['slime', { c: [0x2a2150, 0x4b3c86, 0xb3a3e9], eye: 0xffffff }], slimeRed: ['slime', { c: [0x8d2338, 0xd34f43, 0xf7ab6c], eye: 0xfff3d0 }], slimeIce: ['slime', { c: [0x2f6fa6, 0x6ec0e4, 0xe6f7f7], eye: 0xffffff }], slimeGold: ['slime', { c: [0xc98a1a, 0xf5c244, 0xfff3b0], eye: 0xffffff }],
-  crane: ['crane', { c: [0xfaf6ec, 0xe88fa6, 0xd9604a] }], craneBlue: ['crane', { c: [0xeaf2f8, 0x6aa9d6, 0x3570a6] }], craneInk: ['crane', { c: [0x4b3c66, 0x2a1f44, 0xc055a0] }], craneQueen: ['crane', { c: [0xfffaf0, 0xe0485a, 0xf5c244], queen: 1 }],
-  frog: ['frog', { c: [0x5fae4e, 0xd9e89a] }], frogKing: ['frog', { c: [0x2f7f62, 0xf0e6a0, 0xf5c244], king: 1 }], emberBloom: ['bloom', { c: [0x5a3a2a, 0x8c2430, 0xff9a3a], index: 1 }], frogBlue: ['frog', { c: [0x4f9bca, 0xcfeaf0] }], soldier: ['soldier', { c: [0xc8434a, 0x2d3a5e, 0xfaf1dc] }], soldierBlack: ['soldier', { c: [0x3a3560, 0x1c1830, 0xd9caf0] }],
-  wolf: ['wolf', { c: [0xe0893a, 0xfaf1dc, 0x5a3526] }], wolfGrey: ['wolf', { c: [0x8c96a3, 0xe3e8ec, 0x3a3f4e], eye: 0xff5a4a }], wolfIce: ['wolf', { c: [0xbfe2f2, 0xffffff, 0x4f9bca], eye: 0x3ad0ff }], wraith: ['wraith', { c: [0x332a55, 0x1d1636, 0xff4f6a] }], golem: ['golem', { c: [0xc79561, 0xd8ab76, 0xf0dcae] }],
-  golemRock: ['golem', { c: [0x8c96a3, 0x666e7d, 0xffffff], strata: [0x8a7f78, 0xb0a497, 0x6e6560, 0xcfc4b2], snow: 0xf2f8ff, core: 0x5ad8ff, eye: 0x7ae6ff }], bloom: ['bloom', { c: [0x35604a, 0x4b2f7a, 0xe05a9a] }], bloomFire: ['bloom', { c: [0x5a3a2a, 0x9c2f2f, 0xf5a244] }], fairy: ['fairy', { c: [0xd9434e, 0xf5c244] }], king: ['king', { c: [0xb8323e, 0x2a2f55, 0xfaf1dc] }], plane: ['plane', { c: [0xfaf6ec, 0xd8cdb8] }], planeInk: ['plane', { c: [0x5b4a86, 0x2a1f44] }],
+  slime: { m: 'b_drop', rig: 'drop', o: { len: 0.8 } }, slimeRed: { m: 'b_drop.red', rig: 'drop', o: { len: 0.8 } }, slimeIce: { m: 'b_drop.ice', rig: 'drop', o: { len: 0.8 } }, slimeGold: { m: 'b_drop.gold', rig: 'drop', s: 0.86, o: { len: 0.8 } },
+  crane: { m: 'b_crow', rig: 'bird', o: { len: 0.52, beat: 2.9 } }, craneBlue: { m: 'b_falcon', rig: 'bird', o: { len: 0.5, beat: 2.6, glide: 1 } }, craneInk: { m: 'b_crow.ink', rig: 'bird', s: 1.15, o: { len: 0.52, beat: 2.7 } }, craneQueen: { m: 'b_queen', rig: 'bird', s: 0.62, o: { len: 1.02, beat: 1.25, trail: 1, sink: 0.9 } }, owl: { m: 'b_owl', rig: 'bird', o: { len: 0.56, beat: 2, glide: 1 } }, bat: { m: 'b_bat', rig: 'bird', o: { len: 0.42, beat: 5.5, level: 0.7 } }, robin: { m: 'b_robin', rig: 'bird', o: { len: 0.36, beat: 6, sink: 0.36 } },
+  frog: { m: 'b_frog', rig: 'frog', s: 1.25, o: { len: 0.4, tongue: 7 } }, frogKing: { m: 'b_toad', rig: 'frog', s: 1.5, o: { len: 0.4, tongue: 9 } }, spider: { m: 'b_spider', rig: 'many', o: { len: 0.46, flip: 1 } }, widow: { m: 'b_widow', rig: 'many', o: { len: 0.46, flip: 1 } }, crab: { m: 'b_crab', rig: 'many', o: { len: 0.4, side: 1, flip: 1 } }, titan: { m: 'b_titan', rig: 'many', o: { len: 0.4, side: 1 } }, scorpion: { m: 'b_scorpion', rig: 'many', s: 1.1, o: { len: 0.32 } }, scorpionFire: { m: 'b_scorpion.ember', rig: 'many', s: 1.1, o: { len: 0.32 } }, viper: { m: 'b_viper', rig: 'snake', o: { len: 0.3, n: 11 } }, serpent: { m: 'b_serpent', rig: 'snake', o: { len: 0.58, n: 15, long: 1 } }, serpentFire: { m: 'b_serpent.fire', rig: 'snake', o: { len: 0.58, n: 15, long: 1 } }, emberBloom: { m: 'b_bloom', rig: 'plant', s: 1.7, o: { len: 1 } }, frogBlue: { m: 'b_frost', rig: 'frog', s: 1.3, o: { len: 0.4, tongue: 7 } }, soldier: { m: 'b_armour', rig: 'biped', o: { len: 0.86, shield: 1, spear: 1 } }, soldierBlack: { m: 'b_armour.black', rig: 'biped', s: 1.08, o: { len: 0.86, shield: 1, spear: 1 } },
+  wolf: { m: 'b_fox', rig: 'quad', s: 1.12, o: { len: 0.74, low: 0.08 } }, wolfGrey: { m: 'b_wolf', rig: 'quad', o: { len: 1, low: 0.1 } }, wolfIce: { m: 'b_wolf.rime', rig: 'quad', s: 1.06, o: { len: 1, low: 0.1 } }, tanuki: { m: 'b_tanuki', rig: 'quad', s: 1.1, o: { len: 0.56, low: 0.1 } }, boar: { m: 'b_boar', rig: 'quad', o: { len: 0.86, low: 0.12, stalk: 0.1, tail: 'stub', horn: 1, paw: 1, hoof: 1, big: 1, wide: 0.3 } }, bear: { m: 'b_bear', rig: 'quad', o: { len: 1.2, low: 0.1, stalk: 0.12, tail: 'stub', rear: 1, big: 1, wide: 0.42 } }, deer: { m: 'b_deer', rig: 'quad', o: { len: 1.26, stalk: -0.1, tail: 'stub', hoof: 1, graze: 1.5 } }, stag: { m: 'b_stag', rig: 'quad', o: { len: 1.26, stalk: 0.1, tail: 'stub', hoof: 1, horn: 1, paw: 1, graze: 1.5 } }, hare: { m: 'b_hare', rig: 'quad', o: { len: 0.3, stalk: -0.1, tail: 'stub', hop: 1, graze: 0.6 } }, sheep: { m: 'b_sheep', rig: 'quad', o: { len: 0.86, tail: 'stub', hoof: 1, graze: 1.3 } }, wraith: { m: 'b_cloak', rig: 'cloak', o: { len: 1.2 } }, golem: { m: 'b_golem', rig: 'biped', o: { len: 0.98, heavy: 1, crumble: 1 } }, mimic: { m: 'b_mimic', rig: 'chest', o: { len: 0.7 } },
+  golemRock: { m: 'b_giant', rig: 'biped', s: 1.06, o: { len: 0.98, heavy: 1, crumble: 1 } }, bloom: { m: 'b_trap', rig: 'plant', o: { len: 1 } }, bloomFire: { m: 'b_burnt', rig: 'plant', s: 1.05, o: { len: 1 } }, fairy: { m: 'b_robin', rig: 'bird', o: { len: 0.36, beat: 6, sink: 0.36 } }, king: { m: 'b_king', rig: 'biped', o: { len: 0.86, sword: 1 } }, plane: { m: 's_feather', rig: 'still', o: { spin: 5 } }, planeInk: { m: 's_ink', rig: 'still', o: { spin: 0 } }, web: { m: 's_web', rig: 'still', o: { spin: 7 } }, venom: { m: 's_venom', rig: 'still', o: { spin: 0 } },
 };
-export const makeCreature = (look) => { const [t, o] = LOOKS[look]; return new Creature(t, o, look); };
+// Animals from tools/made/beasts*.mjs: one skin over a skeleton that src/gfx/poses.js moves. Same outside as the creatures above.
+export class Living extends THREE.Group {
+  constructor(look, key) {
+    super(); this.kind = look.rig; this.look = look; this.seed = seedN = (seedN + 1.37) % 9; const R = (this.R = new Rig(meta(look.m).rig, look, this.seed)); this.mat = worldMat({ skin: R.M, actor: true, side: THREE.FrontSide }); this.body = new THREE.Mesh(geometry(look.m), this.mat); this.body.customDepthMaterial = depthMat({ skin: R.M, side: THREE.DoubleSide }); this.body.castShadow = true; this.body.frustumCulled = false; const k = look.s || 1; this.body.scale.setScalar(k); this.add(this.body); this.gear = {}; this.acc = 0; this.key = key;
+  }
+  get state() { return this.R.state; } get dur() { return this.R.dur; } get st() { return this.R.st; } get t() { return this.R.t; }
+  play(s, dur, rate) { this.R.play(s, dur, rate); return this; }
+  again(s, dur, rate) { this.R.again(s, dur, rate); return this; }
+  // How it moves over the ground, seen from itself: forward, to the left, turning. hot: it has found somebody. act: what it is about to do.
+  feel(vf, vs, vw, hot) { const R = this.R, k = 1 / (this.look.s || 1); R.vf = vf * k; R.vs = vs * k; R.vw = vw; R.hot = hot; }
+  set act(v) { this.R.act = v; }
+  tick(dt, step = 0) { if (step > 0) { this.acc += dt; if (this.acc < step) return; dt = this.acc; this.acc = 0; } this.R.tick(dt); }
+  bonePos(name, out) { const R = this.R, i = R.id[name] ?? 0, b = R.bones[i], M = R.M, o = i * 16, k = this.look.s || 1; return out.set(M[o] * b[2] + M[o + 4] * b[3] + M[o + 8] * b[4] + M[o + 12], M[o + 1] * b[2] + M[o + 5] * b[3] + M[o + 9] * b[4] + M[o + 13], M[o + 2] * b[2] + M[o + 6] * b[3] + M[o + 10] * b[4] + M[o + 14]).multiplyScalar(k).applyMatrix4(this.matrixWorld); }
+  dispose() { this.mat.dispose(); this.body.customDepthMaterial.dispose(); }
+}
+export const makeCreature = (look) => { const q = LOOKS[look]; return q.m ? new Living(q, look) : new Creature(q[0], q[1], look); };

@@ -188,12 +188,14 @@ void main(){
 #else
   if (!gl_FrontFacing) N = -N;
 #endif
+#ifndef ACTOR
   if (flag > 0.1 && flag < 0.6) { // foliage takes the colours of the region
 #ifndef BAKED
     float l = dot(c, vec3(0.35, 0.5, 0.15)); float big = texture(uNoise, vW.xz * 0.013).r;
     vec3 f = mix(uFoliage, uFoliage2, clamp((flag - 0.2) * 3.0 + (big - 0.5) * 2.2, 0.0, 1.0)); c = f * (0.5 + l * 2.3);
 #endif
     ao = 0.72 + 0.28 * smoothstep(0.0, 3.0, vW.y); }
+#endif
 #ifdef SURF
   c *= sf.rgb * (1.0 - 0.34 * hid); ao *= 1.0 - 0.72 * hid;
 #endif
