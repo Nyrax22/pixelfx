@@ -104,13 +104,13 @@ function drawFx(){
  drawAir();
  for(const p of PT){if(p.add)continue;aR(sX(p.x),sY(p.y),p.s,p.s,p.c,p.a||1)}
  glowOn();
- ex.fillStyle='rgba(255,226,160,.75)';for(const t of TR){ex.globalAlpha=clamp(t.t/.06,0,1);line2(ex,sX(t.x1),sY(t.y1),sX(t.x2),sY(t.y2),1)}ex.globalAlpha=1;
+ for(const t of TR){ex.globalAlpha=clamp(t.t/.06,0,1);ex.fillStyle=t.c||'rgba(255,226,160,.75)';line2(ex,sX(t.x1),sY(t.y1),sX(t.x2),sY(t.y2),t.w||1)}ex.globalAlpha=1;
  for(const p of PT)if(p.add)eR(sX(p.x),sY(p.y),p.s,p.s,p.c,Math.min(1,p.life*5));
  for(const b of BM)drawBoom(b,0);
  for(const h of HFX){const k=h.t/h.d,X=sX(h.x),Y=sY(h.y),L=(7+13*h.k)*(1-k*.6),w=h.k>.8?2:1;ex.globalAlpha=1-k;ex.fillStyle=h.c;for(let i=0;i<(h.k>.8?8:4);i++){const a=h.a+i*(h.k>.8?.785:1.571),l=L*(i%2&&h.k>.8?.55:1);line2(ex,X+Math.cos(a)*2,Y+Math.sin(a)*2,X+Math.cos(a)*l,Y+Math.sin(a)*l,w)}eR(X-2,Y-2,5,5,'#fff',1-k);if(h.k>.8)for(let i=0;i<18;i++){const a=i*.349,r=5+k*20*h.k;eR(X+Math.cos(a)*r,Y+Math.sin(a)*r*.9,2,2,h.c,(1-k)*.8)}ex.globalAlpha=1}
  for(const p of FM){const k=p.life/p.ml,s=k>.7?4:k>.35?8:10,X=sX(p.x),Y=sY(p.y);eR(X-s/2,Y-s/2,s,s,k>.65?'#ffe8a0':k>.35?'#ff9a30':'#b83a14',k>.35?.7:.4);eR(X-s/4,Y-s/4,s/2,s/2,'#fff0c0',k*.6)}
  if(muzzle>0&&G().ty!=='flame'){const X=sX(P.mx),Y=sY(P.my),ca=Math.cos(P.a),sa=Math.sin(P.a),q=G().fl||1;ex.fillStyle='#ffdf90';for(let i=0;i<14*q;i++){const w=Math.max(1,Math.round((1-Math.abs(i/(14*q)-.3))*7*q));ex.fillRect(Math.round(X+ca*i-w/2),Math.round(Y+sa*i-w/2),w,w)}for(const s of [1,-1]){const a=P.a+s*1.1;for(let i=0;i<7*q;i++)ex.fillRect(Math.round(X+Math.cos(a)*i),Math.round(Y+Math.sin(a)*i),2,2)}eR(X-2,Y-2,5,5,'#fff')}
- glowOff();
+ glowOff();drawPF();
  let n=0;for(const p of FM)if(n++%4===0)light(p.x,p.y,13,46,[1,.5,.16],.9,{dk:0});
  if(muzzle>0)light(P.mx,P.my,14,G().ty==='flame'?70:135,[1,.76,.42],(G().ty==='flame'?1.4:4.4)*Math.min(1,muzzle/.03),{k:.8,sh:.75,ip:1,dk:0,wr:.12});
  for(const l of LX){const k=1-l.t/l.d;light(l.x,l.y,16,l.r,l.c||[1,.62,.26],(l.i||7)*k*k,{k:.7,sh:.7,dk:0,wr:.2});haze(1,l.x,l.y,l.r*.5,l.c||[1,.5,.2],1.3*k*k,[0,0,0],{dk:0})}}

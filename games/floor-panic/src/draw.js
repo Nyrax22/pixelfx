@@ -88,19 +88,19 @@ function zFrame(z){const g=z.g,t=z.t,an=GR[g].an;
  if(z.st==='wind'&&an.wind)return frIn(g,'wind',1-z.tm/z.tw);
  if(z.mv)return frCy(g,'walk',z.ph);return an.idle?frCy(g,'idle',z.it*.55):an.f0[0]}
 function drawZ(z){
- const [at,key]=zAt(z.g,z.v,z.pl),X=sX(z.x)+(z.type==='egg'&&z.st==='wind'?Math.round(Math.sin(T*46)*1.6):0),Y=sY(z.y+z.oy-(z.hy||0))+(z.sit|0);if(X<-90||X>GW+90)return;const k=zFrame(z),fl=z.face<0;
+ const [at,key]=zAt(z.g,z.v,z.pl),X=sX(z.x)+(z.type==='egg'&&z.st==='wind'?Math.round(Math.sin(T*46)*1.6):0),Y=sY(z.y+z.oy-(z.hy||0))+(z.sit|0);if(X<-90||X>GW+90)return;const k=z.frz>0&&z.ff!=null?z.ff:zFrame(z),fl=z.face<0;
  if(z.st==='lurk'){if(z.bk<0){eR(X+z.face*4,Y-z.h*2+5,2,2,'#ff6a2a',.9);eR(X+z.face*4+5,Y-z.h*2+5,2,2,'#ff6a2a',.9)}return}
  const hang=z.st==='ceil',pd=hang&&z.g==='pupp'?28:0;
  if(!hang&&!z.pf&&z.type!=='heart'&&z.type!=='queen')shadow(z.type==='ghost'?z.x:z.x,z.t.w*1.9,z.type==='ghost'?.35:z.y<FY-2?.4:1,FY+(z.type==='ghost'?0:z.oy));
  const o={hit:z.flash>0?(z.t.boss?.26:.5):0,sk:z.ln||0};if(z.al!=null)o.al=z.al;if(z.type==='stalk'&&z.g==='brute')o.sx=o.sy=1.35;if(z.k)o.sx=o.sy=z.k;
  if(pd){const sw=Math.sin(T*1.3+z.x)*2;for(const a of [-7,-2,3,8])for(let i=0;i<pd+8;i++)aR(X+a+sw*i/pd*.5,sY(CEIL)+i,1,1,'#a89c84',.6)}
- const f=put(at,key,k,X,hang?sY(CEIL)+pd+Math.round(at.q.F[k].oy):Y,fl,o);
+ const f=put(at,key,k,X,hang?sY(CEIL)+pd+Math.round(at.q.F[k].oy):Y,fl,o);if(z.cold>0||z.frz>0)drawIce(z,k,X,Y,fl,o);
  if(z.type==='ghost'&&z.al>.1){light(z.x,z.y-16,12,40,[.55,.75,1],.9*z.al,{dk:0,wr:.3})}
  else if(z.type==='heart'){const b=z.st==='open'?1:.4;light(z.x,z.y-17,15,70,[.28,1,.88],(.7+2.4*(z.pu||0)*5)*b+.5,{dk:0,wr:.3})}
  else if(z.type==='queen'){light(z.x+8,z.y-18,18,96,[.34,1,.9],z.st==='open'||z.st==='spit'?2.4+.6*Math.sin(T*9):.7,{dk:0,wr:.25})}
  else if(z.type==='gold')light(z.x,z.y-12,12,36,[1,.8,.3],1.1,{dk:0,wr:.3});
  else if(z.st==='zzz')light(z.x+z.face*6,z.y-20,16,52,[1,.6,.3],1.6,{dk:0,wr:.3});if(z.hat)z.hat(z,X,Y,f,fl);if(!f||!f.e.length||z.st==='ceil')return;
- const c=z.slp||z.fk||z.st==='zzz'?null:EYEC[z.g];if(c&&z.st!=='down'&&z.al>.3){glowOn();const zk=z.k||1;for(let i=0;i<f.e.length;i+=2){const ex2=X+Math.round((fl?-f.e[i]-1:f.e[i])*zk),ey=Y+Math.round(f.e[i+1]*zk);eR(ex2,ey,zk<.8?1:2,zk<.8?1:2,c,z.g==='haz'?.35:.75)}glowOff();if(z.t.boss)light(z.x+z.face*8,z.y-z.h*.85,12,22,[1,.4,.2],.4)}
+ const c=z.slp||z.fk||z.frz>0||z.st==='zzz'?null:EYEC[z.g];if(c&&z.st!=='down'&&z.al>.3){glowOn();const zk=z.k||1;for(let i=0;i<f.e.length;i+=2){const ex2=X+Math.round((fl?-f.e[i]-1:f.e[i])*zk),ey=Y+Math.round(f.e[i+1]*zk);eR(ex2,ey,zk<.8?1:2,zk<.8?1:2,c,z.g==='haz'?.35:.75)}glowOff();if(z.t.boss)light(z.x+z.face*8,z.y-z.h*.85,12,22,[1,.4,.2],.4)}
  if(z.burn>0){light(z.x,z.y-z.h*.5,14,46,[1,.45,.12],1.4+Math.sin(T*31+z.x)*.3);glowOn();for(let i=0;i<7;i++){const q=(T*2.6+i*.37+z.x)%1;eR(X-10+((i*7+z.x*3)%20),Y-z.h*2*(.1+q*.95),3-q*2,5*(1-q)+1,q<.4?'#ffd060':'#ff6a1a',.8*(1-q))}glowOff()}}
 const aimI=()=>{const el=P.face>0?-P.a:P.a-Math.PI;return clamp(Math.round((72-el*180/Math.PI)/6),0,24)};
 const PSK=[['#c99773','#94664c'],['#b8a07a','#83714f'],['#a0a27c','#6a7350'],['#8aa074','#546a49']],PPAL=[],MEZ=()=>zp({1:'#8aa074',2:'#5a6e4e',3:'#33251d',4:'#6b6749',5:'#454331',6:'#5b4d3b',7:'#463427',8:'#26221f',10:'#ff5a3a'})[0];

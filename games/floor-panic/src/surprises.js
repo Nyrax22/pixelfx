@@ -52,7 +52,7 @@ function updGRN(dt){
   let boom=g.t>2.5||g.y>=FY-1||g.y<CEIL+1||g.x<W0-2||g.x>W1+2;
   if(!boom)for(const z of Z)if(!z.dead&&z.al>.12&&Math.abs(g.x-z.x)<z.t.w/2+2&&g.y>z.y-zh(z)&&g.y<z.y){boom=true;break}
   if(Math.random()<dt*50)PT.push({x:g.x,y:g.y,vx:rnd(-8,8),vy:rnd(-16,0),life:.35,c:'#969696',a:.4,s:2});
-  if(boom){GRN.splice(i,1);explode(clamp(g.x,W0,W1),Math.min(g.y,FY-3),g.dm)}}
+  if(boom){GRN.splice(i,1);const x=clamp(g.x,W0,W1),y=Math.min(g.y,FY-3),q=g.q||NOFX,k=P.pk;explode(x,y,g.dm,q.lst?64:46);if(q.hot||q.lst&&k.fire)GFI.push({x:clamp(x,W0+12,W1-12),w:22,t:0,l:q.lst?3.4:2});if(k.bolt&&!(P.bz>0)&&jump(x,y,null,k.bolt>1?4:3))P.bz=.6;if(k.split)for(let i=0;i<(k.split>1?8:5);i++)ray(x,y-2,-2.9+i*(k.split>1?.4:.65),72,g.dm*.2,0,14,0,{sp:1,c:'#ffd08a'});if(k.ice)for(const z of Z)if(pkOK(z)&&Math.abs(z.x-x)<44)chill(z,.7)}}
 }
 function explode(x,y,dm,r=46,tank){
  S.boom(x);shake(tank?11:9);hitstop=Math.max(hitstop,.03);
@@ -71,7 +71,7 @@ function updFM(dt){
   p.vx*=Math.pow(.3,dt);p.vy-=40*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(p.y>FY-2){p.y=FY-2;p.vy=-Math.abs(p.vy)*.2}if(p.y<CEIL+2){p.y=CEIL+2;p.vy=Math.abs(p.vy)*.2}
   if(p.x<W0||p.x>W1){p.life=Math.min(p.life,.06);p.vx*=-.2}
-  if(p.dm)for(const z of Z){if(z.dead||p.hit.includes(z))continue;if(Math.abs(p.x-z.x)<z.t.w/2+3&&p.y>z.y-zh(z)-2&&p.y<z.y+1){p.hit.push(z);z.burn=Math.max(z.burn,2.2);hitZ(z,p.dm,false,sgn(p.vx)*5,p.x,p.y,1)}}
+  if(p.dm)for(const z of Z){if(z.dead||p.hit.includes(z))continue;if(Math.abs(p.x-z.x)<z.t.w/2+3&&p.y>z.y-zh(z)-2&&p.y<z.y+1){p.hit.push(z);if(!(z.frz>0))z.burn=Math.max(z.burn,2.2);const h0=z.hp;hitZ(z,p.dm,false,sgn(p.vx)*5,p.x,p.y,1);if(p.q&&(z.dead||z.hp<h0))hitFx(z,p.x,p.y,P.a,p.dm*9,NOFX)}}
   if(p.dm&&room&&room.tg)for(const q of room.tg)if(!q.off&&!p.hit.includes(q)&&Math.abs(p.x-q.x)<q.w/2+2&&p.y<q.y&&p.y>q.y-q.h){p.hit.push(q);if(Math.random()<.3)q.hit(q,p.x,p.y,p.dm)}
  }
 }

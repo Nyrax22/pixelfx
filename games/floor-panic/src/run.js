@@ -242,8 +242,8 @@ function setGunNow(id){if(!P.own[id])return;if(P.g!==id){P.g=id;P.rl=0;P.cd=.15;
 function openRack(it){rackI=it;const un=GO.slice(1).filter(g=>!P.own[g]),cap=140+depth(cur.f)*16,ok=un.filter(g=>GUNS[g].price<=cap);it.g=it.g||shuffle((ok.length>=3?ok:un).slice()).slice(0,3).sort((a,b)=>GO.indexOf(a)-GO.indexOf(b));rackL=it.g.filter(g=>!P.own[g]);if(!rackL.length){it.used=1;reward(it.x,80,true,true);armAlarm();return}setState('rack');S.pick()}
 function takeRack(g){rackI.used=1;setState('play');giveGun(g);armAlarm()}
 function armAlarm(){const ev=cur.ev,d=depth(cur.f);ev.on=true;ev.n=Math.round((9+d*.6)*(SGI===2?.75:1));ev.k0=run.kills;ev.k=0;ev.sp=0;ev.t=1;ev.sh=0;S.alarm();shake(6);banner('ALARM!','KILL '+ev.n+' TO LIFT THE SHUTTERS','#ff4a3a',1)}
-function openPerk(){const av=PERKS.filter(p=>P.pk[p.id]<p.max);uiP=shuffle(av).slice(0,3);if(!uiP.length){reward(P.x,50,true,false);return}setState('perk');S.perk()}
-function choosePerk(p){P.pk[p.id]++;if(p.id==='hp'){P.mhp+=30;P.hp+=30}S.perk();pop(P.x,P.y-34,p.n,'#f0c848');uiP=null;shopT=0;setState('play')}
+function openPerk(){uiP=perkOffer();if(!uiP.length){reward(P.x,50,true,false);return}setState('perk');S.perk()}
+function choosePerk(p){const c=makes(p);P.pk[p.id]++;if(p.id==='hp'){P.mhp+=30;P.hp+=30}S.perk();pop(P.x,P.y-34,p.n,'#f0c848');uiP=null;shopT=0;setState('play');tookPerk(p,c)}
 // ---- the supply drop: three things, take one. Its beacon is loud: whatever you take, they come for it ----
 function supList(){const d=depth(cur.f),un=GO.slice(1).filter(g=>!P.own[g]&&GUNS[g].price<=150+d*18),c=30+Math.round(d*2.5),
   A=[{k:'mod',n:'GUN MOD',d:'+15% DAMAGE FOR EVERY GUN',ic:'b_mod'},{k:'perk',n:'A PERK',d:'PICK ONE OF 3',ic:'b_perk'},{k:'vest',n:'VEST',d:'BITES HURT LESS',ic:'b_vest'}],
