@@ -11,6 +11,6 @@ self.addEventListener('fetch', e => {
   const net = fetch(r).then(q => { if (q.ok && q.type === 'basic') { const k = q.clone(); caches.open(V).then(c => c.put('./', k)) } return q });
   e.waitUntil(net.catch(() => 0));
   e.respondWith(new Promise((yes, no) => {
-    const late = setTimeout(() => kept().then(q => q && yes(q)), 4000);// a very slow network: do not wait for it
+    const late = setTimeout(() => kept().then(q => q && yes(q)), 2500);// a very slow network: do not wait for it
     net.then(q => { clearTimeout(late); yes(q) }).catch(x => { clearTimeout(late); kept().then(q => q ? yes(q) : no(x)) }) }));
 });

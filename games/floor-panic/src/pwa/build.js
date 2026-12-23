@@ -4,6 +4,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 let s = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
 const rep = (re, to) => { const n = (s.match(new RegExp(re.source, re.flags + 'g')) || []).length; if (n !== 1) throw new Error(re + ' found ' + n + ' times'); s = s.replace(re, () => to) };
 rep(/<script[^>]*src="https?:\/\/[^"]*poki[^"]*"[^>]*><\/script>/, '<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>0))</script>');
+rep(/,viewport-fit=cover/, '');// an installed app has the whole screen: the phone itself keeps the page clear of the camera and the bar at the bottom
 rep(/<title>Floor Panic<\/title>/, `<title>Floor Panic</title>
 <meta name="description" content="You are on the top floor. The zombies are on every other one. Get down to the street, alive.">
 <link rel="manifest" href="manifest.json">
@@ -13,7 +14,10 @@ rep(/<title>Floor Panic<\/title>/, `<title>Floor Panic</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Floor Panic">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`);
+<meta name="apple-mobile-web-app-status-bar-style" content="black">`);
+// the icon, while the game is on its way: without a portal around it nobody else shows that something is loading
+rep(/<body>/, '<body>\n<img id="ld" src="icon-192.png" alt="" style="position:fixed;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;z-index:9">');
+rep(/<\/body>/, '<script>document.getElementById("ld").remove()</script>\n</body>');
 if (/(src|href)="https?:/.test(s)) throw new Error('something is still loaded from another site');
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'index.html'), s);
 for (const f of ['manifest.json', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-180.png']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f));

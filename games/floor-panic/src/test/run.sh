@@ -1,16 +1,18 @@
 #!/bin/bash
 # run.sh [touch|ui|floors|homes|thrill|dog|today|bots|spray|hold ...]   nothing = everything. Four browsers at a time; a group takes about a minute.
-# touch: real fingers on five screens.  ui: names, sound, mouse, every button on 24 screen shapes, keyboard, Poki SDK order, context loss, what is kept between runs and what is not, no WebGL.  floors: what the generator makes, holes in the walls, far fires and the helicopter
+# touch: real fingers on five screens.  ui: names, sound, mouse, every button on 24 screen shapes, keyboard, Poki SDK order, context loss, what is kept between runs and what is not, no WebGL, the installable copy (icon, offline, update).  floors: what the generator makes, holes in the walls, far fires and the helicopter
 # homes: the axe, every locked door in every building, what waits behind it and the way out again
 # thrill: waves, the horde on your heels, the last stand, the falling floor, the lift, the boiler, the stampede, hands through doors
 # bots: a first-time player who starts every run from the top must be able to finish every building.  spray: holding the trigger and walking on must not, and hold: neither must a good player who never lets go of the trigger. The noise calls more of them than anybody can shoot
 # dog: where he waits, how he follows, bites, fetches, warns, and what the perks for him do
 # today: the seven rules of today's run and its stamps, a first-time player has to be able to win with every rule, walking on with the trigger down must not
-cd "$(dirname "$0")"; mkdir -p shots; export NODE_PATH=${NODE_PATH:-$(npm root -g)} FAST=1; T=$(mktemp -d); G=${*:-touch ui floors homes thrill dog today bots spray hold}
+{ cd "$(dirname "$0")"; export NODE_PATH=${NODE_PATH:-$(npm root -g)} FAST=1; T=$(mktemp -d); G=${*:-touch ui floors homes thrill dog today bots spray hold}
+# on a copy, so that the game and the tests can be worked on meanwhile
+C=$(mktemp -d); mkdir -p "$C/src"; cp ../../index.html "$C/"; cp -r ../*.js ../*.html ../*.sh ../pwa "$C/src/"; mkdir "$C/src/test"; cp *.js *.sh "$C/src/test/"; cd "$C/src/test"; trap 'rm -rf "$C"' EXIT
 J=(); j() { J+=("$*"); }
 for g in $G; do case $g in
  touch) for q in 844x390 390x844 390x664 667x375 1024x768; do j touch_$q touch.js $q; done;;
- ui) j lint lint.js; j perks perks.js; j shapes shapes.js; j meta meta.js; j shop_a shop.js 1181x647 1; j shop_b shop.js 360x660 1; j shop_c shop.js 1031x580 0; j sounds sounds.js; j input_a input.js a; j input_b input.js b; j input_c input.js c; j keyboard keyboard.js; j sdk sdk.js; j context context.js; j nogl_a NOGL=1 input.js a;;
+ ui) j lint lint.js; j perks perks.js; j shapes shapes.js; j meta meta.js; j shop_a shop.js 1181x647 1; j shop_b shop.js 360x660 1; j shop_c shop.js 1031x580 0; j sounds sounds.js; j sounds_w sounds.js w; j input_a input.js a; j input_b input.js b; j input_c input.js c; j keyboard keyboard.js; j sdk sdk.js; j context context.js; j pwa pwa.js; j nogl_a NOGL=1 input.js a;;
  floors) for b in 0 1 2 3 4; do j floors_$b floors.js $b; j ruins_$b ruins.js $b; done;;
  homes) for b in 0 1 2 3 4; do j homes_$b.a homes.js $b 0; j homes_$b.b homes.js $b 1; done;;
  thrill) for b in 0 1 2 3 4; do j thrill_$b thrill.js $b; done;;
@@ -24,4 +26,4 @@ one() { set -- $1; local n=$1 e=; shift; while [[ $1 == *=* ]]; do e="$e $1"; sh
 export -f one; export T; printf '%s\n' "${J[@]}" | xargs -P 4 -I{} bash -c 'one "{}"'
 echo "$(cat "$T"/* | grep -c '^ok') checks ok"; grep -H "^FAIL\|ERROR\|EXC\|TIMEOUT\|STUCK" "$T"/* | sed 's#^/[^:]*/##' | cut -c1-400 || true
 grep -h "^==" "$T"/* | cut -c1-120; echo "slowest: $(sort -rn "$T/.time" | head -5 | tr '\n' ' ')"
-if grep -q "^FAIL\|ERROR\|EXC\|TIMEOUT" "$T"/*; then echo "NOT ALL GOOD"; exit 1; else echo "ALL GOOD"; fi
+if grep -q "^FAIL\|ERROR\|EXC\|TIMEOUT" "$T"/*; then echo "NOT ALL GOOD"; exit 1; else echo "ALL GOOD"; exit 0; fi; }

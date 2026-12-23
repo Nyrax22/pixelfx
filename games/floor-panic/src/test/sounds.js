@@ -1,13 +1,17 @@
-// every sound, in node: is it clean, is it heard on a phone speaker? Then in the browser: does the desk work?  node sounds.js
+// every sound, in node: is it clean, is it heard on a phone speaker? Then in the browser: does the desk work?  node sounds.js [w]   w: only a browser that has no workers
 const fs = require('fs'), path = require('path'), { open, sleep } = require('./lib.js');
-const L = new Function(fs.readFileSync(path.join(__dirname, '../synth.js'), 'utf8') + ';return synthLib()')(), BED = new Set(['flm', 'gas', 'fire', 'pad', 'chr', 'rain', 'hum', 'wind', 'flsh', 'heli']);
+const W = process.argv[2] === 'w', L = new Function(fs.readFileSync(path.join(__dirname, '../synth.js'), 'utf8') + ';return synthLib()')(), BED = new Set(['flm', 'gas', 'fire', 'pad', 'chr', 'rain', 'hum', 'wind', 'flsh', 'heli']);
 const ok = (n, v, x = '') => console.log((v ? 'ok   ' : 'FAIL ') + n, x === '' ? '' : JSON.stringify(x));
-{ let bad = [], n = 0, len = 0; const t = Date.now();
+if (!W) { let bad = [], n = 0, len = 0; const t = Date.now();
   for (const k of L.names) for (let i = 0; i < L.count(k); i++) { const s = L.make(k, i); n++; len += s.length; let p = 0, nan = 0, dc = 0; for (const v of s) { if (!isFinite(v)) nan++; p = Math.max(p, Math.abs(v)); dc += v }
     const edge = BED.has(k) ? Math.abs(s[0] - s[s.length - 1]) > .5 : Math.abs(s[0]) > .06 || Math.abs(s[s.length - 1]) > .03; if (nan || p > (BED.has(k) ? 3 : 1.7) || p < .2 || Math.abs(dc / s.length) > .02 || edge || s.length < 300) bad.push([k + i, +p.toFixed(2), nan, edge]) }
   ok('every sound is clean: no clicks at the ends, no silence, no overload', !bad.length, bad.length ? bad : [n + ' sounds', (len / L.SR).toFixed(0) + ' s', Date.now() - t + ' ms']);
   const a = L.make('pistol', 0), b = L.make('pistol', 0); ok('the same sound every time', a.length === b.length && a.every((v, i) => v === b[i])) }
-(async () => { const { b, p, ev, end, until } = await open({ w: 640, h: 360, q: '?all=1' });
+if (W) (async () => { const { b, end } = await open({ w: 320, h: 180 });
+  // no workers here? then in small slices on the page itself
+  const c2 = await b.newContext({ viewport: { width: 640, height: 360 } }), q = await c2.newPage(), er = []; q.on('pageerror', e => er.push(String(e).slice(0, 200))); await q.addInitScript(() => { window.Worker = undefined }); await q.route(/^https?:/, r => r.abort()); await q.goto('file://' + path.resolve(__dirname, '../../index.html')); await q.evaluate(() => { QF = .3; resize() }); await q.waitForFunction(() => typeof AU !== 'undefined' && AU.left === 0, null, { timeout: 90000 }).catch(() => 0); ok('works without a worker too', !er.length && await q.evaluate(() => AU.left === 0 && AU.b.pistol.length === 3), er);
+  await end() })();
+else (async () => { const { b, p, ev, end, until } = await open({ w: 640, h: 360, q: '?all=1' });
   await p.waitForFunction(() => AU.left === 0, null, { timeout: 30000 }).catch(() => 0); ok('all made in the background', await ev(() => AU.left === 0 && Object.values(AU.b).every(l => l.length)), await ev(() => Math.round(performance.now())));
   await p.mouse.click(320, 170); await sleep(300); ok('running after the first click', await ev(() => AC && AC.state === 'running')); await p.waitForFunction(() => state === 'play' && !TRN, null, { timeout: 8000 }).catch(() => 0);
   const miss = await ev(() => { const m = []; for (const n in S) { try { S[n]({ x: P.x, type: 'walk', t: {} }) } catch (e) { m.push(n + ': ' + e) } } for (const y in ZT) for (const n of ['groan', 'hit', 'head', 'zdie', 'roar']) try { S[n]({ x: P.x + 40, type: y, t: ZT[y] }) } catch (e) { m.push(n + ' ' + y) } return m }); ok('every call works for every kind of zombie', !miss.length, miss);
@@ -20,6 +24,4 @@ const ok = (n, v, x = '') => console.log((v ? 'ok   ' : 'FAIL ') + n, x === '' ?
   // the music follows the dead
   await ev(() => { setState('play'); Z.length = 0; cur.res = 0; cur.sur.forEach(s => s.done = 1); P.x = MID; P.hp = P.mhp }); await sleep(2500); const k0 = await ev(() => AU.k); await ev(() => { for (let i = 0; i < 6; i++) { const z = mkZ('walk', P.x + (i % 2 ? 1 : -1) * (70 + i * 8), true); z.sp = 0 } }); await sleep(1500); const k1 = await ev(() => AU.k); ok('the music tightens when they come', k0 < .25 && k1 > .5, [k0, k1]);
   await ev(() => { Z.length = 0; AU.fl = 0; S.flame() }); await sleep(120); const f1 = await ev(() => AU.lp.flm && AU.lp.flm.v); await sleep(700); ok('the flamer roars only while it burns', f1 > .1 && await ev(() => !AU.lp.flm || AU.lp.flm.v === 0), f1);
-  // no workers here? then in small slices on the page itself
-  const c2 = await b.newContext({ viewport: { width: 640, height: 360 } }), q = await c2.newPage(), er = []; q.on('pageerror', e => er.push(String(e).slice(0, 200))); await q.addInitScript(() => { window.Worker = undefined }); await q.route(/^https?:/, r => r.abort()); await q.goto('file://' + path.resolve(__dirname, '../../index.html')); await q.waitForFunction(() => typeof AU !== 'undefined' && AU.left === 0, null, { timeout: 40000 }).catch(() => 0); ok('works without a worker too', !er.length && await q.evaluate(() => AU.left === 0 && AU.b.pistol.length === 3), er);
   await end() })();

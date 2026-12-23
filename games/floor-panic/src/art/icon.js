@@ -15,12 +15,15 @@ function stamp(f, pal, o = {}) { const L = {}; for (const k in pal) L[k] = hex(p
 // ---- the cabin behind: a glowing red dark with a lamp ----
 fill((x, y) => { const d = hypot((x - 64) / 40, (y - 50) / 62), n = noise3(x * .09, y * .09, 3) - .5, c = mix(hex('#ff5a24'), hex('#5a0f0e'), sm(.2, 1.25, d + n * .16)); const l = max(0, 1 - hypot((x - 64) / 26, (y - 16) / 12)); return mix(c, hex('#ffb060'), l * .75) });
 // ---- the zombie, turned to us ----
-const SK = '#93c287', PAL = { [M.skin]: SK, [M.skin2]: '#6d9a66', [M.hair]: '#2b2724', [M.shirt]: '#40607c', [M.shirt2]: '#2f4a62', [M.blood]: '#334e66', [M.pants]: '#333842', [M.leather]: '#3a2c22', [M.mouth]: '#2a1018', [M.bone]: '#f2ecd2', [M.eye]: '#ffd63a', [M.shoe]: '#222', [M.sole]: '#111' };
+const SK = '#93c287', PAL = { [M.skin]: SK, [M.skin2]: '#6d9a66', [M.hair]: '#2b2724', [M.shirt]: '#40607c', [M.shirt2]: '#2f4a62', [M.blood]: '#334e66', [M.pants]: '#333842', [M.leather]: '#443a33', [M.mouth]: '#2a1018', [M.bone]: '#f2ecd2', [M.eye]: '#ffd63a', [M.shoe]: '#222', [M.sole]: '#111' };
 // at this size he needs a face of his own: teeth one by one, a flat nose, heavy brows
 const face = (m, { hd, d }) => { const s = d.hs, A = (x, y, z) => hd.at(x * s, y * s, z * s); m.p = m.p.filter(p => p.m !== M.bone); m.group(.12); m.ell(hd, [2.5 * s, -.42 * s, 0], [.42 * s, .3 * s, .46 * s], M.skin2); m.group(0); for (const q of [1, -1]) m.ell(hd, [2.86 * s, -.5 * s, q * .2 * s], [.1 * s, .12 * s, .1 * s], M.mouth);
+  // thin, matted hair: a few bald spots, strands that hang into the forehead
+  const hr = (x, y, z) => noise3(x * 1.2 + 2, y * 1.2, z * 1.2) > .735 ? M.skin2 : noise3(x * .9, y * 2.2, z * 2.6 + 4) > .6 ? M.leather : M.hair; m.group(.6 * s); m.ell(hd, [-.7 * s, 1.55 * s, 0], [2.5 * s, 2.05 * s, 2.45 * s], hr, { dn: .34 * s, df: [1.5, 1.2, 1.8] }); m.ell(hd, [-1.7 * s, .3 * s, 0], [1.45 * s, 1.8 * s, 2.1 * s], M.hair, { dn: .2 * s, df: [1.5, 1.2, 1.5] });
+  m.group(.2); for (const [z0, z1, l] of [[-1.2, -1.45, 1.1], [-.5, -.75, .75], [.35, .5, .95], [1.15, 1.4, .8]]) m.cap(A(1.45 - Math.abs(z0) * .25, 2.5, z0), A(2.2 - Math.abs(z1) * .35, 2.5 - l, z1), .42 * s, .16 * s, M.hair);
   m.group(.25); for (const q of [1, -1]) m.cap(A(2.42, 1.02, q * .42), A(1.95, 1.62, q * 1.75), .4 * s, .3 * s, M.skin2); m.group(0);
   for (let i = -3; i <= 3; i++) if (i !== 1) m.box(hd, [(2.12 - i * i * .055) * s, -1.42 * s, i * .33 * s], [.16 * s, (.2 + (i % 2 ? .05 : 0)) * s, .13 * s], .04, M.bone); for (let i = -2; i <= 2; i++) if (i !== -1) m.box(hd, [(2.02 - i * i * .06) * s, -2.42 * s, i * .36 * s], [.16 * s, .2 * s, .13 * s], .04, M.bone) };
-const zo = { seed: 2, hair: 'short', slN: 1.7, slF: 1.7, blood: .55, front: 0, noLegs: 1, nose: 0, extra: face, d: { chest: [2.15, 2.6, 2.95], shW: 3.1, hs: 1.1 } }, SC = 12.2;
+const zo = { seed: 2, hair: 'own', slN: 1.7, slF: 1.7, blood: .55, front: 0, noLegs: 1, nose: 0, extra: face, d: { chest: [2.15, 2.6, 2.95], shW: 3.1, hs: 1.1 } }, SC = 12.2;
 const zm = zed(zo, { yaw: 80, sp: [6, 0, 0], ch: 6, nk: 6, hd: [2, 6, 8], an: [-10, 4, 0, 0], af: [-10, 4, 0, 0], jaw: 34, ceil: 1 });
 { const f = render(zm, { w: N, h: N + 40, ox: 61, oy: 181, S: 3, prio: { ...PRIO, [M.eye]: 6 }, sc: SC }); stamp(f, PAL, { em: new Set([M.eye]), dk: (x, y) => 1 - .6 * sm(98, 126, y) });
   // the eyes shine

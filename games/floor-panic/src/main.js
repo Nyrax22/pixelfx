@@ -50,8 +50,10 @@ function render(){
 // drop the render scale when the machine cannot keep up
 let pfN=0,pfS=0,skipD=0;
 function perf(rdt){if(document.hidden||rdt>.09)return;pfS+=rdt;if(++pfN<100)return;const a=pfS/pfN;pfN=pfS=0;if(a>.024&&QF>.45){QF*=.8;resize()}}
+// a browser's own bars come and go, and some phones tell the new size too late: look again twice a second
+let szN=0;function chkSize(){const d=Math.min(window.devicePixelRatio||1,3);if(d!==DPR||Math.max(2,Math.round(innerWidth*d))!==DW||Math.max(2,Math.round(innerHeight*d))!==DH)resize()}
 function loop(now){
- requestAnimationFrame(loop);
+ requestAnimationFrame(loop);if(!(++szN&31))chkSize();
  const rdt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
  if(slowT>0){slowT-=rdt;if(slowT<=0)ts=1}
  if(P&&P.dead&&state==='play'){deadT-=rdt;if(deadT<2&&(kp.Enter||kp.Space||skipD))deadT=0;if(deadT<=0){ts=1;endRun(0);setState('dead')}}
