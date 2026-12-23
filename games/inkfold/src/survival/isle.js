@@ -58,7 +58,7 @@ export class Isle {
   // Felled trees stay felled until their day comes.
   prep(M, c) { const k = c.cx + ',' + c.cz, q = this.sv.cut[k]; if (!q) return; let n = 0; for (const id in q) if (q[id] <= this.sv.day) delete q[id]; else n++; if (!n) { delete this.sv.cut[k]; return; } let o = 0; for (const p of M.props) if (!((p.id ?? p.pid) in q)) M.props[o++] = p; M.props.length = o; }
   chunk(c, up) {
-    const g = this.g; if (up) { for (const o of c.ents) { if (o.type === 'enemy') continue; const th = makeThing(g, { ...o, ...(o.role ? ROLE[o.role] : null), key: o.key ?? `v${this.sv.vol}:${o.poi?.id ?? c.key}:${o.id}` }); if (!th || th.gone) continue; th.ck = c.key; (th.npc ? g.npcs : g.things).push(th); } for (const b of this.sv.builds) if (Math.floor(b.x / CU) === c.cx && Math.floor(b.z / CU) === c.cz) this.raise(b, c.key); const p = this.sv.pack; if (p && Math.floor(p.x / CU) === c.cx && Math.floor(p.z / CU) === c.cz) this.bundle(c.key); const q = this.sv.spoil; if (q && Math.floor(q.x / CU) === c.cx && Math.floor(q.z / CU) === c.cz && !g.things.some((o) => o.key === 'spoils' && !o.gone)) this.box(c.key); return; }
+    const g = this.g; if (up) { for (const o of c.ents) { if (o.type === 'enemy') continue; const th = makeThing(g, { ...o, ...(o.role ? ROLE[o.role] : null), key: o.key ?? `v${this.sv.vol}:${o.poi?.id ?? c.key}:${o.id}` }); if (!th || th.gone) continue; th.ck = c.key; (th.npc ? g.npcs : g.things).push(th); } for (const b of this.sv.builds) if (Math.floor(b.x / CU) === c.cx && Math.floor(b.z / CU) === c.cz) this.raise(b, c.key); const p = this.sv.pack; if (p && Math.floor(p.x / CU) === c.cx && Math.floor(p.z / CU) === c.cz) this.bundle(c.key); const q = this.sv.spoil; if (q && Math.floor(q.x / CU) === c.cx && Math.floor(q.z / CU) === c.cz && !g.things.some((o) => o.key === 'spoils' && !o.gone)) this.box(c.key); this.treats?.(c); return; }
     for (const l of [g.things, g.npcs]) for (const q of l) if (q.ck === c.key && !q.gone) q.remove(); for (const [k, w] of this.wild) if (w.ck === c.key && w.list.every((e) => e.dead || e.gone || !e.aggro)) { for (const e of w.list) if (!e.dead && !e.gone) { e.remove(); e.dead = true; } this.wild.delete(k); }
   }
   raise(b, ck) { const g = this.g, th = makeThing(g, { type: 'built', b, x: b.x, z: b.z, r: b.r, ck, key: 'b' + b.x + ',' + b.z }); if (th) { g.things.push(th); this.built.set(b, th); } return th; }
@@ -77,7 +77,7 @@ export class Isle {
   *lend(h, n) { const w = { held: '' }; try { while (!n.off && h.ctl.job === n) { h.cancel = false; yield* this.stroke(h, n, NODES[n.name], w); yield 0.1 + R() * 0.25; } } finally { if (w.held && h.state !== 'dead') h.wear(); } }
 
   /* ---------- numbers ---------- */
-  boon(s) { const v = this.sv.verses; for (const k in v) VERSES[k]?.f(s, v[k]); for (const [k] of this.sv.buffs) BUFFS[k]?.f(s); if (s.pals && this.S.party.length < 2) s.atk *= 1 + s.pals * 0.27; if (this.sv.hunger <= 0) s.spd -= 0.12; this.extra?.(s); }
+  boon(s) { const v = this.sv.verses; for (const k in v) VERSES[k]?.f(s, v[k]); for (const [k] of this.sv.buffs) BUFFS[k]?.f(s); if (s.pals && this.S.party.length < 2) s.atk *= 1 + s.pals * 0.27; if (this.sv.hunger <= 0) s.spd -= 0.12; this.extra?.(s); this.giantBoon?.(s); }
   st() { return this.g.stats(this.g.hero.id); }
   // Extra force of a blow that depends on the moment.
   force(st, src) { const q = this.S.heroes[src.id]; return st.last && q ? 1 + st.last * (1 - clamp(q.hp / st.hp)) : 1; }
@@ -91,13 +91,13 @@ export class Isle {
 
   /* ---------- the clock ---------- */
   step(dt, rdt) {
-    const g = this.g, h = g.hero; if (!this.warm) { this.warm = true; if (this.night) this.plot(true); } if (!g.lock) { this.clock(dt); this.body(dt); this.jobs(dt); } this.wT -= dt; if (this.wT <= 0) { this.wT = 0.4; this.roam(); this.look(); } this.tT -= rdt; if (this.tT <= 0) { this.tT = 0.1; this.eye(); } this.raid(dt); this.bash(dt); this.powers(dt); this.goals(dt); this.sT -= rdt; if (this.sT <= 0 && !g.inCombat && !g.lock) { this.sT = 60; g.save(); } if (h.state === 'dead') this.stopPlan?.(true);
+    const g = this.g, h = g.hero; if (!this.warm) { this.warm = true; if (this.night) this.plot(true); } if (!g.lock) { this.clock(dt); this.body(dt); this.jobs(dt); } this.wT -= dt; if (this.wT <= 0) { this.wT = 0.4; this.roam(); this.look(); } this.tT -= rdt; if (this.tT <= 0) { this.tT = 0.1; this.eye(); } this.raid(dt); this.bash(dt); this.powers(dt); this.goals(dt); this.play?.(dt); this.sT -= rdt; if (this.sT <= 0 && !g.inCombat && !g.lock) { this.sT = 60; g.save(); } if (h.state === 'dead') this.stopPlan?.(true);
   }
   light(now) { const v = this.sv.t, d = this.level.day; d.t = v < DAY.dusk ? 0.12 + 0.42 * (v / DAY.dusk) : 0.54 + 0.06 * clamp((v - DAY.dusk) / 23); d.n = v < DAY.dusk ? 0 : smooth(DAY.dusk, DAY.night + 8, v) * (1 - smooth(DAY.dawn - 6, DAY.len, v)); if (v > DAY.dawn - 6) d.t = 0.12; d.moon = this.moon; d.d = Math.max(0, 1 - Math.abs(v - DAY.dusk - 6) / 26, 1 - Math.abs(v - DAY.dawn) / 14, v < 16 ? 1 - v / 16 : 0); if (now) this.level.sky(0, true); }
   clock(dt) {
     const sv = this.sv, o = sv.t, pass = (q) => o < q && sv.t >= q; sv.t += dt; if (pass(DAY.dusk)) this.dusk(); if (pass(DAY.night)) this.plot(); if (pass(DAY.dawn)) this.dawn(); if (sv.t >= DAY.len) { sv.t -= DAY.len; sv.day++; this.morning(); } this.light();
   }
-  morning() { const g = this.g; g.ui.omen?.('day'); g.st_ = 0; this.S.st.days = Math.max(this.S.st.days || 0, this.sv.day); this.g.ui.last.trk = null; g.save(); }
+  morning() { const g = this.g; g.ui.omen?.('day'); g.st_ = 0; this.S.st.days = Math.max(this.S.st.days || 0, this.sv.day); this.g.ui.last.trk = null; this.fresh?.(); g.save(); }
   // The hush of the place: waves at the shore, crickets after dark.
   air() { const h = this.g.hero, W = this.W; if (!h) return 'field'; const x = h.x / 2, z = h.z / 2; if (W.at(W.D, x, z) < 7) return 'sea'; return this.night ? 'night' : ['field', 'wood', 'night', 'wind', 'castle', 'castle'][W.biome(x, z)]; }
   song() { const h = this.g.hero, b = h ? this.W.biome(h.x / 2, h.z / 2) : 0; return this.night ? 'night' : ['meadow', 'grove', 'grave', 'peak', 'gate', 'castle'][b]; }
@@ -127,9 +127,11 @@ export class Isle {
   }
   foeNear(h) { for (const e of this.g.enemies) { if (e.dead || e.untouchable || e.asleep) continue; const d = h.distTo(e) - e.r; if (d < 2.6 || (e.aggro && d < (h.def.ranged ? 11 : 5.4))) return true; } return false; }
   // Ten times a second: what the attack button would do now.
-  eye() { const g = this.g, h = g.hero; this.st0 = this.st(); if (this.plan) { this.tgt = null; g.ui.verb?.('hammer'); return; } this.tgt = g.locked || h.state === 'dead' || this.foeNear(h) ? null : this.aim(h, 0.25); const N = this.tgt && NODES[this.tgt.name]; g.ui.verb?.(!N ? null : N.kind === 'bush' ? 'hand' : N.tool === 'axe' ? 'axe' : 'pick'); this.cosy = false; this.near.clear(); let glow = 0; for (const [b, th] of this.built) { const d = Math.hypot(b.x - h.x, b.z - h.z); if (d < 10) this.near.add(b.k); if (b.k === 'fire' && d < 6 && !th.gone) this.cosy = true; if (d < 11 && !th.gone && /fire|furnace|pot/.test(b.k)) glow = Math.max(glow, (b.k === 'fire' ? 1 : 0.6) * (1 - d / 11)); } for (const o of g.things) if (o.fx === 'fire') { const d = Math.hypot(o.x - h.x, o.z - h.z); if (d < 11) glow = Math.max(glow, 1 - d / 11); } this.glow = Math.round(glow * 10) / 10; for (const q of g.things) if (q.station && Math.hypot(q.x - h.x, q.z - h.z) < 10) for (const s of q.station) this.near.add(s); }
+  eye() { const g = this.g, h = g.hero; this.st0 = this.st(); if (this.plan) { this.tgt = null; g.ui.verb?.('hammer'); return; } const no = g.locked || h.state === 'dead' || this.foeNear(h), toy = no ? null : this.toyAt(h); this.tgt = no || toy ? null : this.aim(h, 0.25); const N = this.tgt && NODES[this.tgt.name]; g.ui.verb?.(toy ? 'hit' : !N ? null : N.kind === 'bush' ? 'hand' : N.tool === 'axe' ? 'axe' : 'pick'); this.cosy = false; this.near.clear(); let glow = 0; for (const [b, th] of this.built) { const d = Math.hypot(b.x - h.x, b.z - h.z); if (d < 10) this.near.add(b.k); if (b.k === 'fire' && d < 6 && !th.gone) this.cosy = true; if (d < 11 && !th.gone && /fire|furnace|pot/.test(b.k)) glow = Math.max(glow, (b.k === 'fire' ? 1 : 0.6) * (1 - d / 11)); } for (const o of g.things) if (o.fx === 'fire') { const d = Math.hypot(o.x - h.x, o.z - h.z); if (d < 11) glow = Math.max(glow, 1 - d / 11); } this.glow = Math.round(glow * 10) / 10; for (const q of g.things) if (q.station && Math.hypot(q.x - h.x, q.z - h.z) < 10) for (const s of q.station) this.near.add(s); }
   // Called when the hero wants to strike: a script for him to follow, or null for a real attack.
-  swing(h) { if (this.plan) { this.put(); return (function* () { yield 0.12; })(); } if (this.foeNear(h)) return null; for (const p of this.g.things) if (p.breakable && !p.gone && Math.hypot(p.x - h.x, p.z - h.z) < 2.4) return null; const n = this.aim(h); return n ? this.gather(h, n) : null; }
+  swing(h) { if (this.plan) { this.put(); return (function* () { yield 0.12; })(); } if (this.foeNear(h)) return null; const p = this.toyAt(h); if (p) { h.yaw = h.yawTo = Math.atan2(p.x - h.x, p.z - h.z); return null; } const n = this.aim(h); return n ? this.gather(h, n) : null; }
+  // Something to strike that is no foe: a crate, a glinting rock, a barrel.
+  toyAt(h) { let b = null, bd = 1e9; for (const p of this.g.things) { if (!p.breakable || p.gone) continue; const d = Math.hypot(p.x - h.x, p.z - h.z); if (d < (p.grab || 2.4) && d < bd) { bd = d; b = p; } } return b; }
   *gather(h, n) {
     const g = this.g, w = { held: '' };
     try {
@@ -156,7 +158,7 @@ export class Isle {
   leafCol() { const h = this.g.hero, b = this.W.biome(h.x / 2, h.z / 2); return [[0xa8c95a, 0xd3dc7a], [0x5fae6a, 0x3f8a5a], [0x8a7a9a, 0xb09ac0], [0xdff0f4, 0xb8d8d0], [0xd98a4a, 0xb8603a], [0xc06a8a, 0xe0a0a0]][b][ri(0, 1)]; }
   fell(n, N, h) {
     const g = this.g, L = this.level, k = n.c.cx + ',' + n.c.cz, y = n.y; (this.sv.cut[k] ||= {})[n.id] = this.sv.day + (N.days || 4); const small = /log|stump|barrel|box|crates|stool/.test(n.name), tall = N.kind === 'tree' && !small; if (tall) { const m = g.mesh(n.name); this.fall.push({ m, x: n.x, y: n.y, z: n.z, s: n.s, r: n.r || 0, a: Math.atan2(n.x - h.x, n.z - h.z) + (R() - 0.5) * 0.5, t: 0, H: meta(n.name).max[1] * n.s }); g.sfx('timber', n); for (let i = 0; i < 10; i++) this.leaf(n); } else if (N.kind === 'bush') g.combat.dust(n.x, y, n.z, 3, 0.6, 0xcfd8a0); else { g.sfx(N.tool === 'axe' ? 'crate' : 'crumble', n); g.combat.dust(n.x, y, n.z, 9, 1.2, N.tool === 'axe' ? 0xe9d3a8 : 0xd8d2dc); g.parts.burst(12, { x: n.x, y: y + 0.4, z: n.z, life: 0.8, grav: 16 }, (q) => { const a = R() * TAU; q.vx = Math.cos(a) * 3.4; q.vz = Math.sin(a) * 3.4; q.vy = 3 + R() * 4; q.f = N.tool === 'axe' ? F.scrap : F.cube; q.vr = (R() - 0.5) * 14; q.color = CHIP[N.kind][ri(0, 2)]; q.size = 0.2 + R() * 0.26; q.floor = y; }); g.e.addShake(0.18); }
-    L.hide(n); g.gainXp({ tree: 2, rock: 2, bush: 1, type: 5, ore: 4 + (N.need || 0) * 5 }[N.kind]); g.track('gather', 1, N.kind);
+    L.hide(n); g.gainXp({ tree: 2, rock: 2, bush: 1, type: 5, ore: 4 + (N.need || 0) * 5 }[N.kind]); g.track('gather', 1, N.kind); if (tall) this.shaken?.(n);
   }
 
   /* ---------- things that hop out and fly to the hero ---------- */
@@ -174,7 +176,7 @@ export class Isle {
   wingsOut(dt) {
     const g = this.g; for (const id in g.heroes) { const h = g.heroes[id], on = h.glide && h.visible && h.state !== 'dead'; if (!on && !h.sail) continue; if (!h.sail) { h.sail = g.mesh('paper_wings'); h.sail.rotation.order = 'YXZ'; h.sailK = 0; g.combat.dust(h.x, h.dy + 0.6, h.z, 5, 1.1, 0xfaf1dc); } h.sailK = clamp(h.sailK + (on ? dt : -dt) * 6); if (!on && h.sailK <= 0) { g.unmesh(h.sail); h.sail = null; continue; } const k = h.sailK, s = Math.sin(h.yaw), c = Math.cos(h.yaw); const w = Math.sin(g.S.time * 9); h.sail.position.set(h.x - s * 0.34, h.dy + 1.42, h.z - c * 0.34); h.sail.rotation.set(1.02 + w * 0.05, h.yaw, 0); h.sail.scale.set((0.15 + 0.85 * k) * 1.3, 1.5 + w * 0.1, 1.3 + w * 0.7); if (on && R() < dt * 26) g.parts.add({ x: h.x + c * 1.9 * (R() < 0.5 ? 1 : -1), y: h.dy + 1.6, z: h.z - s * 1.9, vx: -h.vx * 0.3, vz: -h.vz * 0.3, life: 0.4, size: 0.5, size1: 0.1, f: F.streak, along: 1, color: 0xe8fbff, a: 0.7 }); }
   }
-  draw(dt, sc) { const g = this.g, n = this.tgt; this.boats(); this.wingsOut(dt); for (const m of g.mates) m.ctl.draw(sc); this.flying(dt); this.falling(dt); this.post(dt, sc); if (n && !n.off && !this.plan) { const y = n.y, r = (n.col?.r ?? 0.6) + 0.55; g.decals.put(D.ring, n.x, y, n.z, 0, r, r, 0, 0xfff0b0, 0.55 + 0.2 * Math.sin(g.S.time * 5)); } this.ghost?.(dt); this.notes(dt); }
+  draw(dt, sc) { const g = this.g, n = this.tgt; this.boats(); this.wingsOut(dt); for (const m of g.mates) m.ctl.draw(sc); this.flying(dt); this.falling(dt); this.post(dt, sc); if (n && !n.off && !this.plan) { const y = n.y, r = (n.col?.r ?? 0.6) + 0.55; g.decals.put(D.ring, n.x, y, n.z, 0, r, r, 0, 0xfff0b0, 0.55 + 0.2 * Math.sin(g.S.time * 5)); } this.ghost?.(dt); this.playDraw?.(dt, sc); this.notes(dt); }
 
   /* ---------- who lives here ---------- */
   calm(x, z) { const cx = Math.floor(x / CU), cz = Math.floor(z / CU), n = this.W.near[cz * this.W.nc + cx]; if (n) for (const p of n.poi) if (QUIET[p.t] && Math.hypot(x / 2 - p.x, z / 2 - p.z) < p.r + QUIET[p.t]) return true; return this.lit(x, z); }
@@ -240,4 +242,4 @@ export class Isle {
   }
 }
 export const BIO = [[['종이 들판', 'Paper Meadows'], ['바람이 책장을 넘기는 곳', 'Where the wind turns the pages']], [['오려 낸 숲', 'The Cut-out Forest'], ['나무가 겹겹이 접힌 숲', 'Trees folded layer upon layer']], [['묵은 책장 묘지', 'Graveyard of Old Pages'], ['잊힌 이야기가 묻힌 땅', 'Where forgotten stories lie']], [['하얀 여백', 'The White Margin'], ['아무도 쓰지 않은 산', 'Mountains no one has written on']], [['그을린 페이지', 'The Scorched Pages'], ['가장자리가 타들어 간 땅', 'Land burnt at the edges']], [['활자의 폐허', 'Ruins of Type'], ['왕의 활자가 무너져 쌓인 곳', "Where the King's type lies in heaps"]]];
-export const PLACE_N = { start: ['첫 장', 'First Page'], village: ['마을', 'Village'], mark: ['책갈피', 'Bookmark'] };
+export const PLACE_N = { start: ['첫 장', 'First Page'], village: ['마을', 'Village'], mark: ['책갈피', 'Bookmark'], cannon: ['대포', 'Cannon'] };

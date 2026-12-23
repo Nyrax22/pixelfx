@@ -47,7 +47,7 @@ Object.assign(Isle.prototype, {
   talent(id, k) { return (TALENT[id][k] || 1) * (1 + 0.06 * this.workLv(id)); },
   // How well they can look after themselves: level and gear, both count.
   might(id) { const q = this.S.heroes[id].eq; let n = 0; for (const s of ['w', 'a', 'c']) if (q[s]) n += q[s].l + q[s].r * 0.8 + (q[s].p || 0) * 0.5; return this.S.lvl * 0.5 + (n / 3) * 0.5 + this.workLv(id) * 0.4; },
-  placeAt(x, z) { const n = this.W.near[Math.floor(z / CU) * this.W.nc + Math.floor(x / CU)]; let b = null, bd = 1e9; if (n) for (const p of n.poi) { const d = Math.hypot(p.x * 2 - x, p.z * 2 - z) - p.r * 2; if (d < 22 && d < bd) { bd = d; b = p; } } return b; },
+  placeAt(x, z) { const n = this.W.near[Math.floor(z / CU) * this.W.nc + Math.floor(x / CU)]; let b = null, bd = 1e9; if (n) for (const p of n.poi) { if (p.t === 'nook') continue; const d = Math.hypot(p.x * 2 - x, p.z * 2 - z) - p.r * 2; if (d < 22 && d < bd) { bd = d; b = p; } } return b; },
   // What a minute of work brings there.
   yields(id, k, x, z) {
     const b = this.W.biome(x / 2, z / 2), T = this.sv.tool, p = this.placeAt(x, z), l = []; if (k === 'wood') l.push(['wood', WOODS[b] * (0.7 + 0.3 * T.axe)]);
@@ -61,7 +61,7 @@ Object.assign(Isle.prototype, {
   // Known places for a job, the most rewarding first.
   spots(id, k) {
     const j = this.job(id), h = j?.away ? j : this.g.heroes[id], out = [], add = (x, z, o) => { const Y = this.yields(id, k, x, z), Q = this.peril(id, x, z), v = Y.l.reduce((a, [r, q]) => a + q * (WORTH[r] || 1.2), 0) * (1 - Q.p * 0.45); out.push({ x, z, Y, Q, v, d: Math.hypot(x - h.x, z - h.z), ...o }); };
-    for (const p of this.W.pois) if (!/altar|throne|islet|cage|margin|start/.test(p.t) && this.seen(p.x * 2, p.z * 2)) add(p.x * 2, p.z * 2, { p, n: PLACE_N[p.t] || PLACE_N.mark }); const s = this.W.start; add(s.x * 2, s.z * 2 + 4, { n: PLACE_N.start }); const f = this.sv.builds.find((b) => b.k === 'mark') || this.sv.builds.find((b) => b.k === 'fire'); if (f) add(f.x, f.z + 2, { n: ['우리 기지', 'Our camp'], own: 1 }); if (this.pin) add(this.pin.x, this.pin.z, { n: ['지도에 찍은 곳', 'Pin on the map'], pin: 1 });
+    for (const p of this.W.pois) if (!/altar|throne|islet|cage|margin|start|nook|cannon/.test(p.t) && this.seen(p.x * 2, p.z * 2)) add(p.x * 2, p.z * 2, { p, n: PLACE_N[p.t] || PLACE_N.mark }); const s = this.W.start; add(s.x * 2, s.z * 2 + 4, { n: PLACE_N.start }); const f = this.sv.builds.find((b) => b.k === 'mark') || this.sv.builds.find((b) => b.k === 'fire'); if (f) add(f.x, f.z + 2, { n: ['우리 기지', 'Our camp'], own: 1 }); if (this.pin) add(this.pin.x, this.pin.z, { n: ['지도에 찍은 곳', 'Pin on the map'], pin: 1 });
     out.sort((a, b) => (b.pin || 0) - (a.pin || 0) || b.v - a.v); const seen = new Set(), l = []; for (const q of out) { const key = q.pin || q.own ? 'x' + l.length : q.p?.t + ':' + this.W.biome(q.x / 2, q.z / 2); if (seen.has(key)) continue; seen.add(key); l.push(q); if (l.length >= 16) break; } return l;
   },
   // Give work. at: { x, z } somewhere else, or nothing for right here.
@@ -99,7 +99,7 @@ Object.assign(Isle.prototype, {
     const x = (j.to[0] + 0.5) * CU, z = (j.to[1] + 0.5) * CU, d = Math.hypot(x - j.x, z - j.z) || 1, v = Math.min(d, 5.4 * this.talent(id, 'scout') * q); j.x += ((x - j.x) / d) * v; j.z += ((z - j.z) / d) * v; const k = at(j.z) * C + at(j.x); if (k === j.last) return; j.last = k;
     for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const X = at(j.x) + c, Z = at(j.z) + a; if (X < 0 || Z < 0 || X >= C || Z >= C || this.fog[Z * C + X]) continue; this.fog[Z * C + X] = 1; for (const p of W.near[Z * C + X].poi) if (Math.floor(p.x / 24) === X && Math.floor(p.z / 24) === Z) this.spotted(id, p); }
   },
-  spotted(id, p) { const g = this.g, S = this.S, n = HEROES[id].name, b = 'isle/' + p.id; g.gainXp(3); if (/village|mark/.test(p.t) && id === 'sera' && !S.marks.includes(b)) { S.marks.push(b); g.sfx('bookmark'); g.toast([`세라가 ${josa(PLACE_N[p.t][0], '을', '를')} 지도에 그렸습니다. 이제 바로 갈 수 있습니다.`, `Sera has drawn a ${PLACE_N[p.t][1].toLowerCase()} on the map. You can travel there now.`], 'mark'); } else if (/village|mark|altar|cage|throne|quarry|meteor|chest3|library/.test(p.t)) { g.sfx('quest', null, 0.6); g.toast([`${josa(n[0], '이', '가')} 찾았습니다: ${PLACE_N[p.t]?.[0] || ''}`, `${n[1]} has found: ${PLACE_N[p.t]?.[1] || ''}`], 'eye'); } this.onSpot?.(id, p); },
+  spotted(id, p) { if (p.t === 'nook') return; const g = this.g, S = this.S, n = HEROES[id].name, b = 'isle/' + p.id; g.gainXp(3); if (/village|mark/.test(p.t) && id === 'sera' && !S.marks.includes(b)) { S.marks.push(b); g.sfx('bookmark'); g.toast([`세라가 ${josa(PLACE_N[p.t][0], '을', '를')} 지도에 그렸습니다. 이제 바로 갈 수 있습니다.`, `Sera has drawn a ${PLACE_N[p.t][1].toLowerCase()} on the map. You can travel there now.`], 'mark'); } else if (/village|mark|altar|cage|throne|quarry|meteor|chest3|library/.test(p.t)) { g.sfx('quest', null, 0.6); g.toast([`${josa(n[0], '이', '가')} 찾았습니다: ${PLACE_N[p.t]?.[0] || ''}`, `${n[1]} has found: ${PLACE_N[p.t]?.[1] || ''}`], 'eye'); } this.onSpot?.(id, p); },
 
   /* ---------- the paper post ---------- */
   mail(id, j) {

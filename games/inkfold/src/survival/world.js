@@ -24,7 +24,7 @@ export class World {
   build() { for (const p of this.make()) void p; return this; }
 
   *make() {
-    this.coast(); yield 0.2; this.regions(); yield 0.35; this.waters(); yield 0.5; this.settle(); yield 0.65; yield* this.roads(); this.calmMap(); yield 0.95; this.index(); return this;
+    this.coast(); yield 0.2; this.regions(); yield 0.35; this.waters(); yield 0.5; this.settle(); yield 0.65; yield* this.roads(); this.calmMap(); this.extras(); yield 0.95; this.index(); return this;
   }
 
   /* --- the shape of the land --- */
@@ -122,6 +122,16 @@ export class World {
   }
   // How far the nearest road or place is: hills keep away from them.
   calmMap() { const C = (this.C = new Float32Array(this.n * this.n).fill(40)); for (const p of this.paths) for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), k = Math.max(1, Math.ceil(l / 3)); for (let q = 0; q < k; q++) this.splat(C, lerp(p[i - 1][0], p[i][0], q / k), lerp(p[i - 1][1], p[i][1], q / k), 1.2, 22); } for (const p of this.pois) if (p.t !== 'islet' && p.t !== 'pond') this.splat(C, p.x, p.z, p.r + (p.t === 'perch' ? 4 : 1), 22); }
+
+  /* --- small things hidden all over: where the paper sprites wait, and cannons that shoot you across to the islets --- */
+  extras() {
+    const R = rng(this.seed + 131), P = this.pois, S = this.size, n = this.n, C = this.C, K = ['rock', 'leaf', 'hop', 'pot', 'pin', 'stump', 'ring'], cell = 68, m = Math.floor(S / cell), nook = [], gun = [], on = (x, z) => x > 40 && z > 40 && x < S - 40 && z < S - 40 && this.main[Math.floor(z / GS) * n + Math.floor(x / GS)]; let q = R.int(0, 6);
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { let b = null, bv = 0; for (let t = 0; t < 16; t++) { const x = (i + R()) * cell, z = (j + R()) * cell; if (!on(x, z) || this.at(this.D, x, z) < 7 || this.at(this.RD, x, z) < 5) continue; const c = this.at(C, x, z); if (c < 4) continue; const v = 1 / (1 + Math.abs(c - 7)); if (v > bv) { bv = v; b = [x, z]; } } if (!b) continue; const p = { id: 'nk' + nook.length, t: 'nook', k: K[q++ % 7], x: Math.round(b[0]), z: Math.round(b[1]), r: 3, b: this.biome(...b), seed: R.int(1, 1e6) }; p.lv = this.zone(p.x, p.z); nook.push(p); }
+    // one that anybody finds on the first walk
+    { const s = this.start; let b = null, bv = 1e9; for (let t = 0; t < 300; t++) { const a = R() * TAU, d = R.range(17, 30), x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d; if (!on(x, z) || this.at(this.D, x, z) < 7 || this.at(this.RD, x, z) < 5 || this.at(C, x, z) < 3.5) continue; const v = Math.abs(this.at(C, x, z) - 5) + Math.abs(d - 21) * 0.3; if (v < bv) { bv = v; b = [x, z]; } } if (b) { const p = { id: 'nk' + nook.length, t: 'nook', k: 'leaf', x: Math.round(b[0]), z: Math.round(b[1]), r: 3, b: this.biome(...b), seed: R.int(1, 1e6) }; p.lv = this.zone(p.x, p.z); nook.push(p); } }
+    for (const I of this.byT.islet || []) { let b = null, bd = 1e9; for (let t = 0; t < 72; t++) { const a = (t / 72) * TAU; for (let d = I.r + 9; d < 62; d += 1.5) { const x = I.x + Math.cos(a) * d, z = I.z + Math.sin(a) * d, D = this.at(this.D, x, z); if (!on(x, z) || D < 4.5) continue; if (D > 10 || d >= bd) break; if (this.at(this.RD, x, z) < 6 || this.at(C, x, z) < 4 || nook.some((p) => Math.hypot(p.x - x, p.z - z) < 8)) continue; bd = d; b = [x, z]; break; } } if (!b) continue; const x = Math.round(b[0]), z = Math.round(b[1]), p = { id: 'cn' + gun.length, t: 'cannon', x, z, r: 4, b: this.biome(x, z), seed: R.int(1, 1e6), to: [(I.x - I.r * 0.25) * 2, (I.z + I.r * 0.15) * 2] }; p.lv = this.zone(x, z); I.can = [x * 2, z * 2 + 5]; gun.push(p); }
+    P.push(...nook, ...gun); this.byT.nook = nook; this.byT.cannon = gun;
+  }
 
   /* --- which lines and places touch which chunk --- */
   index() {

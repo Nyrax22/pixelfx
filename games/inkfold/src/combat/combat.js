@@ -22,7 +22,7 @@ export class Combat {
   /* ---- queries ---- */
   // Everything on the other side inside a wedge (arc in radians) of radius `range`.
   arc(src, o) {
-    const g = this.g, out = [], list = src.team === 'hero' ? g.foes() : g.friends(); const x = o.x ?? src.x, z = o.z ?? src.z, y = o.y ?? src.y, yaw = o.yaw ?? src.yaw, R = o.range, A = o.arc ?? TAU;
+    const g = this.g, out = [], list = src.team === 'hero' ? g.foes() : g.friends(); const x = o.x ?? src.x, z = o.z ?? src.z, y = o.y ?? src.y, yaw = o.yaw ?? src.yaw, R = o.range * (src.big || 1), A = o.arc ?? TAU;
     for (const e of list) { if (e.dead || e.untouchable) continue; const d2 = dist2(x, z, e.x, e.z), rr = R + e.r; if (d2 > rr * rr) continue; if (!o.anyH) { const lo = e.y - (o.up ?? 1.9), hi = e.y + e.h + 0.6; if (y < lo || y > hi) continue; } const d = Math.sqrt(d2); if (A < TAU && d > e.r + 0.35) { const a = Math.abs(wrapA(Math.atan2(e.x - x, e.z - z) - yaw)); if (a > A / 2 + Math.asin(clamp(e.r / Math.max(d, e.r))) * 0.9) continue; } if (o.inner && d < o.inner - e.r) continue; if (!o.through && !g.level.los(x, z, e.x, e.z, Math.max(y, e.y), 0.02)) continue; out.push(e); } return out;
   }
   // Oriented box from (x, z) forward.

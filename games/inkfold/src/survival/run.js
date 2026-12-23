@@ -9,6 +9,8 @@ import './sites.js';
 import './jobs.js';
 import './night.js';
 import './gimmicks.js';
+import './finds.js';
+import './daily.js';
 
 Object.defineProperty(Game.prototype, 'meta', { get() { return (this.meta_ ||= loadMeta()); }, configurable: true });
 Object.assign(Game.prototype, {
@@ -25,5 +27,5 @@ Object.assign(Game.prototype, {
   // No pages left: the run is over and leaves its mark in the archive.
   runOver() { const S = this.S, sv = S.sv, M = this.meta; M.best.day = Math.max(M.best.day, sv.day); M.best.kills = Math.max(M.best.kills, sv.kills); M.last.unshift({ day: sv.day, vol: sv.vol, kills: sv.kills, hero: S.hero, lvl: S.lvl }); M.last.length = Math.min(M.last.length, 8); saveMeta(M); this.noSave = true; dropSlot(S.slot); },
   // The king has fallen and the next volume opens: a new island, harder, with everything the hero carries.
-  async nextVolume() { const S = this.S, sv = S.sv, k = Math.round((sv.seed * 48271) % 2147483647) || 7; this.isle.stamp(); const keep = { ...sv, seed: k, vol: sv.vol + 1, t: 8, cut: {}, open: {}, builds: [], jobs: {}, guard: {}, dead: {}, bio: {}, sold: {}, fog: '', at: null, pack: null, spoil: null, tally: null, chiefDay: 0, won: 0, gen: 2, gid: 'guard1', hunger: Math.max(80, sv.hunger), lives: sv.lives + 1 }; for (const b of sv.builds) for (const id in b.c || {}) keep.res[id] = (keep.res[id] || 0) + b.c[id]; S.sv = keep; for (const id in S.heroes) S.heroes[id].hp = 0; S.marks = []; S.mark = null; S.flags = {}; return this.isleBegin(S, false); },
+  async nextVolume() { const S = this.S, sv = S.sv, k = Math.round((sv.seed * 48271) % 2147483647) || 7; this.isle.stamp(); const keep = { ...sv, seed: k, vol: sv.vol + 1, t: 8, cut: {}, open: {}, builds: [], jobs: {}, guard: {}, dead: {}, bio: {}, sold: {}, fog: '', at: null, pack: null, spoil: null, tally: null, treat: null, spri: {}, xmap: null, pals: [], plants: [], stars: [], wishn: 0, chiefDay: 0, won: 0, gen: 2, gid: 'guard1', hunger: Math.max(80, sv.hunger), lives: sv.lives + 1 }; for (const b of sv.builds) for (const id in b.c || {}) keep.res[id] = (keep.res[id] || 0) + b.c[id]; S.sv = keep; for (const id in S.heroes) S.heroes[id].hp = 0; S.marks = []; S.mark = null; S.flags = {}; return this.isleBegin(S, false); },
 });
