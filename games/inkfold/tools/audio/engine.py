@@ -223,6 +223,52 @@ class Song:
         ir = hall(s.room); w = np.stack([signal.fftconvolve(wet[i], ir[i])[:n] for i in (0, 1)]); x = dry + w; x = x + signal.sosfilt(signal.butter(1, 3200, 'hp', fs=SR, output='sos'), x) * .55; return master(x, s.target, s.secs)
 
 
+_ir = {}
+
+
+def hall(t60):
+    if t60 in _ir: return _ir[t60]
+    r = np.random.default_rng(11); n = int(t60 * 1.15 * SR); t = np.arange(n) / SR; out = np.zeros((2, n + 900))
+    for i in (0, 1):
+        x = np.zeros(n)
+        for lo, hi, k in ((120, 500, 1.12), (500, 2000, 1.), (2000, 5200, .68), (5200, 11000, .38)):
+            b = signal.sosfilt(signal.butter(2, (lo, hi), 'bp', fs=SR, output='sos'), r.normal(0, 1, n)); x += b * np.exp(-6.9 * t / (t60 * k)) * (1. if lo < 5000 else .7)
+        x *= np.minimum(1, t / .012)
+        for d, g in ((.011, .5), (.019, .42), (.027, .36), (.038, .3), (.053, .22)): j = int((d + .003 * i * r.random()) * SR); x[j] += g * 9 * (1 if r.random() > .5 else -1)
+        out[i, 800:800 + n] = x
+    out /= np.sqrt((out ** 2).sum() / 2); _ir[t60] = out * .9; return _ir[t60]
+
+
+def kweight(x):
+    # BS.1770 pre-filters, designed for the sample rate in use
+    f0, G, Q = 1681.97, 3.99984, .70717; K = np.tan(np.pi * f0 / SR); Vh = 10 ** (G / 20); Vb = Vh ** .499667; a0 = 1 + K / Q + K * K
+    x = signal.lfilter([(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0], [1, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0], x)
+    f0, Q = 38.135, .50033; K = np.tan(np.pi * f0 / SR); a0 = 1 + K / Q + K * K; return signal.lfilter([1, -2, 1], [1, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0], x)
+
+
+def loudness(x):
+    y = kweight(x); b = int(.4 * SR); h = b // 4; c = np.cumsum(np.pad((y ** 2).sum(0), (1, 0))); i = np.arange(0, max(1, y.shape[1] - b), h); p = (c[np.minimum(i + b, y.shape[1])] - c[i]) / b; p = p[p > 10 ** ((-60 + .691) / 10)]
+    if not len(p): return -60.
+    p = p[p > p.mean() * .1]; return float(-.691 + 10 * np.log10(p.mean()))
+
+
+def limit(x, ceil=.86, look=.004, rel=.12):
+    pk = np.abs(x).max(0); L = int(look * SR)
+    pk = nd.maximum_filter1d(pk, 2 * L + 1); g = np.minimum(1, ceil / np.maximum(pk, 1e-9)); st = 32; gs = g[::st].copy(); a = np.exp(-st / (rel * SR))
+    for i in range(1, len(gs)): gs[i] = min(gs[i], 1 - (1 - gs[i - 1]) * a)
+    g2 = np.interp(np.arange(len(g)), np.arange(len(gs)) * st, gs); g2 = nd.uniform_filter1d(np.minimum(g, g2), L); return x * g2
+
+
+def master(x, target, T):
+    x = signal.sosfilt(signal.butter(2, 32, 'hp', fs=SR, output='sos'), x); lap = x[:, int(T * SR):int(2 * T * SR)]
+    # gentle bus compression so that loud chords do not jump out of a phone speaker
+    env = np.sqrt(signal.sosfiltfilt(signal.butter(1, 3, 'lp', fs=SR, output='sos'), (x ** 2).mean(0)).clip(1e-9)); ref = np.sqrt((lap ** 2).mean()) * 1.25; g = np.where(env > ref, (env / ref) ** -.38, 1.); x = x * g
+    x = x * 10 ** ((target - loudness(x[:, int(T * SR):int(2 * T * SR)])) / 20); return limit(np.tanh(x * 1.02) / 1.02 if np.abs(x).max() > 1.6 else x)
+
+
+PRE, POST = .1, .2
+
+
 def looped(x, T):
     """cut one lap out of the second pass, with a cross-faded seam and margins on both sides"""
     a, b = int(round(T * SR)), int(round(2 * T * SR)); f = int(.04 * SR); y = x[:, a:b].copy(); w = np.linspace(0, 1, f) ; y[:, -f:] = y[:, -f:] * np.sqrt(1 - w) + x[:, a - f:a] * np.sqrt(w); p, q = int(PRE * SR), int(POST * SR); return np.concatenate([y[:, -p:], y, y[:, :q]], 1)

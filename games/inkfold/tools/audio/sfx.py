@@ -527,6 +527,110 @@ def _(i): d = 1.05; return verb(mix((filt(N(d), 2600, 9500) * bell(d, .12, .5, 1
 def _(i): d = .85; t = T(d); k = np.arange(0, len(t) + 4400, 2200); w = np.interp(np.arange(len(t)), k, R.random(len(k))); f = 78 + 46 * np.sin(2 * np.pi * 2.1 * t + .6) + 60 * w; return filt(signal.sawtooth(2 * np.pi * np.cumsum(f) / SR) * (.25 + .75 * w ** 1.5), 90, 620, 1) * bell(d, .4, .8, 1.) + filt(N(d), 150, 700) * w * bell(d, .5, 1., 1.) * .3
 
 
+# ---- jumping, water, playthings ----
+@fx('jump', -10, 3)   # a springy page corner
+def _(i): v = var(i, .07); return mix((tone(.13, 250 * v, 610 * v, .05, end=.1, shape='tri'), .75), (swish(.15, 700 * v, 2600 * v, .7, bell(.15, .3)), .55), (rustle(.09, 600, 1800, 7000), .35))
+
+
+@fx('stroke', -13, 3)   # an arm pulled through water
+def _(i): v = var(i, .1); return mix((swish(.34, 380 * v, 900 * v, .9, bell(.34, .35), mid=1500 * v), 1.), *[(tone(.07, R.uniform(300, 620), R.uniform(700, 1300), .02, end=.05), .3, .06 + R.random() * .2) for _ in range(4)])
+
+
+@fx('boing', -4, 2)   # a fat mushroom gives way and springs back
+def _(i): v = var(i, .1); d = .55; t = T(d); f = (150 + 240 * (1 - np.exp(-t / .12))) * v * 2 ** (.42 * np.exp(-t / .2) * np.sin(2 * np.pi * 17 * t)); y = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR, .5) * ad(d, .004, .16); return verb(mix((filt(y, 120, 3400, 1), 1.), (tone(.14, 210 * v, 90, .04), .8), (card(1, 140, .7), .35)), .1, .5, .12)
+
+
+@fx('ting', -5, 2)   # a pick on a rock full of coins; the game raises its pitch from blow to blow
+def _(i): v = var(i, .012); return mix((modes(.42, [f * v for f in (1046.5, 2093, 3140, 4186, 6270)], (.13, .12, .08, .05, .03), (.5, 1, .55, .4, .22)), .75), (filt(N(.018), 1800, 10000) * ad(.018, .0003, .004), .8), (tone(.08, 230, 110, .022, curve=.012), .7), (modes(.2, (5274, 7040), (.05, .035)), .25, .03))
+
+
+@fx('buzz', -11, 3)   # a cross swarm
+def _(i): v = var(i, .1); d = .46; t = T(d); y = sum(signal.sawtooth(2 * np.pi * np.cumsum((198 + 17 * k + 9 * np.sin(2 * np.pi * (5 + k) * t + k)) * v) / SR) for k in range(4)); return filt(y, 260, 3000, 1) * bell(d, .45, .8, .9) * (.7 + .3 * np.sin(2 * np.pi * 13 * t))
+
+
+@fx('sting', -7)
+def _(i): return mix((tone(.09, 2500, 800, .03, end=.07, shape='tri'), .7), (filt(N(.03), 2500, 10000) * ad(.03, .0004, .007), .8), (card(1, 200, .6), .5))
+
+
+@fx('burst', -3, 2)   # a balloon
+def _(i): v = var(i, .12); return verb(mix((filt(N(.05), 900, 9000) * ad(.05, .0002, .009), 1.4), (tone(.11, 620 * v, 180 * v, .025, curve=.012), 1.), (swish(.12, 3000, 900, .8, ad(.12, .002, .03)), .4)), .12, .5, .15)
+
+
+@fx('chimes', -13)   # something light is drifting by on the wind
+def _(i): return verb(mix((swish(1.5, 500, 900, .8, bell(1.5, .45), mid=1500), .5), (gm(14, [(t, .8, p, v) for t, p, v in ((.1, 86, 60), (.28, 93, 52), (.45, 90, 58), (.7, 98, 46), (.86, 95, 50), (1.12, 102, 40))], 2.2), .7)), .35, 1.8, .7)
+
+
+@fx('fuse', -10)
+def _(i): d = 1.1; return mix((filt(N(d), 3200, 11000) * bell(d, .8, .35, .4), .8), (rustle(d, 1700, 3000, 10000, bell(d, .85, .4, .4)), .9), (tone(d, 700, 1500, 9., end=d) * .05, .5))
+
+
+@fx('rocket', -7, 2)   # up it goes, whistling
+def _(i): v = var(i, .13); d = .62; return mix((tone(d, 780 * v, 2500 * v, .5, a=.02, end=d * .95, vib=.35, vr=22), .4), (swish(d, 900, 4200, .7, bell(d, .5, .7, 1.2)), .8), (filt(N(.06), 300, 3000) * ad(.06, .001, .014), .9))
+
+
+@fx('sky', 0, 2)   # and bursts into sparks
+def _(i): return verb(mix((tone(.5, 110, 36, .12, curve=.04), 1.2), (filt(N(.22), 150, 2600) * ad(.22, .0006, .045), 1.), *[(filt(N(.014), 2600 * (1 + R.random()), 11000) * ad(.014, .0003, .003), R.uniform(.25, .8), .16 + R.random() ** .8 * .8) for _ in range(46)]), .3, 1.9, .8)
+
+
+@fx('cannon', 2)
+def _(i): return drive(verb(mix((tone(.6, 120, 32, .15, curve=.03), 1.5), (filt(N(.35), 90, 1700) * ad(.35, .0008, .07), 1.2), (modes(.6, (196, 311, 467, 740), (.16, .12, .08, .05)), .4), (swish(.6, 2600, 500, .9, ad(.6, .02, .16)), .55, .05)), .25, 1.6, .7), 1.5)
+
+
+@fx('roll', -15, 3)   # a wad of paper, or snow, being pushed along
+def _(i): v = var(i, .12); return mix((rustle(.26, 1300, 500 * v, 3600, bell(.26, .5)), .9), (filt(N(.26), 120, 700) * bell(.26, .5), .7))
+
+
+@fx('bowl', 0, 2)   # the ball runs somebody over
+def _(i): v = var(i, .12); return drive(mix((card(1, 120 * v, 1.4), 1.2), (wood(1.5 * v, .14, 1.2), .8, .01), (tone(.2, 160, 50, .05), 1.)), 1.6)
+
+
+@fx('giggle', -6, 3)   # somebody small is pleased with themselves
+def _(i):
+    v = var(i, .13); y = []
+    for k, (at, f) in enumerate(((0, 1), (.1, 1.26), (.2, 1.5), (.3, 1.34), (.41, 1.68))): t = T(.085); g = 520 * v * f * (1 + .25 * t / .085); s = signal.sawtooth(2 * np.pi * np.cumsum(g * np.ones(len(t))) / SR, .5) * .7 + np.sin(4 * np.pi * np.cumsum(g * np.ones(len(t))) / SR) * .5; y += [(filt(s, 300, 4200, 1) * bell(.085, .35, .7, 1.2), 1, at), (filt(N(.04), 2500, 7000) * bell(.04, .3), .08, at)]
+    return verb(mix(*y), .14, .7, .2)
+
+
+@fx('found', -1)   # caught you!
+def _(i): return verb(mix((gm(8, [(0, .3, 84, 88), (.09, .3, 88, 88), (.18, .3, 91, 92), (.27, .9, 96, 104)], 1.7), 1.), (gm(9, [(.27, .9, 84, 70), (.27, .9, 91, 66)], 1.7), .4), (rustle(.3, 700, 2500, 9000), .2)), .24, 1.4, .5)
+
+
+@fx('wish', -2)   # a star comes down
+def _(i): return verb(mix((gm(8, [(k * .05, .5, p, 92 - k * 2) for k, p in enumerate((108, 105, 103, 100, 98, 96, 93, 91, 88, 86, 84))], 2.4), .9), (swish(1.1, 7000, 1500, .5, bell(1.1, .3)), .45), (gm(48, [(.5, 1.2, 72, 60), (.5, 1.2, 79, 60), (.5, 1.2, 84, 58)], 2.4), .35)), .35, 2.2, 1.)
+
+
+@fx('dig', -4, 3)   # a spade in soft ground
+def _(i): v = var(i, .1); return mix((filt(N(.16), 250 * v, 2600 * v) * bell(.16, .25, .6, 1.4), 1.1), (tone(.12, 150 * v, 62, .035), .9, .02), *grains(11, .24, 700, 5200, .5, 1.1))
+
+
+@fx('grow', -1)
+def _(i): return verb(mix((tone(.7, 130, 520, .5, a=.02, end=.6, shape='tri', vib=.5, vr=9), .8), (gm(47, [(0, .2, 38, 70), (.16, .2, 41, 84), (.32, .2, 45, 98), (.48, .7, 50, 116)], 1.5), 1.), (gm(61, [(.48, .6, 62, 100), (.48, .6, 69, 96), (.48, .6, 74, 96)], 1.5), .55)), .2, 1.3, .5)
+
+
+@fx('shrink', -5)
+def _(i): return verb(mix((tone(.55, 620, 150, .4, a=.01, end=.5, shape='tri', vib=.7, vr=12), .9), (rustle(.4, 700, 1200, 5000), .3)), .14, .8, .25)
+
+
+@fx('stomp', -1, 2)
+def _(i): return drive(mix((tone(.34, 92, 34, .09, curve=.03), 1.4), (filt(N(.16), 90, 900) * ad(.16, .001, .035), 1.), *grains(9, .22, 400, 2600, .5)), 1.4)
+
+
+@fx('yip', -5, 3)   # a small fox
+def _(i): v = var(i, .1); d = .16; f = 560 * v * (1 + .75 * np.sin(np.pi * np.clip(T(d) / .13, 0, 1))); y = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR); return verb(mix((filt(y, 500, 1500, 1) * ad(d, .006, .06), 1.), (filt(y, 1900, 3400, 1) * ad(d, .006, .045), .7), (filt(N(d), 1500, 5000) * ad(d, .004, .03), .25)), .1, .5, .1)
+
+
+@fx('plop', -7, 3)   # a bobber, a frog, a stone
+def _(i): v = var(i, .15); return mix((tone(.13, 300 * v, 980 * v, .035, end=.09), 1.), (filt(N(.09), 600, 3600) * ad(.09, .002, .02), .5), (tone(.08, 700 * v, 1500 * v, .02, end=.05), .4, .07))
+
+
+@fx('cast', -8)
+def _(i): return mix((swish(.32, 900, 3800, .6, bell(.32, .6)), 1.), *[(filt(N(.006), 2500, 8000) * ad(.006, .0002, .0015), .5, .1 + k * .022) for k in range(12)])
+
+
+@fx('reel', -11, 2)
+def _(i): return mix(*[(modes(.03, (2100 * var(i), 3300, 5100), (.006, .005, .003)), .8 + .2 * (k % 2), k * .034) for k in range(9)])
+
+
 def level(x):
     """loudest 60 ms, weighted like the ear"""
     y = kweight(np.pad(x, 2000)[None])[0]; n = int(.06 * SR); c = np.cumsum(np.pad(y ** 2, (1, 0))); return 10 * np.log10(((c[n:] - c[:-n]) / n).max() + 1e-12)
