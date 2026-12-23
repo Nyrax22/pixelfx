@@ -1,9 +1,9 @@
 #!/bin/bash
 # run.sh [touch|ui|floors|homes|thrill|bots|spray ...]   nothing = everything. Four browsers at a time; a group takes about a minute.
-# touch: real fingers on five screens.  ui: names, sound, mouse, every button on 24 screen shapes, keyboard, Poki SDK order, context loss, saves and gifts, no WebGL.  floors: what the generator makes, holes in the walls, far fires and the helicopter
+# touch: real fingers on five screens.  ui: names, sound, mouse, every button on 24 screen shapes, keyboard, Poki SDK order, context loss, what is kept between runs and what is not, no WebGL.  floors: what the generator makes, holes in the walls, far fires and the helicopter
 # homes: the axe, every locked door in every building, what waits behind it and the way out again
 # thrill: waves, the horde on your heels, the last stand, the falling floor, the lift, the boiler, the stampede, hands through doors
-# bots: a first-time player who goes on from the last safe room must be able to finish every building.  spray: holding the trigger and walking on must not
+# bots: a first-time player who starts every run from the top must be able to finish every building.  spray: holding the trigger and walking on must not
 cd "$(dirname "$0")"; mkdir -p shots; export NODE_PATH=${NODE_PATH:-$(npm root -g)} FAST=1; T=$(mktemp -d); G=${*:-touch ui floors homes thrill bots spray}
 J=(); j() { J+=("$*"); }
 for g in $G; do case $g in
