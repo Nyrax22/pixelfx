@@ -46,6 +46,9 @@ void main(){
   vK = 0.0; vF = uFold;
 #ifdef SURF
   vD = vec3(mod(aloc.y, 32.0), floor(aloc.y / 32.0), aloc.w / 255.0); vL = vec4(p, aloc.z / 255.0);
+#ifdef SKIN
+  vL.xyz *= 1.9; vD.z *= 0.62; // fur and feathers are finer than bark and stone
+#endif
 #endif
 #ifdef TOP
 #elif defined(RAWCOL)

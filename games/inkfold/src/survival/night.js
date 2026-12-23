@@ -13,7 +13,7 @@ import { TAU, clamp, damp, easeOutBack, hashStr, rng } from '../core/math.js';
 const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), LIGHT = { S: 0xffd23a, A: 0xc79aff, B: 0x7cc4ff, C: 0xfff0c0 };
 // What becomes of the night's foes as the days go by. tone tints them, c glows at their feet. fuse: how many burst when they fall. keen: how many hardly rest between two blows.
 export const STAGES = [
-  { from: 1, n: ['평범한', 'Plain'], d: ['아직은 종이와 잉크일 뿐입니다.', 'Only paper and ink, for now.'], fuse: 0, keen: 0, c: 0 },
+  { from: 1, n: ['평범한', 'Plain'], d: ['이제 막 잉크에 물들기 시작한 것들입니다.', 'The ink has only just begun to stain them.'], fuse: 0, keen: 0, c: 0 },
   { from: 4, n: ['물든', 'Stained'], d: ['더 크고 빠릅니다. 몇몇은 쓰러지며 터집니다.', 'Bigger and faster. Some burst when they fall.'], tone: [0.82, 0.68, 1.24], c: 0x9a5ae0, fuse: 0.14, keen: 0 },
   { from: 8, n: ['사나운', 'Savage'], d: ['한꺼번에 덤비고, 더 자주 터집니다.', 'They come at you together, and burst more often.'], tone: [1.34, 0.64, 0.56], c: 0xff5a3a, fuse: 0.24, keen: 0 },
   { from: 13, n: ['악몽의', 'Nightmare'], d: ['눈이 붉은 놈은 쉬지 않고 덤빕니다.', 'The red-eyed ones never stop to rest.'], tone: [0.58, 0.42, 1.02], c: 0x6a2ae0, fuse: 0.28, keen: 0.25 },
@@ -88,7 +88,7 @@ const more = {
   },
   wave(b) {
     const g = this.g, h = g.hero, sv = this.sv, day = sv.day + (sv.vol - 1) * 12, lv = this.raidLv(), I = this, ev = this.ev, giant = ev === 'giant'; this.level.updateFlow(h.x, h.z, 36); let l = RAID.filter((q) => q[2] <= day && q[2] > day - 16); if (ev === 'pack') { l = l.filter((q) => q[0].startsWith('wolf')); if (!l.length) l = RAID.filter((q) => q[0] === (day > 12 ? 'wolfIce' : 'wolf')); } if (giant) l = l.filter((q) => ENEMIES[q[0]].hp > 40);
-    const out = []; let left = b * (ev === 'pack' ? 0.86 : 1); const take = (q) => { left -= q[1] * (giant ? 3.2 : 1); out.push(q[0]); }; const fresh = ev || day < 2 ? [] : l.filter((q) => q[2] === day); for (const q of this.bossNight ? fresh.slice(this.waves.length % 2, (this.waves.length % 2) + 1) : fresh) if (left > q[1]) take(q); // whoever is new tonight is in every wave, by turns when a chief comes too
+    const out = []; let left = b * (ev === 'pack' ? 0.86 : 1); const take = (q) => { left -= q[1] * (giant ? 3.2 : 1); for (let i = ENEMIES[q[0]].swarm ? 3 : 1; i--; ) out.push(q[0]); }; const fresh = ev || day < 2 ? [] : l.filter((q) => q[2] === day); for (const q of this.bossNight ? fresh.slice(this.waves.length % 2, (this.waves.length % 2) + 1) : fresh) if (left > q[1]) take(q); // whoever is new tonight is in every wave, by turns when a chief comes too
     for (let i = 0; i < 40 && left > 0.6 && out.length + this.mobs.size < 12; i++) { const q = l[Math.floor(R() * l.length)]; if (q[1] * (giant ? 3.2 : 1) > left + (giant ? 2 : 0.6)) continue; take(q); } if (day === 1 && !this.waves.length) out.push('+slime'); /* the first night ends with one in a paper shell */ if (ev === 'gold') for (let i = 0; i < 1 + (R() < 0.6 ? 1 : 0); i++) out.push('slimeGold'); const up = 1 + Math.max(0, left) * 0.03; g.sfx('gust'); g.audio?.fight?.(true);
     const dirs = day > 1 && out.length > 4 ? 2 : 1, camp = [];
     g.run_((function* () {

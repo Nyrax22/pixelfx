@@ -26,5 +26,5 @@ export const GOALS = [
   { id: 'guard3', n: ['수호자 셋', 'Three guardians'], x: ['조각 다섯을 모으면 왕좌의 문이 열립니다.', 'Five pieces open the way to the throne.'], v: (I) => [Object.keys(I.sv.guard).length, 3], at: (I) => I.poi((p) => p.t === 'altar' && !I.sv.guard[p.n]), gold: 150, xp: 240 },
   { id: 'press', n: ['인쇄기 세우기', 'Build a printing press'], x: ['종이로 글귀를 직접 찍을 수 있습니다.', 'Prints verses from paper.'], v: (I) => [I.count('press') || I.sv.made.press || 0, 1], xp: 200 },
   { id: 'guard5', n: ['다섯 수호자', 'All five guardians'], x: ['남은 수호자를 찾아 표지를 완성하세요.', 'Find the rest and complete the cover.'], v: (I) => [Object.keys(I.sv.guard).length, 5], at: (I) => I.poi((p) => p.t === 'altar' && !I.sv.guard[p.n]), gold: 300, xp: 500 },
-  { id: 'king', n: ['납작왕의 왕좌', 'Throne of the Flat King'], x: ['활자의 폐허에서 왕과 겨루세요.', 'Face the King in the ruins of type.'], v: (I) => [I.sv.won || 0, 1], at: (I) => I.poi((p) => p.t === 'throne'), hint: 'king', xp: 1500 },
+  { id: 'king', n: ['먹빛 왕의 왕좌', 'Throne of the Ink King'], x: ['활자의 폐허에서 왕과 겨루세요.', 'Face the King in the ruins of type.'], v: (I) => [I.sv.won || 0, 1], at: (I) => I.poi((p) => p.t === 'throne'), hint: 'king', xp: 1500 },
 ];

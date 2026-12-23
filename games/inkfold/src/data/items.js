@@ -9,7 +9,7 @@ export const BASES = {
   staff1: { k: 'w', cls: 'staff', t: 1, m: 'g_staff', n: ['만년필 지팡이', 'Fountain-pen Staff'] }, staff2: { k: 'w', cls: 'staff', t: 6, m: 'g_staff', n: ['깃펜 지팡이', 'Quill Staff'] }, staff3: { k: 'w', cls: 'staff', t: 12, m: 'g_sk_staff', n: ['뼈촉 지팡이', 'Bone-nib Staff'] }, staff4: { k: 'w', cls: 'staff', t: 18, m: 'g_staff', s: 1.1, n: ['교정자의 지팡이', "Proofreader's Staff"] },
   axe1: { k: 'w', cls: 'axe', t: 1, m: 'g_axe2', n: ['벌목 도끼', 'Lumber Axe'] }, axe2: { k: 'w', cls: 'axe', t: 6, m: 'g_axe2', n: ['재단기 도끼', 'Guillotine Axe'] }, axe3: { k: 'w', cls: 'axe', t: 12, m: 'g_sk_axe', s: 1.25, n: ['갈비뼈 도끼', 'Ribcage Axe'] }, axe4: { k: 'w', cls: 'axe', t: 18, m: 'g_axe2', s: 1.12, n: ['산맥 도끼', 'Ridgeline Axe'] },
   coat1: { k: 'a', c: '#a8743f', t: 1, ic: 'coat', n: ['골판지 갑옷', 'Cardboard Mail'], d: 1, h: 1 }, coat2: { k: 'a', c: '#c8564a', t: 1, ic: 'cloak', n: ['포장지 외투', 'Wrapping-paper Coat'], d: 0.7, h: 1.35 }, coat3: { k: 'a', c: '#3f6fa0', t: 8, ic: 'coat', n: ['책갑 갑옷', 'Slipcase Plate'], d: 1.25, h: 0.9 }, coat4: { k: 'a', c: '#4f9aa0', t: 8, ic: 'cloak', n: ['유산지 망토', 'Glassine Cloak'], d: 0.7, h: 1.3 }, coat5: { k: 'a', c: '#7a3f22', t: 16, ic: 'coat', n: ['가죽 장정 갑옷', 'Leather-bound Plate'], d: 1.3, h: 1.05 }, coat6: { k: 'a', c: '#c98a1a', t: 16, ic: 'cloak', n: ['금실 머리띠 망토', 'Headband Mantle'], d: 0.85, h: 1.4 },
-  pin: { k: 'c', ic: 'pin', c: '#c8434a', t: 1, m0: 'atk', n: ['압정 반지', 'Pushpin Ring'] }, clip: { k: 'c', ic: 'clip', c: '#6a7a8a', t: 1, m0: 'crit', n: ['클립 귀걸이', 'Paperclip Earring'] }, bell: { k: 'c', ic: 'bell', c: '#d79a1a', t: 1, m0: 'hp', n: ['리본 방울', 'Ribbon Bell'] }, well: { k: 'c', ic: 'ink', c: '#4b3c86', t: 4, m0: 'ultRe', n: ['작은 잉크병', 'Pocket Inkwell'] }, lens: { k: 'c', ic: 'lens', c: '#2f86b8', t: 6, m0: 'critDmg', n: ['돋보기 펜던트', 'Magnifier Pendant'] }, rule: { k: 'c', ic: 'edge', c: '#4f8a4a', t: 6, m0: 'giant', n: ['삼각자 부적', 'Set-square Charm'] }, stamp: { k: 'c', ic: 'stamp', c: '#d0643a', t: 6, m0: 'slam', n: ['우표 부적', 'Postage Charm'] }, hour: { k: 'c', ic: 'hour', c: '#a8743f', t: 10, m0: 'cdr', n: ['모래시계 핀', 'Hourglass Pin'] }, wing: { k: 'c', ic: 'wing', c: '#d0709a', t: 10, m0: 'spd', n: ['종이학 깃털', 'Crane Feather'] },
+  pin: { k: 'c', ic: 'pin', c: '#c8434a', t: 1, m0: 'atk', n: ['압정 반지', 'Pushpin Ring'] }, clip: { k: 'c', ic: 'clip', c: '#6a7a8a', t: 1, m0: 'crit', n: ['클립 귀걸이', 'Paperclip Earring'] }, bell: { k: 'c', ic: 'bell', c: '#d79a1a', t: 1, m0: 'hp', n: ['리본 방울', 'Ribbon Bell'] }, well: { k: 'c', ic: 'ink', c: '#4b3c86', t: 4, m0: 'ultRe', n: ['작은 잉크병', 'Pocket Inkwell'] }, lens: { k: 'c', ic: 'lens', c: '#2f86b8', t: 6, m0: 'critDmg', n: ['돋보기 펜던트', 'Magnifier Pendant'] }, rule: { k: 'c', ic: 'edge', c: '#4f8a4a', t: 6, m0: 'giant', n: ['삼각자 부적', 'Set-square Charm'] }, stamp: { k: 'c', ic: 'stamp', c: '#d0643a', t: 6, m0: 'slam', n: ['우표 부적', 'Postage Charm'] }, hour: { k: 'c', ic: 'hour', c: '#a8743f', t: 10, m0: 'cdr', n: ['모래시계 핀', 'Hourglass Pin'] }, wing: { k: 'c', ic: 'wing', c: '#d0709a', t: 10, m0: 'spd', n: ['두루미 깃털', 'Crane Plume'] },
 };
 // stat: [name, step per item level, base, percent?]
 export const STATS = {
@@ -23,13 +23,13 @@ export const POWERS = {
   // Only on one-of-a-kind pieces (u). What they do is in combat/powers.js.
   jelly: { u: 1, n: ['젤리 파편', 'Jelly Burst'], d: ['적을 쓰러뜨리면 젤리가 터져 둘레의 적에게 공격력 90% 피해를 주고 느리게 합니다.', 'A kill bursts into jelly: 90% attack to everyone near, and it slows them.'] },
   hunt: { u: 1, n: ['사냥의 열기', 'Heat of the Hunt'], d: ['적을 쓰러뜨리면 5초 동안 공격이 25%, 이동이 15% 빨라집니다.', 'After a kill you strike 25% and run 15% faster for 5 s.'] },
-  crate: { u: 1, n: ['상자 속으로', 'Into the Crate'], d: ['1초 넘게 가만히 서 있으면 상자가 몸을 감싸 받는 피해가 절반이 됩니다.', 'Stand still for a second and a crate closes round you: half damage.'] },
+  crate: { u: 1, n: ['바위가 되어', 'Still as Stone'], d: ['1초 넘게 가만히 서 있으면 이끼 낀 바위가 몸을 감싸 받는 피해가 절반이 됩니다.', 'Stand still for a second and mossy rock closes round you: half damage.'] },
   bones: { u: 1, n: ['뼛조각 추적', 'Seeking Bones'], d: ['치명타가 나면 뼛조각 둘이 적을 쫓아갑니다(공격력 45%).', 'Critical hits send two bone shards after your foes (45% attack).'] },
   leap: { u: 1, n: ['천 번의 도약', 'A Thousand Leaps'], d: ['회피를 마친 자리에 충격파가 터집니다(공격력 130%).', 'Every dodge ends in a shockwave (130% attack).'] },
   rime: { u: 1, n: ['겨울 숨결', 'Winter Breath'], d: ['공격이 적을 느리게 합니다. 느려진 적에게는 피해가 25% 늘어납니다.', 'Your blows slow foes. Slowed foes take 25% more damage.'] },
   black: { u: 1, n: ['검은 행간', 'Between the Lines'], d: ['공중에 있거나 막 내려섰을 때 받는 피해가 절반이고, 주는 피해가 25% 늘어납니다.', 'In the air and just after landing you take half and deal 25% more damage.'] },
   stone: { u: 1, n: ['돌 껍질', 'Shell of Stone'], d: ['내려찍으면 돌 껍질이 5초 동안 최대 체력의 20%만큼 피해를 막습니다.', 'A slam wraps you in stone that takes damage worth 20% of your health, for 5 s.'] },
-  flock: { u: 1, n: ['종이학 떼', 'Flock of Cranes'], d: ['점프하면 종이학 다섯이 날아올라 적을 쫓습니다(각 공격력 60%, 3초마다).', 'A jump sends five paper cranes after your foes (60% attack each, every 3 s).'] },
+  flock: { u: 1, n: ['깃털 바람', 'Feather Wind'], d: ['점프하면 깃털 다섯이 날아올라 적을 쫓습니다(각 공격력 60%, 3초마다).', 'A jump sends five feathers after your foes (60% attack each, every 3 s).'] },
   quote: { u: 1, n: ['되풀이 인용', 'Double Quote'], d: ['기술을 쓰면 4초 동안 모든 공격이 한 번 더 들어갑니다(40%).', 'After a skill, every blow lands a second time for 4 s (40%).'] },
   quake: { u: 1, n: ['산의 대답', 'The Mountain Answers'], d: ['맞으면 바위가 솟아 둘레의 적을 띄우고 기절시킵니다(8초마다).', 'When you are hit, rocks burst up, throwing and stunning everyone near (every 8 s).'] },
   ember: { u: 1, n: ['불타는 쪽수', 'Burning Pages'], d: ['회피한 길에 불길이 3초 동안 남아 적을 태웁니다.', 'Your dodge leaves a trail of fire for 3 s.'] },
@@ -56,19 +56,19 @@ export function rollItem(l, { luck = 0, r, k, cls, b, g } = {}) {
 const each = (n) => ({ sword: 'sword' + n, bow: 'bow' + n, staff: 'staff' + n, axe: 'axe' + n });
 export const UNIQ = {
   jelly: { by: 'slime', b: 'bell', ic: 'drop', c: '#4b7fd0', n: ['왕방울의 심장', 'Heart of King Blob'], a: ['hp', 'cdr', 'gold'] },
-  hunt: { by: 'wolf', b: each(3), tint: 0xff8a70, n: ['붉은 갈기의 송곳니', "Redmane's Fang"], a: ['atk', 'crit', 'leech'] },
-  crate: { by: 'golem', b: 'coat3', ic: 'coat', c: '#b8763a', n: ['걸어 다니는 상자', 'The Walking Crate'], a: ['hp', 'def', 'gold'] },
+  hunt: { by: 'wolfGrey', b: each(3), tint: 0xc8d0dc, n: ['잿빛 갈기의 송곳니', "Greymane's Fang"], a: ['atk', 'crit', 'leech'] },
+  crate: { by: 'golem', b: 'coat3', ic: 'coat', c: '#b8763a', n: ['바위산의 이끼 갑옷', 'Moss Coat of the Crag'], a: ['hp', 'def', 'gold'] },
   bones: { by: 'skWarrior', b: each(3), tint: 0xfff0cc, n: ['뼈 장군의 지휘봉', "The Bone General's Baton"], a: ['crit', 'critDmg', 'giant'] },
-  leap: { by: 'frog', b: 'wing', ic: 'boot', c: '#4f9a4c', n: ['천 번 접힌 다리', 'Thousand-fold Legs'], a: ['spd', 'atk', 'slam'] },
+  leap: { by: 'frog', b: 'wing', ic: 'boot', c: '#4f9a4c', n: ['늪의 뒷다리', 'Legs of the Marsh'], a: ['spd', 'atk', 'slam'] },
   rime: { by: 'wolfIce', b: each(3), tint: 0x9fd8ff, n: ['겨울 이빨', 'Wintertooth'], a: ['atk', 'critDmg', 'cdr'] },
   black: { by: 'soldierBlack', b: 'coat4', ic: 'cloak', c: '#3a3560', n: ['검은 근위대의 망토', 'Cloak of the Black Guard'], a: ['def', 'spd', 'ultRe'] },
   stone: { by: 'golemRock', b: 'coat5', ic: 'shield', c: '#7a7078', n: ['산을 진 등껍질', "The Mountain-bearer's Shell"], a: ['hp', 'def', 'tough'] },
   flock: { by: 'craneQueen', b: 'wing', ic: 'wing', c: '#d0609a', n: ['여왕의 깃', "The Queen's Feather"], a: ['ultRe', 'spd', 'atk'] },
   quote: { by: 'librarian', b: 'lens', ic: 'book', c: '#6a4aa0', n: ['사서의 인용문', "The Librarian's Quotation"], a: ['cdr', 'crit', 'atk'] },
   quake: { by: 'mountain', b: 'coat5', ic: 'quake', c: '#8a6a4a', n: ['움직이는 산의 가슴판', 'Breastplate of the Walking Mountain'], a: ['def', 'hp', 'spd'] },
-  ember: { by: 'emberBloom', b: each(4), tint: 0xffa050, n: ['불타는 목차', 'The Burning Index'], a: ['atk', 'critDmg', 'leech'] },
-  pull: { by: 'frogKing', b: 'rule', ic: 'grab', c: '#3f8a5a', n: ['천 겹 개구리의 혀', "The Thousandfold Frog's Tongue"], a: ['atk', 'hp', 'gold'] },
-  crown: { by: 'king', b: 'stamp', ic: 'crown', c: '#d79a1a', n: ['납작왕의 왕관', "The Flat King's Crown"], a: ['slam', 'crit', 'ultRe'] },
+  ember: { by: 'emberBloom', b: each(4), tint: 0xffa050, n: ['불타는 입의 가시', 'Thorn of the Burning Maw'], a: ['atk', 'critDmg', 'leech'] },
+  pull: { by: 'frogKing', b: 'rule', ic: 'grab', c: '#3f8a5a', n: ['천 년 두꺼비의 혀', "The Thousand-Year Toad's Tongue"], a: ['atk', 'hp', 'gold'] },
+  crown: { by: 'king', b: 'stamp', ic: 'crown', c: '#d79a1a', n: ['먹빛 왕의 왕관', "The Ink King's Crown"], a: ['slam', 'crit', 'ultRe'] },
 };
 export const uniqOf = (by) => Object.keys(UNIQ).find((k) => UNIQ[k].by === by);
 // cls: weapon classes that may be asked for, the first one counts.
