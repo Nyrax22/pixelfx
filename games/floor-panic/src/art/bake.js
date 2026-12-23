@@ -1,10 +1,10 @@
 'use strict';
 // Renders every sprite once and packs them into one deflated blob for the game (art.js).
-const fs=require('fs'),zlib=require('zlib'),H=require('./human.js'),{render,crop,PRIO,sheet}=H,P=require('./player.js'),{T,build}=require('./types.js'),N=require('./npc.js'),PR=require('./props.js');
+const fs=require('fs'),zlib=require('zlib'),H=require('./human.js'),{render,crop,PRIO,sheet}=H,P=require('./player.js'),{T,build}=require('./types.js'),N=require('./npc.js'),DG=require('./dog.js'),PR=require('./props.js');
 const WT=require('worker_threads'),t0=Date.now(),W=4;let groups={},A=[],NN=[],total=0;
 const ONLY=WT.isMainThread?null:new Set(WT.workerData.only);const want=g=>ONLY&&ONLY.has(g);
 const path=require('path'),CD=path.join(require('os').tmpdir(),'floor-panic-art'),src=q=>fs.readFileSync(path.join(__dirname,q+'.js')),HS={};
-const keep=n=>{const k=n[0]==='p'&&(n==='pl'||n==='pd'||n==='px'||n.startsWith('pu_'))?'player guns kit tex':n.startsWith('props')?'props items ruins homes kit zed guns tex player':N.NPC[n]?'npc player zed guns kit tex':'zed types types2';if(!HS[k]){const h=require('crypto').createHash('sha1');for(const q of ['bake','sdf','human',...k.split(' ')])h.update(src(q));HS[k]=h.digest('hex').slice(0,16)}return path.join(CD,n+'-'+HS[k])};
+const keep=n=>{const k=n[0]==='p'&&(n==='pl'||n==='pd'||n==='px'||n.startsWith('pu_'))?'player guns kit tex':n.startsWith('props')?'props items ruins homes kit zed guns tex player':N.NPC[n]?'npc player zed guns kit tex':n==='dog'?'dog zed':'zed types types2';if(!HS[k]){const h=require('crypto').createHash('sha1');for(const q of ['bake','sdf','human',...k.split(' ')])h.update(src(q));HS[k]=h.digest('hex').slice(0,16)}return path.join(CD,n+'-'+HS[k])};
 const ALL=[];// filled below: [name, cost, fn]
 const job=(n,cost,fn)=>ALL.push([n,cost,fn]);
 const add=(g,f,x={})=>{groups[g].fr.push([f.w,f.h,f.ox,f.oy,...(x.e||[])]);A.push(f.a);NN.push(x.flat?new Uint8Array(f.n.length):f.n);total+=f.w*f.h;return groups[g].fr.length-1};
@@ -38,6 +38,7 @@ job('px',9,()=>{grp('px');groups.px.an.chop=[0,6];for(let i=0;i<6;i++)add('px',s
 for(const id in T)job(id,Object.values(T[id].an).reduce((s,a)=>s+a[0],0)*(id==='queen'?5:id==='bteddy'?3:id==='rat'||id==='mouse'||id==='larva'||id==='egg'?.4:id==='boss'||id==='king'||id==='zero'?2.4:id==='brute'||id==='bloat'?1.5:1),()=>{grp(id);const an=T[id].an;for(const a in an){const n=an[a][0];groups[id].an[a]=[groups[id].fr.length,n];
  for(let i=0;i<n;i++){const m=build(id,a,i),sc=T[id].sc||2,f=shot(m,{w:240,h:230,ox:120,oy:a==='ceil'?80:185,sc}),k=m.marks||{},e=[];for(const q of ['eye','eye2'])if(k[q])e.push(Math.round(k[q][0]*sc),Math.round(-k[q][1]*sc));add(id,f,{e})}}});
 for(const id in N.NPC)job(id,8,()=>{grp(id,{pal:slim(N.NPC[id].pal)});const an=N.NPC[id].an;for(const a in an){const n=an[a][0];groups[id].an[a]=[groups[id].fr.length,n];for(let i=0;i<n;i++)add(id,shot(N.build(id,a,i),{w:120,ox:60}))}});
+job('dog',10,()=>{grp('dog',{pal:slim(DG.DOG.pal)});const an=DG.DOG.an;for(const a in an){const n=an[a][0];groups.dog.an[a]=[groups.dog.fr.length,n];for(let i=0;i<n;i++)add('dog',shot(DG.build(a,i),{w:120,ox:60,prio:DG.DOG.prio}))}});
 // ---- props: one frame each, own palette ----
 // in four parts, so that every core has something to do; finish() joins them again
 const NP=4,PL=Object.keys(PR.PROPS);for(let k=0;k<NP;k++)job('props'+k,60,()=>{const G='props'+k;grp(G,{names:[],pals:[]});
