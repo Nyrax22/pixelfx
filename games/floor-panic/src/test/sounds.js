@@ -1,6 +1,6 @@
 // every sound, in node: is it clean, is it heard on a phone speaker? Then in the browser: does the desk work?  node sounds.js
 const fs = require('fs'), path = require('path'), { open, sleep } = require('./lib.js');
-const L = new Function(fs.readFileSync(path.join(__dirname, '../synth.js'), 'utf8') + ';return synthLib()')(), BED = new Set(['flm', 'gas', 'fire', 'pad', 'chr', 'rain', 'hum', 'wind', 'flsh']);
+const L = new Function(fs.readFileSync(path.join(__dirname, '../synth.js'), 'utf8') + ';return synthLib()')(), BED = new Set(['flm', 'gas', 'fire', 'pad', 'chr', 'rain', 'hum', 'wind', 'flsh', 'heli']);
 const ok = (n, v, x = '') => console.log((v ? 'ok   ' : 'FAIL ') + n, x === '' ? '' : JSON.stringify(x));
 { let bad = [], n = 0, len = 0; const t = Date.now();
   for (const k of L.names) for (let i = 0; i < L.count(k); i++) { const s = L.make(k, i); n++; len += s.length; let p = 0, nan = 0, dc = 0; for (const v of s) { if (!isFinite(v)) nan++; p = Math.max(p, Math.abs(v)); dc += v }

@@ -472,8 +472,8 @@ function sndTick(dt){
  const q=ti?0:infP(),mn=!ti&&['pause','opt','pad','bag'].includes(state),fr=mn?620:P.dead&&state==='play'?420:AU.ring>.12?560:pl&&q>=70?lerp(7000,2400,Math.min(1,(q-70)/28)):18000;
  if(fr!==AU.fr){AU.flt.frequency.setTargetAtTime(fr,t,fr>AU.fr?.35:.05);AU.fr=fr}
  // beds
- const o=room?1.25:1,g=cur.gas,gn=on&&g&&g.on&&!g.off?clamp(1.1-Math.abs(P.x-g.x)/220,.12,1):0,fb=AU.fi>0?1:Math.max(on&&FLA.length?.45:0,on||ti?nf:0,on||ti?[.13,0,.04,.07,.03][SGI]:0),rs=resting();
  let nf=0;if(!room)for(const q of cur.props)if(q.k==='drumf')nf=Math.max(nf,.4-Math.abs(q.x-P.x)/260);
+ const o=room?1.25:1,g=cur.gas,gn=on&&g&&g.on&&!g.off?clamp(1.1-Math.abs(P.x-g.x)/220,.12,1):0,fb=AU.fi>0?1:Math.max(on&&FLA.length?.45:0,on||ti?nf:0,on||ti?[.13,0,.04,.07,.03][SGI]:0),rs=resting();
  bed('rain',[.008,.1,.01,.008,.006][SGI]*o*(ti?1.2:1),1);bed('heli',FE.he&&(on||ti)?FE.he.k*.13:0,.3);bed('wind',[.075,.07,.085,.075,.1][SGI],1);bed('hum',on&&SGI<4&&!room?.022*(cur.pwA==null?1:cur.pwA):0,.25);bed('flsh',!ti&&SGI===4?.18:0,1);
  bed('gas',gn*.2,.4);bed('fire',fb*.2,.35);bed('flm',AU.fl>0?.22:0,.04,1,'sfx');
  bed('pad',rs?.03:P.dead?.05:(.085+.03*AU.k)*[1,1,1.35,1,1.4][SGI],.8,Math.pow(2,SONG[SGI].r/12),'mus');bed('chr',rs?0:ti?.045:boss?.085:P.dead||state==='dead'?.05:.015+.05*AU.k,1.2,Math.pow(2,SONG[SGI].r/12),'mus');
