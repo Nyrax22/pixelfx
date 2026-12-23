@@ -82,19 +82,22 @@ function giveGun(id,q){if(P.own[id]){refill(.35);pop(P.x,P.y-32,'AMMO','#d8c070'
 let newG=null;// the card that introduces a gun you just got
 // the name of the gun in your hands, for a moment: it takes the place of an older streak word
 function nameG(){P.nm=1.6;for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i,1)}
-function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();nameG()}
-function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
+// the guns that still have something to shoot, and the one in your hands: the others are skipped
+const hasB=id=>{const o=P.own[id];return!!o&&(!!GUNS[id].inf||o.m>0||o.r>0)},gunsB=()=>GO.filter(id=>id===P.g||hasB(id));
+function swapGun(d){if(!P||P.dead||state!=='play')return;const own=gunsB();if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();nameG()}
+function setGun(id){if(P.own[id]&&P.g!==id){if(!hasB(id)){S.deny();pop(P.x,P.y-32,'NO BULLETS','#ff6a5a');return}P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
 function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a');if(!run.amH){run.amH=1;say('NO BULLETS LEFT FOR THAT ONE.','EVERY TRADER SELLS MORE.')}}else{S.empty();pop(P.x,P.y-32,'NO SPARE BULLETS','#ff6a5a')}return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3)*(1-lab('rel')*.06);S.rel()}
-// an empty gun only clicks: when to reload is up to you. With nothing left to load he pulls the pistol
-// the player asks for it: with a full magazine he only pats the gun
-function askReload(){if(!P||P.dead||state!=='play'||TRN||P.gb)return;const o=P.own[P.g];if(P.rl>0)return;if(o.m>=magOf(P.g)){P.nag=0;pop(P.x,P.y-32,'FULL','#a8aeb6');return}SV.rh|=o.m<=0?1:0;P.nag=0;reload()}
-function dry(){const gd=G(),o=P.own[P.g];if(!gd.inf&&o.r<=0){reload();return}P.cd=.2;P.nag=1.5;if(T-(P.dryT||-9)>.34){P.dryT=T;S.empty();vib(10)}}
-const lowMag=()=>{const o=P.own[P.g];return P.rl<=0&&o.m<magOf(P.g)&&(G().inf||o.r>0)?o.m<=0?2:o.m<=Math.ceil(magOf(P.g)*.25)?1:0:0};// 2: empty, 1: nearly
+// the player can load earlier with RELOAD: with a full magazine he only pats the gun
+function askReload(){if(!P||P.dead||state!=='play'||TRN||P.gb)return;const o=P.own[P.g];if(P.rl>0)return;if(o.m>=magOf(P.g)){pop(P.x,P.y-32,'FULL','#a8aeb6');return}reload()}
+// an empty magazine is changed without asking, a blink after the last shot. With nothing left to load he pulls the pistol
+const AUTOR=.12;
+function autoReload(dt){if(P.own[P.g].m>0||P.rl>0){P.mt=0;return}if(P.cp||P.gb)return;P.mt=(P.mt||0)+dt;if(P.mt>=AUTOR){P.mt=0;reload()}}
+const lowMag=()=>{const o=P.own[P.g];return P.rl<=0&&o.m>0&&o.m<=Math.ceil(magOf(P.g)*.25)&&(G().inf||o.r>0)?1:0};// nearly empty: a good moment to load by hand
 function finishReload(){const gd=G(),o=P.own[P.g],need=magOf(P.g)-o.m;if(gd.inf)o.m+=need;else{const t=Math.min(need,o.r);o.m+=t;o.r-=t}S.reld()}
 function shoot(){
  const gd=G(),o=P.own[P.g];
  if(P.rl>0||P.cd>0)return;
- if(o.m<=0){dry();return}
+ if(o.m<=0)return;
  o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2)*(P.ad>0?1.25:1));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;loud(gd.nz);
  const ca=Math.cos(P.a),sa=Math.sin(P.a),sx=P.x,sy=P.y-16,mx=sx+ca*gd.mz,my=sy+sa*gd.mz;
  P.mx=mx;P.my=my;
@@ -191,9 +194,9 @@ function updP(dt){
   if(!room&&P.tl>.07)for(const t of cur.tanks){const d=(t.x-P.x)*P.face,y=P.y-16+Math.tan(P.tl)*d;if(!t.gone&&d>8&&y>(t.y||FY)-19&&y<(t.y||FY)+2&&(!P.tk||d<(P.tk.x-P.x)*P.face))P.tk=t}}
  if(P.face>0)P.a=clamp(P.a>Math.PI/2||P.a<-Math.PI/2?0:P.a,-1.25,1.25);else{const a=P.a<0?P.a+2*Math.PI:P.a;P.a=clamp(a<Math.PI/2||a>Math.PI*1.5?Math.PI:a,Math.PI-1.25,Math.PI+1.25)}
  P.cd-=dt;P.rec=Math.max(0,P.rec-dt*9);P.bl=Math.max(0,P.bl-dt*(want?.35:2.6));
- if(P.rl>0){P.rl-=dt*(P.ad>0?1.4:1);if(P.rl<=0){P.rl=0;finishReload()}}
+ if(P.rl>0){P.rl-=dt*(P.ad>0?1.4:1);if(P.rl<=0){P.rl=0;finishReload()}}autoReload(dt);
  if(want&&P.tn<=.05&&!P.gb&&!P.hid)shoot();
- if(want)P.noT=0;else P.noT+=dt;if(P.nag>0)P.nag-=dt;
+ if(want)P.noT=0;else P.noT+=dt;
  P.inv-=dt;P.hurtT+=dt;updFever(dt);if(P.dead)return;
  // the torch of the dark building is on its last battery
  if(SGI===1&&!room&&!(cur.pwA>.5)&&cur.type!=='shop'){P.fkN-=dt;if(P.fkN<=0){P.fkN=rnd(6,11);P.fkT=rnd(.16,.34);S.zap()}}

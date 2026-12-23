@@ -236,7 +236,7 @@ async function closeShop(){if(shopK!=='shop'||cur.adc)return closeUI();cur.adc=1
 // ---- the gun bag: what you own, what it does, what is still missing ----
 let bagS='pistol',rackL=null,rackI=null;
 function openBag(){if(state!=='play'||P.dead||TRN)return;bagS=P.g;newG=null;setState('bag');S.swap()}
-function bagPickG(id){if(bagS===id&&P.own[id]){setGunNow(id);closeUI();return}bagS=id;S.click()}
+function bagPickG(id){if(bagS===id&&P.own[id]){if(!hasB(id)){S.deny();return}setGunNow(id);closeUI();return}bagS=id;S.click()}
 function setGunNow(id){if(!P.own[id])return;if(P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
 // ---- armory: one gun for free, and then the alarm ----
 function openRack(it){rackI=it;const un=GO.slice(1).filter(g=>!P.own[g]),cap=140+depth(cur.f)*16,ok=un.filter(g=>GUNS[g].price<=cap);it.g=it.g||shuffle((ok.length>=3?ok:un).slice()).slice(0,3).sort((a,b)=>GO.indexOf(a)-GO.indexOf(b));rackL=it.g.filter(g=>!P.own[g]);if(!rackL.length){it.used=1;reward(it.x,80,true,true);armAlarm();return}setState('rack');S.pick()}

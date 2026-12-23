@@ -23,7 +23,7 @@ function useLock(it){const d=it.d;
  if(noHome()){S.deny();say('NO TIME! THEY ARE COMING!');return}
  if(d.brk){breakIn(d,1);return}
  if(P.ax<1){S.deny();pop(P.x,P.y-34,'NO AXE','#ff6a5a');if(!run.axH){run.axH=1;say('THAT WAS MY LAST AXE.','FIRE CASES AND TRADERS HAVE NEW ONES.')}return}
- const f=P.x<it.x-2?1:P.x>it.x+2?-1:P.face;P.cp={d,t:0,n:0};P.face=f;P.tn=0;P.a=f>0?0:Math.PI;P.vx=P.kx=0;P.jb=0;P.nag=0}
+ const f=P.x<it.x-2?1:P.x>it.x+2?-1:P.face;P.cp={d,t:0,n:0};P.face=f;P.tn=0;P.a=f>0?0:Math.PI;P.vx=P.kx=0;P.jb=0}
 // called while he swings: what is left of your steering. Walking, jumping, shooting or a bite makes him stop; the damage to the door stays
 const CHT=.5,CHH=.6;
 function updChop(dt,mv){const c=P.cp,d=c.d,x=d.x+11,w=!!(ctrl.F||tap.on||keys.KeyJ||keys.KeyX||mouse.down&&mouse.in);if(!mv)c.r=1;if(!w)c.w=1;

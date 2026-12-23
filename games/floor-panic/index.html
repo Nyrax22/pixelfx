@@ -1240,19 +1240,22 @@ function giveGun(id,q){if(P.own[id]){refill(.35);pop(P.x,P.y-32,'AMMO','#d8c070'
 let newG=null;// the card that introduces a gun you just got
 // the name of the gun in your hands, for a moment: it takes the place of an older streak word
 function nameG(){P.nm=1.6;for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i,1)}
-function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();nameG()}
-function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
+// the guns that still have something to shoot, and the one in your hands: the others are skipped
+const hasB=id=>{const o=P.own[id];return!!o&&(!!GUNS[id].inf||o.m>0||o.r>0)},gunsB=()=>GO.filter(id=>id===P.g||hasB(id));
+function swapGun(d){if(!P||P.dead||state!=='play')return;const own=gunsB();if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();nameG()}
+function setGun(id){if(P.own[id]&&P.g!==id){if(!hasB(id)){S.deny();pop(P.x,P.y-32,'NO BULLETS','#ff6a5a');return}P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
 function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a');if(!run.amH){run.amH=1;say('NO BULLETS LEFT FOR THAT ONE.','EVERY TRADER SELLS MORE.')}}else{S.empty();pop(P.x,P.y-32,'NO SPARE BULLETS','#ff6a5a')}return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3)*(1-lab('rel')*.06);S.rel()}
-// an empty gun only clicks: when to reload is up to you. With nothing left to load he pulls the pistol
-// the player asks for it: with a full magazine he only pats the gun
-function askReload(){if(!P||P.dead||state!=='play'||TRN||P.gb)return;const o=P.own[P.g];if(P.rl>0)return;if(o.m>=magOf(P.g)){P.nag=0;pop(P.x,P.y-32,'FULL','#a8aeb6');return}SV.rh|=o.m<=0?1:0;P.nag=0;reload()}
-function dry(){const gd=G(),o=P.own[P.g];if(!gd.inf&&o.r<=0){reload();return}P.cd=.2;P.nag=1.5;if(T-(P.dryT||-9)>.34){P.dryT=T;S.empty();vib(10)}}
-const lowMag=()=>{const o=P.own[P.g];return P.rl<=0&&o.m<magOf(P.g)&&(G().inf||o.r>0)?o.m<=0?2:o.m<=Math.ceil(magOf(P.g)*.25)?1:0:0};// 2: empty, 1: nearly
+// the player can load earlier with RELOAD: with a full magazine he only pats the gun
+function askReload(){if(!P||P.dead||state!=='play'||TRN||P.gb)return;const o=P.own[P.g];if(P.rl>0)return;if(o.m>=magOf(P.g)){pop(P.x,P.y-32,'FULL','#a8aeb6');return}reload()}
+// an empty magazine is changed without asking, a blink after the last shot. With nothing left to load he pulls the pistol
+const AUTOR=.12;
+function autoReload(dt){if(P.own[P.g].m>0||P.rl>0){P.mt=0;return}if(P.cp||P.gb)return;P.mt=(P.mt||0)+dt;if(P.mt>=AUTOR){P.mt=0;reload()}}
+const lowMag=()=>{const o=P.own[P.g];return P.rl<=0&&o.m>0&&o.m<=Math.ceil(magOf(P.g)*.25)&&(G().inf||o.r>0)?1:0};// nearly empty: a good moment to load by hand
 function finishReload(){const gd=G(),o=P.own[P.g],need=magOf(P.g)-o.m;if(gd.inf)o.m+=need;else{const t=Math.min(need,o.r);o.m+=t;o.r-=t}S.reld()}
 function shoot(){
  const gd=G(),o=P.own[P.g];
  if(P.rl>0||P.cd>0)return;
- if(o.m<=0){dry();return}
+ if(o.m<=0)return;
  o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2)*(P.ad>0?1.25:1));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;loud(gd.nz);
  const ca=Math.cos(P.a),sa=Math.sin(P.a),sx=P.x,sy=P.y-16,mx=sx+ca*gd.mz,my=sy+sa*gd.mz;
  P.mx=mx;P.my=my;
@@ -1349,9 +1352,9 @@ function updP(dt){
   if(!room&&P.tl>.07)for(const t of cur.tanks){const d=(t.x-P.x)*P.face,y=P.y-16+Math.tan(P.tl)*d;if(!t.gone&&d>8&&y>(t.y||FY)-19&&y<(t.y||FY)+2&&(!P.tk||d<(P.tk.x-P.x)*P.face))P.tk=t}}
  if(P.face>0)P.a=clamp(P.a>Math.PI/2||P.a<-Math.PI/2?0:P.a,-1.25,1.25);else{const a=P.a<0?P.a+2*Math.PI:P.a;P.a=clamp(a<Math.PI/2||a>Math.PI*1.5?Math.PI:a,Math.PI-1.25,Math.PI+1.25)}
  P.cd-=dt;P.rec=Math.max(0,P.rec-dt*9);P.bl=Math.max(0,P.bl-dt*(want?.35:2.6));
- if(P.rl>0){P.rl-=dt*(P.ad>0?1.4:1);if(P.rl<=0){P.rl=0;finishReload()}}
+ if(P.rl>0){P.rl-=dt*(P.ad>0?1.4:1);if(P.rl<=0){P.rl=0;finishReload()}}autoReload(dt);
  if(want&&P.tn<=.05&&!P.gb&&!P.hid)shoot();
- if(want)P.noT=0;else P.noT+=dt;if(P.nag>0)P.nag-=dt;
+ if(want)P.noT=0;else P.noT+=dt;
  P.inv-=dt;P.hurtT+=dt;updFever(dt);if(P.dead)return;
  // the torch of the dark building is on its last battery
  if(SGI===1&&!room&&!(cur.pwA>.5)&&cur.type!=='shop'){P.fkN-=dt;if(P.fkN<=0){P.fkN=rnd(6,11);P.fkT=rnd(.16,.34);S.zap()}}
@@ -2304,7 +2307,7 @@ function useLock(it){const d=it.d;
  if(noHome()){S.deny();say('NO TIME! THEY ARE COMING!');return}
  if(d.brk){breakIn(d,1);return}
  if(P.ax<1){S.deny();pop(P.x,P.y-34,'NO AXE','#ff6a5a');if(!run.axH){run.axH=1;say('THAT WAS MY LAST AXE.','FIRE CASES AND TRADERS HAVE NEW ONES.')}return}
- const f=P.x<it.x-2?1:P.x>it.x+2?-1:P.face;P.cp={d,t:0,n:0};P.face=f;P.tn=0;P.a=f>0?0:Math.PI;P.vx=P.kx=0;P.jb=0;P.nag=0}
+ const f=P.x<it.x-2?1:P.x>it.x+2?-1:P.face;P.cp={d,t:0,n:0};P.face=f;P.tn=0;P.a=f>0?0:Math.PI;P.vx=P.kx=0;P.jb=0}
 // called while he swings: what is left of your steering. Walking, jumping, shooting or a bite makes him stop; the damage to the door stays
 const CHT=.5,CHH=.6;
 function updChop(dt,mv){const c=P.cp,d=c.d,x=d.x+11,w=!!(ctrl.F||tap.on||keys.KeyJ||keys.KeyX||mouse.down&&mouse.in);if(!mv)c.r=1;if(!w)c.w=1;
@@ -2973,7 +2976,7 @@ async function closeShop(){if(shopK!=='shop'||cur.adc)return closeUI();cur.adc=1
 // ---- the gun bag: what you own, what it does, what is still missing ----
 let bagS='pistol',rackL=null,rackI=null;
 function openBag(){if(state!=='play'||P.dead||TRN)return;bagS=P.g;newG=null;setState('bag');S.swap()}
-function bagPickG(id){if(bagS===id&&P.own[id]){setGunNow(id);closeUI();return}bagS=id;S.click()}
+function bagPickG(id){if(bagS===id&&P.own[id]){if(!hasB(id)){S.deny();return}setGunNow(id);closeUI();return}bagS=id;S.click()}
 function setGunNow(id){if(!P.own[id])return;if(P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
 // ---- armory: one gun for free, and then the alarm ----
 function openRack(it){rackI=it;const un=GO.slice(1).filter(g=>!P.own[g]),cap=140+depth(cur.f)*16,ok=un.filter(g=>GUNS[g].price<=cap);it.g=it.g||shuffle((ok.length>=3?ok:un).slice()).slice(0,3).sort((a,b)=>GO.indexOf(a)-GO.indexOf(b));rackL=it.g.filter(g=>!P.own[g]);if(!rackL.length){it.used=1;reward(it.x,80,true,true);armAlarm();return}setState('rack');S.pick()}
@@ -3795,7 +3798,7 @@ function drawHUD(){
   const w=sm?104:126,h=Math.min(sm?34:44,UH-sB-8),x=UW-8-w,y=Math.round(sB+(UH-sB-h)/2),hv=mouse.in&&inR(mouse,{x,y,w,h});if(state==='play')btns.push({x,y,w,h,fn:openBag,dis:false});
   R(x,y,w,h,hv?'#4a4f5a':'#22252b');R(x+1,y+1,w-2,h-2,'#0e1013');tray(x+3,y+3,52,20,'#8791a3','#4c5462');pic('g_'+P.g,x+29,y+13);
   const rs=G().inf?sm?'':'/ --':(sm?'/':'/ ')+o.r,rw=rs?tw7(rs):-2,ky=y+(sm?14:h-19);if(rs)T7(rs,x+w-5,y+(sm?4:13),GRY,2);T7(gx?'...':String(o.m),x+w-(sm?7:9)-rw,y+(sm?4:6),gx?GLD:ammoCol(),2,sm?1:2);
-  if(!sm)T7(G().n,x+4,y+h-17,WHT2);key('B',x+w-16,ky,GRY);{const l=lowMag();key('R',x+w-30,ky,l===2?Math.sin(T*10)>-.3?'#ff8a6a':'#8a4a3a':l?GLD:GRY)}const bw=w-8;R(x+4,y+h-6,bw,3,'#24262b');R(x+4,y+h-6,Math.round(bw*(gx?1-P.rl/P.rlMax:o.m/mg)),3,gx?GLD:'#a8aeb6');
+  if(!sm)T7(G().n,x+4,y+h-17,WHT2);key('B',x+w-16,ky,GRY);key('R',x+w-30,ky,lowMag()?GLD:GRY);const bw=w-8;R(x+4,y+h-6,bw,3,'#24262b');R(x+4,y+h-6,Math.round(bw*(gx?1-P.rl/P.rlMax:o.m/mg)),3,gx?GLD:'#a8aeb6');
   // top: noise on the left, money on the right
   const ny=Math.max(4,Math.round(sT/2-9));speaker(8,ny,run.nz>.68?'#ff6a4a':GRY);T7(run.nz>.68?'TOO LOUD!':'NOISE',19,ny,run.nz>.68?'#ff6a4a':GRY);noiseBar(8,ny+10,104,9);
   T7('$ '+run.cash,UW-28,ny,ORG,2,2);if(run.cgT>0){bx.globalAlpha=Math.min(1,run.cgT*3);T7('+'+run.cg,UW-36-tw7('$ '+run.cash,2),ny+4,'#ffd9a0',2);bx.globalAlpha=1}
@@ -3916,14 +3919,14 @@ function drawBag(){
  const st=gStat(g),bh=mH(17),left=cy+ch-bh-6-y,tl=q.tr.length*10,rh=clamp(Math.floor((left-tl-2)/5),7,13);
  st.forEach((s,i)=>{const yy=y+i*rh;if(yy+7>cy+ch-bh-5)return;T7(s[0],cx0+6,yy,'#a8adb6');statBar(cx0+68,yy+1,cw-68-62,s[2],own?s[3]:'#5c616b');T7(String(s[1]),cx0+cw-6,yy,WHT2,2)});y+=5*rh+2;
  q.tr.forEach((s,i)=>{const yy=y+i*10;if(yy+7<=cy+ch-bh-4)T7('+ '+s,cx0+6,yy,own?'#c8e08a':'#8a927a')});
- btn(cx0+4,cy+ch-bh-4,cw-8,bh,inH?'IN YOUR HANDS':own?'EQUIP':'BUY IT FROM A TRADER : $'+q.price,()=>{if(own){setGunNow(g);closeUI()}},{grn:own&&!inH,dis:!own||inH});
+ const rdy=own&&hasB(g);btn(cx0+4,cy+ch-bh-4,cw-8,bh,inH?'IN YOUR HANDS':rdy?'EQUIP':own?'NO BULLETS LEFT':'BUY IT FROM A TRADER : $'+q.price,()=>{if(rdy){setGunNow(g);closeUI()}},{grn:rdy&&!inH,dis:!rdy||inH});
  // the nine slots
  const gx=6,gw=PORT?UW-12:UW-18-cw,gy=PORT?cy+ch+5:cy,gh=PORT?UH-gy-5:ch,sw=Math.floor((gw-8)/3),sh=Math.floor((gh-8)/3);
  GO.forEach((id,i)=>{const x=gx+(i%3)*(sw+4),yy=gy+Math.floor(i/3)*(sh+4),w=P.own[id],on=id===bagS,hov=!touchUI&&inR(mouse,{x,y:yy,w:sw,h:sh});btns.push({x,y:yy,w:sw,h:sh,fn:()=>bagPickG(id),dis:false,q:1});
   tray(x,yy,sw,sh,w?(on?'#6a7484':'#444b57'):'#24272d',w?'#23272e':'#16181c');const c=on?GLD:hov?'#c8ccd4':w?'#5a616d':'#2c2f36';R(x,yy,sw,1,c);R(x,yy+sh-1,sw,1,c);R(x,yy,1,sh,c);R(x+sw-1,yy,1,sh,c);if(on){R(x+1,yy+1,sw-2,1,c);R(x+1,yy+sh-2,sw-2,1,c)}
   picIn('b_'+id,x,yy,sw,sh>=30?sh-7:sh,3,w?0:1);if(id===P.g)R(x+3,yy+3,4,4,GRNC);if(sh>=30)text(bx,SHN[id]||GUNS[id].n,x+sw/2,yy+sh-8,w?WHT2:'#7a7f88',1,1);if(!touchUI)text(bx,String(i+1),x+sw-5,yy+3,w?'#c8ccd4':'#5a5e66',1)});
  for(let i=0;i<9;i++)if(kp['Digit'+(i+1)])bagPickG(GO[i]);const m=(kp.ArrowRight||kp.KeyD?1:0)-(kp.ArrowLeft||kp.KeyA?1:0)+(kp.ArrowDown||kp.KeyS?3:0)-(kp.ArrowUp||kp.KeyW?3:0);if(m)bagS=GO[(GO.indexOf(bagS)+m+9)%9];
- if(kp.Enter||kp.Space||kp.KeyE){if(own&&!inH)setGunNow(g);if(own)closeUI();else S.deny()}else if(kp.Escape||kp.KeyB||kp.Tab||kp.KeyQ)closeUI()}
+ if(kp.Enter||kp.Space||kp.KeyE){if(rdy&&!inH)setGunNow(g);if(rdy)closeUI();else S.deny()}else if(kp.Escape||kp.KeyB||kp.Tab||kp.KeyQ)closeUI()}
 // ---- the armory rack ----
 function drawRack(){
  dim(.8);const L=rackL.map(g=>({gun:g,n:GUNS[g].n})),cols=PORT?1:L.length,cw=PORT?Math.min(170,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),av=UH-46-mH(),ch=PORT?Math.min(108,Math.floor(av/L.length)-5):Math.min(120,av),top=Math.round(34+(av-(PORT?L.length:1)*(ch+5))/2);
@@ -4011,7 +4014,7 @@ function drawCross(){
  if(!useMouse||touchUI||!mouse.in||state!=='play'||P.dead)return;const x=Math.round(mouse.x),y=Math.round(mouse.y);if(y>sB+4){drawArrow(x,y);return}const g=Math.round(3+(P.rec+P.bl*.8)*4+(P.mv||!P.onG?1.5:0)+(G().pel>1?2:0));
  const wx=mwx(),wy=mwy(),hot=P.tk||Z.some(z=>!z.dead&&z.st!=='lurk'&&z.al>.3&&Math.abs(z.x-wx)<z.t.w/2+1&&wy>z.y-zh(z)&&wy<z.y+1&&(z.type==='heart'||!inDark(z.x))),c=P.rl>0?'#8a8f9a':hot?'#ff5a48':'#fff';
  for(const [a,b,w,h] of [[-g-4,0,5,1],[g,0,5,1],[0,-g-4,1,5],[0,g,1,5]]){R(x+a,y+b+1,w,h,'rgba(0,0,0,.6)');R(x+a,y+b,w,h,c)}
- if(P.rl>0){R(x-7,y+g+7,15,2,'#222');R(x-7,y+g+7,Math.round(15*(1-P.rl/P.rlMax)),2,GLD)}else{const n=P.own[P.g].m,l=lowMag();if(n<=Math.ceil(magOf(P.g)*.25))T7(String(n),x+g+3,y+g,n?'#ffab5a':'#ff5a4a');if(l===2){const q=Math.sin(T*10)>-.3;key('R',x-5,y+g+6,q?'#ff8a6a':'#8a4a3a');T7('RELOAD',x,y+g+19,q?'#ffb09a':'#a86a5a',1)}else if(l)key('R',x-5,y+g+6,'#6a6d74')}}
+ if(P.rl>0){R(x-7,y+g+7,15,2,'#222');R(x-7,y+g+7,Math.round(15*(1-P.rl/P.rlMax)),2,GLD)}else{const n=P.own[P.g].m;if(n<=Math.ceil(magOf(P.g)*.25))T7(String(n),x+g+3,y+g,n?'#ffab5a':'#ff5a4a');if(lowMag())key('R',x-5,y+g+6,'#6a6d74')}}
 function drawArrow(x,y){for(let i=0;i<8;i++)R(x-1,y+i-1,Math.ceil(i*.7)+3,1,'#000');for(let i=0;i<8;i++)R(x,y+i,Math.max(1,Math.ceil(i*.6)),1,'#fff');R(x,y+8,2,2,'#fff')}
 function drawMenuCursor(){if(touchUI||!mouse.in||state==='play'&&!TRN&&!P.dead)return;drawArrow(Math.round(mouse.x),Math.round(mouse.y))}
 function drawOverlay(){
@@ -4046,13 +4049,13 @@ function touchLayout(){
  if(SV.pad.lh){for(const i in D)D[i].x=W-D[i].x-D[i].w;const x=D.L.x;D.L.x=D.R.x;D.R.x=x}
  PTOP=Math.min(...Object.values(D).map(c=>c.y))*u;
  // only what is of use right now: no word for USE without something to use, no change of gun with one gun, and a first-time player sees just walk, jump and fire
- const first=tutOn()&&TUT.s<2,see={W:gunsN()>1?1:0,E:EV,T:first?0:1,M:first?0:1,Q:first&&P.own[P.g].m>0?0:1};
+ const first=tutOn()&&TUT.s<2,see={W:gunsB().length>1?1:0,E:EV,T:first?0:1,M:first?0:1,Q:first&&P.own[P.g].m>0?0:1};
  TC=Object.values(D).filter(c=>ed||see[c.id]!==0).map(c=>{const o=q[c.id]||[0,0,1],ww=c.w*u*o[2],hh=c.h*u*o[2],x0=(c.x+c.w/2)*u,y0=(c.y+c.h/2)*u;
   return{id:c.id,v:ed||see[c.id]==null?1:see[c.id],x0,y0,x:Math.round(clamp(x0+o[0]*UW-ww/2,1,UW-ww-1)),y:Math.round(clamp(y0+o[1]*UH-hh/2,padTop(),UH-hh-1)),w:Math.round(ww),h:Math.round(hh)}})}
-const nextGun=()=>{const o=GO.filter(id=>P.own[id]);return o[(o.indexOf(P.g)+1)%o.length]};
+const nextGun=()=>{const o=gunsB();return o[(o.indexOf(P.g)+1)%o.length]};
 const LABT={elev:'LIFT',altar:'PERK +35%',valve:'VALVE',rack:'TAKE GUN',mbox:'WIND UP',brk:'LIGHT',safe:'CRACK IT',sw:'POWER',bv:'SHUT IT',nook:'HIDE',axec:'SMASH'};
 // fill, fill while pressed, line
-const PADC={L:['rgba(34,38,46,.72)','rgba(255,190,80,.5)','rgba(236,233,224,.8)'],T:['rgba(104,46,12,.72)','rgba(255,150,60,.6)','#ff9a4a'],M:['rgba(18,68,44,.72)','rgba(110,230,140,.55)','#7fe09a'],W:['rgba(50,58,74,.78)','rgba(190,205,235,.55)','#aebbd2'],E:['rgba(128,88,12,.86)','rgba(255,205,90,.75)',GLD],E0:['rgba(24,26,32,.6)','rgba(60,62,70,.6)','rgba(130,134,142,.6)']};PADC.R=PADC.J=PADC.L;PADC.Q=['rgba(64,52,22,.78)','rgba(255,214,110,.6)','#d8b860'];PADC.Q0=['rgba(150,30,18,.82)','rgba(255,214,110,.6)','#ffd0a0'];
+const PADC={L:['rgba(34,38,46,.72)','rgba(255,190,80,.5)','rgba(236,233,224,.8)'],T:['rgba(104,46,12,.72)','rgba(255,150,60,.6)','#ff9a4a'],M:['rgba(18,68,44,.72)','rgba(110,230,140,.55)','#7fe09a'],W:['rgba(50,58,74,.78)','rgba(190,205,235,.55)','#aebbd2'],E:['rgba(128,88,12,.86)','rgba(255,205,90,.75)',GLD],E0:['rgba(24,26,32,.6)','rgba(60,62,70,.6)','rgba(130,134,142,.6)']};PADC.R=PADC.J=PADC.L;PADC.Q=['rgba(64,52,22,.78)','rgba(255,214,110,.6)','#d8b860'];
 // the largest of the baked pictures that fits
 const fitP=(n,w,h)=>{let r=n+0;for(let i=1;i<4;i++){const f=pf(n+i);if(f.w<=w&&f.h<=h)r=n+i}return r};
 function drawTouch(ed){
@@ -4082,15 +4085,14 @@ function useTx(s,w,mx,my){
  l.forEach((q,i)=>text(bx,q,mx,l.length>1?my-6+i*7:my-2,'#fff',1,1,'#000'))}
 // RELOAD: the bullets of the gun in your hands, how many are in it, and a ring that empties with the magazine and runs round while he reloads
 function drawRel(c,mx,my,r,on,ed){
- const o=P&&P.own[P.g],mg=o?magOf(P.g):1,rl=!ed&&P.rl>0,n=ed?mg:o.m,k=rl?1-P.rl/P.rlMax:n/mg,lo=ed||rl?0:lowMag(),fl=lo===2&&Math.sin(T*11)>0,C=lo===2?PADC.Q0:PADC.Q,g=relG(P&&P.g),N=Math.round(r*5.2);
- if(lo===2&&!on){const q=(T*1.5)%1,a=bx.globalAlpha;bx.globalAlpha=a*(1-q);pxC(mx,my,r+1+Math.round(q*4),'rgba(0,0,0,0)','#ff7a5a');bx.globalAlpha=a}
- pxC(mx,my,r,on?C[1]:C[0],on?'#ffe08a':fl?'#fff':'rgba(0,0,0,.6)');
- for(let i=0;i<N;i++){const a=i/N*Math.PI*2-Math.PI/2;R(mx+Math.cos(a)*(r-1.6),my+Math.sin(a)*(r-1.6),1,1,i/N<k?(rl?'#fff':lo?'#ffab5a':'#f0c848'):lo===2?(fl?'#ffd0a0':'#d8503a'):'#6a5a30')}
+ const o=P&&P.own[P.g],mg=o?magOf(P.g):1,rl=!ed&&P.rl>0,n=ed?mg:o.m,k=rl?1-P.rl/P.rlMax:n/mg,lo=ed||rl?0:lowMag(),C=PADC.Q,g=relG(P&&P.g),N=Math.round(r*5.2);
+ pxC(mx,my,r,on?C[1]:C[0],on?'#ffe08a':'rgba(0,0,0,.6)');
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2-Math.PI/2;R(mx+Math.cos(a)*(r-1.6),my+Math.sin(a)*(r-1.6),1,1,i/N<k?(rl?'#fff':lo?'#ffab5a':'#f0c848'):'#6a5a30')}
  const big=r>=13;inBox(mx-r+2,my-r+1,r*2-3,r*2-1,()=>pic(fitN(g,r*2-6,r*2-(big?11:6)),mx,my-(big?4:0),1,0,rl?.5:1));
  // two arrows chasing each other: the sign for reloading everywhere
- if(big)text(bx,rl?'...':String(n),mx+1,my+r-9,lo===2?'#fff':on?'#fff':'#ffe9b0',1,1,'#000');
+ if(big)text(bx,rl?'...':String(n),mx+1,my+r-9,on?'#fff':lo?'#ffc08a':'#ffe9b0',1,1,'#000');
  // the word stands above it, and an arrow head on the ring says which way it goes
- const hc=on||fl?'#fff':rl?'#fff':lo===2?'#ff8a6a':'#f0c848';for(let i=0;i<4;i++)R(mx+i,my-r-1+i,1,Math.max(1,6-i*2),hc);text(bx,'RELOAD',mx+1,c.y-7,on||fl?'#fff':lo===2?'#ff9a7a':'#ffe9b0',1,1,'#000')}
+ const hc=on||rl?'#fff':lo?'#ffab5a':'#f0c848';for(let i=0;i<4;i++)R(mx+i,my-r-1+i,1,Math.max(1,6-i*2),hc);text(bx,'RELOAD',mx+1,c.y-7,on?'#fff':lo?'#ffc08a':'#ffe9b0',1,1,'#000')}
 const relG=g=>'b_am_'+(g&&g!=='pistol'?g:'pistol');
 // ---- arrange the buttons: drag them, resize them, flip them ----
 function openPad(){PADS.id=null;PADS.spot=null;PADS.pid=null;PADS.back=state;setState('pad')}
@@ -4231,8 +4233,6 @@ function padTip(id,s,q=0,p=0){const c=TC.find(c=>c.id===id);if(!c)return;const w
 let tipOn=0;// a speech bubble over your head hides the door labels behind it
 function drawTut(){tipOn=0;if(P.dead||state!=='play')return;const px=Math.round(uX(P.x)),py=Math.round(uY(P.y-46)),bl=Math.sin(T*8)>0;
  const bub=(s,ic)=>{tipOn=1;const w=tw7(s)+24,x=px-(w>>1);R(x,py-18,w,19,'rgba(0,0,0,.78)');R(x,py-18,w,1,GLD);ic(x+4,py-15);T7(s,x+20,py-12,WHT2)};
- // an empty gun stays empty until you say so
- if(P.nag>0&&lowMag()===2){if(!touchUI){if(!useMouse){bub('RELOAD',(x,y)=>key('R',x,y+1,bl?GLD:WHT2));return}}else if(!SV.rh){padTip('Q','TAP TO RELOAD',Math.sin(T*7)*2);return}}
  if(room)return;
  // a cure in the bag and nobody told you: point at it once
  if(!SV.hc&&P.med>0&&infP()>=45&&!(cur.type==='shop')){if(touchUI)padTip('M','TAP TO CURE',Math.sin(T*7)*2);else bub('CURE YOURSELF',(x,y)=>key('C',x,y+1,bl?GLD:WHT2));return}

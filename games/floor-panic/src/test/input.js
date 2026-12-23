@@ -2,7 +2,7 @@
 const { open, sleep } = require('./lib.js');
 const PART = process.argv[2] || 'abc';
 (async () => {
-  const { p, ms, shot, ev, lb, click, play, ok, end } = await open({ q: '' });
+  const { p, ms, shot, ev, lb, click, play, ok, end, until } = await open({ q: '' });
   const start = async () => { await ev(() => play1(0)); await play() }, still = () => ev(() => { for (const z of Z) z.dead = true; cur.res = 0; cur.sur.forEach(s => s.done = 1) });
   if (PART.includes('a')) {
     ok('title in under 10 s', ms < 10000, ms); await click({ x: 640, y: 300 }); ok('a click anywhere starts', await ev(() => state === 'stairs' && run.f === 8)); await play();
@@ -12,8 +12,12 @@ const PART = process.argv[2] || 'abc';
     const a0 = await ev(() => P.own.pistol.m); await sleep(300); ok('no auto fire', await ev(() => P.own.pistol.m) === a0); await p.mouse.down(); await sleep(600); await p.mouse.up(); ok('mouse fires', await ev(() => P.own.pistol.m) < a0, [a0, await ev(() => P.own.pistol.m)]);
     // aiming goes exactly where the mouse is, zombie or not
     await sleep(300); const d = await ev(() => { Z.length = 0; mkZ('walk', P.x + 60, false); const want = Math.atan2(mwy() - (P.y - 16), mwx() - P.x); return [P.a, want] }); await sleep(150); const a1 = await ev(() => P.a); ok('no auto aim', Math.abs(a1 - d[0]) < .02, [d, a1]); await ev(() => { Z.length = 0 });
-    await ev(() => { P.own.pistol.m = 1; P.rl = 0; P.cd = 0 }); await p.mouse.down(); await sleep(900); const em = await ev(() => [P.own.pistol.m, P.rl > 0]); await p.mouse.up(); await sleep(400); ok('an empty gun is not reloaded for you', em[0] === 0 && !em[1] && await ev(() => P.own.pistol.m === 0 && !(P.rl > 0)), em); await shot('t_empty');
-    await p.keyboard.press('KeyR'); await sleep(80); ok('R reloads', await ev(() => P.rl > 0));
+    // the last bullet: the gun loads itself. With bullets left it waits for R
+    await ev(() => { P.own.pistol.m = 1; P.rl = 0; P.cd = 0 }); await p.mouse.down(); const em = await until(() => P.own.pistol.m === 0 && P.rl > 0); await p.mouse.up(); ok('an empty gun reloads by itself', em); ok('and is full again', await until(() => P.own.pistol.m === magOf('pistol') && !(P.rl > 0)), await ev(() => P.own.pistol.m));
+    await ev(() => { P.own.pistol.m = 3 }); await sleep(500); ok('with bullets left it waits', await ev(() => P.own.pistol.m === 3 && !(P.rl > 0))); await p.keyboard.press('KeyR'); await sleep(80); ok('R reloads', await ev(() => P.rl > 0));
+    // guns without a single bullet: skipped, and put away when they run out in your hands
+    ok('Q skips a gun without bullets', await ev(() => { P.own.smg = { m: 0, r: 0 }; P.own.shotgun = { m: 2, r: 0 }; P.g = 'pistol'; P.rl = 0; swapGun(1); return P.g === 'shotgun' })); ok('and so does its number', await ev(() => { setGun('smg'); return P.g === 'shotgun' }));
+    await ev(() => { P.own.shotgun.m = 0 }); ok('the pistol comes out when nothing is left', await until(() => P.g === 'pistol')); await ev(() => { delete P.own.smg; delete P.own.shotgun; P.rl = 0; P.own.pistol.m = 12; SUBS.length = 0; subCur = null });
     await p.keyboard.press('KeyF'); await sleep(150); ok('F throws a torch', await ev(() => P.fl === 1 && FLA.length === 1));
     await p.keyboard.press('KeyC'); await sleep(80); ok('C keeps the cure when you are not infected', await ev(() => P.med === 1));
     await ev(() => { P.hp = 40 }); await p.keyboard.press('KeyC'); await sleep(80); ok('C cures', await ev(() => P.med === 0 && P.hp >= 80), await ev(() => P.hp));

@@ -118,7 +118,7 @@ function drawHUD(){
   const w=sm?104:126,h=Math.min(sm?34:44,UH-sB-8),x=UW-8-w,y=Math.round(sB+(UH-sB-h)/2),hv=mouse.in&&inR(mouse,{x,y,w,h});if(state==='play')btns.push({x,y,w,h,fn:openBag,dis:false});
   R(x,y,w,h,hv?'#4a4f5a':'#22252b');R(x+1,y+1,w-2,h-2,'#0e1013');tray(x+3,y+3,52,20,'#8791a3','#4c5462');pic('g_'+P.g,x+29,y+13);
   const rs=G().inf?sm?'':'/ --':(sm?'/':'/ ')+o.r,rw=rs?tw7(rs):-2,ky=y+(sm?14:h-19);if(rs)T7(rs,x+w-5,y+(sm?4:13),GRY,2);T7(gx?'...':String(o.m),x+w-(sm?7:9)-rw,y+(sm?4:6),gx?GLD:ammoCol(),2,sm?1:2);
-  if(!sm)T7(G().n,x+4,y+h-17,WHT2);key('B',x+w-16,ky,GRY);{const l=lowMag();key('R',x+w-30,ky,l===2?Math.sin(T*10)>-.3?'#ff8a6a':'#8a4a3a':l?GLD:GRY)}const bw=w-8;R(x+4,y+h-6,bw,3,'#24262b');R(x+4,y+h-6,Math.round(bw*(gx?1-P.rl/P.rlMax:o.m/mg)),3,gx?GLD:'#a8aeb6');
+  if(!sm)T7(G().n,x+4,y+h-17,WHT2);key('B',x+w-16,ky,GRY);key('R',x+w-30,ky,lowMag()?GLD:GRY);const bw=w-8;R(x+4,y+h-6,bw,3,'#24262b');R(x+4,y+h-6,Math.round(bw*(gx?1-P.rl/P.rlMax:o.m/mg)),3,gx?GLD:'#a8aeb6');
   // top: noise on the left, money on the right
   const ny=Math.max(4,Math.round(sT/2-9));speaker(8,ny,run.nz>.68?'#ff6a4a':GRY);T7(run.nz>.68?'TOO LOUD!':'NOISE',19,ny,run.nz>.68?'#ff6a4a':GRY);noiseBar(8,ny+10,104,9);
   T7('$ '+run.cash,UW-28,ny,ORG,2,2);if(run.cgT>0){bx.globalAlpha=Math.min(1,run.cgT*3);T7('+'+run.cg,UW-36-tw7('$ '+run.cash,2),ny+4,'#ffd9a0',2);bx.globalAlpha=1}
@@ -239,14 +239,14 @@ function drawBag(){
  const st=gStat(g),bh=mH(17),left=cy+ch-bh-6-y,tl=q.tr.length*10,rh=clamp(Math.floor((left-tl-2)/5),7,13);
  st.forEach((s,i)=>{const yy=y+i*rh;if(yy+7>cy+ch-bh-5)return;T7(s[0],cx0+6,yy,'#a8adb6');statBar(cx0+68,yy+1,cw-68-62,s[2],own?s[3]:'#5c616b');T7(String(s[1]),cx0+cw-6,yy,WHT2,2)});y+=5*rh+2;
  q.tr.forEach((s,i)=>{const yy=y+i*10;if(yy+7<=cy+ch-bh-4)T7('+ '+s,cx0+6,yy,own?'#c8e08a':'#8a927a')});
- btn(cx0+4,cy+ch-bh-4,cw-8,bh,inH?'IN YOUR HANDS':own?'EQUIP':'BUY IT FROM A TRADER : $'+q.price,()=>{if(own){setGunNow(g);closeUI()}},{grn:own&&!inH,dis:!own||inH});
+ const rdy=own&&hasB(g);btn(cx0+4,cy+ch-bh-4,cw-8,bh,inH?'IN YOUR HANDS':rdy?'EQUIP':own?'NO BULLETS LEFT':'BUY IT FROM A TRADER : $'+q.price,()=>{if(rdy){setGunNow(g);closeUI()}},{grn:rdy&&!inH,dis:!rdy||inH});
  // the nine slots
  const gx=6,gw=PORT?UW-12:UW-18-cw,gy=PORT?cy+ch+5:cy,gh=PORT?UH-gy-5:ch,sw=Math.floor((gw-8)/3),sh=Math.floor((gh-8)/3);
  GO.forEach((id,i)=>{const x=gx+(i%3)*(sw+4),yy=gy+Math.floor(i/3)*(sh+4),w=P.own[id],on=id===bagS,hov=!touchUI&&inR(mouse,{x,y:yy,w:sw,h:sh});btns.push({x,y:yy,w:sw,h:sh,fn:()=>bagPickG(id),dis:false,q:1});
   tray(x,yy,sw,sh,w?(on?'#6a7484':'#444b57'):'#24272d',w?'#23272e':'#16181c');const c=on?GLD:hov?'#c8ccd4':w?'#5a616d':'#2c2f36';R(x,yy,sw,1,c);R(x,yy+sh-1,sw,1,c);R(x,yy,1,sh,c);R(x+sw-1,yy,1,sh,c);if(on){R(x+1,yy+1,sw-2,1,c);R(x+1,yy+sh-2,sw-2,1,c)}
   picIn('b_'+id,x,yy,sw,sh>=30?sh-7:sh,3,w?0:1);if(id===P.g)R(x+3,yy+3,4,4,GRNC);if(sh>=30)text(bx,SHN[id]||GUNS[id].n,x+sw/2,yy+sh-8,w?WHT2:'#7a7f88',1,1);if(!touchUI)text(bx,String(i+1),x+sw-5,yy+3,w?'#c8ccd4':'#5a5e66',1)});
  for(let i=0;i<9;i++)if(kp['Digit'+(i+1)])bagPickG(GO[i]);const m=(kp.ArrowRight||kp.KeyD?1:0)-(kp.ArrowLeft||kp.KeyA?1:0)+(kp.ArrowDown||kp.KeyS?3:0)-(kp.ArrowUp||kp.KeyW?3:0);if(m)bagS=GO[(GO.indexOf(bagS)+m+9)%9];
- if(kp.Enter||kp.Space||kp.KeyE){if(own&&!inH)setGunNow(g);if(own)closeUI();else S.deny()}else if(kp.Escape||kp.KeyB||kp.Tab||kp.KeyQ)closeUI()}
+ if(kp.Enter||kp.Space||kp.KeyE){if(rdy&&!inH)setGunNow(g);if(rdy)closeUI();else S.deny()}else if(kp.Escape||kp.KeyB||kp.Tab||kp.KeyQ)closeUI()}
 // ---- the armory rack ----
 function drawRack(){
  dim(.8);const L=rackL.map(g=>({gun:g,n:GUNS[g].n})),cols=PORT?1:L.length,cw=PORT?Math.min(170,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),av=UH-46-mH(),ch=PORT?Math.min(108,Math.floor(av/L.length)-5):Math.min(120,av),top=Math.round(34+(av-(PORT?L.length:1)*(ch+5))/2);
@@ -334,7 +334,7 @@ function drawCross(){
  if(!useMouse||touchUI||!mouse.in||state!=='play'||P.dead)return;const x=Math.round(mouse.x),y=Math.round(mouse.y);if(y>sB+4){drawArrow(x,y);return}const g=Math.round(3+(P.rec+P.bl*.8)*4+(P.mv||!P.onG?1.5:0)+(G().pel>1?2:0));
  const wx=mwx(),wy=mwy(),hot=P.tk||Z.some(z=>!z.dead&&z.st!=='lurk'&&z.al>.3&&Math.abs(z.x-wx)<z.t.w/2+1&&wy>z.y-zh(z)&&wy<z.y+1&&(z.type==='heart'||!inDark(z.x))),c=P.rl>0?'#8a8f9a':hot?'#ff5a48':'#fff';
  for(const [a,b,w,h] of [[-g-4,0,5,1],[g,0,5,1],[0,-g-4,1,5],[0,g,1,5]]){R(x+a,y+b+1,w,h,'rgba(0,0,0,.6)');R(x+a,y+b,w,h,c)}
- if(P.rl>0){R(x-7,y+g+7,15,2,'#222');R(x-7,y+g+7,Math.round(15*(1-P.rl/P.rlMax)),2,GLD)}else{const n=P.own[P.g].m,l=lowMag();if(n<=Math.ceil(magOf(P.g)*.25))T7(String(n),x+g+3,y+g,n?'#ffab5a':'#ff5a4a');if(l===2){const q=Math.sin(T*10)>-.3;key('R',x-5,y+g+6,q?'#ff8a6a':'#8a4a3a');T7('RELOAD',x,y+g+19,q?'#ffb09a':'#a86a5a',1)}else if(l)key('R',x-5,y+g+6,'#6a6d74')}}
+ if(P.rl>0){R(x-7,y+g+7,15,2,'#222');R(x-7,y+g+7,Math.round(15*(1-P.rl/P.rlMax)),2,GLD)}else{const n=P.own[P.g].m;if(n<=Math.ceil(magOf(P.g)*.25))T7(String(n),x+g+3,y+g,n?'#ffab5a':'#ff5a4a');if(lowMag())key('R',x-5,y+g+6,'#6a6d74')}}
 function drawArrow(x,y){for(let i=0;i<8;i++)R(x-1,y+i-1,Math.ceil(i*.7)+3,1,'#000');for(let i=0;i<8;i++)R(x,y+i,Math.max(1,Math.ceil(i*.6)),1,'#fff');R(x,y+8,2,2,'#fff')}
 function drawMenuCursor(){if(touchUI||!mouse.in||state==='play'&&!TRN&&!P.dead)return;drawArrow(Math.round(mouse.x),Math.round(mouse.y))}
 function drawOverlay(){

@@ -24,13 +24,13 @@ function touchLayout(){
  if(SV.pad.lh){for(const i in D)D[i].x=W-D[i].x-D[i].w;const x=D.L.x;D.L.x=D.R.x;D.R.x=x}
  PTOP=Math.min(...Object.values(D).map(c=>c.y))*u;
  // only what is of use right now: no word for USE without something to use, no change of gun with one gun, and a first-time player sees just walk, jump and fire
- const first=tutOn()&&TUT.s<2,see={W:gunsN()>1?1:0,E:EV,T:first?0:1,M:first?0:1,Q:first&&P.own[P.g].m>0?0:1};
+ const first=tutOn()&&TUT.s<2,see={W:gunsB().length>1?1:0,E:EV,T:first?0:1,M:first?0:1,Q:first&&P.own[P.g].m>0?0:1};
  TC=Object.values(D).filter(c=>ed||see[c.id]!==0).map(c=>{const o=q[c.id]||[0,0,1],ww=c.w*u*o[2],hh=c.h*u*o[2],x0=(c.x+c.w/2)*u,y0=(c.y+c.h/2)*u;
   return{id:c.id,v:ed||see[c.id]==null?1:see[c.id],x0,y0,x:Math.round(clamp(x0+o[0]*UW-ww/2,1,UW-ww-1)),y:Math.round(clamp(y0+o[1]*UH-hh/2,padTop(),UH-hh-1)),w:Math.round(ww),h:Math.round(hh)}})}
-const nextGun=()=>{const o=GO.filter(id=>P.own[id]);return o[(o.indexOf(P.g)+1)%o.length]};
+const nextGun=()=>{const o=gunsB();return o[(o.indexOf(P.g)+1)%o.length]};
 const LABT={elev:'LIFT',altar:'PERK +35%',valve:'VALVE',rack:'TAKE GUN',mbox:'WIND UP',brk:'LIGHT',safe:'CRACK IT',sw:'POWER',bv:'SHUT IT',nook:'HIDE',axec:'SMASH'};
 // fill, fill while pressed, line
-const PADC={L:['rgba(34,38,46,.72)','rgba(255,190,80,.5)','rgba(236,233,224,.8)'],T:['rgba(104,46,12,.72)','rgba(255,150,60,.6)','#ff9a4a'],M:['rgba(18,68,44,.72)','rgba(110,230,140,.55)','#7fe09a'],W:['rgba(50,58,74,.78)','rgba(190,205,235,.55)','#aebbd2'],E:['rgba(128,88,12,.86)','rgba(255,205,90,.75)',GLD],E0:['rgba(24,26,32,.6)','rgba(60,62,70,.6)','rgba(130,134,142,.6)']};PADC.R=PADC.J=PADC.L;PADC.Q=['rgba(64,52,22,.78)','rgba(255,214,110,.6)','#d8b860'];PADC.Q0=['rgba(150,30,18,.82)','rgba(255,214,110,.6)','#ffd0a0'];
+const PADC={L:['rgba(34,38,46,.72)','rgba(255,190,80,.5)','rgba(236,233,224,.8)'],T:['rgba(104,46,12,.72)','rgba(255,150,60,.6)','#ff9a4a'],M:['rgba(18,68,44,.72)','rgba(110,230,140,.55)','#7fe09a'],W:['rgba(50,58,74,.78)','rgba(190,205,235,.55)','#aebbd2'],E:['rgba(128,88,12,.86)','rgba(255,205,90,.75)',GLD],E0:['rgba(24,26,32,.6)','rgba(60,62,70,.6)','rgba(130,134,142,.6)']};PADC.R=PADC.J=PADC.L;PADC.Q=['rgba(64,52,22,.78)','rgba(255,214,110,.6)','#d8b860'];
 // the largest of the baked pictures that fits
 const fitP=(n,w,h)=>{let r=n+0;for(let i=1;i<4;i++){const f=pf(n+i);if(f.w<=w&&f.h<=h)r=n+i}return r};
 function drawTouch(ed){
@@ -60,15 +60,14 @@ function useTx(s,w,mx,my){
  l.forEach((q,i)=>text(bx,q,mx,l.length>1?my-6+i*7:my-2,'#fff',1,1,'#000'))}
 // RELOAD: the bullets of the gun in your hands, how many are in it, and a ring that empties with the magazine and runs round while he reloads
 function drawRel(c,mx,my,r,on,ed){
- const o=P&&P.own[P.g],mg=o?magOf(P.g):1,rl=!ed&&P.rl>0,n=ed?mg:o.m,k=rl?1-P.rl/P.rlMax:n/mg,lo=ed||rl?0:lowMag(),fl=lo===2&&Math.sin(T*11)>0,C=lo===2?PADC.Q0:PADC.Q,g=relG(P&&P.g),N=Math.round(r*5.2);
- if(lo===2&&!on){const q=(T*1.5)%1,a=bx.globalAlpha;bx.globalAlpha=a*(1-q);pxC(mx,my,r+1+Math.round(q*4),'rgba(0,0,0,0)','#ff7a5a');bx.globalAlpha=a}
- pxC(mx,my,r,on?C[1]:C[0],on?'#ffe08a':fl?'#fff':'rgba(0,0,0,.6)');
- for(let i=0;i<N;i++){const a=i/N*Math.PI*2-Math.PI/2;R(mx+Math.cos(a)*(r-1.6),my+Math.sin(a)*(r-1.6),1,1,i/N<k?(rl?'#fff':lo?'#ffab5a':'#f0c848'):lo===2?(fl?'#ffd0a0':'#d8503a'):'#6a5a30')}
+ const o=P&&P.own[P.g],mg=o?magOf(P.g):1,rl=!ed&&P.rl>0,n=ed?mg:o.m,k=rl?1-P.rl/P.rlMax:n/mg,lo=ed||rl?0:lowMag(),C=PADC.Q,g=relG(P&&P.g),N=Math.round(r*5.2);
+ pxC(mx,my,r,on?C[1]:C[0],on?'#ffe08a':'rgba(0,0,0,.6)');
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2-Math.PI/2;R(mx+Math.cos(a)*(r-1.6),my+Math.sin(a)*(r-1.6),1,1,i/N<k?(rl?'#fff':lo?'#ffab5a':'#f0c848'):'#6a5a30')}
  const big=r>=13;inBox(mx-r+2,my-r+1,r*2-3,r*2-1,()=>pic(fitN(g,r*2-6,r*2-(big?11:6)),mx,my-(big?4:0),1,0,rl?.5:1));
  // two arrows chasing each other: the sign for reloading everywhere
- if(big)text(bx,rl?'...':String(n),mx+1,my+r-9,lo===2?'#fff':on?'#fff':'#ffe9b0',1,1,'#000');
+ if(big)text(bx,rl?'...':String(n),mx+1,my+r-9,on?'#fff':lo?'#ffc08a':'#ffe9b0',1,1,'#000');
  // the word stands above it, and an arrow head on the ring says which way it goes
- const hc=on||fl?'#fff':rl?'#fff':lo===2?'#ff8a6a':'#f0c848';for(let i=0;i<4;i++)R(mx+i,my-r-1+i,1,Math.max(1,6-i*2),hc);text(bx,'RELOAD',mx+1,c.y-7,on||fl?'#fff':lo===2?'#ff9a7a':'#ffe9b0',1,1,'#000')}
+ const hc=on||rl?'#fff':lo?'#ffab5a':'#f0c848';for(let i=0;i<4;i++)R(mx+i,my-r-1+i,1,Math.max(1,6-i*2),hc);text(bx,'RELOAD',mx+1,c.y-7,on?'#fff':lo?'#ffc08a':'#ffe9b0',1,1,'#000')}
 const relG=g=>'b_am_'+(g&&g!=='pistol'?g:'pistol');
 // ---- arrange the buttons: drag them, resize them, flip them ----
 function openPad(){PADS.id=null;PADS.spot=null;PADS.pid=null;PADS.back=state;setState('pad')}

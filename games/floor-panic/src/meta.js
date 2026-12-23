@@ -104,8 +104,6 @@ function padTip(id,s,q=0,p=0){const c=TC.find(c=>c.id===id);if(!c)return;const w
 let tipOn=0;// a speech bubble over your head hides the door labels behind it
 function drawTut(){tipOn=0;if(P.dead||state!=='play')return;const px=Math.round(uX(P.x)),py=Math.round(uY(P.y-46)),bl=Math.sin(T*8)>0;
  const bub=(s,ic)=>{tipOn=1;const w=tw7(s)+24,x=px-(w>>1);R(x,py-18,w,19,'rgba(0,0,0,.78)');R(x,py-18,w,1,GLD);ic(x+4,py-15);T7(s,x+20,py-12,WHT2)};
- // an empty gun stays empty until you say so
- if(P.nag>0&&lowMag()===2){if(!touchUI){if(!useMouse){bub('RELOAD',(x,y)=>key('R',x,y+1,bl?GLD:WHT2));return}}else if(!SV.rh){padTip('Q','TAP TO RELOAD',Math.sin(T*7)*2);return}}
  if(room)return;
  // a cure in the bag and nobody told you: point at it once
  if(!SV.hc&&P.med>0&&infP()>=45&&!(cur.type==='shop')){if(touchUI)padTip('M','TAP TO CURE',Math.sin(T*7)*2);else bub('CURE YOURSELF',(x,y)=>key('C',x,y+1,bl?GLD:WHT2));return}
