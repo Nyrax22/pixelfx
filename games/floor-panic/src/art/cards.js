@@ -1,6 +1,7 @@
 // Pictures for the perk cards: little scenes photographed in the game itself, with its own corridors, people, effects and lights.
 //   node art/cards.js                              all scenes -> art/cards/<perk>.png, 194 x 66 each
 //   ONLY=dmg,rof node art/cards.js out.png 3       some of them, side by side and enlarged, to look at
+//   ONLY=dmg SEEDS=1,2,3 node art/cards.js out.png 2    one scene in other corridors
 // Needs ../../index.html to be built. Run build.sh again afterwards: it puts the pictures into the game.
 const fs = require('fs'), path = require('path');
 const W = 194, H = 66;
@@ -31,6 +32,14 @@ const SC = {
   push: [1, 6, 'ar', `tX=0;tN=1;tE=1.2;Q('walk',20);Q('walkB',-22);Q('run',38);Q('walk',-42);aim(P.x+60,FY-16);P.pk.push=2;P.own.ar.m=9;P.pz=0;askReload();stepz(12);stars(.4);lamp(0,-36,20,80,[1,.88,.66],1.6)`, 5],
   quake: [0, 6, 'ar', `tX=0;tN=1;tE=1.2;Q('walk',20);Q('walkB',-22);Q('run',36);Q('walk',-40);aim(P.x+60,FY-16);P.pk.quake=2;P.y=FY-20;P.vy=200;P.onG=false;stepz(16);stars(.4);lamp(0,-36,20,80,[1,.88,.66],1.6)`],
   dog: [0, 5, 'pistol', `tX=14;tN=1;tE=1.15;aim(P.x+60,FY-16);const a=Q('walk',42);a.hp=99;stepz(2);pose(a,'hurt',0);tF.push(()=>drawDogAt(0,P.x+23,FY,false,'bite',.55));lamp(20,-30,20,74,[1,.88,.65],2)`, 2],
+  // the seven rules of today's run (today.js): wide pictures, the seventh entry is the width. Narrow frames show the part from the survivor on
+  t_rub: [3, 9, 'smg', `tX=46;tE=.92;tN=1;const a=Q('walk',45,{hp:99}),b=Q('walkB',74,{hp:99}),c=Q('run',102,{hp:99});aim(P.x+90,FY-8);P.cd=0;shoot();stepz(3);TR.length=HFX.length=0;pose(a,'hurt',0);pose(b,'hurt',0);pose(c,'atk',.4);for(const z of Z)z.flash=0;const Z1=[[22,-14],[33,1],[46,-21],[60,1],[75,-23],[82,-34]],Z2=[[66,-34],[84,1],[101,-19],[110,-34]];for(const l of [Z1,Z2])l.forEach(([x,y],i)=>{if(i&&y>-30)HFX.push({x:P.x+x,y:FY+Math.min(y,-1),t:.04,d:.2,k:.2,a:i*.37,c:'#ff9a8a'})});muzzle=.015;tF.push(()=>{for(const l of [Z1,Z2])for(let i=1;i<l.length;i++)ln(...l[i-1],...l[i],'#ff4a3a',.5);glowOn();for(const l of [Z1,Z2])for(let i=1;i<l.length-1;i++)eR(sX(P.x+l[i][0])-1,sY(FY+l[i][1])-1,4,4,'#ffd0c0',.7);glowOff()});lamp(70,-34,22,100,[1,.86,.66],.7)`, 7, 0, 314],
+  t_moon: [1, 7, 'shotgun', `tX=46;tE=1.2;tN=1;tY=-2;const a=Q('walk',36),b=Q('walkB',70),c=Q('run',100);aim(P.x+60,FY-14);stepz(2);P.y=FY-5;P.onG=false;P.vy=-70;pose(a,'hurt',0);a.y=FY-3;pose(b,'dieF',.62);b.y=FY-13;pose(c,'atk',.3);c.y=FY-5;for(let i=0;i<13;i++)drop('cash',P.x+10+i*8.6,FY-5-hsh(i*3.7+.4)*22,{v:i%3?3:9,vx:0,vy:-8});for(let i=0;i<54;i++)PT.push({x:P.x-34+hsh(i*1.7)*160,y:FY-hsh(i*5.3)*32,vx:0,vy:0,life:1,c:pick(['#cfd8ff','#8fa0e0','#ffffff']),s:i%4?1:2,add:1,g:0});lamp(10,-40,24,110,[.66,.76,1],2.6);lamp(76,-40,24,110,[.66,.76,1],2.6)`, 8, 0, 314],
+  t_gun: [2, 7, 'lmg', `tX=46;tE=1.35;tN=1;aim(P.x+90,FY-19);stepz(4);tB.push(()=>{for(const [n,x,y] of [['crateM',34,0],['crateM',62,0],['crateM',90,0],['g_shotgun',36,-13],['g_launcher',64,-14],['g_flamer',92,-13],['g_rifle',48,1],['g_ar',80,1],['g_magnum',106,0],['b_am_lmg8',22,1],['b_am_ar8',64,1]])putProp(n,P.x+x,FY+y)});lamp(20,-36,22,80,[1,.88,.64],2.6);lamp(74,-34,24,100,[1,.86,.58],3.6)`, 7, 0, 314],
+  t_dark: [2, 4, 'pistol', `tX=46;tE=1.05;tN=1;for(const l of cur.lamps){l.on=false;l.a=0}const a=Q('walk',60),b=Q('walkB',80),c=Q('run',98),d=Q('walk',112);aim(P.x+90,FY-16);stepz(2);pose(a,'walk',.2);pose(b,'walk',.6);pose(c,'wind',.5);tF.push(()=>{putProp('i_torch',P.x+36,FY+1);glowOn();for(let i=0;i<13;i++){const q=hsh(i*3.1),h=4+hsh(i*7.7)*22;eR(sX(P.x+36)+Math.round((q-.5)*(26-h)),sY(FY-8)-Math.round(h),q>.6?3:2,q>.6?3:2,pick(['#ff7a1e','#ffb040','#ffe08a']),.8)}glowOff()});tA.push(()=>flames(P.x+36,FY-6,6,13));lamp(36,-12,16,92,[1,.56,.2],3.4)`, 7, 0, 314],
+  t_fuse: [0, 6, 'ar', `tX=46;tE=1;tN=1;const a=Q('walk',38),b=Q('walkB',72),c=Q('run',100);for(const z of [a,b,c])z.hp=99;aim(P.x+90,FY-16);BLQ.push({x:b.x,y:b.y-12,t:.01,r:36,dm:.1,ex:a},{x:b.x+20,y:b.y-20,t:.06,r:26,dm:.1,ex:a});stepz(13);stars(.3);for(const z of Z)z.flash=0;a.x=P.x+38;pose(a,'dieF',.3);pose(b,'die',.3);b.x+=12;b.y=FY-7;pose(c,'hurt',0);FUZ.push({x:a.x,y:FY-9,t:.3,r:30,dm:0});for(let i=0;i<46;i++){const q=-Math.PI*hsh(i*2.3),r=3+hsh(i*7.7)*18;PT.push({x:a.x+Math.cos(q)*r,y:FY-9+Math.sin(q)*r,vx:0,vy:0,life:1,c:pick(['#ffe08a','#ffb040','#ffffff']),s:i%3?1:2,add:1,g:0})}lamp(38,-12,14,56,[1,.7,.34],2.4)`, 5, 0, 314],
+  t_perk: [4, 6, 'ar', `tX=46;tE=1;tN=1;const a=Q('walk',42),b=Q('brute',70),c=Q('walkB',98),d=Q('run',114);for(const z of [a,b,c,d])z.hp=99;P.pk.bolt=2;P.pk.ice=2;iceWarm();stepz(8);freeze(b,2);mid(c);P.bz=0;P.cd=0;shoot();stepz(5);stars(.3);for(const z of [a,c,d])z.flash=0;a.burn=2;tA.push(()=>flames(a.x,a.y,13,a.h+5));tF.push(()=>{for(const [x,y] of [[13,1],[-14,1],[24,1],[56,1],[84,1],[-26,1]])putProp('i_perk',P.x+x,FY+y)});lamp(0,-30,18,70,[1,.88,.66],2.2);lamp(98,-20,16,50,[.6,.8,1],1.6)`, 7, 0, 314],
+  t_gold: [1, 5, 'pistol', `tX=46;tE=1.15;tN=1;const a=Q('gold',72,{face:1});aim(a.x,FY-14);stepz(2);a.face=1;pose(a,'walk',.2);P.mv=1;P.leg=.2;for(let i=0;i<15;i++)drop('cash',P.x+18+i*3.2,FY-8-Math.abs(Math.sin(i*.8))*17,{v:i%3?3:9,vx:0,vy:0});for(let i=0;i<26;i++)PK.push({k:'cash',x:P.x-30+i*6.1,y:FY,vx:0,vy:0,t:1,oy:(i*7%5)-1,v:i%4?4:9});lamp(66,-24,16,84,[1,.82,.35],2.6);lamp(4,-34,18,60,[1,.86,.66],1.6);lamp(112,-30,18,60,[1,.8,.4],1.4)`, 10, 0, 314],
 };
 const PRE = `
 window.requestAnimationFrame=()=>0;window.LOOPOFF=1;
@@ -55,6 +64,7 @@ H8.flames=(x,y,w,h)=>{const X=sX(x),Y=sY(y)+2,W=w*RS;light(x,y-h*.4,14,64,[1,.5,
 window.tHX=z=>{const f=GR[z.g].F[z.pz!=null?z.pz:zf0(z)],x=f.e.length>2?(f.e[0]+f.e[2])/2:f.e[0]||0;return Math.round(z.face<0?-x:x)};window.tHY=z=>{const f=GR[z.g].F[z.pz!=null?z.pz:zf0(z)];return-Math.round(f.e[1]||-z.h*1.7)};
 H8.stepz=n=>{for(let i=0;i<n;i++){P.inv=1;P.noT=0;step(1/120)}};
 H8.aim=(x,y)=>{mouse.in=true;useMouse=true;cam.x=P.x-VW/2;for(let i=0;i<3;i++){mouse.x=((x-cam.x-VW/2)*RS)/RS*WS/US+DW/US/2;mouse.y=(STY+(y-SH/2)*WS)/US}P.face=x>P.x?1:-1;P.a=Math.atan2(y-(P.y-16),x-P.x);P.tn=0};
+H8.ln=(x0,y0,x1,y1,c,a=1)=>{const X=sX(P.x+x0),Y=sY(FY+y0),X1=sX(P.x+x1),Y1=sY(FY+y1),n=Math.max(1,Math.ceil(Math.max(Math.abs(X1-X),Math.abs(Y1-Y))/2));glowOn();for(let i=0;i<n;i++){const k=i/n,x=Math.round(X+(X1-X)*k),y=Math.round(Y+(Y1-Y)*k);eR(x-1,y-1,4,4,c,a*.35);eR(x,y,2,2,'#fff0e0',a)}glowOff()};
 H8.mid=(z,k=.55)=>H8.aim(z.x,z.y-z.h*k);
 H8.Q=(t,d,o={})=>{const z=mkZ(t,P.x+d,true,{fi:0,...o});z.st='chase';z.face=o.face||-Math.sign(d);z.al=1;z.cool=9;z.y=FY;return z};
 window.tShoot=(b,f,gun,code,seed,w,h)=>{
@@ -84,17 +94,18 @@ function png8(idx, w, h, pal) {
 }
 if (require.main === module) (async () => {
   const { open } = require('../test/lib.js');
+  if (process.env.SEEDS) for (const n of process.env.ONLY.split(',')) { for (const q of process.env.SEEDS.split(',')) { SC[n + '#' + q] = SC[n].slice(); SC[n + '#' + q][4] = +q } process.env.ONLY += ',' + process.env.SEEDS.split(',').map(q => n + '#' + q).join(',') } // the same scene with other seeds, to choose a corridor
   const only = process.env.ONLY && process.env.ONLY.split(','), names = Object.keys(SC).filter(n => !only || only.includes(n)), out = process.argv[2], k = +process.argv[3] || 3, dir = path.join(__dirname, 'cards');
   const { b, ev, errs } = await open({ w: 640, h: 360 });
   await ev(PRE); const pics = []; let size = 0;
   for (const n of names) {
-    const [bl, f, gun, code, seed] = SC[n], r = await ev(([a, b, c, d, e, w, h]) => { try { return tShoot(a, b, c, d, e, w, h) } catch (x) { return 'ERR ' + (x.stack || x) } }, [bl, f, gun, code, seed || 1, W, H]);
-    if (!r || !r.url) { console.log(n, r); continue } pics.push([n, r.url]);
+    const [bl, f, gun, code, seed, , w1] = SC[n], W = w1 || 194, r = await ev(([a, b, c, d, e, w, h]) => { try { return tShoot(a, b, c, d, e, w, h) } catch (x) { return 'ERR ' + (x.stack || x) } }, [bl, f, gun, code, seed || 1, W, H]);
+    if (!r || !r.url) { console.log(n, r); continue } pics.push([n, r.url, W]);
     if (!out) { const p = quant(r.px, W * H, 96), q = png8(p.idx, W, H, p.pal); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, n + '.png'), q); size += q.length }
   }
   if (out) { // a contact sheet to look at
-    const url = await ev(async ([pics, W, H, k]) => { const c = document.createElement('canvas'), n = Math.min(3, pics.length); c.width = n * (W * k + 6); c.height = Math.ceil(pics.length / n) * (H * k + 20); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#444'; g.fillRect(0, 0, c.width, c.height);
-      for (let i = 0; i < pics.length; i++) { const im = new Image(); im.src = pics[i][1]; await im.decode(); const x = (i % n) * (W * k + 6), y = (i / n | 0) * (H * k + 20); g.fillStyle = '#fff'; g.font = '12px sans-serif'; g.fillText(pics[i][0], x + 2, y + 11); g.drawImage(im, x, y + 14, W * k, H * k) } return c.toDataURL() }, [pics, W, H, k]);
+    const url = await ev(async ([pics, W, H, k]) => { const c = document.createElement('canvas'), n = Math.min(pics.some(p => p[2] > 194) ? 2 : 3, pics.length); let WM = Math.max(...pics.map(p => p[2])); W = WM; c.width = n * (W * k + 6); c.height = Math.ceil(pics.length / n) * (H * k + 20); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#444'; g.fillRect(0, 0, c.width, c.height);
+      for (let i = 0; i < pics.length; i++) { const im = new Image(); im.src = pics[i][1]; await im.decode(); const x = (i % n) * (W * k + 6), y = (i / n | 0) * (H * k + 20); g.fillStyle = '#fff'; g.font = '12px sans-serif'; g.fillText(pics[i][0], x + 2, y + 11); g.drawImage(im, x, y + 14, pics[i][2] * k, H * k) } return c.toDataURL() }, [pics, W, H, k]);
     fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')) }
   console.log(pics.length + ' pictures -> ' + (out || dir + ' (' + size + ' bytes)')); if (errs.length) console.log([...new Set(errs)].slice(0, 6).join('\n'));
   await b.close();

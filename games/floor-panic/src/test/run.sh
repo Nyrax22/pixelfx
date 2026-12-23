@@ -1,10 +1,12 @@
 #!/bin/bash
-# run.sh [touch|ui|floors|homes|thrill|bots|spray ...]   nothing = everything. Four browsers at a time; a group takes about a minute.
+# run.sh [touch|ui|floors|homes|thrill|dog|today|bots|spray|hold ...]   nothing = everything. Four browsers at a time; a group takes about a minute.
 # touch: real fingers on five screens.  ui: names, sound, mouse, every button on 24 screen shapes, keyboard, Poki SDK order, context loss, what is kept between runs and what is not, no WebGL.  floors: what the generator makes, holes in the walls, far fires and the helicopter
 # homes: the axe, every locked door in every building, what waits behind it and the way out again
 # thrill: waves, the horde on your heels, the last stand, the falling floor, the lift, the boiler, the stampede, hands through doors
-# bots: a first-time player who starts every run from the top must be able to finish every building.  spray: holding the trigger and walking on must not
-cd "$(dirname "$0")"; mkdir -p shots; export NODE_PATH=${NODE_PATH:-$(npm root -g)} FAST=1; T=$(mktemp -d); G=${*:-touch ui floors homes thrill bots spray}
+# bots: a first-time player who starts every run from the top must be able to finish every building.  spray: holding the trigger and walking on must not, and hold: neither must a good player who never lets go of the trigger. The noise calls more of them than anybody can shoot
+# dog: where he waits, how he follows, bites, fetches, warns, and what the perks for him do
+# today: the seven rules of today's run and its stamps, a first-time player has to be able to win with every rule, walking on with the trigger down must not
+cd "$(dirname "$0")"; mkdir -p shots; export NODE_PATH=${NODE_PATH:-$(npm root -g)} FAST=1; T=$(mktemp -d); G=${*:-touch ui floors homes thrill dog today bots spray hold}
 J=(); j() { J+=("$*"); }
 for g in $G; do case $g in
  touch) for q in 844x390 390x844 390x664 667x375 1024x768; do j touch_$q touch.js $q; done;;
@@ -14,8 +16,11 @@ for g in $G; do case $g in
  thrill) for b in 0 1 2 3 4; do j thrill_$b thrill.js $b; done;;
  bots) for b in 4 3 2 1 0; do j bot_$b TRIES=12 bot.js $b 3 0 2.2 0 28; done;;
  spray) for b in 4 3 2 1 0; do j spray_$b TRIES=4 bot.js $b 5 0 1 0 12 spray2; done;;
+ hold) for b in 4 3 2 1 0; do j hold_$b TRIES=1 bot.js $b 4 0 1.6 0 1 hold; done;;
+ dog) for b in 4 3 2 1 0; do j dog_$b.a dog.js $b a; j dog_$b.b dog.js $b b; j dog_$b.c dog.js $b c; done;;
+ today) j today_a today.js a; j today_b today.js b; for q in 0 1 2 3 4 5 6; do j rule_$q TD=$q TRIES=12 bot.js 0 1 0 2.2 0 28; j rule_$q.spray TD=$q TRIES=2 bot.js 0 3 0 1 0 12 spray2; done;;
  *) echo "unknown group $g"; exit 1;; esac; done
-one() { set -- $1; local n=$1 e=; shift; case $1 in *=*) e=$1; shift;; esac; local t=$(date +%s); env $e timeout 115 node "$@" > "$T/$n" 2>&1; local c=$?; [ $c -eq 0 ] || echo "ERROR exit code $c" >> "$T/$n"; echo "$(( $(date +%s) - t ))s $n" >> "$T/.time"; }
+one() { set -- $1; local n=$1 e=; shift; while [[ $1 == *=* ]]; do e="$e $1"; shift; done; local t=$(date +%s); env $e timeout 115 node "$@" > "$T/$n" 2>&1; local c=$?; [ $c -eq 0 ] || echo "ERROR exit code $c" >> "$T/$n"; echo "$(( $(date +%s) - t ))s $n" >> "$T/.time"; }
 export -f one; export T; printf '%s\n' "${J[@]}" | xargs -P 4 -I{} bash -c 'one "{}"'
 echo "$(cat "$T"/* | grep -c '^ok') checks ok"; grep -H "^FAIL\|ERROR\|EXC\|TIMEOUT\|STUCK" "$T"/* | sed 's#^/[^:]*/##' | cut -c1-400 || true
 grep -h "^==" "$T"/* | cut -c1-120; echo "slowest: $(sort -rn "$T/.time" | head -5 | tr '\n' ' ')"

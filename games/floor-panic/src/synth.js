@@ -99,6 +99,9 @@ function synthLib(){
   zdie:[4,i=>{const f0=rr(92,128),d=rr(.5,.68),o=B(1);add(o,drv(voice({d,f:path(0,f0*1.25,.12,f0*1.4,d,f0*.6),v:[0,'U',.15,'a',d,'u'],k:rr(.84,.94),jit:.05,shim:.35,br:.35,gr:.35,gf:rr(24,34),sub:.35,a:path(0,0,.02,1,.2,.8,d,0)}),1.8),0,1);add(o,thump(110,48,.16),d*.75,.55);return fin(verb(lp(o,2900),.26,.6))}],
   // a body turning to dust: a breath of sand with a few bright specks in it
   fizz:[3,i=>{const d=rr(.8,.95),o=B(d);add(o,env(bp(noise(d),path(0,4600,.3,5600,d,2400),.6),.14,d*.75),0,.55);add(o,grains(d,40,2600,8600,.003,.018,5,.9),.04,.7);for(let k=0;k<5;k++)add(o,env(osc(.3,rr(1500,3100)),.004,.24),rr(.04,.5),.05);return fin(verb(o,.22,.6,1,5200))}],
+  // today's rules: a bullet that bounces like a rubber ball, and a fuse that burns down
+  ping:[4,i=>{const f=rr(480,660),o=env(osc(.11,glide(f,f*1.8,.05)),.0008,.075);add(o,env(bp(noise(.03),2400,1.2),.0004,.012),0,.3);return fin(o)}],
+  fuse:[3,i=>{const d=rr(.4,.48),o=env(bp(noise(d),path(0,3200,d,6800),.8),.01,d*1.4);add(o,grains(d,34,2600,8200,.002,.012,4,1),0,.8);return fin(o)}],
   thk:[3,i=>{const o=thump(135,55,.13);add(o,env(bp(noise(.07),900,1.2),.001,.05),0,.45);return fin(o)}],
   // the dead
   groan:[6,i=>{const d=rr(1.15,1.75),f=rr(70,100),m=['o','a','U','u','r','o'][i%6],e=['u','o','r','a','u','U'][i%6];return zv(i,{d,f:path(0,f*.92,d*.3,f*rr(1.05,1.2),d*.7,f,d,f*.7),v:[0,'u',d*.35,m,d*.75,m,d,e],k:rr(.8,.9),jit:.03,shim:.3,br:.3,gr:rr(.15,.5),gf:rr(18,30),sub:rr(.1,.5),a:path(0,0,d*.18,.8,d*.45,1,d*.75,.7,d,0)})}],

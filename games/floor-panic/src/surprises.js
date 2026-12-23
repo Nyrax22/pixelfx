@@ -31,7 +31,7 @@ function throwFlare(){
 const flareR=f=>{const k=f.t<.4?1.35:f.t>f.life-2?Math.max(0,(f.life-f.t)/2):1;return 118*k*(1+Math.sin(T*23+f.x)*.04+Math.sin(T*7.3+f.x)*.03)};
 function updFLA(dt){
  for(let i=FLA.length-1;i>=0;i--){const f=FLA[i];f.t+=dt;if(f.t>f.life){FLA.splice(i,1);continue}
-  if(!f.rest){f.vy+=480*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;
+  if(!f.rest){f.vy+=480*GV()*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;
    if(f.x<W0+2){f.x=W0+2;f.vx=Math.abs(f.vx)*.4}if(f.x>W1-2){f.x=W1-2;f.vx=-Math.abs(f.vx)*.4}
    if(f.y<CEIL+2){f.y=CEIL+2;f.vy=Math.abs(f.vy)*.3}
    if(f.y>=FY-1){f.y=FY-1;if(!f.land){f.land=1;S.fire();S.flare(f);for(const z of Z)if(!z.dead&&!z.t.boss&&!z.qs&&!z.slp&&Math.abs(z.x-f.x)<70){z.stun=Math.max(z.stun,1);if(z.st==='lurk')reveal(z);if(z.st==='ceil'){z.st='drop';z.vy=0}}}if(Math.abs(f.vy)>70){f.vy=-f.vy*.3;f.vx*=.55}else{f.vy=0;f.vx*=Math.pow(.02,dt);if(Math.abs(f.vx)<4)f.rest=1}}}
@@ -48,7 +48,8 @@ function updTanks(dt){for(const t of cur.tanks){if(t.gone)continue;if(t.air){t.v
   if(t.t>0){t.t-=dt;if(t.t<=0){t.gone=1;explode(t.x,FY-10,20+depth(cur.f)*.8,60,1)}}}}
 // ---- grenades / explosions / flames ----
 function updGRN(dt){
- for(let i=GRN.length-1;i>=0;i--){const g=GRN[i];g.t+=dt;g.vy+=300*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;
+ for(let i=GRN.length-1;i>=0;i--){const g=GRN[i];g.t+=dt;g.vy+=300*GV()*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;
+  if(tdIs('rub')&&(g.bn|0)<2&&(g.y>=FY-1||g.y<CEIL+1||g.x<W0-2||g.x>W1+2)){g.bn=(g.bn|0)+1;if(g.x<W0-2||g.x>W1+2)g.vx*=-1;else g.vy*=-.85;g.x=clamp(g.x,W0,W1);g.y=clamp(g.y,CEIL+2,FY-2);S.ping(g.x)}
   let boom=g.t>2.5||g.y>=FY-1||g.y<CEIL+1||g.x<W0-2||g.x>W1+2;
   if(!boom)for(const z of Z)if(!z.dead&&z.al>.12&&Math.abs(g.x-z.x)<z.t.w/2+2&&g.y>z.y-zh(z)&&g.y<z.y){boom=true;break}
   if(Math.random()<dt*50)PT.push({x:g.x,y:g.y,vx:rnd(-8,8),vy:rnd(-16,0),life:.35,c:'#969696',a:.4,s:2});
@@ -147,7 +148,7 @@ function enterRoom(it){
   unstash(rm.st);rm.st=null;it.d.vis=1;
   if(first){for(const x of rm.lurk)lurker(x,rng(rm.sd+(x|0)),depth(cur.f));for(const [ty,x,m] of rm.mk){const z=mkZ(ty,x,false);z.wan=0;if(m===2){z.st='down';z.wr=20}if(m===3)Object.assign(z,{br:'still',lk:1,hat:hatOn('h_chef'),wkf(){tale('"STEVE! NO!"')}})}}
   if(first&&rm.sx)secFirst(rm);
-  P.x=rm.dc;P.y=FY;P.vx=P.kx=P.vy=0;P.onG=true;P.mv=0;near=null;rm.la=rm.lamp.on?1:0;snapCam();SUBS.length=0;subCur=null;if(BN&&!BN.small)BN=null;
+  P.x=rm.dc;P.y=FY;P.vx=P.kx=P.vy=0;P.onG=true;P.mv=0;near=null;rm.la=rm.lamp.on&&!tdIs('dark')?1:0;snapCam();SUBS.length=0;subCur=null;if(BN&&!BN.small)BN=null;
   if(first){run.rooms++;mis('room');const m={lurk:['IT\'S PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['THEY ARE LYING EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?','"THAT IS STEVE. HE WORKS HERE. DONT SHOOT."'],altar:['GLOWING SPORES... BREATHING THEM IN CHANGES YOU.'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DON\'T LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['THERE IS A TUNE COMING FROM THAT CRIB.'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
  }))return;
  S.door();
@@ -188,7 +189,7 @@ function updRoom(dt){
  const rm=room,ev=rm.ev;rm.t=(rm.t||0)+dt;
  // the lamp hums and stutters
  rm.lt-=dt;if(rm.lt<=0){rm.dip=rm.dip?0:1;rm.lt=rm.dip?rnd(.03,.12):rnd(.6,5)}
- const tg=rm.lamp.on?(rm.dip?.35:1):0;rm.la+=(tg-rm.la)*Math.min(1,dt*22);
+ const tg=rm.lamp.on&&!tdIs('dark')?(rm.dip?.35:1):0;rm.la+=(tg-rm.la)*Math.min(1,dt*22);
  if(rm.sc>0){rm.sc+=dt;if(rm.sc<.05)S.ring();if(rm.sc>.55&&rm.lamp.on){rm.lamp.on=false;S.pdown();for(const g of rm.glow)if(g.k==='tv')g.on=0}if(rm.sc>1.5&&!rm.sc2){rm.sc2=1;S.ambush();roomSpawn('run',rm.x0+12);roomSpawn('run',rm.x1-12);if(depth(cur.f)>7)roomSpawn()}if(rm.sc>3.2){rm.sc=0;rm.lamp.on=true}}
  if(ev.k==='trap'){ev.t-=dt;if(ev.t<=0&&ev.sp<ev.n&&aliveN()<5+depth(cur.f)*.2){ev.t=rnd(.5,1);ev.sp++;roomSpawn()}
   if(ev.sp>=ev.n&&!aliveN()){ev.k='done';rm.shut=0;rm.lamp.on=true;S.win();say('THE DOOR IS OPEN AGAIN.');big(ev.x)}}

@@ -110,7 +110,7 @@ function drawFx(){
  for(const h of HFX){const k=h.t/h.d,X=sX(h.x),Y=sY(h.y),L=(7+13*h.k)*(1-k*.6),w=h.k>.8?2:1;ex.globalAlpha=1-k;ex.fillStyle=h.c;for(let i=0;i<(h.k>.8?8:4);i++){const a=h.a+i*(h.k>.8?.785:1.571),l=L*(i%2&&h.k>.8?.55:1);line2(ex,X+Math.cos(a)*2,Y+Math.sin(a)*2,X+Math.cos(a)*l,Y+Math.sin(a)*l,w)}eR(X-2,Y-2,5,5,'#fff',1-k);if(h.k>.8)for(let i=0;i<18;i++){const a=i*.349,r=5+k*20*h.k;eR(X+Math.cos(a)*r,Y+Math.sin(a)*r*.9,2,2,h.c,(1-k)*.8)}ex.globalAlpha=1}
  for(const p of FM){const k=p.life/p.ml,s=k>.7?4:k>.35?8:10,X=sX(p.x),Y=sY(p.y);eR(X-s/2,Y-s/2,s,s,k>.65?'#ffe8a0':k>.35?'#ff9a30':'#b83a14',k>.35?.7:.4);eR(X-s/4,Y-s/4,s/2,s/2,'#fff0c0',k*.6)}
  if(muzzle>0&&G().ty!=='flame'){const X=sX(P.mx),Y=sY(P.my),ca=Math.cos(P.a),sa=Math.sin(P.a),q=G().fl||1;ex.fillStyle='#ffdf90';for(let i=0;i<14*q;i++){const w=Math.max(1,Math.round((1-Math.abs(i/(14*q)-.3))*7*q));ex.fillRect(Math.round(X+ca*i-w/2),Math.round(Y+sa*i-w/2),w,w)}for(const s of [1,-1]){const a=P.a+s*1.1;for(let i=0;i<7*q;i++)ex.fillRect(Math.round(X+Math.cos(a)*i),Math.round(Y+Math.sin(a)*i),2,2)}eR(X-2,Y-2,5,5,'#fff')}
- glowOff();drawPF();
+ glowOff();drawPF();drawFuse();
  let n=0;for(const p of FM)if(n++%4===0)light(p.x,p.y,13,46,[1,.5,.16],.9,{dk:0});
  if(muzzle>0)light(P.mx,P.my,14,G().ty==='flame'?70:135,[1,.76,.42],(G().ty==='flame'?1.4:4.4)*Math.min(1,muzzle/.03),{k:.8,sh:.75,ip:1,dk:0,wr:.12});
  for(const l of LX){const k=1-l.t/l.d;light(l.x,l.y,16,l.r,l.c||[1,.62,.26],(l.i||7)*k*k,{k:.7,sh:.7,dk:0,wr:.2});haze(1,l.x,l.y,l.r*.5,l.c||[1,.5,.2],1.3*k*k,[0,0,0],{dk:0})}}
@@ -170,8 +170,8 @@ function drawWorld(){
  if(room&&room.sx&&SEC[room.sx].fr)SEC[room.sx].fr(room);
  drawFx();drawLight();
  // scene mood
- const dark=SGI===1&&!cur.pwA&&cur.type!=='shop',m=room?lerp(.23,.98,Math.min(1,room.la)):dark?.2:cur.type==='shop'?1.25:1,bl=1-cur.bo*.86,k=m*bl+flash*.22,pw=cur.pwA||0;
- const mm=!room&&SGI===1&&cur.type!=='shop'?lerp(.2,1,pw)*bl+flash*.22:k;
+ const dkB=SGI===1||tdIs('dark'),dark=dkB&&!cur.pwA&&cur.type!=='shop',m=room?lerp(.23,.98,Math.min(1,room.la)):dark?.2:cur.type==='shop'?1.25:1,bl=1-cur.bo*.86,k=m*bl+flash*.22,pw=cur.pwA||0;
+ const mm=!room&&dkB&&cur.type!=='shop'?lerp(.2,1,pw)*bl+flash*.22:k;
  GX.amb=c.amb.map((v,i)=>(v*1.08+CITY[SGI].w[i]*.022)*mm);GX.amb2=c.amb.map(v=>v*.55*mm);GX.pl=P.dead?[0,0,1,0]:[P.x*RS-OX,(P.y-16)*RS,64,room||dark?.17:.12];
  const d=room?null:cur.dz;if(d){DK.x0=d.x0*RS-OX;DK.x1=d.x1*RS-OX;DK.s=34;DK.k=d.k*.985}else{DK.x0=0;DK.x1=0;DK.s=1;DK.k=0}
  GX.gloss=c.gloss;GX.tint=c.tint;GX.exp=1.15;

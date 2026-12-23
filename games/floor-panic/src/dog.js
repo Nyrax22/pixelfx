@@ -47,6 +47,7 @@ const dgCalm=()=>!evBusy()&&!Z.some(z=>!z.dead&&!z.qs&&!z.slp&&!STILL.has(z.type
 function dgGo(c,tx,v,dt,near=3){const dx=tx-c.x,a=Math.abs(dx);if(a<=near){c.v*=Math.pow(.02,dt);return true}
  c.v+=(v-c.v)*Math.min(1,dt*8);const d=Math.min(a,c.v*dt);c.x+=sgn(dx)*d;c.f=sgn(dx);const r=c.v>70;c.ph+=d/(r?32:14);c.s=r?'run':'trot';c.st=0;
  if(c.y>=FY-1&&pitAt(c.x+c.f*7)){c.y=FY-1.5;c.vy=pitAt(c.x)?-120:-175}return false}
+const FEARM=new Set(['go','get','bring','dig','bark','grr','pet']);
 const dgOff=(c,cd)=>{c.m='';c.z=null;c.p=null;c.cd=Math.max(c.cd,cd)};
 function dogHurtZ(c,z,dm){hitZ(z,dm,false,0,z.x-sgn(z.x-c.x)*z.t.w*.35,z.y-Math.min(9,z.h*.4),1);for(let i=0;i<3;i++)PT.push({x:c.x+c.f*9,y:FY-rnd(6,12),vx:rnd(-40,40),vy:rnd(-70,-10),life:.35,c:'#cfc6b4',s:1,g:240});
  if(z.dead)return;if(duo('dog','fire'))ignite(z,1.6);if(duo('dog','ice'))chill(z,.55)}
@@ -54,12 +55,14 @@ function updDog(dt){
  const c=run&&run.dog;if(!c||!P)return;const tt=onT();c.t+=dt;c.cd-=dt;c.bk-=dt;c.pw-=dt;c.ck-=dt;c.wn-=dt;
  // a new storey, a room, or you were too fast for him: there he is again
  if(c.fl!==cur||c.rm!==room||Math.abs(c.x-P.x)>(room?1e9:VW*.85+40)){const nw=c.fl!==cur;c.fl=cur;c.rm=room;c.x=clamp(P.x-P.face*18,W0+9,W1-9);c.y=FY;c.vy=0;dgOff(c,.8);if(nw)c.dg=0}
- if(c.y<FY){c.vy+=560*dt;c.y=Math.min(FY,c.y+c.vy*dt)}else c.vy=0;
+ if(c.y<FY){c.vy+=560*GV()*dt;c.y=Math.min(FY,c.y+c.vy*dt)}else c.vy=0;
  if(c.ck<=0){c.ck=.12;c.calm=tt?0:dgCalm()?c.calm+.12:0;
   if(P.dead){if(c.m!=='sad'){c.m='sad';c.tm=.6}}
   else if(c.m==='sad')dgOff(c,1);
   else if(P.gb&&c.m!=='save'&&P.gb.t>.45)c.m='save';
   else if(P.hid){if(!c.m||c.m==='get'||c.m==='dig')c.m='hide'}
+  else if(c.m==='fear'){if(run.nz<.5)dgOff(c,.4)}
+  else if(!tt&&run.nz>.68&&(!c.m||FEARM.has(c.m))){dgOff(c,0);c.m='fear';c.tm=0;S.whine(c);pop(c.x,FY-23,'TOO LOUD!','#ffb08a');if(!run.dgN){run.dgN=1;say('THE NOISE SCARES '+c.nm+'. SHORT BURSTS.')}}
   else if(!c.m||c.m==='get'||c.m==='bring'||c.m==='dig'||c.m==='pet'){
    const z=c.cd<=0?dogPick(c):null;if(z){c.m='go';c.z=z;c.p=null;c.tm=1.7}
    else if(!c.m&&!tt&&!(c.bk<=0&&!(cur.lul>0)&&dogWarn(c))&&c.calm>.7)dogFind(c)}}
@@ -81,6 +84,8 @@ function updDog(dt){
    if(c.tm<=0){const q=Math.random();drop(q<.55?'cash':q<.75?'ammo':q<.9?'flare':'med',c.x+c.f*8,FY-4,{v:10+depth(cur.f),vx:-c.f*20,vy:-120});if(q<.55)drop('cash',c.x+c.f*8,FY-4,{v:8+depth(cur.f),vx:c.f*22,vy:-140});S.bark(c,{r:1.15});pop(c.x,FY-22,'WOOF!','#ffe0b0');if(!run.dgD){run.dgD=1;say('WHAT HAVE YOU GOT THERE, '+c.nm+'?')}dgOff(c,0)}break;
   case 'pet':{const s=sgn(c.x-P.x)||-P.face;c.tm-=dt;if(c.tm<=0||P.mv||!P.onG||muzzle>0||P.gb||Math.abs(c.x-P.x)>44){dgOff(c,0);c.pw=Math.max(c.pw,1);break}if(dgGo(c,clamp(P.x+s*14.5,W0+8,W1-8),70,dt,1)){c.s='sit';c.ph+=dt*2.2}c.f=-s;c.st=1;break}
   case 'hide':if(!P.hid){dgOff(c,0);break}if(dgGo(c,P.x+(c.x<P.x?-5:5),120,dt,2)){c.s='sit';c.ph=0}break;
+  // too loud: he makes himself small behind you and is no help at all until it gets quieter
+  case 'fear':{if((c.tm-=dt)<=0){c.tm=rnd(1.6,2.6);S.whine(c,{v:.6})}if(dgGo(c,clamp(P.x-P.face*17,W0+8,W1-8),130,dt,P.mv?9:5)){c.s='sit';c.ph=.6;c.v=0;c.f=P.face;c.x+=Math.sin(T*46)*.12}break}
   case 'sad':{const s=sgn(c.x-P.x)||1;if(!dgGo(c,clamp(P.x+s*30,W0+9,W1-9),80,dt,4))break;c.f=-s;c.s='sit';c.ph=.6;if((c.tm-=dt)<=0){c.tm=1.9;S.whine(c)}break}
   default:{// follow. When the floor behind you is on fire or falling down he runs in front
    const lead=!room&&(cur.type==='fall'||cur.type==='fire'&&!cur.ev.out||cur.type==='chase'&&cur.ev.st==='on'),tx=clamp(P.x+(lead?(cur.er?26:-26):-P.face*(run.cat?25:21)),W0+8,W1-8),dx=tx-c.x,a=Math.abs(dx);

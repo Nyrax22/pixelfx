@@ -39,7 +39,7 @@ function step(dt){
  if(state==='shop')shopT+=dt;
  muzzle-=dt;hurtFx=Math.max(0,hurtFx-dt*2.2);
  updCam(dt)}
-function updRoomLamp(dt){room.la+=((room.lamp&&room.lamp.on?1:0)-room.la)*Math.min(1,dt*12)}
+function updRoomLamp(dt){room.la+=((room.lamp&&room.lamp.on&&!tdIs('dark')?1:0)-room.la)*Math.min(1,dt*12)}
 function render(){
  if((touchUI&&(state==='pad'||!onT())?1:0)!==PADM)resize();
  GX.zoom=ZM;GX.fx=FXc;GX.py=0;

@@ -1,0 +1,52 @@
+'use strict';
+// The app icon: a zombie prying the lift doors open. Made from the zombie of the game, 128 art pixels wide, then enlarged.
+//   node art/icon.js            -> pwa/icon-512.png, icon-192.png (rounded), maskable-512.png (full square), apple-180.png
+//   node art/icon.js out.png    -> all of them next to each other, and as small as on a phone, to look at
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), H = require('./human.js'), { M, PRIO, RX, RY, RZ, Fr, Model, render, noise3, clamp } = H, { zed } = require('./zed.js');
+const N = 128, B = new Float32Array(N * N * 3), { sin, cos, PI, max, min, abs, hypot, sqrt } = Math;
+const hex = c => [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x) };
+const put = (x, y, c, a = 1) => { if (x < 0 || y < 0 || x >= N || y >= N) return; const k = (y * N + x) * 3; for (let i = 0; i < 3; i++) B[k + i] += (c[i] - B[k + i]) * a }, addc = (x, y, c, a = 1) => { if (x < 0 || y < 0 || x >= N || y >= N) return; const k = (y * N + x) * 3; for (let i = 0; i < 3; i++) B[k + i] += c[i] * a };
+const fill = f => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = f(x, y); if (c) put(x, y, c, c[3] == null ? 1 : c[3]) } };
+// lights: [direction, colour]. Fire from below on the left, the lamp of the cabin from above, a cold edge on the right
+const LG = [[[-.6, -.35, .72], [1.9, 1.12, .62]], [[.1, .85, .5], [1.0, .78, .6]], [[.97, .15, -.05], [.5, .95, 1.8]]].map(([d, c]) => { const l = hypot(...d); return [d.map(v => v / l), c] }), AMB = [.2, .15, .16];
+function stamp(f, pal, o = {}) { const L = {}; for (const k in pal) L[k] = hex(pal[k]); const em = o.em || new Set();
+  for (let j = 0; j < f.H; j++) for (let i = 0; i < f.W; i++) { const k = j * f.W + i, m = f.mat[k]; if (!m) continue; const x = i + (o.x || 0), y = j + (o.y || 0), c = L[m] || [1, 0, 1]; if (em.has(m)) { put(x, y, c.map(v => v * 1.6)); continue }
+    const nx = f.nx[k], ny = f.ny[k], nz = sqrt(max(0, 1 - nx * nx - ny * ny)), ao = .3 + .7 * f.sh[k] / 6, s = AMB.slice(); for (const [d, q] of LG) { const v = max(0, nx * d[0] + ny * d[1] + nz * d[2]); for (let t = 0; t < 3; t++) s[t] += q[t] * v * (o.k || 1) } const g = o.dk ? o.dk(x, y) : 1; put(x, y, c.map((v, t) => v * s[t] * ao * g)) } }
+// ---- the cabin behind: a glowing red dark with a lamp ----
+fill((x, y) => { const d = hypot((x - 64) / 40, (y - 50) / 62), n = noise3(x * .09, y * .09, 3) - .5, c = mix(hex('#ff5a24'), hex('#5a0f0e'), sm(.2, 1.25, d + n * .16)); const l = max(0, 1 - hypot((x - 64) / 26, (y - 16) / 12)); return mix(c, hex('#ffb060'), l * .75) });
+// ---- the zombie, turned to us ----
+const SK = '#93c287', PAL = { [M.skin]: SK, [M.skin2]: '#6d9a66', [M.hair]: '#2b2724', [M.shirt]: '#40607c', [M.shirt2]: '#2f4a62', [M.blood]: '#334e66', [M.pants]: '#333842', [M.leather]: '#3a2c22', [M.mouth]: '#2a1018', [M.bone]: '#f2ecd2', [M.eye]: '#ffd63a', [M.shoe]: '#222', [M.sole]: '#111' };
+// at this size he needs a face of his own: teeth one by one, a flat nose, heavy brows
+const face = (m, { hd, d }) => { const s = d.hs, A = (x, y, z) => hd.at(x * s, y * s, z * s); m.p = m.p.filter(p => p.m !== M.bone); m.group(.12); m.ell(hd, [2.5 * s, -.42 * s, 0], [.42 * s, .3 * s, .46 * s], M.skin2); m.group(0); for (const q of [1, -1]) m.ell(hd, [2.86 * s, -.5 * s, q * .2 * s], [.1 * s, .12 * s, .1 * s], M.mouth);
+  m.group(.25); for (const q of [1, -1]) m.cap(A(2.42, 1.02, q * .42), A(1.95, 1.62, q * 1.75), .4 * s, .3 * s, M.skin2); m.group(0);
+  for (let i = -3; i <= 3; i++) if (i !== 1) m.box(hd, [(2.12 - i * i * .055) * s, -1.42 * s, i * .33 * s], [.16 * s, (.2 + (i % 2 ? .05 : 0)) * s, .13 * s], .04, M.bone); for (let i = -2; i <= 2; i++) if (i !== -1) m.box(hd, [(2.02 - i * i * .06) * s, -2.42 * s, i * .36 * s], [.16 * s, .2 * s, .13 * s], .04, M.bone) };
+const zo = { seed: 2, hair: 'short', slN: 1.7, slF: 1.7, blood: .55, front: 0, noLegs: 1, nose: 0, extra: face, d: { chest: [2.15, 2.6, 2.95], shW: 3.1, hs: 1.1 } }, SC = 12.2;
+const zm = zed(zo, { yaw: 80, sp: [6, 0, 0], ch: 6, nk: 6, hd: [2, 6, 8], an: [-10, 4, 0, 0], af: [-10, 4, 0, 0], jaw: 34, ceil: 1 });
+{ const f = render(zm, { w: N, h: N + 40, ox: 61, oy: 181, S: 3, prio: { ...PRIO, [M.eye]: 6 }, sc: SC }); stamp(f, PAL, { em: new Set([M.eye]), dk: (x, y) => 1 - .6 * sm(98, 126, y) });
+  // the eyes shine
+  let ex = [], W = f.W; for (let j = 0; j < f.H; j++) for (let i = 0; i < W; i++) if (f.mat[j * W + i] === M.eye) ex.push([i, j]); const mid = ex.reduce((s, p) => s + p[0], 0) / ex.length, ey = [ex.filter(p => p[0] < mid), ex.filter(p => p[0] >= mid)].map(l => [l.reduce((s, p) => s + p[0], 0) / l.length, l.reduce((s, p) => s + p[1], 0) / l.length]);
+  for (const [cx, cy] of ey) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = hypot(x - cx, y - cy); addc(x, y, hex('#ffb820'), .55 * Math.exp(-d * d / 34) + .2 * Math.exp(-d / 9)); if (d < 2.6) put(x, y, [1.25, 1.1, .55]) } }
+// ---- the two doors, pushed apart ----
+const gap = y => [27 + (y - 64) * .012, 101 - (y - 64) * .012];
+fill((x, y) => { const [a, b] = gap(y), left = x < a, right = x > b; if (!left && !right) { const s = min(x - a, b - x); return s < 5 ? [0, 0, 0, .5 * (1 - s / 5)] : null } const u = left ? a - x : x - b, n = noise3(x * .06 + (left ? 0 : 40), y * 1.3, 2) - .5, br = noise3(x * .2, y * .2, 8) - .5;
+  let c = mix(hex(left ? '#8d98a4' : '#77859a'), hex(left ? '#3c434d' : '#2c3543'), sm(0, 34, u)); c = c.map(v => v * (1 + n * .34 + br * .12)); c = c.map((v, i) => v * (left ? [1.3, .95, .72][i] : [.78, .96, 1.22][i])); // fire on the left, cold on the right
+  if (u < 1.6) c = left ? [1.5, .82, .4] : [.62, .86, 1.2]; else if (u < 3.4) c = c.map(v => v * .42); const e = u > 12 && u < 13.2 || y < 1 ? .5 : 1; return c.map(v => v * e * (1 - .35 * sm(90, 128, y)) * (1 - .25 * sm(20, 0, y))) });
+// dents and rivets
+for (const [x, y] of [[6, 24], [6, 64], [6, 104], [121, 24], [121, 64], [121, 104]]) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const d = hypot(i, j); if (d < 2.3) put(x + i, y + j, hex(i + j < 0 ? '#aab4be' : '#262c35'), .8) }
+for (const [x0, y0, l, s] of [[12, 38, 15, .5], [16, 38, 17, .46], [20, 40, 14, .5], [108, 34, 14, -.45], [112, 33, 16, -.5]]) for (let i = 0; i < l; i++) { const x = Math.round(x0 - i * s * .5), y = y0 + i; put(x, y, hex('#1a1e25'), .85); put(x + 1, y, hex('#c2ccd6'), .5) }
+// ---- fingers round the edges ----
+const hand = side => { const m = new Model(), f = new Fr([0, 0, 0], RX(6)); m.group(.25); for (let i = 0; i < 4; i++) { const y = 2.1 - i * 1.18, l = [1.75, 2.15, 2.05, 1.6][i], z = 1.2; m.cap(f.at(side * -.85, y + .1, .1), f.at(side * .15, y + .12, z), .56, .54, M.skin); m.cap(f.at(side * .15, y + .12, z), f.at(side * l, y - .12, z * .72), .54, .42, M.skin2); m.ell(f, [side * (l + .1), y - .14, z * .72 + .3], [.36, .27, .2], M.bone) } return m };
+for (const [side, x, y] of [[-1, 27, 86], [1, 101, 96]]) { const f = render(hand(side), { w: 64, h: 64, ox: 32, oy: 32, S: 3, prio: PRIO, sc: 6 }); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) if (f.mat[j * 64 + i]) { put(x - 32 + i + 1, y - 32 + j + 2, [0, 0, 0], .5) } stamp(f, { ...PAL, [M.bone]: '#d8d2b0' }, { x: x - 32, y: y - 32, k: 1.1 }) }
+// ---- above the doors: down ----
+fill((x, y) => { if (y < 17 && x > 40 && x < 87) { const e = y > 15 || x < 42 || x > 85; return e ? hex('#5a626c') : hex('#0d0f13') } return null });
+for (let y = 0; y < 9; y++) for (let x = -8 + y; x <= 8 - y; x++) put(63 + x, 4 + y, [1.4, .1, .05]);
+for (let y = 0; y < 40; y++) for (let x = 30; x < 98; x++) addc(x, y, [.9, .06, .03], .3 * Math.exp(-(hypot(x - 63.5, (y - 8) * 1.2) ** 2) / 90));
+// a darker rim holds it together
+fill((x, y) => { const d = min(x, y, N - 1 - x, N - 1 - y); return [0, 0, 0, .28 * sm(9, 0, d)] });
+// ---- out: enlarge without blur, shrink by averaging ----
+const tone = v => clamp(v, 0, 1) ** (1 / 2.2), S = 512, K = S / N;
+function size(n, round) { const o = Buffer.alloc(n * n * 4), q = S / n, r = round * n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = [0, 0, 0]; let k = 0; for (let j = y * q; j < (y + 1) * q - .01; j++) for (let i = x * q; i < (x + 1) * q - .01; i++) { const p = ((j / K | 0) * N + (i / K | 0)) * 3; for (let t = 0; t < 3; t++) c[t] += min(1, B[p + t]); k++ }
+    let a = 1; if (round) { const dx = max(r - x - .5, x + .5 - (n - r), 0), dy = max(r - y - .5, y + .5 - (n - r), 0); a = clamp(r - hypot(dx, dy) + .5, 0, 1) } const p = (y * n + x) * 4; for (let t = 0; t < 3; t++) o[p + t] = Math.round(tone(c[t] / k) * 255); o[p + 3] = Math.round(a * 255) } return o }
+function png(px, w, h = w) { const T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n >>> 0 }), crc = b => { let c = ~0 >>> 0; for (const v of b) c = T[(c ^ v) & 255] ^ c >>> 8; return ~c >>> 0 }, ch = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(b.length + 8); o.writeUInt32BE(d.length, 0); b.copy(o, 4); o.writeUInt32BE(crc(b), b.length + 4); return o }, hd = Buffer.alloc(13); hd.writeUInt32BE(w, 0); hd.writeUInt32BE(h, 4); hd[8] = 8; hd[9] = 6; const raw = Buffer.alloc((w * 4 + 1) * h); for (let y = 0; y < h; y++) px.copy(raw, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4); return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', hd), ch('IDAT', zlib.deflateSync(raw, { level: 9, memLevel: 9 })), ch('IEND', Buffer.alloc(0))]) }
+if (process.argv[2]) { const W = 1160, HH = 540, o = Buffer.alloc(W * HH * 4); for (let i = 0; i < o.length; i += 4) { o[i] = 70; o[i + 1] = 74; o[i + 2] = 82; o[i + 3] = 255 } let X = 10; for (const [n, r] of [[512, .2], [256, 0], [128, .2], [64, .2], [48, .2], [32, .2]]) { const p = size(n, r); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = p[(y * n + x) * 4 + 3] / 255, k = ((y + 10) * W + X + x) * 4; for (let t = 0; t < 3; t++) o[k + t] = o[k + t] * (1 - a) + p[(y * n + x) * 4 + t] * a } X += n + 14 } fs.writeFileSync(process.argv[2], png(o, W, HH)) }
+else { const d = path.join(__dirname, '../pwa/'); fs.mkdirSync(d, { recursive: true }); for (const [n, s, r] of [['icon-512', 512, .2], ['icon-192', 192, .2], ['maskable-512', 512, 0], ['apple-180', 180, 0]]) { const b = png(size(s, r), s); fs.writeFileSync(d + n + '.png', b); console.log(n, b.length) } }

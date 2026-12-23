@@ -116,10 +116,10 @@ const RMT={HOME:[['HOMEA','stripe'],['HOMEB','stripe'],['HOMEC','stripe'],['HOME
 const themeOf=f=>SG.th.find(t=>f>=t.from);
 const SCRAWL=['HELP','RUN','DONT GO DOWN','THEY HEAR YOU','STAY QUIET','KEEP MOVING','NO WAY OUT?','WE WERE HERE','ROOF NOT SAFE','DONT GET BITTEN','GO DOWN','DAY 3','LIGHTS = SAFE','DONT OPEN IT','COUNT THE DOORS'];
 const DEEPSC=[['DONT KNOCK','FLAT 4 BIT ME','THEY WAIT BEHIND DOORS','THEY KNOCK BACK','ASK FOR ANNA'],['IT MOVES IN THE DARK','LOOK UP','KEEP THE LIGHT ON THEM','ITS ON THE CEILING','DONT BLINK'],['DONT BREATHE','ITS IN THE VENTS','PATIENT ZERO IS BELOW','NOT HUMAN ANYMORE','DONT LET THEM POP','WE WERE NOT SICK'],['KEEP THE MUSIC PLAYING','THE BEAR MOVED','DONT WAKE THEM','MR. BUTTONS SEES YOU','COUNT THE TOYS','THEY ARE NOT TOYS'],['THE WALLS BREATHE','IT HAS A CORE','DONT TOUCH THE EGGS','SHE IS AWAKE','IT KNOWS WE ARE HERE','BREAK THE CORE']];
-function makePlan(){
+function makePlan(Rr=Math.random){
  const p={},n=SG.ev.length;let ev;// the horde always comes, most storeys keep you running, few are quiet, and one that shows off the building comes first
  for(let t=0;t<90;t++){
-  const a=pick(SG.first);ev=[a,...shuffle(SG.evs.filter(k=>k!==a))].slice(0,n);
+  const a=SG.first[Rr()*SG.first.length|0];ev=[a,...shuffle(SG.evs.filter(k=>k!==a),Rr)].slice(0,n);
   const hot=ev.filter(k=>HOTF.has(k)).length,q=ev.filter(k=>NOOBJ.has(k)).length,b=ev.indexOf('lock'),w=ev.indexOf('wave');
   if(w>=0&&n-hot<=(n>5?2:1)&&q>=(n>5?2:1)&&q<=(n>5?3:2)&&(b<0||Math.abs(b-w)>1))break}// lockdown never sits right next to the horde
  for(let f=1;f<=TOP;f++)p[f]=f===1?'boss':f===TOP?'start':SG.shops.includes(f)?'shop':SG.ev.includes(f)?ev[SG.ev.indexOf(f)]:'normal';return p}
@@ -131,7 +131,7 @@ const DARKW=['DONT GO IN THE DARK','ITS IN THE DARK','LIGHT IT UP FIRST','NO LIG
 const BUSY=new Set(['perk','surv','sup','shop','quiet','arm','boil']);// the middle of these floors is taken
 function genFloor(f){
  const Rr=rng(run.seed*7+f*7919),th=themeOf(f),type=run.plan[f]||'normal',safe=type==='shop',d=depth(f),u=deepU(f),S1=SGI===0,S2=SGI===1,S3=SGI===2,S4=SGI===3,S5=SGI===4,pk=a=>a[Rr()*a.length|0];
- const fl={f,th,fy:FY,er:exitRight(f),type,sd:(run.seed*13+f*104729)>>>0,lamps:[],wins:[],doors:[],art:[],props:[],scr:[],inter:[],sur:[],glow:[],cv:null,g:null,ev:{},bo:0,tanks:[],pw:S2&&!safe&&!(NOOBJ.has(type)&&type!=='lift')?0:1};
+ const fl={f,th,fy:FY,er:exitRight(f),type,sd:(run.seed*13+f*104729)>>>0,lamps:[],wins:[],doors:[],art:[],props:[],scr:[],inter:[],sur:[],glow:[],cv:null,g:null,ev:{},bo:0,tanks:[],pw:!safe&&(tdIs('dark')||S2&&!(NOOBJ.has(type)&&type!=='lift'))?0:1};
  const dir=fl.er?1:-1,busy=BUSY.has(type);
  const off=Math.min(.3,.06+u*.2);
  for(let i=0;i<7;i++){const on=safe||S2?true:Rr()>off;fl.lamps.push({x:CX0+58+i*100+(Rr()*12-6|0),on,fl:!safe&&on&&Rr()<.2+u*.15,lit:true,t:Rr()*2,sw:Rr()*6,a:1})}

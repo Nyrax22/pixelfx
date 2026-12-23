@@ -2,7 +2,7 @@
 // 'spray' holds the trigger and walks to the exit, 'spray2' does the same but turns towards the nearest zombie
 window.BOT=async function(si,o={}){
  ts=0;slowT=0;const L=[],cnt={},spray=/^spray/.test(o.mode||'');if(!window._H){window._H=1;const h0=hurtP,b0=burnP;const who=()=>{const s=(new Error().stack||'').split('\n').slice(3,7).map(q=>(q.match(/at (?:Object\.)?([\w.]+)/)||[])[1]).filter(q=>q&&q!=='updZ');return s[0]||'melee'};window.WHO={};hurtP=function(d,dir,ar){const a=P.hp;h0(d,dir,ar);const l=a-P.hp;if(l>0){let w=who();if(w==='strike'||w==='melee'||w==='slam'){const z=Z.filter(z=>!z.dead&&(z.atk>0||z.cool>.3)).sort((a,b)=>Math.abs(a.x-P.x)-Math.abs(b.x-P.x))[0];w=z?z.type:w}WHO[w]=(WHO[w]||0)+Math.round(l);run.lastHit=w}};burnP=function(d){const a=P.hp;b0(d);const l=a-P.hp;if(l>0){const w='burn_'+who();WHO[w]=(WHO[w]||0)+Math.round(l);run.lastHit=w}}}window.WHO={};const C=k=>{cnt[k]=(cnt[k]||0)+1};
- newRun(si,o.keep);ts=0;const t00=performance.now();
+ newRun(si,o.keep,o.td);ts=0;const t00=performance.now();
  let fl={f:run.f,t:0,hp:P.hp,k:0,lost:0,healed:0},lastHp=P.hp,react=0,tgt=null,ex=0,ey=0,stuck=0,lx=0,deaths=[],roomT=0,flT=0,runN=0,hush=0,visited=new WeakSet(),tried=new WeakMap(),want=new WeakMap(),arT=0;
  for(const q in cnt)delete cnt[q];cnt.WHO=WHO;const g=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return u-2};
  const h1=horde;if(!window._HD){window._HD=1;horde=function(k){window.HDN=(window.HDN||0)+1;return h1(k)}}window.HDN=0;
@@ -69,7 +69,7 @@ window.BOT=async function(si,o={}){
     if(clk<9&&!room.shut){goal=room.dc;lv=1}
    }else{
     const rm=cur.inter.find(q=>q.k==='room'&&!visited.has(q)&&Math.abs(q.x-P.x)<110&&(!cur.gas||cur.gas.off||Math.abs(cur.gas.x-P.x)>150)&&P.hp>P.mhp*.4&&!(cur.type==='fire'&&!cur.ev.out)&&!evBusy()&&!cur.hd&&cur.type!=='quiet'&&clk>24);
-    const it=cur.inter.find(q=>(['crate','fuse','valve','vend','box','shop','rack'].includes(q.k)||q.k==='axec'&&P.ax<AXMAX-1||q.k==='phone'&&q.rg||q.k==='mbox'&&!boss&&!(q.n>0&&cur.lul>5)&&!(q.n>2)&&!(q.cd>0))&&!q.used&&!(q.k==='vend'&&(run.cash<vendP()+10||P.hp>70))&&!(q.k==='shop'&&q.bv)&&Math.abs(q.x-P.x)<(q.k==='mbox'?170:130)&&(tried.get(q)||0)<20&&!(evBusy()&&cur.type!=='wave'));
+    const it=cur.inter.find(q=>(['crate','fuse','valve','vend','box','shop','rack','dog'].includes(q.k)||q.k==='axec'&&P.ax<AXMAX-1||q.k==='phone'&&q.rg||q.k==='mbox'&&!boss&&!(q.n>0&&cur.lul>5)&&!(q.n>2)&&!(q.cd>0))&&!q.used&&!(q.k==='vend'&&(run.cash<vendP()+10||P.hp>70))&&!(q.k==='shop'&&q.bv)&&Math.abs(q.x-P.x)<(q.k==='mbox'?170:130)&&(tried.get(q)||0)<20&&!(evBusy()&&cur.type!=='wave'));
     const loot=PK.find(k=>k.t>.3&&k.y>=FY-1&&Math.abs(k.x-P.x)<90&&!(cur.gas&&cur.gas.on&&!cur.gas.off&&(cur.er?k.x<cur.gas.x+44:k.x>cur.gas.x-44))),ht=Z.find(z=>!z.dead&&z.type==='heart');
     // a locked door: every other one looks worth an axe, as long as it is quiet and he feels well
     const lk=P.ax>0&&!rm&&cur.doors.find(d=>lockD(d)&&!d.brk&&Math.abs(d.x+11-P.x)<90&&(want.has(d)||want.set(d,Math.random()<.45),want.get(d))&&!noHome()&&P.hp>P.mhp*.6&&!(cur.type==='fire'&&!cur.ev.out)&&!evBusy()&&cur.type!=='quiet'&&clk>34&&(!cur.gas||cur.gas.off));

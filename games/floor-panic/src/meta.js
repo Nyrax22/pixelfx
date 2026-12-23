@@ -15,7 +15,7 @@ const LABU=[
 const lab=k=>(SV.lab&&SV.lab[k])|0,labP=u=>u.id==='life'?200:Math.round([12,25,45,75,120][lab(u.id)]*(u.id==='fire'?1.4:1)),labCan=()=>LABU.some(u=>lab(u.id)<u.max&&(SV.sm|0)>=labP(u));
 let LABF=null,GIFTF=null;const META={back:'title'};
 function labBuy(u){const l=lab(u.id),p=labP(u);if(l>=u.max||(SV.sm|0)<p){S.deny();return}SV.sm-=p;(SV.lab||(SV.lab={}))[u.id]=l+1;save();S.perk();vib(30);LABF={id:u.id,t:T}}
-function openMeta(s){if(!['lab','gift','mis'].includes(state))META.back=state;setState(s)}
+function openMeta(s){if(!['lab','gift','mis','tdy'].includes(state))META.back=state;setState(s)}
 function closeMeta(){newMis();setState(META.back)}
 // ---- samples: picked up on the way, kept even when you die. One building a day pays double ----
 const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()},hotB=()=>SV.un>1?(today()*13+7)%SV.un:-1;
@@ -44,11 +44,11 @@ function newMis(){const have=SV.ms=(SV.ms||[]).filter(m=>!m.done&&MIS[m.k]),mt=S
 function mis(k,n=1){if(SV.ms&&!onT())for(const m of SV.ms)if(m.k===k&&!m.done){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n){m.done=1;SV.lk=k;SV.sm=(SV.sm|0)+m.r;run.smM=(run.smM|0)+m.r;SV.mt[k]=(SV.mt[k]|0)+1;TOA.push({t:0,b:MIS[k][2](m.n),r:m.r});S.toast();save()}}}
 const TOA=[];
 function updToast(dt){if(TOA.length&&(TOA[0].t+=dt)>3.6)TOA.shift()}
-function drawToast(){const q=TOA[0];if(!q)return;const w=Math.max(116,tw(q.b)+54),h=24,k=Math.min(1,q.t*5,(3.6-q.t)*4),up=touchUI&&!PORT,x=Math.round(PORT?UW/2-w/2:up?6:UW-w-26),y=Math.round(up?sT+14-(1-k)*8:sB-h-5+(1-k)*10);bx.globalAlpha=k;
- R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'#1c2416');R(x+1,y+1,w-2,1,'#9af06a');T7('MISSION DONE',x+7,y+4,'#9af06a');text(bx,q.b,x+7,y+15,WHT2,1);pic('m_vial',x+w-26,y+12);T7('+'+q.r,x+w-18,y+9,'#fff');bx.globalAlpha=1}
+function drawToast(){const q=TOA[0];if(!q)return;const w=Math.max(116,tw(q.b)+54,tw7(q.h||'')+44),h=24,k=Math.min(1,q.t*5,(3.6-q.t)*4),up=touchUI&&!PORT,x=Math.round(PORT?UW/2-w/2:up?6:UW-w-26),y=Math.round(up?sT+14-(1-k)*8:sB-h-5+(1-k)*10);bx.globalAlpha=k;
+ R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'#1c2416');R(x+1,y+1,w-2,1,'#9af06a');T7(q.h||'MISSION DONE',x+7,y+4,q.c||'#9af06a');text(bx,q.b,x+7,y+15,WHT2,1);pic('m_vial',x+w-26,y+12);T7('+'+q.r,x+w-18,y+9,'#fff');bx.globalAlpha=1}
 // three lines with bars
 function drawMis(x,y,w,h=17){(SV.ms||[]).forEach((m,i)=>{const yy=y+i*h,c=m.done?'#9af06a':'#d2d0c8';text(bx,MIS[m.k][2](m.n),x,yy,c,1);text(bx,m.done?'DONE':m.p+'/'+m.n,x+w-25,yy,m.done?c:GRY,1,2);statBar(x,yy+6,w-25,Math.min(1,m.p/m.n),m.done?'#9af06a':GLD,5);pic('m_vial1',x+w-15,yy+5);T7(String(m.r),x+w-10,yy+2,'#c8f0a8')})}
-function smTag(x,y,al=0){const s=String(SV.sm|0),w=tw7(s,2)+15;if(al)x-=w;pic('m_vial',x+6,y+8);T7(s,x+14,y+1,'#c8f8a0',0,2);return w}
+function smTag(x,y,al=0){const s=String(SV.sm|0),w=tw7(s,2)+15;if(al)x-=w;if(y<4)picIn('m_vial',x-1,y,14,17,2);else pic('m_vial',x+6,y+8);T7(s,x+14,y+1,'#c8f8a0',0,2);return w}
 const dotR=(x,y)=>{const k=Math.sin(T*6)>0?1:0;R(x-3-k,y-3-k,7+k*2,7+k*2,'#000');R(x-2-k,y-2-k,5+k*2,5+k*2,'#ff4a3a')};
 // ---- the lab: samples buy small upgrades that stay ----
 function drawLab(){
