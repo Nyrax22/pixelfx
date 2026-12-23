@@ -9,7 +9,6 @@
     "dev": "node build.mjs --serve"
   },
   "dependencies": {
-    "galmuri": "^2.40.3",
     "three": "^0.188.0"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-"""Cuts the four OFL fonts down to the characters the game uses -> assets/fonts/*.woff2.
+"""Cuts the OFL fonts down to the characters the game uses -> assets/fonts/*.woff2.
 Run again after changing text: python tools/fonts.py (needs fonttools and brotli)."""
 import glob, os
 from fontTools import subset
@@ -10,8 +10,6 @@ chars = {c for c in text if ord(c) >= 32 and ord(c) != 127} | {chr(c) for c in r
 FONTS = {
     'jua': 'node_modules/@expo-google-fonts/jua/400Regular/Jua_400Regular.ttf',
     'gowun': 'node_modules/@expo-google-fonts/gowun-batang/700Bold/GowunBatang_700Bold.ttf',
-    'galmuri': 'node_modules/galmuri/dist/Galmuri11.ttf',
-    'galmuri-b': 'node_modules/galmuri/dist/Galmuri11-Bold.ttf',
 }
 os.makedirs('assets/fonts', exist_ok=True)
 for name, src in FONTS.items():

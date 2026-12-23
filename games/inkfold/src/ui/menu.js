@@ -8,7 +8,7 @@ import { HEROES, ORDER, MAX_SKILL, skillMul, skillCd } from '../data/heroes.js';
 import { TRAITS, trLv, trText } from '../combat/traits.js';
 import { ENEMIES } from '../data/enemies.js';
 import { BOSSES } from '../actors/boss.js';
-import { RARITY, BASES, STATS, POWERS, itemName, itemStats, itemPower, sellPrice, buyPrice, enhCost, rollItem } from '../data/items.js';
+import { RARITY, BASES, STATS, POWERS, itemName, itemStats, itemPower, sellPrice, enhCost } from '../data/items.js';
 import { TREE, canWear, BAG, xpNeed, heroStats } from '../rpg/state.js';
 import { DIFFS } from '../game.js';
 import { BIO } from '../survival/isle.js';

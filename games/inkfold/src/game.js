@@ -120,7 +120,7 @@ export class Game {
   onHeroDown(h) { if (h !== this.hero) { h.ctl.down?.(); return; } this.slow(0.25, 0.7); this.sfx('down'); this.haptic(60); if (this.standing()) this.run_(this.autoSwap()); else this.run_(this.gameOver()); }
   standing() { const S = this.S, h = this.hero, l = S.party.filter((i) => S.heroes[i].hp > 0 && !this.isle?.away(i)); return this.isle ? l.sort((a, b) => this.heroes[a].distTo(h) - this.heroes[b].distTo(h))[0] : l[0]; }
   *autoSwap() { yield 0.9; const id = this.standing(); if (id) this.swapTo(id, true); else yield* this.gameOver(); }
-  *gameOver() { if (this.isle) { yield* this.isle.fallen(); return; } this.S.st.deaths++; yield 0.9; this.ui.gameOver(); }
+  *gameOver() { yield* this.isle.fallen(); }
   restAll() { const S = this.S; for (const id in S.heroes) S.heroes[id].hp = this.calc(id).hp; S.pot = S.potMax; for (const id in this.heroes) if (this.heroes[id].state === 'dead') this.heroes[id].revive(); }
   save() { const S = this.S; if (!S || this.noSave) return; this.isle?.stamp(); S.time = Math.round(S.time); saveSlot(S.slot, S); }
 

@@ -1,6 +1,4 @@
-"""A small composing kit: songs are written as text, played twice from the same notes
-(an orchestra rendered with FluidSynth, and a pulse-wave chip version) so the game can
-cross-fade between them in perfect sync when the world folds."""
+"""A small composing kit: songs are written as text and played by an orchestra (FluidSynth)."""
 import os, re, io, subprocess, hashlib, itertools, json, warnings
 import numpy as np
 import scipy.ndimage as nd
@@ -224,104 +222,6 @@ class Song:
             dry += x * (1 - q['rev'] * .45); wet += x * q['rev']
         ir = hall(s.room); w = np.stack([signal.fftconvolve(wet[i], ir[i])[:n] for i in (0, 1)]); x = dry + w; x = x + signal.sosfilt(signal.butter(1, 3200, 'hp', fs=SR, output='sos'), x) * .55; return master(x, s.target, s.secs)
 
-    def chip(s, target=None):
-        n = int((s.secs * 2 + 3.2) * SR); mix = np.zeros(n); T = s.secs; k = 60 / s.bpm
-        for v, notes in s.C.items():
-            bus = np.zeros(n)
-            for lap in range(3):
-                for nt in notes:
-                    t = s.warp(nt[0]) * k
-                    if lap == 2 and t > 3: continue
-                    i = int((t + lap * T) * SR)
-                    if v == 'noi': x = DRUM[nt[1]] * nt[2]
-                    else: x = tone(v, nt[1] * k, nt[2]) * nt[3]
-                    e = min(n, i + len(x)); bus[i:e] += x[:e - i]
-            mix += bus * CHIPDB[v]
-            if v == 'p1': d = int(.75 * k * SR); mix[d:] += bus[:-d] * CHIPDB[v] * .26; mix[2 * d:] += bus[:-2 * d] * CHIPDB[v] * .1
-        mix = signal.sosfilt(signal.butter(2, 9500, 'lp', fs=SR, output='sos'), mix); mix = signal.sosfilt(signal.butter(1, 70, 'hp', fs=SR, output='sos'), mix); ir = hall(.7)[0]; mix = mix + signal.fftconvolve(mix, ir)[:n] * .16; return master(np.stack([mix, mix]), target if target is not None else s.target - 1.5, s.secs)[:1]
-
-
-CHIPDB = dict(p1=.36, p2=.2, p3=.13, tri=.5, noi=.42)
-DUTY = dict(p1=.25, p2=.5, p3=.125)
-_tone = {}
-
-
-def tone(v, dur, p):
-    key = (v, round(dur, 4), p)
-    if key in _tone: return _tone[key]
-    f = 440 * 2 ** ((p - 69) / 12); n = int((dur + .05) * SR); t = np.arange(n) / SR; vib = np.zeros(n)
-    if v in ('p1', 'p2') and dur > .28: vib = .22 * np.clip((t - .22) / .2, 0, 1) * np.sin(2 * np.pi * 5.6 * t)
-    inc = f * 2 ** (vib / 12) / SR; ph = np.cumsum(inc) % 1.
-    if v == 'tri':
-        x = 4 * np.abs(ph - .5) - 1; x = np.round(x * 7.5) / 7.5; env = np.minimum(1, t / .004) * np.clip((dur + .02 - t) / .02, 0, 1)
-    else:
-        d = DUTY[v]; x = np.where(ph < d, 1., -1.); x += blep(ph, inc) - blep((ph - d) % 1., inc); x -= 2 * d - 1
-        dec = {'p1': .55, 'p2': .4, 'p3': .22}[v]; sus = {'p1': .5, 'p2': .4, 'p3': .18}[v]; env = np.minimum(1, t / .004) * (sus + (1 - sus) * np.exp(-t / dec)) * np.clip((dur + .035 - t) / .035, 0, 1)
-    _tone[key] = x * env; return _tone[key]
-
-
-def blep(ph, inc):
-    a = np.where(ph < inc, 1 - (1 - ph / inc) ** 2 - 1, 0.); a = np.where(ph < inc, -(1 - ph / inc) ** 2, 0.); b = np.where(ph > 1 - inc, ((ph - 1) / inc + 1) ** 2, 0.); return a + b
-
-
-def _drums():
-    r = np.random.default_rng(3); t = lambda d: np.arange(int(d * SR)) / SR  # noqa: E731
-    hold = lambda n, k: np.repeat(r.choice([-1., 1.], n // k + 1), k)[:n]  # noqa: E731
-    a = t(.16); k = np.sin(2 * np.pi * np.cumsum(45 + 150 * np.exp(-a / .028)) / SR) * np.exp(-a / .07) * 1.25; k[:300] += hold(300, 6) * .25 * np.exp(-np.arange(300) / 90)
-    a = t(.2); sn = hold(len(a), 3) * np.exp(-a / .055) * .62 + np.sin(2 * np.pi * np.cumsum(150 + 90 * np.exp(-a / .02)) / SR) * np.exp(-a / .06) * .5
-    a = t(.06); h = signal.sosfilt(signal.butter(2, 6000, 'hp', fs=SR, output='sos'), hold(len(a), 1)) * np.exp(-a / .014) * .5
-    a = t(.7); c = signal.sosfilt(signal.butter(1, 3000, 'hp', fs=SR, output='sos'), hold(len(a), 2)) * np.exp(-a / .2) * .5
-    a = t(.22); tm = np.sin(2 * np.pi * np.cumsum(85 + 110 * np.exp(-a / .05)) / SR) * np.exp(-a / .09)
-    a = t(.05); w = np.sign(np.sin(2 * np.pi * 1150 * a)) * np.exp(-a / .012) * .35
-    return dict(k=k, s=sn, h=h, c=c, t=tm, w=w)
-
-
-DRUM = _drums()
-_ir = {}
-
-
-def hall(t60):
-    if t60 in _ir: return _ir[t60]
-    r = np.random.default_rng(11); n = int(t60 * 1.15 * SR); t = np.arange(n) / SR; out = np.zeros((2, n + 900))
-    for i in (0, 1):
-        x = np.zeros(n)
-        for lo, hi, k in ((120, 500, 1.12), (500, 2000, 1.), (2000, 5200, .68), (5200, 11000, .38)):
-            b = signal.sosfilt(signal.butter(2, (lo, hi), 'bp', fs=SR, output='sos'), r.normal(0, 1, n)); x += b * np.exp(-6.9 * t / (t60 * k)) * (1. if lo < 5000 else .7)
-        x *= np.minimum(1, t / .012)
-        for d, g in ((.011, .5), (.019, .42), (.027, .36), (.038, .3), (.053, .22)): j = int((d + .003 * i * r.random()) * SR); x[j] += g * 9 * (1 if r.random() > .5 else -1)
-        out[i, 800:800 + n] = x
-    out /= np.sqrt((out ** 2).sum() / 2); _ir[t60] = out * .9; return _ir[t60]
-
-
-def kweight(x):
-    # BS.1770 pre-filters, designed for the sample rate in use
-    f0, G, Q = 1681.97, 3.99984, .70717; K = np.tan(np.pi * f0 / SR); Vh = 10 ** (G / 20); Vb = Vh ** .499667; a0 = 1 + K / Q + K * K
-    x = signal.lfilter([(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0], [1, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0], x)
-    f0, Q = 38.135, .50033; K = np.tan(np.pi * f0 / SR); a0 = 1 + K / Q + K * K; return signal.lfilter([1, -2, 1], [1, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0], x)
-
-
-def loudness(x):
-    y = kweight(x); b = int(.4 * SR); h = b // 4; c = np.cumsum(np.pad((y ** 2).sum(0), (1, 0))); i = np.arange(0, max(1, y.shape[1] - b), h); p = (c[np.minimum(i + b, y.shape[1])] - c[i]) / b; p = p[p > 10 ** ((-60 + .691) / 10)]
-    if not len(p): return -60.
-    p = p[p > p.mean() * .1]; return float(-.691 + 10 * np.log10(p.mean()))
-
-
-def limit(x, ceil=.86, look=.004, rel=.12):
-    pk = np.abs(x).max(0); L = int(look * SR)
-    pk = nd.maximum_filter1d(pk, 2 * L + 1); g = np.minimum(1, ceil / np.maximum(pk, 1e-9)); st = 32; gs = g[::st].copy(); a = np.exp(-st / (rel * SR))
-    for i in range(1, len(gs)): gs[i] = min(gs[i], 1 - (1 - gs[i - 1]) * a)
-    g2 = np.interp(np.arange(len(g)), np.arange(len(gs)) * st, gs); g2 = nd.uniform_filter1d(np.minimum(g, g2), L); return x * g2
-
-
-def master(x, target, T):
-    x = signal.sosfilt(signal.butter(2, 32, 'hp', fs=SR, output='sos'), x); lap = x[:, int(T * SR):int(2 * T * SR)]
-    # gentle bus compression so that loud chords do not jump out of a phone speaker
-    env = np.sqrt(signal.sosfiltfilt(signal.butter(1, 3, 'lp', fs=SR, output='sos'), (x ** 2).mean(0)).clip(1e-9)); ref = np.sqrt((lap ** 2).mean()) * 1.25; g = np.where(env > ref, (env / ref) ** -.38, 1.); x = x * g
-    x = x * 10 ** ((target - loudness(x[:, int(T * SR):int(2 * T * SR)])) / 20); return limit(np.tanh(x * 1.02) / 1.02 if np.abs(x).max() > 1.6 else x)
-
-
-PRE, POST = .1, .2
-
 
 def looped(x, T):
     """cut one lap out of the second pass, with a cross-faded seam and margins on both sides"""
@@ -333,7 +233,7 @@ def encode(x, path, sr, args):
 
 
 def build(song, out):
-    T = song.secs; a = looped(song.orchestra(), T); b = looped(song.chip(), T); encode(a, os.path.join(out, song.name + '.mp3'), 44100, ['-q', '2', '--abr', '112']); encode(b, os.path.join(out, song.name + '_2d.mp3'), 32000, ['-q', '2', '-m', 'm', '--abr', '56'])
+    T = song.secs; a = looped(song.orchestra(), T); encode(a, os.path.join(out, song.name + '.mp3'), 44100, ['-q', '2', '--abr', '112'])
     return dict(len=round(T, 6), lint=song.lint, lufs=round(loudness(a), 1), peak=round(float(np.abs(a).max()), 2))
 
 

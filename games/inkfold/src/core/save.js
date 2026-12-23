@@ -7,7 +7,7 @@ export const SAVE_V = 1;
 export const loadSlot = (i) => { for (const k of ['s' + i, 's' + i + 'b']) { try { const s = JSON.parse(get(k) || 'null'); if (s && s.v && s.heroes) return s; } catch { /* damaged: try the backup */ } } return null; };
 export const saveSlot = (i, S) => { const old = get('s' + i); if (old) put('s' + i + 'b', old); S.saved = Date.now(); return put('s' + i, JSON.stringify(S)); };
 export const dropSlot = (i) => { del('s' + i); del('s' + i + 'b'); };
-const DEF = { lang: null, music: 0.7, sfx: 0.9, haptic: true, shake: 1, quality: -1, diff: 1, dmg: true, slot: 0, fps: false, stick: 1, names: 1, tut: {} };
+const DEF = { lang: null, music: 0.7, sfx: 0.9, haptic: true, shake: 1, quality: -1, diff: 1, dmg: true, slot: 0, fps: false, stick: 1, names: 1, hop: 1, tut: {} };
 export const settings = { ...DEF };
 export const loadSettings = () => { try { Object.assign(settings, JSON.parse(get('set') || '{}')); } catch { /* defaults */ } if (!settings.lang) settings.lang = /^ko/i.test(navigator.language || 'ko') ? 'ko' : 'en'; return settings; };
 export const saveSettings = () => put('set', JSON.stringify(settings));
