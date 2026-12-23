@@ -318,12 +318,12 @@ function drawWin(){
  let y=PORT?Math.max(10,Math.round(UH/2-176)):Math.max(5,Math.round(UH/2-90));{const n=run.dog&&run.dog.nm,L=(n?['YOU AND '+n+' MADE IT OUT!','YOU AND '+n+'!']:['YOU MADE IT OUT!']);T7(L.find(s=>tw7(s,2)<UW-16)||'ESCAPED!',UW/2,y,GRNC,1,2)}y+=19;T7(SG.n+' CLEARED IN '+mmss(run.t),UW/2,y,WHT2,1);y+=15;const y1=y;
  const N=STARN(),sw=w1/3;run.stars.forEach((s,i)=>{const cx=Math.round(x1+sw*(i+.5));star(cx-10,y,s,3);wrap(N[i],Math.floor((sw-(PORT?9:2))/4)).slice(0,3).forEach((l,j)=>text(bx,l,cx,y+25+j*7,s?'#ffe27a':'#8a8e96',1,1,'#000'))});y+=48;
  drawSamples(x1,y,w1,1);y+=36;drawMis(x1+2,y,w1-2);y+=54;let b=two?y1:y+2;
- if(nx){if(run.first){text(bx,'UNLOCKED: '+STG[SGI+1].n,x2+w2/2,b,GLD,1,1,'#000');b+=10}btn(x2,b,w2,28,'NEXT BUILDING',nextStage,{pri:1,k:w2>=168?2:1});b+=33}
+ if(nx){if(run.first){text(bx,'UNLOCKED: '+STG[SGI+1].n,x2+w2/2,b,GLD,1,1,'#000');b+=10}btn(x2,b,w2,28,'NEXT BUILDING',nextStage,{pri:1,k:w2>=168?2:1});b+=31;{const k=kitPow();text(bx,'YOU KEEP YOUR GEAR. THREAT '+kpI(k)+' / 5',x2+w2/2,b,'#ff9a6a',1,1,'#000');text(bx,'SAMPLES +'+kpS(k)+'%',x2+w2/2,b+7,'#9af06a',1,1,'#000')}b+=16}
  else{T7(run.td!=null?tdLine():'YOU SURVIVED ALL FIVE',x2+w2/2,b,run.td!=null?TDR[run.td].c:GLD,1);b+=14}
  btn(x2,b,w2,mH(20),'PLAY AGAIN',retry,{pri:!nx});b+=mH(20)+4;btn(x2,b,w2,mH(20),'BUILDINGS',()=>showTitle(Math.min(NBLD-1,SGI+1)));if(kp.Enter)nx?nextStage():retry()}
 
 function drawPause(){
- dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);if(run.td!=null)T7(tdLine(),UW/2,Math.max(1,top-10),TDR[run.td].c,1);btn(UW/2-62,top+22,124,mH(21),'RESUME',resume,{pri:1});let y=top+26+mH(21);for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['QUIT THIS RUN',()=>quitRun()]])if(n){btn(UW/2-62,y,124,mH(19),n,f,o);y+=mH(19)+4}
+ dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);if(run.td!=null)T7(tdLine(),UW/2,Math.max(1,top-10),TDR[run.td].c,1);else if(run.kp)T7('THREAT '+kpI()+' / 5',UW/2,Math.max(1,top-10),'#ff8a5a',1);btn(UW/2-62,top+22,124,mH(21),'RESUME',resume,{pri:1});let y=top+26+mH(21);for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['QUIT THIS RUN',()=>quitRun()]])if(n){btn(UW/2-62,y,124,mH(19),n,f,o);y+=mH(19)+4}
 if(PORT){drawMis(UW/2-86,y+12,172);if(UH-y>90)pkList(Math.round(UW/2-86),y+70,172,UH-y-76)}else if(UW>=400){drawMis(10,Math.round(UH/2-26),Math.min(150,UW/2-82));const w=Math.min(150,UW/2-82);pkList(UW-10-w,Math.max(26,Math.round(UH/2-62)),w,UH-Math.max(26,Math.round(UH/2-62))-(touchUI?6:26))}else if(touchUI&&UH-y>=22)perkRow(UW/2,UH-20,UW-20);
  if(!touchUI){text(bx,'A/D MOVE   W JUMP   MOUSE AIM AND SHOOT   R RELOAD   E USE',UW/2,UH-21,'#9aa0aa',1,1,'#000');text(bx,'B GUN BAG   Q NEXT GUN   F THROW TORCH   C CURE',UW/2,UH-12,'#9aa0aa',1,1,'#000')}if(kp.Escape||kp.KeyP||kp.Enter)resume()}
 // ---- title: pick a building ----

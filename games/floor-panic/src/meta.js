@@ -22,7 +22,7 @@ const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1
 function addSm(n,x,y){if(hotB()===SGI)n*=2;run.sm=(run.sm|0)+n;if(x!=null){pop(x,y,'+'+n+' SAMPLE'+(n>1?'S':''),'#9af06a');S.vial()}}
 function bankSm(){const n=run.sm|0;run.smS=(run.smS|0)+n;run.sm=0;SV.sm=(SV.sm|0)+n}
 // every so many kills one of them leaves a sample; the nasty ones count for more
-function dropSm(z){if(onT())return;run.vk=(run.vk||0)+(z.hd?.3:1)*(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);if(run.vk>=12){run.vk-=12;drop('vial',z.x,z.y-z.h*.6)}}
+function dropSm(z){if(onT())return;run.vk=(run.vk||0)+(z.hd?.3:1)*(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);const v=run.kp?12/(1+kpS()/100):12;if(run.vk>=v){run.vk-=v;drop('vial',z.x,z.y-z.h*.6)}}
 // ---- missions: three at a time, paid at once ----
 const MIS={
  kill:[[25,60,120,250,500],[8,12,18,28,40],n=>'KILL '+n+' ZOMBIES'],
@@ -44,8 +44,8 @@ function newMis(){const have=SV.ms=(SV.ms||[]).filter(m=>!m.done&&MIS[m.k]),mt=S
 function mis(k,n=1){if(SV.ms&&!onT())for(const m of SV.ms)if(m.k===k&&!m.done){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n){m.done=1;SV.lk=k;SV.sm=(SV.sm|0)+m.r;run.smM=(run.smM|0)+m.r;SV.mt[k]=(SV.mt[k]|0)+1;TOA.push({t:0,b:MIS[k][2](m.n),r:m.r});S.toast();save()}}}
 const TOA=[];
 function updToast(dt){if(TOA.length&&(TOA[0].t+=dt)>3.6)TOA.shift()}
-function drawToast(){const q=TOA[0];if(!q)return;const w=Math.max(116,tw(q.b)+54,tw7(q.h||'')+44),h=24,k=Math.min(1,q.t*5,(3.6-q.t)*4),up=touchUI&&!PORT,x=Math.round(PORT?UW/2-w/2:up?6:UW-w-26),y=Math.round(up?sT+14-(1-k)*8:sB-h-5+(1-k)*10);bx.globalAlpha=k;
- R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'#1c2416');R(x+1,y+1,w-2,1,'#9af06a');T7(q.h||'MISSION DONE',x+7,y+4,q.c||'#9af06a');text(bx,q.b,x+7,y+15,WHT2,1);pic('m_vial',x+w-26,y+12);T7('+'+q.r,x+w-18,y+9,'#fff');bx.globalAlpha=1}
+function drawToast(){const q=TOA[0];if(!q||q.t<=0)return;const n='+'+q.r,nw=tw7(n),w=Math.max(102+nw,tw(q.b)+40+nw,tw7(q.h||'')+34+nw),h=24,k=Math.min(1,q.t*5,(3.6-q.t)*4),up=touchUI&&!PORT,x=Math.round(PORT?UW/2-w/2:up?6:UW-w-26),y=Math.round(up?sT+14-(1-k)*8:sB-h-5+(1-k)*10);bx.globalAlpha=k;
+ R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'#1c2416');R(x+1,y+1,w-2,1,'#9af06a');T7(q.h||'MISSION DONE',x+7,y+4,q.c||'#9af06a');text(bx,q.b,x+7,y+15,WHT2,1);pic('m_vial',x+w-12-nw,y+12);T7(n,x+w-4-nw,y+9,'#fff');bx.globalAlpha=1}
 // three lines with bars
 function drawMis(x,y,w,h=17){(SV.ms||[]).forEach((m,i)=>{const yy=y+i*h,c=m.done?'#9af06a':'#d2d0c8';text(bx,MIS[m.k][2](m.n),x,yy,c,1);text(bx,m.done?'DONE':m.p+'/'+m.n,x+w-25,yy,m.done?c:GRY,1,2);statBar(x,yy+6,w-25,Math.min(1,m.p/m.n),m.done?'#9af06a':GLD,5);pic('m_vial1',x+w-15,yy+5);T7(String(m.r),x+w-10,yy+2,'#c8f0a8')})}
 function smTag(x,y,al=0){const s=String(SV.sm|0),w=tw7(s,2)+15;if(al)x-=w;if(y<4)picIn('m_vial',x-1,y,14,17,2);else pic('m_vial',x+6,y+8);T7(s,x+14,y+1,'#c8f8a0',0,2);return w}
@@ -73,7 +73,7 @@ function drawGift(){
  if(kp.Escape||kp.Enter)ok?takeGift(0):closeMeta()}
 function drawMisUI(){dim(.86);const bb=mH(19),w=Math.min(UW-10,230),h=99+bb,x=Math.round((UW-w)/2),y=Math.round((UH-h)/2);panel(x,y,w,h);T7('MISSIONS',UW/2,y+8,GLD,1,2);drawMis(x+10,y+30,w-18,19);btn(UW/2-50,y+h-bb-6,100,bb,'BACK',closeMeta,{pri:1});if(kp.Escape||kp.Enter)closeMeta()}
 // ---- the end of an attempt, won or lost ----
-function endRun(won){const sv=SV.st[SGI];if(!run.cnt||won){if(!run.cnt)SV.runs=(SV.runs|0)+1;run.cnt=1;sv.m=won?0:Math.min(4,(sv.m|0)+1)}SV.tut=1;if(won)run.sm=(run.sm|0)+(run.first?30:15)*(hotB()===SGI?2:1);bankSm();save()}
+function endRun(won){const sv=SV.st[SGI];if(!run.cnt||won){if(!run.cnt)SV.runs=(SV.runs|0)+1;run.cnt=1;sv.m=won?0:Math.min(4,(sv.m|0)+1)}SV.tut=1;if(won)run.sm=(run.sm|0)+Math.round((run.first?30:15)*(run.kp?1+kpS()/100:1))*(hotB()===SGI?2:1);bankSm();save()}
 function quitRun(){bankSm();save();showTitle(SGI)}
 async function doubleSm(){if(run.x2)return;state='busy';const ok=await rewarded();setState('win');if(ok){run.x2=1;SV.sm+=run.smS|0;run.smS*=2;S.win();save()}}
 // a strip with every floor of the building: how far you came

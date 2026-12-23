@@ -29,9 +29,14 @@ function newRun(si,keep,td){
  if(o){Object.assign(P,o);P.hp=P.mhp;refill(.5);for(const g in P.own)P.own[g].m=magOf(g)}
  else{P.fl=[2,5,3,3,3][si];P.med=(si?2:1)+(run.mz>1?1:0)}
  if(td!=null)tdKit();P.fl=Math.min(8,P.fl+lab('fire'));if(tutOn())startTut();
- run.kit=!!o;enterFloor(TOP);
+ run.kit=!!o;run.kp=o?kitPow():0;enterFloor(TOP);if(run.kp)TOA.push({t:-2,h:'THREAT '+kpI()+' / 5',b:'THEY ARE READY FOR YOUR GEAR',c:'#ff8a5a',r:kpS()+'%'});
  ST={ph:1,s:80,fade:1};updStairs(0);snapCam();setState('stairs');
 }
+// ---- what you bring along makes you strong, so the next building is ready for it: more of them, tougher, the strange ones sooner. And it pays better ----
+// a gun counts by its price, the second best half as much and so on; then perks, mods, vests, the dog. A fresh start is 0, a pistol and a rifle about .9, a bag full of everything 2.6
+function kitPow(){let s=0,k=.5;for(const p of GO.map(g=>P.own[g]&&GUNS[g].price||0).sort((a,b)=>b-a)){s+=p/360*k;k*=.5}return Math.min(2.6,.45+.75*(s+Object.values(P.pk).reduce((a,b)=>a+b,0)*.1+P.dmgUp*.1+P.vest*.08+(P.sil?.1:0)+(run.dog?.1:0)))}
+const kpHp=()=>1+KPH*(run.kp||0),kpN=()=>1+KPN*(run.kp||0),kpI=(k=run.kp)=>clamp(Math.round(k*2),1,5),kpS=(k=run.kp)=>kpI(k)*20;// how tough, how many, the number the player sees, how many per cent more samples
+const KPH=.27,KPN=.25;
 // floors remember their zombies, loot and events, so the elevator can bring you back
 function enterFloor(f,how){
  if(cur&&FLR.get(cur.f)===cur&&cur.vis){
@@ -59,19 +64,19 @@ function enterFloor(f,how){
 function spawnFloor(fl){
  const d=depth(fl.f),u=deepU(fl.f),ty=fl.type;fl.zk=0;fl.res=0;if(ty==='shop')return;
  const mul={start:SGI>1?.6:.8,normal:1.05,perk:.9,lock:.4,surv:.5,fire:.7,sup:.6,elite:.6,hunt:.35,nest:.45,wave:.25,quiet:0,chase:.5,arm:.45,statue:0,hatch:.35,boss:SGI===1||SGI===4?0:.3,fall:.55,lift:.5,boil:.35,stamp:0}[ty];
- const n=Math.round((5+d*.55)*(mul==null?1:mul)),eIn=fl.er?CX0:CX1,dir=fl.er?1:-1,span=CX1-CX0,at=()=>eIn+dir*(150+Math.random()*(span-190));
+ const n=Math.round((5+d*.55)*(mul==null?1:mul)*kpN()),eIn=fl.er?CX0:CX1,dir=fl.er?1:-1,span=CX1-CX0,at=()=>eIn+dir*(150+Math.random()*(span-190));
  if(ty==='start'&&SGI===0&&tutOn()){const z=mkZ('walk',eIn+dir*118,false);z.wan=0;z.face=dir}// the first one stands in plain sight with its back to you
  for(let i=0;i<n;i++){const t=ty==='start'&&SGI===0?'walk':ty==='boss'&&SGI===3?'doll':ztype(),z=mkZ(t,at(),false);if(SGI!==1&&(t==='walk'||t==='run')&&Math.random()<.1+u*.2&&ty!=='start'&&!(fl.lul>0)){z.st='down';z.wan=0;z.oy=rnd(0,4)}}
  const R2=rng(fl.sd+7),nc=ty==='fire'?7:ty==='chase'||ty==='fall'||ty==='stamp'?6:ty==='quiet'?5:2,L=(k,x,o)=>PK.push({k,x,y:FY,vx:0,vy:0,t:1,oy:R2()*3-1,...o});
  for(let i=0;i<nc;i++)L('cash',CX0+80+R2()*(span-160),{v:(6+(R2()*7|0))*(nc>4?2:1)});
  if(R2()<.4)L('ammo',CX0+100+R2()*(span-200));if(R2()<.2)L('med',CX0+100+R2()*(span-200));if(R2()<(SGI===1?.6:.25))L('flare',CX0+100+R2()*(span-200));
  if(ty==='elite')fl.ev.boss=mkZ('scream',eIn+dir*span*.72,false);
- if(ty==='hunt'){const m=5+Math.round(u*4);for(let i=0;i<m;i++)mkZ('shade',eIn+dir*(190+i*(span-260)/m),false)}
+ if(ty==='hunt'){const m=Math.round((5+u*4)*kpN());for(let i=0;i<m;i++)mkZ('shade',eIn+dir*(190+i*(span-260)/m),false)}
  if(ty==='nest'){for(let i=0;i<4;i++){const z=mkZ('bloat',MID+(i-1.5)*62+rnd(-10,10),false);z.wan=0}for(let i=0;i<2;i++)mkZ('spit',at(),false)}
  // sleepers all over the floor: step over them, do not wake them
  if(ty==='quiet'){const m=11+Math.round(u*5);for(let i=0;i<m;i++){const x=eIn+dir*(96+(i+.2+Math.random()*.6)*(span-170)/m);if(Math.abs(x-MID)<16)continue;mkZ(Math.random()<.4?'run':'walk',x,false,{st:'down',qs:1,wr:7,wan:0,oy:rnd(0,3)})}}
  // shop-window dummies: they only move once you have walked past
- if(ty==='statue'){const m=9+Math.round(u*4);for(let i=0;i<m;i++)mkZ('walk',eIn+dir*(140+(i+Math.random()*.5)*(span-200)/m),false,{fk:1,wan:0,al:1})}
+ if(ty==='statue'){const m=Math.round((9+u*4)*kpN());for(let i=0;i<m;i++)mkZ('walk',eIn+dir*(140+(i+Math.random()*.5)*(span-200)/m),false,{fk:1,wan:0,al:1})}
  if(ty==='hatch'){const m=6+Math.round(u*5);for(let i=0;i<m;i++)mkZ('egg',eIn+dir*(130+(i+Math.random()*.7)*(span-210)/m),false)}
  if(ty==='boss'){const z=mkZ(SG.boss,CX0+(SGI===4?46:74),false);z.face=1;z.hx0=z.x;fl.ev.boss=z;fl.ev.done=false;if(SGI===2){dropTank(MID+90);dropTank(MID-90)}}
  if(fl.hts)for(const x of fl.hts){const z=mkZ('heart',x,false);z.hx0=x;z.hp=z.mhp=(34+d*1.6)*(1+P.dmgUp*.1)}
@@ -79,7 +84,7 @@ function spawnFloor(fl){
  if(fl.lul>0){if(ty==='wave'||ty==='arm')fl.lul=0;else sleepAll()}
  const R3=rng(fl.sd+11);
  if(fl.dz){const w=fl.dz.x1-fl.dz.x0,m=1+(R3()<.55?1:0)+(u>.5?1:0);for(let i=0;i<m;i++)lurker(fl.dz.x0+14+((i+.1+R3()*.8)/m)*(w-28),R3,d)}
- fl.res=NOOBJ.has(ty)||['boss','lock','surv','wave','quiet','chase','arm'].includes(ty)?0:Math.round((ty==='start'&&SGI===0?3:5+d*.6)*(ty==='fire'||ty==='start'&&SGI>1?.6:1));
+ fl.res=NOOBJ.has(ty)||['boss','lock','surv','wave','quiet','chase','arm'].includes(ty)?0:Math.round((ty==='start'&&SGI===0?3:5+d*.6)*(ty==='fire'||ty==='start'&&SGI>1?.6:1)*kpN());
  puInit(fl);
 }
 const LINES=[
@@ -107,12 +112,12 @@ function updEvent(dt){
  if(ev.al>0&&(ev.al-=dt)<=0){S.alarm();horde(.6)}
  // a limited number of latecomers; once they are gone the floor is clear
  updEvt(dt,fl,ev,ty,d,u);updRush(dt);updVn(dt);if(ty==='boss')updLast(dt);
- if(pace&&fl.res>0&&!P.dead&&!fl.hd&&!rushOn()&&!breached()&&!(fl.lul>0)){run.spT-=dt;if(run.spT<=0){run.spT=Math.max(1.5,4.8-d*.17)*pace*rnd(.7,1.2);if(aliveN()<4+d*.35){fl.res--;doorSpawn();if(fl.res>0&&Math.random()<.2+u*.25){fl.res--;doorSpawn()}}}}
+ if(pace&&fl.res>0&&!P.dead&&!fl.hd&&!rushOn()&&!breached()&&!(fl.lul>0)){run.spT-=dt;if(run.spT<=0){run.spT=Math.max(1.5,4.8-d*.17)*pace*rnd(.7,1.2)/kpN();if(actN()<4+d*.35+(run.kp||0)){fl.res--;doorSpawn();if(fl.res>0&&Math.random()<.2+u*.25){fl.res--;doorSpawn()}}}}
  if(!fl.clr&&ty!=='boss'&&ty!=='shop'&&ty!=='wave'&&!NOOBJ.has(ty)&&!fl.hd&&!(fl.rs&&fl.rs.st<3)&&!breached()&&fl.zk>=4&&fl.res<=0&&!ev.on&&ev.st!=='on'&&!aliveN()){fl.clr=1;const c=8+Math.round(d*1.5);run.cash+=c;run.earned+=c;const p=fl.pu&&fl.pu.on&&!fl.pu.st?fl.pu:null;if(p)p.t+=20;S.win();banner('FLOOR CLEAR','+$'+c+(p?'   +20 SECONDS':''),'#7ae08a',1)}
  if(ty==='lock'||ty==='arm'){
-  if(ty==='lock'&&!ev.on&&!ev.done&&(fl.er?P.x>MID-20:P.x<MID+20)){ev.on=true;ev.n=Math.round((12+d*.7)*(SGI===2?.75:1));ev.k0=run.kills;ev.k=0;ev.sp=0;ev.t=.8;S.alarm();shake(6);banner('LOCKDOWN','KILL '+ev.n+' TO LIFT THE SHUTTERS','#ff4a3a',1)}
+  if(ty==='lock'&&!ev.on&&!ev.done&&(fl.er?P.x>MID-20:P.x<MID+20)){ev.on=true;ev.n=Math.round((12+d*.7)*(SGI===2?.75:1)*kpN());ev.k0=run.kills;ev.k=0;ev.sp=0;ev.t=.8;S.alarm();shake(6);banner('LOCKDOWN','KILL '+ev.n+' TO LIFT THE SHUTTERS','#ff4a3a',1)}
   if(ev.on){ev.sh=Math.min(1,(ev.sh||0)+dt*2.5);ev.k=run.kills-ev.k0;if(!cur.lul)cur.lul=0;ev.t-=dt;alarmT-=dt;if(alarmT<=0){alarmT=2.7;S.alarm(null,{v:.5})}
-   if(ev.t<=0&&ev.sp<ev.n+4&&aliveN()<(SGI===2?5+d*.2:6+d*.3)){ev.t=SGI===2?rnd(.65,1.2):rnd(.45,.95);ev.sp++;doorSpawn(null,30,320)}
+   if(ev.t<=0&&ev.sp<ev.n+4&&(ev.t<-6||actN()<(SGI===2?5+d*.2:6+d*.3))){ev.t=SGI===2?rnd(.65,1.2):rnd(.45,.95);ev.sp++;doorSpawn(null,30,320)}
    if(ev.k>=ev.n){ev.on=false;ev.done=true;S.win();banner('SHUTTERS UP','','#7ae08a',1);reward(P.x,30+d*3,true,true)}}
   else if(ev.done)ev.sh=Math.max(0,(ev.sh||0)-dt*.8);
  }else if(ty==='surv'){

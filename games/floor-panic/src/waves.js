@@ -13,7 +13,7 @@ function loud(n,ec=1){
 const shotK=()=>(.7+.4*Math.min(2.5,P.ht))*(P.sil?.65:1);// a trigger that stays down gets louder, a silencer helps
 function bang(gd){const k=P.sil?.65:1;loud(gd.nz,.8+gd.lv*.3);alertZ(P.x,gd.hr*k);if(gd.dr&&!tdIs('gun'))run.dr=Math.min(1.8,(run.dr||0)+gd.dr*k)}
 function updGuest(dt){
- if(!(run.dr>=1)){run.drT=.5;return}if(P.dead||room||cur.type==='shop'||cur.type==='quiet'&&!cur.ev.up||cur.hd||evBusy()||breached()||aliveN()>=6+depth(cur.f)*.4)return;
+ if(!(run.dr>=1)){run.drT=.5;return}if(P.dead||room||cur.type==='shop'||cur.type==='quiet'&&!cur.ev.up||cur.hd||evBusy()||breached()||actN()>=6+depth(cur.f)*.4)return;
  if((run.drT-=dt)>0)return;run.drT=.9;run.dr-=1;const t=doorType(),o={cm:.4,gst:1},ds=cur.doors.filter(d=>!d.bd&&!d.rm&&!d.brk&&d.ot<=0&&!d.pend&&Math.abs(d.x+11-P.x)>44&&Math.abs(d.x+11-P.x)<VW/2-12);let x;
  if(ds.length&&Math.random()<.7){const d=pick(ds);d.ot=1.5;d.pend=t;d.po=o;S.door(d);x=d.x+11}else{const z=sideSpawn(t,Math.random()<.6?P.face:-P.face,o);x=P.x+sgn((z?z.x:P.x+P.face)-P.x)*(VW/2-26)}
  pop(x,FY-54,'HEARD THAT!','#ffab5a');if(!run.drN){run.drN=1;say('THAT GUN IS LOUD. THEY COME TO LOOK.','THE PISTOL DOES NOT CARRY THAT FAR.')}}
@@ -22,11 +22,11 @@ function updNoise(dt){
  const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.045:cur.type==='shop'&&!room?.22:.15));if(run.nz<.45)run.nzW=0;
  // full: a horde. In the middle of something else more of them join in; while you run for your life they wait for you one storey further down
  if(full&&!P.dead&&(room||cur.type!=='shop')){if(cur.type==='quiet'&&!cur.ev.up&&!room)wakeAll();else if(run.hdC<=0&&!cur.hd&&!(cur.hn&&cur.f===TOP&&SGI===0)&&(room||!(setOn()||cur.type==='chase'||cur.type==='fire'&&!cur.ev.out)))(!room&&(evBusy()||breached())?moreZ:horde)()}
- if(run.hq.length&&aliveN()<(11+depth(cur.f)*.35)*(.5+.5*tdHd())){run.hqT-=dt;if(run.hqT<=0){run.hqT=rnd(.2,.5);const q=run.hq.shift();sideSpawn(q[0],q[1],{hd:1,cm:.35/(1+.4*Math.max(0,(run.hN|0)-1)),hq:1+.055*Math.min(8,run.hN|0)})}}
+ if(run.hq.length){run.hqT-=dt;if(run.hqT<=0&&(run.hqT<-6||actN()<(11+depth(cur.f)*.35)*(.5+.5*tdHd()))){run.hqT=rnd(.2,.5);const q=run.hq.shift();sideSpawn(q[0],q[1],{hd:1,cm:.35/(1+.4*Math.max(0,(run.hN|0)-1)),hq:1+.055*Math.min(8,run.hN|0)})}}
  if(cur.hd&&!room&&!run.hq.length&&!Z.some(z=>!z.dead&&z.hd)&&!cur.doors.some(d=>d.pend)){cur.hd=0;run.nz=Math.min(run.nz,.5);run.hdC=Math.max(run.hdC,7);mis('horde');banner('THEY ARE GONE','KEEP IT QUIET','#7ae08a',1)}}
 const callH=n=>{const h=run.hN|0;for(let i=0;i<n;i++)run.hq.push([Math.random()<Math.min(.5,h*.08)?pick(HEAVY[SGI]):hType(),Math.random()<.55?P.face:-P.face])};
 // every horde you call in a run is bigger and heavier than the one before; storeys without one make them forget
-function horde(k=1){const d=depth(cur.f),h=run.hN|0,n=Math.min(22*tdHd(),Math.round((5.5+d*.6)*k*HDS[SGI]*tdHd()*(room?.6:1)*(1+.34*Math.min(7,h))));run.nz=.45;run.hdC=12;cur.hn=(cur.hn||0)+1;if(!room)cur.hd=1;callH(n);if(k===1)run.hN=h+1;run.hqT=.9;S.horde();shake(9);banner('THEY HEARD YOU','A HORDE IS COMING. THE EXIT IS BLOCKED.','#ff4a3a',1)}
+function horde(k=1){const d=depth(cur.f),h=run.hN|0,n=Math.min(22*tdHd()*kpN(),Math.round((5.5+d*.6)*k*kpN()*HDS[SGI]*tdHd()*(room?.6:1)*(1+.34*Math.min(7,h))));run.nz=.45;run.hdC=12;cur.hn=(cur.hn||0)+1;if(!room)cur.hd=1;callH(n);if(k===1)run.hN=h+1;run.hqT=.9;S.horde();shake(9);banner('THEY HEARD YOU','A HORDE IS COMING. THE EXIT IS BLOCKED.','#ff4a3a',1)}
 function moreZ(){const n=Math.min(9*tdHd(),Math.round((2+depth(cur.f)*.25+(run.hN|0)*.8)*HDS[SGI]*tdHd()));run.nz=.45;run.hdC=14;run.hN=(run.hN|0)+1;cur.hn=(cur.hn||0)+1;callH(n);run.hqT=.5;S.rsr();shake(6);banner('THEY HEARD YOU','THE NOISE BRINGS EVEN MORE','#ff6a3a',1)}
 // comes running in from just outside the picture, or through a door on that side
 function sideSpawn(type,side,o){
@@ -167,8 +167,8 @@ function updEvt(dt,fl,ev,ty,d,u){
  if(ty==='wave'){
   if(ev.st==='wait'&&past(190)){ev.st='on';ev.w=0;ev.n=u>.6?4:3;ev.br=2.4;ev.q=[];S.alarm();S.horde();shake(6);banner('THE HORDE',ev.n+' WAVES. NO WAY OUT.','#ff4a3a',1);for(const z of Z)if(z.st==='idle'||z.st==='down')wake(z)}
   if(ev.st==='on'){
-   if(ev.br>0){if(ev.br>2.2&&ev.br-dt<=2.2)S.rsr();ev.br-=dt;if(ev.br<=0){ev.w++;const n=Math.round((3.5+d*.3+ev.w*(1.2+d*.08))*1.45);ev.q=[];for(let i=0;i<n;i++)ev.q.push([waveType(ev.w),Math.random()<.5?1:-1]);ev.t=.3;S.horde();banner('WAVE '+ev.w+' / '+ev.n,ev.w===ev.n?'THE LAST ONE':'','#ff6a4a',1)}}
-   else{ev.t-=dt;if(ev.q.length&&ev.t<=0&&aliveN()<8+d*.3){ev.t=rnd(.2,.6);const q=ev.q.shift();sideSpawn(q[0],q[1],{hs:.65,cm:.48})}
+   if(ev.br>0){if(ev.br>2.2&&ev.br-dt<=2.2)S.rsr();ev.br-=dt;if(ev.br<=0){ev.w++;const n=Math.round((3.5+d*.3+ev.w*(1.2+d*.08))*1.45*kpN());ev.q=[];for(let i=0;i<n;i++)ev.q.push([waveType(ev.w),Math.random()<.5?1:-1]);ev.t=.3;S.horde();banner('WAVE '+ev.w+' / '+ev.n,ev.w===ev.n?'THE LAST ONE':'','#ff6a4a',1)}}
+   else{ev.t-=dt;if(ev.q.length&&ev.t<=0&&(ev.t<-6||actN()<8+d*.3)){ev.t=rnd(.2,.6);const q=ev.q.shift();sideSpawn(q[0],q[1],{hs:.65,cm:.48})}
     if(!ev.q.length&&!aliveN()&&!fl.doors.some(q=>q.pend)){if(ev.w>=ev.n){ev.st='done';mis('horde');S.win();banner('HORDE BEATEN','THE EXIT IS OPEN','#7ae08a',1);big(P.x);reward(P.x,26+d*2,true,true)}else{ev.br=4.2;S.pick();banner('WAVE CLEARED','GRAB THE SUPPLIES','#7ae08a',1);supply(P.x+P.face*24,['ammo',ev.w%2?'cash':'med',Math.random()<.5?'flare':'ammo'])}}}}
  }else if(ty==='chase'){
   if(!ev.st&&past(150)){ev.st='on';ev.on2=1;const x=fl.er?CX0+10:CX1-10,z=mkZ('stalk',x,false);z.st='roar';z.tm=1.1;z.face=fl.er?1:-1;ev.bz=z;z.sp=55+Math.min(12,d*.5);S.smash(z);S.roar(z);shake(13);smoke(x,FY-24,18,'#6e665c',.6);chips(x,FY-20,22,z.face);banner('RUN!','IT CANNOT BE KILLED','#ff4a3a',1);say('SHOOTING ONLY SLOWS IT DOWN. RUN FOR THE STAIRS!')}

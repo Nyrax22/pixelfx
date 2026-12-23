@@ -2,7 +2,7 @@
 # run.sh [touch|ui|floors|homes|thrill|dog|today|bots|spray|hold ...]   nothing = everything. Four browsers at a time; a group takes about a minute.
 # touch: real fingers on five screens.  ui: names, sound, mouse, every button on 24 screen shapes, keyboard, Poki SDK order, context loss, what is kept between runs and what is not, no WebGL, the installable copy (icon, offline, update).  floors: what the generator makes, holes in the walls, far fires and the helicopter
 # homes: the axe, every locked door in every building, what waits behind it and the way out again
-# thrill: waves, the horde on your heels, the last stand, the falling floor, the lift, the boiler, the stampede, hands through doors
+# thrill: waves, the horde on your heels, the last stand, the falling floor, the lift, the boiler, the stampede, hands through doors; gear: what is carried into the next building makes it harder, no dummy or door may keep an exit shut
 # bots: a first-time player who starts every run from the top must be able to finish every building.  spray: holding the trigger and walking on must not, and hold: neither must a good player who never lets go of the trigger. The noise calls more of them than anybody can shoot
 # dog: where he waits, how he follows, bites, fetches, warns, and what the perks for him do
 # today: the seven rules of today's run and its stamps, a first-time player has to be able to win with every rule, walking on with the trigger down must not
@@ -15,7 +15,7 @@ for g in $G; do case $g in
  ui) j lint lint.js; j perks perks.js; j shapes_a shapes.js 0 2; j shapes_b shapes.js 1 2; j meta meta.js; j shop_a shop.js 1181x647 1; j shop_b shop.js 360x660 1; j shop_c shop.js 1031x580 0; j sounds sounds.js; j sounds_w sounds.js w; j input_a input.js a; j input_b input.js b; j input_c input.js c; j keyboard keyboard.js; j sdk sdk.js; j context context.js; j pwa pwa.js; j nogl_a NOGL=1 input.js a;;
  floors) for b in 0 1 2 3 4; do j floors_$b floors.js $b; j ruins_$b ruins.js $b; done;;
  homes) for b in 0 1 2 3 4; do j homes_$b.a homes.js $b 0; j homes_$b.b homes.js $b 1; done;;
- thrill) for b in 0 1 2 3 4; do j thrill_$b thrill.js $b; done;;
+ thrill) for b in 0 1 2 3 4; do j thrill_$b thrill.js $b; done; j gear gear.js;;
  bots) for b in 4 3 2 1 0; do j bot_$b TRIES=12 bot.js $b 3 0 2.2 0 28; done;;
  spray) for b in 4 3 2 1 0; do j spray_$b TRIES=4 bot.js $b 5 0 1 0 12 spray2; done;;
  hold) for b in 4 3 2 1 0; do j hold_$b TRIES=1 bot.js $b 4 0 1.6 0 1 hold; done;;

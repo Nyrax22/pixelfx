@@ -1397,11 +1397,11 @@ const HITX={};// special reactions to a hit: true = handled, a number = the dama
 const GMX=t=>t==='gold'?'run':t==='stalk'?(SGI===4?'brute':SG.boss):t;
 function mkZ(type,x,awake,o){
  if(type==='walk'&&Math.random()<.5)type='walkB';
- const t=ZT[type],d=depth(cur.f),hm=(1+Math.min(d,8)*.06+Math.max(0,d-8)*.04)*tdHp();
+ const t=ZT[type],d=depth(cur.f),hm=(1+Math.min(d,8)*.06+Math.max(0,d-8)*.04)*tdHp()*kpHp();
  const z={type,g:SG.gm&&SG.gm[type]||GMX(type),t,dr:t.dr?t.dr*(1+d*.045):0,br:t.br||'mel',x:clamp(x,W0+8,W1-8),y:FY,vy:0,oy:rnd(-1.5,2.6),h:t.h,v:Math.random()*12|0,kv:0,vx:0,hp:t.hp*hm,mhp:t.hp*hm,face:Math.random()<.5?-1:1,st:'idle',tm:0,tw:1,cool:rnd(.2,.6),stun:0,flash:0,atk:0,atm:.28,
   it:rnd(0,5),ph:Math.random(),mv:0,sp:t.sp*rnd(.85,1.15)*(1+d*.012),dm:t.dmg*(1+d*.03),burn:0,tg:null,wan:Math.random()<.5?rnd(4,9):0,wd:Math.random()<.5?-1:1,ln:0,arm:t.arm||0,fz:0,al:1};
  if(type==='rat')z.hp=z.mhp=t.hp;// one bullet or one boot, however deep you are
- if(type==='scream'){z.sc=2;z.hp=z.mhp=t.hp+d*1.2}
+ if(type==='scream'){z.sc=2;z.hp=z.mhp=(t.hp+d*1.2)*kpHp()}
  if(t.boss){z.ct=4;z.oy=0;z.hp=z.mhp=t.hp*(1+P.pk.dmg*.15+fxLv()*.05+P.dmgUp*.1+Math.min(5,GO.filter(g=>P.own[g]).length)*.12);z.wan=0}
  if(type==='gold'){z.pl='gold';z.wan=0}if(type==='ghost'){z.al=0;z.wan=0;z.oy=1}if(type==='stalk'){z.wan=0;z.oy=0;z.hp=z.mhp=9999}if(t.br==='tent'){z.st='rise';z.tm=z.tw=.5;z.wan=0;z.life=rnd(5,8)}if(t.sp===0)z.wan=0;
  if(t.br==='cling'&&!awake){z.st='ceil';z.y=CEIL+(z.g==='pupp'?34:20);z.oy=0}
@@ -1417,7 +1417,9 @@ function wake(z){
  if(z.t.boss){z.st='roar';z.tm=1.2;S.roar(z);shake(8);cur.ev.aw=1}else if(z.type==='scream')z.st='kite';else z.st='chase';if(Math.random()<.3)S.groan(z)}
 function alertZ(x,r){for(const z of Z)if(!z.dead&&!z.qs&&!z.slp&&(z.st==='idle'||z.st==='down'&&Math.abs(z.x-x)<120)&&Math.abs(z.x-x)<r)wake(z)}
 const aliveN=()=>Z.reduce((n,z)=>n+(z.dead||STILL.has(z.type)?0:1),0);
-function ztype(){const w=SG.mob(deepU(cur.f));let s=0;for(const k in w)s+=w[k];let q=Math.random()*s;for(const k in w){q-=w[k];if(q<=0)return k}return'walk'}
+// the ones that can be after you: shop dummies that only stand there and toys that sleep must never keep the next ones (and with them the exit) waiting
+const actN=()=>Z.reduce((n,z)=>n+(z.dead||STILL.has(z.type)||z.slp||z.fk&&z.st==='idle'?0:1),0);
+function ztype(){const w=SG.mob(Math.min(1,deepU(cur.f)+(run.kp||0)*.12));let s=0;for(const k in w)s+=w[k];let q=Math.random()*s;for(const k in w){q-=w[k];if(q<=0)return k}return'walk'}
 const DOORT=new Set(['walk','run','brute','crawl','haz','spit','bloat','shld','doll','teddy','rat']);
 const doorType=()=>{for(let i=0;i<8;i++){const t=ztype();if(DOORT.has(t))return t}return'walk'};
 function doorSpawn(type,minD=60,maxD=240){
@@ -1918,7 +1920,7 @@ function loud(n,ec=1){
 const shotK=()=>(.7+.4*Math.min(2.5,P.ht))*(P.sil?.65:1);// a trigger that stays down gets louder, a silencer helps
 function bang(gd){const k=P.sil?.65:1;loud(gd.nz,.8+gd.lv*.3);alertZ(P.x,gd.hr*k);if(gd.dr&&!tdIs('gun'))run.dr=Math.min(1.8,(run.dr||0)+gd.dr*k)}
 function updGuest(dt){
- if(!(run.dr>=1)){run.drT=.5;return}if(P.dead||room||cur.type==='shop'||cur.type==='quiet'&&!cur.ev.up||cur.hd||evBusy()||breached()||aliveN()>=6+depth(cur.f)*.4)return;
+ if(!(run.dr>=1)){run.drT=.5;return}if(P.dead||room||cur.type==='shop'||cur.type==='quiet'&&!cur.ev.up||cur.hd||evBusy()||breached()||actN()>=6+depth(cur.f)*.4)return;
  if((run.drT-=dt)>0)return;run.drT=.9;run.dr-=1;const t=doorType(),o={cm:.4,gst:1},ds=cur.doors.filter(d=>!d.bd&&!d.rm&&!d.brk&&d.ot<=0&&!d.pend&&Math.abs(d.x+11-P.x)>44&&Math.abs(d.x+11-P.x)<VW/2-12);let x;
  if(ds.length&&Math.random()<.7){const d=pick(ds);d.ot=1.5;d.pend=t;d.po=o;S.door(d);x=d.x+11}else{const z=sideSpawn(t,Math.random()<.6?P.face:-P.face,o);x=P.x+sgn((z?z.x:P.x+P.face)-P.x)*(VW/2-26)}
  pop(x,FY-54,'HEARD THAT!','#ffab5a');if(!run.drN){run.drN=1;say('THAT GUN IS LOUD. THEY COME TO LOOK.','THE PISTOL DOES NOT CARRY THAT FAR.')}}
@@ -1927,11 +1929,11 @@ function updNoise(dt){
  const full=run.nz>=.995;run.nzT-=dt;run.hdC-=dt;run.nz=Math.max(0,run.nz-dt*(run.nzT>0?.045:cur.type==='shop'&&!room?.22:.15));if(run.nz<.45)run.nzW=0;
  // full: a horde. In the middle of something else more of them join in; while you run for your life they wait for you one storey further down
  if(full&&!P.dead&&(room||cur.type!=='shop')){if(cur.type==='quiet'&&!cur.ev.up&&!room)wakeAll();else if(run.hdC<=0&&!cur.hd&&!(cur.hn&&cur.f===TOP&&SGI===0)&&(room||!(setOn()||cur.type==='chase'||cur.type==='fire'&&!cur.ev.out)))(!room&&(evBusy()||breached())?moreZ:horde)()}
- if(run.hq.length&&aliveN()<(11+depth(cur.f)*.35)*(.5+.5*tdHd())){run.hqT-=dt;if(run.hqT<=0){run.hqT=rnd(.2,.5);const q=run.hq.shift();sideSpawn(q[0],q[1],{hd:1,cm:.35/(1+.4*Math.max(0,(run.hN|0)-1)),hq:1+.055*Math.min(8,run.hN|0)})}}
+ if(run.hq.length){run.hqT-=dt;if(run.hqT<=0&&(run.hqT<-6||actN()<(11+depth(cur.f)*.35)*(.5+.5*tdHd()))){run.hqT=rnd(.2,.5);const q=run.hq.shift();sideSpawn(q[0],q[1],{hd:1,cm:.35/(1+.4*Math.max(0,(run.hN|0)-1)),hq:1+.055*Math.min(8,run.hN|0)})}}
  if(cur.hd&&!room&&!run.hq.length&&!Z.some(z=>!z.dead&&z.hd)&&!cur.doors.some(d=>d.pend)){cur.hd=0;run.nz=Math.min(run.nz,.5);run.hdC=Math.max(run.hdC,7);mis('horde');banner('THEY ARE GONE','KEEP IT QUIET','#7ae08a',1)}}
 const callH=n=>{const h=run.hN|0;for(let i=0;i<n;i++)run.hq.push([Math.random()<Math.min(.5,h*.08)?pick(HEAVY[SGI]):hType(),Math.random()<.55?P.face:-P.face])};
 // every horde you call in a run is bigger and heavier than the one before; storeys without one make them forget
-function horde(k=1){const d=depth(cur.f),h=run.hN|0,n=Math.min(22*tdHd(),Math.round((5.5+d*.6)*k*HDS[SGI]*tdHd()*(room?.6:1)*(1+.34*Math.min(7,h))));run.nz=.45;run.hdC=12;cur.hn=(cur.hn||0)+1;if(!room)cur.hd=1;callH(n);if(k===1)run.hN=h+1;run.hqT=.9;S.horde();shake(9);banner('THEY HEARD YOU','A HORDE IS COMING. THE EXIT IS BLOCKED.','#ff4a3a',1)}
+function horde(k=1){const d=depth(cur.f),h=run.hN|0,n=Math.min(22*tdHd()*kpN(),Math.round((5.5+d*.6)*k*kpN()*HDS[SGI]*tdHd()*(room?.6:1)*(1+.34*Math.min(7,h))));run.nz=.45;run.hdC=12;cur.hn=(cur.hn||0)+1;if(!room)cur.hd=1;callH(n);if(k===1)run.hN=h+1;run.hqT=.9;S.horde();shake(9);banner('THEY HEARD YOU','A HORDE IS COMING. THE EXIT IS BLOCKED.','#ff4a3a',1)}
 function moreZ(){const n=Math.min(9*tdHd(),Math.round((2+depth(cur.f)*.25+(run.hN|0)*.8)*HDS[SGI]*tdHd()));run.nz=.45;run.hdC=14;run.hN=(run.hN|0)+1;cur.hn=(cur.hn||0)+1;callH(n);run.hqT=.5;S.rsr();shake(6);banner('THEY HEARD YOU','THE NOISE BRINGS EVEN MORE','#ff6a3a',1)}
 // comes running in from just outside the picture, or through a door on that side
 function sideSpawn(type,side,o){
@@ -2072,8 +2074,8 @@ function updEvt(dt,fl,ev,ty,d,u){
  if(ty==='wave'){
   if(ev.st==='wait'&&past(190)){ev.st='on';ev.w=0;ev.n=u>.6?4:3;ev.br=2.4;ev.q=[];S.alarm();S.horde();shake(6);banner('THE HORDE',ev.n+' WAVES. NO WAY OUT.','#ff4a3a',1);for(const z of Z)if(z.st==='idle'||z.st==='down')wake(z)}
   if(ev.st==='on'){
-   if(ev.br>0){if(ev.br>2.2&&ev.br-dt<=2.2)S.rsr();ev.br-=dt;if(ev.br<=0){ev.w++;const n=Math.round((3.5+d*.3+ev.w*(1.2+d*.08))*1.45);ev.q=[];for(let i=0;i<n;i++)ev.q.push([waveType(ev.w),Math.random()<.5?1:-1]);ev.t=.3;S.horde();banner('WAVE '+ev.w+' / '+ev.n,ev.w===ev.n?'THE LAST ONE':'','#ff6a4a',1)}}
-   else{ev.t-=dt;if(ev.q.length&&ev.t<=0&&aliveN()<8+d*.3){ev.t=rnd(.2,.6);const q=ev.q.shift();sideSpawn(q[0],q[1],{hs:.65,cm:.48})}
+   if(ev.br>0){if(ev.br>2.2&&ev.br-dt<=2.2)S.rsr();ev.br-=dt;if(ev.br<=0){ev.w++;const n=Math.round((3.5+d*.3+ev.w*(1.2+d*.08))*1.45*kpN());ev.q=[];for(let i=0;i<n;i++)ev.q.push([waveType(ev.w),Math.random()<.5?1:-1]);ev.t=.3;S.horde();banner('WAVE '+ev.w+' / '+ev.n,ev.w===ev.n?'THE LAST ONE':'','#ff6a4a',1)}}
+   else{ev.t-=dt;if(ev.q.length&&ev.t<=0&&(ev.t<-6||actN()<8+d*.3)){ev.t=rnd(.2,.6);const q=ev.q.shift();sideSpawn(q[0],q[1],{hs:.65,cm:.48})}
     if(!ev.q.length&&!aliveN()&&!fl.doors.some(q=>q.pend)){if(ev.w>=ev.n){ev.st='done';mis('horde');S.win();banner('HORDE BEATEN','THE EXIT IS OPEN','#7ae08a',1);big(P.x);reward(P.x,26+d*2,true,true)}else{ev.br=4.2;S.pick();banner('WAVE CLEARED','GRAB THE SUPPLIES','#7ae08a',1);supply(P.x+P.face*24,['ammo',ev.w%2?'cash':'med',Math.random()<.5?'flare':'ammo'])}}}}
  }else if(ty==='chase'){
   if(!ev.st&&past(150)){ev.st='on';ev.on2=1;const x=fl.er?CX0+10:CX1-10,z=mkZ('stalk',x,false);z.st='roar';z.tm=1.1;z.face=fl.er?1:-1;ev.bz=z;z.sp=55+Math.min(12,d*.5);S.smash(z);S.roar(z);shake(13);smoke(x,FY-24,18,'#6e665c',.6);chips(x,FY-20,22,z.face);banner('RUN!','IT CANNOT BE KILLED','#ff4a3a',1);say('SHOOTING ONLY SLOWS IT DOWN. RUN FOR THE STAIRS!')}
@@ -2147,7 +2149,7 @@ function rushGen(fl,Rr){if(!RSF.has(fl.type))return;const f1=fl.type==='start'&&
 // one push on the very first floor, then two, three far down
 const rushN=(d,f1)=>f1?1:d<12?2:3,NEXTW=['HERE COME THE OTHERS','THAT WAS ONLY THE FIRST','THEY ARE NOT DONE'];
 function rushQ(r,d,f1){
- const n=f1?9:Math.round((6+d*.45)*(r.k==='pack'?2:r.k==='vents'?1.25:1.6)*(r.wn>2||SGI===4?[.45,.5,.6]:[.62,.8])[r.wv-1]),q=[];
+ const n=f1?Math.round(9*kpN()):Math.round(kpN()*(6+d*.45)*(r.k==='pack'?2:r.k==='vents'?1.25:1.6)*(r.wn>2||SGI===4?[.45,.5,.6]:[.62,.8])[r.wv-1]),q=[];
  for(let i=0;i<n;i++)q.push([r.k==='pack'?(SGI===3&&i%3===2?'doll':i%5===4?'crawl':'rat'):f1?(i>6?'run':'walk'):r.k==='dark'?(SGI===3?'doll':i%3?'run':'walk'):hType(),r.k==='pack'?(i<n/2?1:-1):Math.random()<.5?1:-1]);
  return q}
 // a door flies out of its frame
@@ -2174,7 +2176,7 @@ function updRush(dt){
  if(r.br>0){r.br-=dt;if(r.br<=0){S.horde();shake(9);r.et=0}return}// a breath between two pushes
  r.t+=dt;
  if(r.k==='siren'){alarmT-=dt;if(alarmT<=0){alarmT=2.6;S.alarm(null,{v:.5})}for(const z of Z)if(!z.dead&&!z.sr&&!z.t.boss){z.sr=1;if(r.t<12)z.sp*=1.32}}
- r.et-=dt;if(r.q.length&&r.et<=0&&aliveN()<(f1?6:r.k==='pack'?12:9+d*.3)){r.et=r.k==='pack'?rnd(.1,.3):f1?rnd(.35,.8):rnd(.18,.5);const q=r.q.shift();rushSpawn(r,q[0],q[1])}
+ r.et-=dt;if(r.q.length&&r.et<=0&&(r.et<-6||actN()<(f1?6:r.k==='pack'?12:9+d*.3))){r.et=r.k==='pack'?rnd(.1,.3):f1?rnd(.35,.8):rnd(.18,.5);const q=r.q.shift();rushSpawn(r,q[0],q[1])}
  r.left=r.q.length+Z.filter(z=>!z.dead&&z.ru).length+fl.doors.filter(q=>q.pend).length+(fl.vn?fl.vn.length:0);
  if(r.left&&!(r.t>40&&r.left<=2))return;if(r.wv>=r.wn)return rushEnd(r,d);
  r.wv++;r.t=0;r.bk=0;r.br=1.9;r.q=rushQ(r,d,f1);r.left=r.q.length;for(const z of Z)z.ru=0;S.rsr();S.hbeat();shake(4);banner('WAVE '+r.wv+' / '+r.wn,pick(NEXTW),'#ff6a4a',1);if(Math.random()<.6)supply(P.x+rnd(-20,20),['ammo'])}
@@ -2192,10 +2194,10 @@ function updPu(dt){
   if(s!==p.tk){p.tk=s;if(s<=10&&s>0){tick7();if(s%2===0)S.hbeat();if(!room){shake(1.6);if(s<=5)fl.boT=.1}}if(s<=Math.round(p.t0)-3&&!run.puH){run.puH=1;say('THEY ARE COMING DOWN THE STAIRS BEHIND ME.')}}
   if(p.t>0)return;
   if(room){// they find you at home, too
-   if(room.shut)return;if(!p.rn){p.rn=1;p.rt=1.2;S.horde();shake(8);say('THEY FOUND ME! OUT OF HERE!')}p.rt-=dt;if(p.rt<=0&&aliveN()<4+d*.1){p.rt=rnd(1.3,2.1);S.bar(room.dc);const z=roomSpawn(hType(),room.dc);z.cm=.25}return}
-  p.st=1;p.n=Math.round((fl.type==='start'&&SGI===0?11:18)+d*.9);p.et=.2;S.smash(x);S.horde();shake(11);smoke(x,FY-24,16,'#6e665c',.6);chips(x,FY-20,20,dir);banner('THEY BROKE THROUGH',coreOn()?'SMASH THE CORE AND RUN!':'RUN FOR THE STAIRS!','#ff4a3a',1);return}
+   if(room.shut)return;if(!p.rn){p.rn=1;p.rt=1.2;S.horde();shake(8);say('THEY FOUND ME! OUT OF HERE!')}p.rt-=dt;if(p.rt<=0&&actN()<4+d*.1){p.rt=rnd(1.3,2.1);S.bar(room.dc);const z=roomSpawn(hType(),room.dc);z.cm=.25}return}
+  p.st=1;p.n=Math.round(((fl.type==='start'&&SGI===0?11:18)+d*.9)*kpN());p.et=.2;S.smash(x);S.horde();shake(11);smoke(x,FY-24,16,'#6e665c',.6);chips(x,FY-20,20,dir);banner('THEY BROKE THROUGH',coreOn()?'SMASH THE CORE AND RUN!':'RUN FOR THE STAIRS!','#ff4a3a',1);return}
  if(room)return;p.et-=dt;
- if(p.n>0&&p.et<=0&&aliveN()<9+d*.3){p.et=rnd(.2,.55);p.n--;const z=mkZ(hType(),x,true,{hs:.6,cm:.18,cool:.8,fi:.4,fi0:.4});z.sp*=1.1;z.puz=1}
+ if(p.n>0&&p.et<=0&&(p.et<-6||actN()<9+d*.3)){p.et=rnd(.2,.55);p.n--;const z=mkZ(hType(),x,true,{hs:.6,cm:.18,cool:.8,fi:.4,fi0:.4});z.sp*=1.1;z.puz=1}
  if(p.n<=0&&!Z.some(z=>z.puz&&!z.dead)){p.st=2;mis('horde');S.win();banner('NOBODY LEFT BEHIND YOU','','#7ae08a',1);reward(P.x,18+d*2,true,true)}}
 // ---- the last stand: the boss is down, but the gate takes its time ----
 function lastStand(){const ev=cur.ev;ev.ls=ev.l0=[12,15,16,17,18][SGI];ev.lt=1.4;ev.tk=99;alarmT=0;supply(P.x,['med','ammo','ammo'])}
@@ -2816,9 +2818,14 @@ function newRun(si,keep,td){
  if(o){Object.assign(P,o);P.hp=P.mhp;refill(.5);for(const g in P.own)P.own[g].m=magOf(g)}
  else{P.fl=[2,5,3,3,3][si];P.med=(si?2:1)+(run.mz>1?1:0)}
  if(td!=null)tdKit();P.fl=Math.min(8,P.fl+lab('fire'));if(tutOn())startTut();
- run.kit=!!o;enterFloor(TOP);
+ run.kit=!!o;run.kp=o?kitPow():0;enterFloor(TOP);if(run.kp)TOA.push({t:-2,h:'THREAT '+kpI()+' / 5',b:'THEY ARE READY FOR YOUR GEAR',c:'#ff8a5a',r:kpS()+'%'});
  ST={ph:1,s:80,fade:1};updStairs(0);snapCam();setState('stairs');
 }
+// ---- what you bring along makes you strong, so the next building is ready for it: more of them, tougher, the strange ones sooner. And it pays better ----
+// a gun counts by its price, the second best half as much and so on; then perks, mods, vests, the dog. A fresh start is 0, a pistol and a rifle about .9, a bag full of everything 2.6
+function kitPow(){let s=0,k=.5;for(const p of GO.map(g=>P.own[g]&&GUNS[g].price||0).sort((a,b)=>b-a)){s+=p/360*k;k*=.5}return Math.min(2.6,.45+.75*(s+Object.values(P.pk).reduce((a,b)=>a+b,0)*.1+P.dmgUp*.1+P.vest*.08+(P.sil?.1:0)+(run.dog?.1:0)))}
+const kpHp=()=>1+KPH*(run.kp||0),kpN=()=>1+KPN*(run.kp||0),kpI=(k=run.kp)=>clamp(Math.round(k*2),1,5),kpS=(k=run.kp)=>kpI(k)*20;// how tough, how many, the number the player sees, how many per cent more samples
+const KPH=.27,KPN=.25;
 // floors remember their zombies, loot and events, so the elevator can bring you back
 function enterFloor(f,how){
  if(cur&&FLR.get(cur.f)===cur&&cur.vis){
@@ -2846,19 +2853,19 @@ function enterFloor(f,how){
 function spawnFloor(fl){
  const d=depth(fl.f),u=deepU(fl.f),ty=fl.type;fl.zk=0;fl.res=0;if(ty==='shop')return;
  const mul={start:SGI>1?.6:.8,normal:1.05,perk:.9,lock:.4,surv:.5,fire:.7,sup:.6,elite:.6,hunt:.35,nest:.45,wave:.25,quiet:0,chase:.5,arm:.45,statue:0,hatch:.35,boss:SGI===1||SGI===4?0:.3,fall:.55,lift:.5,boil:.35,stamp:0}[ty];
- const n=Math.round((5+d*.55)*(mul==null?1:mul)),eIn=fl.er?CX0:CX1,dir=fl.er?1:-1,span=CX1-CX0,at=()=>eIn+dir*(150+Math.random()*(span-190));
+ const n=Math.round((5+d*.55)*(mul==null?1:mul)*kpN()),eIn=fl.er?CX0:CX1,dir=fl.er?1:-1,span=CX1-CX0,at=()=>eIn+dir*(150+Math.random()*(span-190));
  if(ty==='start'&&SGI===0&&tutOn()){const z=mkZ('walk',eIn+dir*118,false);z.wan=0;z.face=dir}// the first one stands in plain sight with its back to you
  for(let i=0;i<n;i++){const t=ty==='start'&&SGI===0?'walk':ty==='boss'&&SGI===3?'doll':ztype(),z=mkZ(t,at(),false);if(SGI!==1&&(t==='walk'||t==='run')&&Math.random()<.1+u*.2&&ty!=='start'&&!(fl.lul>0)){z.st='down';z.wan=0;z.oy=rnd(0,4)}}
  const R2=rng(fl.sd+7),nc=ty==='fire'?7:ty==='chase'||ty==='fall'||ty==='stamp'?6:ty==='quiet'?5:2,L=(k,x,o)=>PK.push({k,x,y:FY,vx:0,vy:0,t:1,oy:R2()*3-1,...o});
  for(let i=0;i<nc;i++)L('cash',CX0+80+R2()*(span-160),{v:(6+(R2()*7|0))*(nc>4?2:1)});
  if(R2()<.4)L('ammo',CX0+100+R2()*(span-200));if(R2()<.2)L('med',CX0+100+R2()*(span-200));if(R2()<(SGI===1?.6:.25))L('flare',CX0+100+R2()*(span-200));
  if(ty==='elite')fl.ev.boss=mkZ('scream',eIn+dir*span*.72,false);
- if(ty==='hunt'){const m=5+Math.round(u*4);for(let i=0;i<m;i++)mkZ('shade',eIn+dir*(190+i*(span-260)/m),false)}
+ if(ty==='hunt'){const m=Math.round((5+u*4)*kpN());for(let i=0;i<m;i++)mkZ('shade',eIn+dir*(190+i*(span-260)/m),false)}
  if(ty==='nest'){for(let i=0;i<4;i++){const z=mkZ('bloat',MID+(i-1.5)*62+rnd(-10,10),false);z.wan=0}for(let i=0;i<2;i++)mkZ('spit',at(),false)}
  // sleepers all over the floor: step over them, do not wake them
  if(ty==='quiet'){const m=11+Math.round(u*5);for(let i=0;i<m;i++){const x=eIn+dir*(96+(i+.2+Math.random()*.6)*(span-170)/m);if(Math.abs(x-MID)<16)continue;mkZ(Math.random()<.4?'run':'walk',x,false,{st:'down',qs:1,wr:7,wan:0,oy:rnd(0,3)})}}
  // shop-window dummies: they only move once you have walked past
- if(ty==='statue'){const m=9+Math.round(u*4);for(let i=0;i<m;i++)mkZ('walk',eIn+dir*(140+(i+Math.random()*.5)*(span-200)/m),false,{fk:1,wan:0,al:1})}
+ if(ty==='statue'){const m=Math.round((9+u*4)*kpN());for(let i=0;i<m;i++)mkZ('walk',eIn+dir*(140+(i+Math.random()*.5)*(span-200)/m),false,{fk:1,wan:0,al:1})}
  if(ty==='hatch'){const m=6+Math.round(u*5);for(let i=0;i<m;i++)mkZ('egg',eIn+dir*(130+(i+Math.random()*.7)*(span-210)/m),false)}
  if(ty==='boss'){const z=mkZ(SG.boss,CX0+(SGI===4?46:74),false);z.face=1;z.hx0=z.x;fl.ev.boss=z;fl.ev.done=false;if(SGI===2){dropTank(MID+90);dropTank(MID-90)}}
  if(fl.hts)for(const x of fl.hts){const z=mkZ('heart',x,false);z.hx0=x;z.hp=z.mhp=(34+d*1.6)*(1+P.dmgUp*.1)}
@@ -2866,7 +2873,7 @@ function spawnFloor(fl){
  if(fl.lul>0){if(ty==='wave'||ty==='arm')fl.lul=0;else sleepAll()}
  const R3=rng(fl.sd+11);
  if(fl.dz){const w=fl.dz.x1-fl.dz.x0,m=1+(R3()<.55?1:0)+(u>.5?1:0);for(let i=0;i<m;i++)lurker(fl.dz.x0+14+((i+.1+R3()*.8)/m)*(w-28),R3,d)}
- fl.res=NOOBJ.has(ty)||['boss','lock','surv','wave','quiet','chase','arm'].includes(ty)?0:Math.round((ty==='start'&&SGI===0?3:5+d*.6)*(ty==='fire'||ty==='start'&&SGI>1?.6:1));
+ fl.res=NOOBJ.has(ty)||['boss','lock','surv','wave','quiet','chase','arm'].includes(ty)?0:Math.round((ty==='start'&&SGI===0?3:5+d*.6)*(ty==='fire'||ty==='start'&&SGI>1?.6:1)*kpN());
  puInit(fl);
 }
 const LINES=[
@@ -2894,12 +2901,12 @@ function updEvent(dt){
  if(ev.al>0&&(ev.al-=dt)<=0){S.alarm();horde(.6)}
  // a limited number of latecomers; once they are gone the floor is clear
  updEvt(dt,fl,ev,ty,d,u);updRush(dt);updVn(dt);if(ty==='boss')updLast(dt);
- if(pace&&fl.res>0&&!P.dead&&!fl.hd&&!rushOn()&&!breached()&&!(fl.lul>0)){run.spT-=dt;if(run.spT<=0){run.spT=Math.max(1.5,4.8-d*.17)*pace*rnd(.7,1.2);if(aliveN()<4+d*.35){fl.res--;doorSpawn();if(fl.res>0&&Math.random()<.2+u*.25){fl.res--;doorSpawn()}}}}
+ if(pace&&fl.res>0&&!P.dead&&!fl.hd&&!rushOn()&&!breached()&&!(fl.lul>0)){run.spT-=dt;if(run.spT<=0){run.spT=Math.max(1.5,4.8-d*.17)*pace*rnd(.7,1.2)/kpN();if(actN()<4+d*.35+(run.kp||0)){fl.res--;doorSpawn();if(fl.res>0&&Math.random()<.2+u*.25){fl.res--;doorSpawn()}}}}
  if(!fl.clr&&ty!=='boss'&&ty!=='shop'&&ty!=='wave'&&!NOOBJ.has(ty)&&!fl.hd&&!(fl.rs&&fl.rs.st<3)&&!breached()&&fl.zk>=4&&fl.res<=0&&!ev.on&&ev.st!=='on'&&!aliveN()){fl.clr=1;const c=8+Math.round(d*1.5);run.cash+=c;run.earned+=c;const p=fl.pu&&fl.pu.on&&!fl.pu.st?fl.pu:null;if(p)p.t+=20;S.win();banner('FLOOR CLEAR','+$'+c+(p?'   +20 SECONDS':''),'#7ae08a',1)}
  if(ty==='lock'||ty==='arm'){
-  if(ty==='lock'&&!ev.on&&!ev.done&&(fl.er?P.x>MID-20:P.x<MID+20)){ev.on=true;ev.n=Math.round((12+d*.7)*(SGI===2?.75:1));ev.k0=run.kills;ev.k=0;ev.sp=0;ev.t=.8;S.alarm();shake(6);banner('LOCKDOWN','KILL '+ev.n+' TO LIFT THE SHUTTERS','#ff4a3a',1)}
+  if(ty==='lock'&&!ev.on&&!ev.done&&(fl.er?P.x>MID-20:P.x<MID+20)){ev.on=true;ev.n=Math.round((12+d*.7)*(SGI===2?.75:1)*kpN());ev.k0=run.kills;ev.k=0;ev.sp=0;ev.t=.8;S.alarm();shake(6);banner('LOCKDOWN','KILL '+ev.n+' TO LIFT THE SHUTTERS','#ff4a3a',1)}
   if(ev.on){ev.sh=Math.min(1,(ev.sh||0)+dt*2.5);ev.k=run.kills-ev.k0;if(!cur.lul)cur.lul=0;ev.t-=dt;alarmT-=dt;if(alarmT<=0){alarmT=2.7;S.alarm(null,{v:.5})}
-   if(ev.t<=0&&ev.sp<ev.n+4&&aliveN()<(SGI===2?5+d*.2:6+d*.3)){ev.t=SGI===2?rnd(.65,1.2):rnd(.45,.95);ev.sp++;doorSpawn(null,30,320)}
+   if(ev.t<=0&&ev.sp<ev.n+4&&(ev.t<-6||actN()<(SGI===2?5+d*.2:6+d*.3))){ev.t=SGI===2?rnd(.65,1.2):rnd(.45,.95);ev.sp++;doorSpawn(null,30,320)}
    if(ev.k>=ev.n){ev.on=false;ev.done=true;S.win();banner('SHUTTERS UP','','#7ae08a',1);reward(P.x,30+d*3,true,true)}}
   else if(ev.done)ev.sh=Math.max(0,(ev.sh||0)-dt*.8);
  }else if(ty==='surv'){
@@ -4371,12 +4378,12 @@ function drawWin(){
  let y=PORT?Math.max(10,Math.round(UH/2-176)):Math.max(5,Math.round(UH/2-90));{const n=run.dog&&run.dog.nm,L=(n?['YOU AND '+n+' MADE IT OUT!','YOU AND '+n+'!']:['YOU MADE IT OUT!']);T7(L.find(s=>tw7(s,2)<UW-16)||'ESCAPED!',UW/2,y,GRNC,1,2)}y+=19;T7(SG.n+' CLEARED IN '+mmss(run.t),UW/2,y,WHT2,1);y+=15;const y1=y;
  const N=STARN(),sw=w1/3;run.stars.forEach((s,i)=>{const cx=Math.round(x1+sw*(i+.5));star(cx-10,y,s,3);wrap(N[i],Math.floor((sw-(PORT?9:2))/4)).slice(0,3).forEach((l,j)=>text(bx,l,cx,y+25+j*7,s?'#ffe27a':'#8a8e96',1,1,'#000'))});y+=48;
  drawSamples(x1,y,w1,1);y+=36;drawMis(x1+2,y,w1-2);y+=54;let b=two?y1:y+2;
- if(nx){if(run.first){text(bx,'UNLOCKED: '+STG[SGI+1].n,x2+w2/2,b,GLD,1,1,'#000');b+=10}btn(x2,b,w2,28,'NEXT BUILDING',nextStage,{pri:1,k:w2>=168?2:1});b+=33}
+ if(nx){if(run.first){text(bx,'UNLOCKED: '+STG[SGI+1].n,x2+w2/2,b,GLD,1,1,'#000');b+=10}btn(x2,b,w2,28,'NEXT BUILDING',nextStage,{pri:1,k:w2>=168?2:1});b+=31;{const k=kitPow();text(bx,'YOU KEEP YOUR GEAR. THREAT '+kpI(k)+' / 5',x2+w2/2,b,'#ff9a6a',1,1,'#000');text(bx,'SAMPLES +'+kpS(k)+'%',x2+w2/2,b+7,'#9af06a',1,1,'#000')}b+=16}
  else{T7(run.td!=null?tdLine():'YOU SURVIVED ALL FIVE',x2+w2/2,b,run.td!=null?TDR[run.td].c:GLD,1);b+=14}
  btn(x2,b,w2,mH(20),'PLAY AGAIN',retry,{pri:!nx});b+=mH(20)+4;btn(x2,b,w2,mH(20),'BUILDINGS',()=>showTitle(Math.min(NBLD-1,SGI+1)));if(kp.Enter)nx?nextStage():retry()}
 
 function drawPause(){
- dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);if(run.td!=null)T7(tdLine(),UW/2,Math.max(1,top-10),TDR[run.td].c,1);btn(UW/2-62,top+22,124,mH(21),'RESUME',resume,{pri:1});let y=top+26+mH(21);for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['QUIT THIS RUN',()=>quitRun()]])if(n){btn(UW/2-62,y,124,mH(19),n,f,o);y+=mH(19)+4}
+ dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);if(run.td!=null)T7(tdLine(),UW/2,Math.max(1,top-10),TDR[run.td].c,1);else if(run.kp)T7('THREAT '+kpI()+' / 5',UW/2,Math.max(1,top-10),'#ff8a5a',1);btn(UW/2-62,top+22,124,mH(21),'RESUME',resume,{pri:1});let y=top+26+mH(21);for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['QUIT THIS RUN',()=>quitRun()]])if(n){btn(UW/2-62,y,124,mH(19),n,f,o);y+=mH(19)+4}
 if(PORT){drawMis(UW/2-86,y+12,172);if(UH-y>90)pkList(Math.round(UW/2-86),y+70,172,UH-y-76)}else if(UW>=400){drawMis(10,Math.round(UH/2-26),Math.min(150,UW/2-82));const w=Math.min(150,UW/2-82);pkList(UW-10-w,Math.max(26,Math.round(UH/2-62)),w,UH-Math.max(26,Math.round(UH/2-62))-(touchUI?6:26))}else if(touchUI&&UH-y>=22)perkRow(UW/2,UH-20,UW-20);
  if(!touchUI){text(bx,'A/D MOVE   W JUMP   MOUSE AIM AND SHOOT   R RELOAD   E USE',UW/2,UH-21,'#9aa0aa',1,1,'#000');text(bx,'B GUN BAG   Q NEXT GUN   F THROW TORCH   C CURE',UW/2,UH-12,'#9aa0aa',1,1,'#000')}if(kp.Escape||kp.KeyP||kp.Enter)resume()}
 // ---- title: pick a building ----
@@ -4551,7 +4558,7 @@ const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1
 function addSm(n,x,y){if(hotB()===SGI)n*=2;run.sm=(run.sm|0)+n;if(x!=null){pop(x,y,'+'+n+' SAMPLE'+(n>1?'S':''),'#9af06a');S.vial()}}
 function bankSm(){const n=run.sm|0;run.smS=(run.smS|0)+n;run.sm=0;SV.sm=(SV.sm|0)+n}
 // every so many kills one of them leaves a sample; the nasty ones count for more
-function dropSm(z){if(onT())return;run.vk=(run.vk||0)+(z.hd?.3:1)*(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);if(run.vk>=12){run.vk-=12;drop('vial',z.x,z.y-z.h*.6)}}
+function dropSm(z){if(onT())return;run.vk=(run.vk||0)+(z.hd?.3:1)*(z.type==='rat'||z.type==='egg'?.4:z.t.hp>14?4:1);const v=run.kp?12/(1+kpS()/100):12;if(run.vk>=v){run.vk-=v;drop('vial',z.x,z.y-z.h*.6)}}
 // ---- missions: three at a time, paid at once ----
 const MIS={
  kill:[[25,60,120,250,500],[8,12,18,28,40],n=>'KILL '+n+' ZOMBIES'],
@@ -4573,8 +4580,8 @@ function newMis(){const have=SV.ms=(SV.ms||[]).filter(m=>!m.done&&MIS[m.k]),mt=S
 function mis(k,n=1){if(SV.ms&&!onT())for(const m of SV.ms)if(m.k===k&&!m.done){m.p=Math.min(m.n,m.p+n);if(m.p>=m.n){m.done=1;SV.lk=k;SV.sm=(SV.sm|0)+m.r;run.smM=(run.smM|0)+m.r;SV.mt[k]=(SV.mt[k]|0)+1;TOA.push({t:0,b:MIS[k][2](m.n),r:m.r});S.toast();save()}}}
 const TOA=[];
 function updToast(dt){if(TOA.length&&(TOA[0].t+=dt)>3.6)TOA.shift()}
-function drawToast(){const q=TOA[0];if(!q)return;const w=Math.max(116,tw(q.b)+54,tw7(q.h||'')+44),h=24,k=Math.min(1,q.t*5,(3.6-q.t)*4),up=touchUI&&!PORT,x=Math.round(PORT?UW/2-w/2:up?6:UW-w-26),y=Math.round(up?sT+14-(1-k)*8:sB-h-5+(1-k)*10);bx.globalAlpha=k;
- R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'#1c2416');R(x+1,y+1,w-2,1,'#9af06a');T7(q.h||'MISSION DONE',x+7,y+4,q.c||'#9af06a');text(bx,q.b,x+7,y+15,WHT2,1);pic('m_vial',x+w-26,y+12);T7('+'+q.r,x+w-18,y+9,'#fff');bx.globalAlpha=1}
+function drawToast(){const q=TOA[0];if(!q||q.t<=0)return;const n='+'+q.r,nw=tw7(n),w=Math.max(102+nw,tw(q.b)+40+nw,tw7(q.h||'')+34+nw),h=24,k=Math.min(1,q.t*5,(3.6-q.t)*4),up=touchUI&&!PORT,x=Math.round(PORT?UW/2-w/2:up?6:UW-w-26),y=Math.round(up?sT+14-(1-k)*8:sB-h-5+(1-k)*10);bx.globalAlpha=k;
+ R(x,y,w,h,'#000');R(x+1,y+1,w-2,h-2,'#1c2416');R(x+1,y+1,w-2,1,'#9af06a');T7(q.h||'MISSION DONE',x+7,y+4,q.c||'#9af06a');text(bx,q.b,x+7,y+15,WHT2,1);pic('m_vial',x+w-12-nw,y+12);T7(n,x+w-4-nw,y+9,'#fff');bx.globalAlpha=1}
 // three lines with bars
 function drawMis(x,y,w,h=17){(SV.ms||[]).forEach((m,i)=>{const yy=y+i*h,c=m.done?'#9af06a':'#d2d0c8';text(bx,MIS[m.k][2](m.n),x,yy,c,1);text(bx,m.done?'DONE':m.p+'/'+m.n,x+w-25,yy,m.done?c:GRY,1,2);statBar(x,yy+6,w-25,Math.min(1,m.p/m.n),m.done?'#9af06a':GLD,5);pic('m_vial1',x+w-15,yy+5);T7(String(m.r),x+w-10,yy+2,'#c8f0a8')})}
 function smTag(x,y,al=0){const s=String(SV.sm|0),w=tw7(s,2)+15;if(al)x-=w;if(y<4)picIn('m_vial',x-1,y,14,17,2);else pic('m_vial',x+6,y+8);T7(s,x+14,y+1,'#c8f8a0',0,2);return w}
@@ -4602,7 +4609,7 @@ function drawGift(){
  if(kp.Escape||kp.Enter)ok?takeGift(0):closeMeta()}
 function drawMisUI(){dim(.86);const bb=mH(19),w=Math.min(UW-10,230),h=99+bb,x=Math.round((UW-w)/2),y=Math.round((UH-h)/2);panel(x,y,w,h);T7('MISSIONS',UW/2,y+8,GLD,1,2);drawMis(x+10,y+30,w-18,19);btn(UW/2-50,y+h-bb-6,100,bb,'BACK',closeMeta,{pri:1});if(kp.Escape||kp.Enter)closeMeta()}
 // ---- the end of an attempt, won or lost ----
-function endRun(won){const sv=SV.st[SGI];if(!run.cnt||won){if(!run.cnt)SV.runs=(SV.runs|0)+1;run.cnt=1;sv.m=won?0:Math.min(4,(sv.m|0)+1)}SV.tut=1;if(won)run.sm=(run.sm|0)+(run.first?30:15)*(hotB()===SGI?2:1);bankSm();save()}
+function endRun(won){const sv=SV.st[SGI];if(!run.cnt||won){if(!run.cnt)SV.runs=(SV.runs|0)+1;run.cnt=1;sv.m=won?0:Math.min(4,(sv.m|0)+1)}SV.tut=1;if(won)run.sm=(run.sm|0)+Math.round((run.first?30:15)*(run.kp?1+kpS()/100:1))*(hotB()===SGI?2:1);bankSm();save()}
 function quitRun(){bankSm();save();showTitle(SGI)}
 async function doubleSm(){if(run.x2)return;state='busy';const ok=await rewarded();setState('win');if(ok){run.x2=1;SV.sm+=run.smS|0;run.smS*=2;S.win();save()}}
 // a strip with every floor of the building: how far you came

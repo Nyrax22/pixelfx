@@ -215,11 +215,11 @@ const HITX={};// special reactions to a hit: true = handled, a number = the dama
 const GMX=t=>t==='gold'?'run':t==='stalk'?(SGI===4?'brute':SG.boss):t;
 function mkZ(type,x,awake,o){
  if(type==='walk'&&Math.random()<.5)type='walkB';
- const t=ZT[type],d=depth(cur.f),hm=(1+Math.min(d,8)*.06+Math.max(0,d-8)*.04)*tdHp();
+ const t=ZT[type],d=depth(cur.f),hm=(1+Math.min(d,8)*.06+Math.max(0,d-8)*.04)*tdHp()*kpHp();
  const z={type,g:SG.gm&&SG.gm[type]||GMX(type),t,dr:t.dr?t.dr*(1+d*.045):0,br:t.br||'mel',x:clamp(x,W0+8,W1-8),y:FY,vy:0,oy:rnd(-1.5,2.6),h:t.h,v:Math.random()*12|0,kv:0,vx:0,hp:t.hp*hm,mhp:t.hp*hm,face:Math.random()<.5?-1:1,st:'idle',tm:0,tw:1,cool:rnd(.2,.6),stun:0,flash:0,atk:0,atm:.28,
   it:rnd(0,5),ph:Math.random(),mv:0,sp:t.sp*rnd(.85,1.15)*(1+d*.012),dm:t.dmg*(1+d*.03),burn:0,tg:null,wan:Math.random()<.5?rnd(4,9):0,wd:Math.random()<.5?-1:1,ln:0,arm:t.arm||0,fz:0,al:1};
  if(type==='rat')z.hp=z.mhp=t.hp;// one bullet or one boot, however deep you are
- if(type==='scream'){z.sc=2;z.hp=z.mhp=t.hp+d*1.2}
+ if(type==='scream'){z.sc=2;z.hp=z.mhp=(t.hp+d*1.2)*kpHp()}
  if(t.boss){z.ct=4;z.oy=0;z.hp=z.mhp=t.hp*(1+P.pk.dmg*.15+fxLv()*.05+P.dmgUp*.1+Math.min(5,GO.filter(g=>P.own[g]).length)*.12);z.wan=0}
  if(type==='gold'){z.pl='gold';z.wan=0}if(type==='ghost'){z.al=0;z.wan=0;z.oy=1}if(type==='stalk'){z.wan=0;z.oy=0;z.hp=z.mhp=9999}if(t.br==='tent'){z.st='rise';z.tm=z.tw=.5;z.wan=0;z.life=rnd(5,8)}if(t.sp===0)z.wan=0;
  if(t.br==='cling'&&!awake){z.st='ceil';z.y=CEIL+(z.g==='pupp'?34:20);z.oy=0}
@@ -235,7 +235,9 @@ function wake(z){
  if(z.t.boss){z.st='roar';z.tm=1.2;S.roar(z);shake(8);cur.ev.aw=1}else if(z.type==='scream')z.st='kite';else z.st='chase';if(Math.random()<.3)S.groan(z)}
 function alertZ(x,r){for(const z of Z)if(!z.dead&&!z.qs&&!z.slp&&(z.st==='idle'||z.st==='down'&&Math.abs(z.x-x)<120)&&Math.abs(z.x-x)<r)wake(z)}
 const aliveN=()=>Z.reduce((n,z)=>n+(z.dead||STILL.has(z.type)?0:1),0);
-function ztype(){const w=SG.mob(deepU(cur.f));let s=0;for(const k in w)s+=w[k];let q=Math.random()*s;for(const k in w){q-=w[k];if(q<=0)return k}return'walk'}
+// the ones that can be after you: shop dummies that only stand there and toys that sleep must never keep the next ones (and with them the exit) waiting
+const actN=()=>Z.reduce((n,z)=>n+(z.dead||STILL.has(z.type)||z.slp||z.fk&&z.st==='idle'?0:1),0);
+function ztype(){const w=SG.mob(Math.min(1,deepU(cur.f)+(run.kp||0)*.12));let s=0;for(const k in w)s+=w[k];let q=Math.random()*s;for(const k in w){q-=w[k];if(q<=0)return k}return'walk'}
 const DOORT=new Set(['walk','run','brute','crawl','haz','spit','bloat','shld','doll','teddy','rat']);
 const doorType=()=>{for(let i=0;i<8;i++){const t=ztype();if(DOORT.has(t))return t}return'walk'};
 function doorSpawn(type,minD=60,maxD=240){
