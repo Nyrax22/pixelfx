@@ -10,6 +10,7 @@ import { clamp } from '../core/math.js';
 import { HEROES } from '../data/heroes.js';
 import { BIO, PLACE_N } from '../survival/isle.js';
 import { NOTES } from '../survival/today.js';
+import { ptX, ptY, rectOf } from '../core/view.js';
 import { mmss } from '../survival/jobs.js';
 import { GUARDS } from '../survival/sites.js';
 import * as pic from '../gfx/portrait.js';
@@ -78,11 +79,11 @@ function signs(N, far) {
 
 /* ---- moving and zooming with fingers, shared by both maps ---- */
 function handle(host, V, lim, ask, tap) {
-  const P = new Map(); let moved = 0; const k = () => V.s / Math.max(1, host.clientHeight), at = (e) => { const r = host.getBoundingClientRect(); return [V.x + (e.clientX - r.left - r.width / 2) * k(), V.z + (e.clientY - r.top - r.height / 2) * k()]; }, zoom = (f, e) => { const a = e ? at(e) : [V.x, V.z]; V.s = clamp(V.s * f, lim.min, lim.max()); const b = e ? at(e) : a; V.x += a[0] - b[0]; V.z += a[1] - b[1]; ask(); }; host.zoom = zoom;
+  const P = new Map(); let moved = 0; const k = () => V.s / Math.max(1, host.clientHeight), at = (e) => { const r = rectOf(host), q = Array.isArray(e) ? e : [ptX(e), ptY(e)]; return [V.x + (q[0] - r.left - r.width / 2) * k(), V.z + (q[1] - r.top - r.height / 2) * k()]; }, zoom = (f, e) => { const a = e ? at(e) : [V.x, V.z]; V.s = clamp(V.s * f, lim.min, lim.max()); const b = e ? at(e) : a; V.x += a[0] - b[0]; V.z += a[1] - b[1]; ask(); }; host.zoom = zoom;
   host.fit = () => { const a = host.clientWidth / Math.max(1, host.clientHeight); V.s = clamp(V.s, lim.min, lim.max()); const hx = (V.s * a) / 2, hz = V.s / 2, m = V.s * 0.3; V.x = hx * 2 > lim.w + m ? lim.w / 2 : clamp(V.x, hx - m / 2, lim.w - hx + m / 2); V.z = hz * 2 > lim.h + m ? lim.h / 2 : clamp(V.z, hz - m / 2, lim.h - hz + m / 2); };
-  host.addEventListener('pointerdown', (e) => { e.preventDefault(); try { host.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ } if (!P.size) moved = 0; P.set(e.pointerId, [e.clientX, e.clientY]); host.go = null; });
-  host.addEventListener('pointermove', (e) => { const o = P.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY]; if (P.size === 1) { moved += Math.abs(n[0] - o[0]) + Math.abs(n[1] - o[1]); if (moved > 9) { V.x -= (n[0] - o[0]) * k(); V.z -= (n[1] - o[1]) * k(); } } else { const b = [...P].find(([id]) => id !== e.pointerId)[1], mid = { clientX: (n[0] + b[0]) / 2, clientY: (n[1] + b[1]) / 2 }; V.x -= ((n[0] - o[0]) / 2) * k(); V.z -= ((n[1] - o[1]) / 2) * k(); zoom(Math.max(12, Math.hypot(o[0] - b[0], o[1] - b[1])) / Math.max(12, Math.hypot(n[0] - b[0], n[1] - b[1])), mid); moved = 99; } P.set(e.pointerId, n); ask(); });
-  const up = (e) => { if (!P.delete(e.pointerId) || P.size || moved > 9 || e.type !== 'pointerup') return; const r = host.getBoundingClientRect(); tap(...at(e), e.clientX - r.left, e.clientY - r.top); }; host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up); host.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.18 : 0.85, e); }, { passive: false });
+  host.addEventListener('pointerdown', (e) => { e.preventDefault(); try { host.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ } if (!P.size) moved = 0; P.set(e.pointerId, [ptX(e), ptY(e)]); host.go = null; });
+  host.addEventListener('pointermove', (e) => { const o = P.get(e.pointerId); if (!o) return; const n = [ptX(e), ptY(e)]; if (P.size === 1) { moved += Math.abs(n[0] - o[0]) + Math.abs(n[1] - o[1]); if (moved > 9) { V.x -= (n[0] - o[0]) * k(); V.z -= (n[1] - o[1]) * k(); } } else { const b = [...P].find(([id]) => id !== e.pointerId)[1], mid = [(n[0] + b[0]) / 2, (n[1] + b[1]) / 2]; V.x -= ((n[0] - o[0]) / 2) * k(); V.z -= ((n[1] - o[1]) / 2) * k(); zoom(Math.max(12, Math.hypot(o[0] - b[0], o[1] - b[1])) / Math.max(12, Math.hypot(n[0] - b[0], n[1] - b[1])), mid); moved = 99; } P.set(e.pointerId, n); ask(); });
+  const up = (e) => { if (!P.delete(e.pointerId) || P.size || moved > 9 || e.type !== 'pointerup') return; const r = rectOf(host); tap(...at(e), ptX(e) - r.left, ptY(e) - r.top); }; host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up); host.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.18 : 0.85, e); }, { passive: false });
 }
 const travelling = (g) => g.inCombat || g.boss || g.map.noTravel;
 

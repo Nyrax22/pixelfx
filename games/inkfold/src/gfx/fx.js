@@ -4,6 +4,7 @@ import { U } from './uniforms.js';
 import { FOLD } from './shaders.js';
 import { particleAtlas, CELLS, F } from './atlas.js';
 import { TAU, clamp, lerp, pick } from '../core/math.js';
+import { view } from '../core/view.js';
 export { F };
 
 const MAXP = 900, MAXD = 160, MAXQ = 700;
@@ -113,8 +114,8 @@ export class Overlay {
   pop(s, wx, wy, wz, { color = 0xffffff, size = 22, life = 0.8, rise = 1.6, split = true, big = 0, dx } = {}) { if (this.pops.length > 60) this.pops.shift(); this.pops.push({ s: String(s), x: wx + (dx ?? (Math.random() - 0.5) * 0.7), y: wy, z: wz, vx: (Math.random() - 0.5) * 1.6, t: 0, life, rise, color, size, split, big }); }
   begin() { this.n = 0; }
   update(dt) {
-    const v = this._v || (this._v = new THREE.Vector3()), o = this.tmp, sc = Math.min(window.innerHeight, window.innerWidth) / 390; let w = 0;
+    const v = this._v || (this._v = new THREE.Vector3()), o = this.tmp, sc = Math.min(view.h, view.w) / 390; let w = 0;
     for (const p of this.pops) { p.t += dt; if (p.t >= p.life) continue; this.pops[w++] = p; const u = p.t / p.life, e = 1 - (1 - u) ** 3; v.set(p.x + p.vx * e * 0.5, p.y + p.rise * e, p.z); this.e.project(v, o); if (o.behind) continue; const k = p.t < 0.12 ? 0.5 + (p.t / 0.12) * (0.9 + p.big) : 1 + p.big * Math.max(0, 1 - (p.t - 0.12) / 0.12) * 0.9; this.text(p.s, o.x, o.y, p.size * sc * k, p.color, clamp((1 - u) * 3.2), 0, p.split); } this.pops.length = w;
-    this.mesh.material.uniforms.res.value.set(window.innerWidth, window.innerHeight); const n = this.n; this.mesh.geometry.instanceCount = n; for (const a of [this.aP, this.aU, this.aC]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.aR.clearUpdateRanges(); this.aR.addUpdateRange(0, n); this.aR.needsUpdate = true;
+    this.mesh.material.uniforms.res.value.set(view.w, view.h); const n = this.n; this.mesh.geometry.instanceCount = n; for (const a of [this.aP, this.aU, this.aC]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.aR.clearUpdateRanges(); this.aR.addUpdateRange(0, n); this.aR.needsUpdate = true;
   }
 }

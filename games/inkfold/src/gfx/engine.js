@@ -4,6 +4,7 @@ import { U } from './uniforms.js';
 import { Post, pass } from './post.js';
 import { clamp, damp, lerp, noise2, smooth } from '../core/math.js';
 import { noiseData, NOISE } from '../core/noise.js';
+import { view } from '../core/view.js';
 
 const D2R = Math.PI / 180, FOV = 30, TAN = Math.tan((FOV * D2R) / 2);
 
@@ -23,7 +24,7 @@ export class Engine {
     this.tier = t; const s = [512, 1024, 2048][t]; this.maxDpr = [1, 1.6, 2.2][t]; this.msaa = [0, 4, 4][t]; this.sun.castShadow = t > 0; U.uShadowAmt.value = t > 0 ? 1 : 0; const c = this.sun.shadow; c.mapSize.set(s, s); if (c.map) { c.map.dispose(); c.map = null; } U.uShadowTexel.value = 1 / s; const cc = c.camera; const e = (this.shE = [18, 19, 21][t]); cc.left = -e; cc.right = e; cc.top = e; cc.bottom = -e; cc.near = 1; cc.far = 110; cc.updateProjectionMatrix(); this.post.setQuality(t > 0); this.w = 0; this.resize();
   }
   resize() {
-    const cw = window.innerWidth, ch = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr) * (this.resScale || 1); const w = Math.max(64, Math.round(cw * dpr)), h = Math.max(64, Math.round(ch * dpr)); if (w === this.w && h === this.h) return; this.w = w; this.h = h; this.r.setSize(w, h, false); this.canvas.style.width = cw + 'px'; this.canvas.style.height = ch + 'px';
+    const cw = view.w, ch = view.h, dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr) * (this.resScale || 1); const w = Math.max(64, Math.round(cw * dpr)), h = Math.max(64, Math.round(ch * dpr)); if (w === this.w && h === this.h) return; this.w = w; this.h = h; this.r.setSize(w, h, false); this.canvas.style.width = cw + 'px'; this.canvas.style.height = ch + 'px';
     this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(w, h, { samples: this.msaa, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, stencilBuffer: false });
     this.V0 = Math.max(14, 12.5 / (w / h)); this.post.resize(w, h); this.onResize?.(cw, ch);
   }
@@ -55,9 +56,9 @@ export class Engine {
     c.copy(r).multiplyScalar(a).addScaledVector(u, b).addScaledVector(dir, w); L.target.position.copy(c); L.position.copy(c).addScaledVector(dir, 55); L.target.updateMatrixWorld(); L.updateMatrixWorld();
   }
   // World point to CSS pixels.
-  project(v, out) { const p = this._v || (this._v = new THREE.Vector3()); p.copy(v).project(this.cam); out.x = (p.x * 0.5 + 0.5) * window.innerWidth; out.y = (0.5 - p.y * 0.5) * window.innerHeight; out.behind = p.z > 1; return out; }
+  project(v, out) { const p = this._v || (this._v = new THREE.Vector3()); p.copy(v).project(this.cam); out.x = (p.x * 0.5 + 0.5) * view.w; out.y = (0.5 - p.y * 0.5) * view.h; out.behind = p.z > 1; return out; }
   render() {
-    const r = this.r, P = this.post, rt = this.rt, q = this._q || (this._q = {}), k = this.w / window.innerWidth; r.info.reset(); this.project(this.heroPos, q); U.uHeroPx.value.set(q.x * k, this.h - q.y * k, this.h * 0.19);
+    const r = this.r, P = this.post, rt = this.rt, q = this._q || (this._q = {}), k = this.w / view.w; r.info.reset(); this.project(this.heroPos, q); U.uHeroPx.value.set(q.x * k, this.h - q.y * k, this.h * 0.19);
     if (this.sun.castShadow) { this.placeSun(); r.shadowMap.needsUpdate = true; }
     r.setRenderTarget(rt); r.setClearColor(0x20160f, 0); r.clear(); r.render(this.scene, this.cam); if (this.sun.shadow.map) { U.uShadowMap.value = this.sun.shadow.map.depthTexture; U.uShadowMat.value = this.sun.shadow.matrix; }
     if (this.tier > 0) P.glow(r, rt); const u = P.mix.uniforms; u.tex.value = rt.texture; u.t.value = this.time; u.hurt.value = this.hurt; u.fade.value.copy(this.fade); pass(r, P.mix, null);

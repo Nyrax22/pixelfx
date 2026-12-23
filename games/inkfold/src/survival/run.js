@@ -9,6 +9,7 @@ import { BUILD } from './data.js';
 import './bag.js';
 
 import './build.js';
+import './blocks.js';
 import './warp.js';
 import './sites.js';
 import './jobs.js';

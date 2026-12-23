@@ -84,6 +84,6 @@ Object.assign(Isle.prototype, {
   drop_(th) { this.empty_(th.b); const l = this.sv.builds, i = l.indexOf(th.b); if (i >= 0) l.splice(i, 1); this.built.delete(th.b); if (this.g.S.mark === `isle/b${th.b.x},${th.b.z}`) this.g.S.mark = null; th.remove(); },
   takeDown(th) { const g = this.g, c = th.B.c; if (th.gone) return; if (th.b.hp / th.max > 0.5) this.pop('k_' + th.k, 1, th.x, th.y, th.z); else for (const id in c) { const n = Math.floor(c[id] * 0.5); if (n) this.pop(id, n, th.x, th.y, th.z); } g.sfx('crate', th); g.combat.dust(th.x, th.dy, th.z, 6, 1); this.drop_(th); g.save(); },
   // Mended every dawn: paper heals overnight.
-  mend() { for (const [b, th] of this.built) b.hp = th.max; for (const b of this.sv.builds) if (!this.built.has(b)) delete b.hp; },
+  mend() { for (const [b, th] of this.built) b.hp = th.max; for (const b of this.sv.builds) if (!this.built.has(b)) delete b.hp; this.mendBlocks(); },
 });
 void RES; void FOOD;

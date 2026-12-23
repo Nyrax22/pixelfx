@@ -10,6 +10,7 @@ import { Level } from './world/level.js';
 import { makeThing } from './world/things.js';
 import { Hero } from './actors/hero.js';
 import { Enemy } from './actors/enemy.js';
+import { view } from './core/view.js';
 import { Runner } from './core/run.js';
 import { input } from './core/input.js';
 import { t, lang } from './core/i18n.js';
@@ -34,7 +35,7 @@ export class Game {
   constructor(canvas) {
     const e = (this.e = new Engine(canvas)); this.parts = new Particles(e.scene); this.decals = new Decals(e.scene); this.slashes = new Slashes(e.scene); this.over = new Overlay(e); this.combat = new Combat(this); this.runner = new Runner(); this.tv = new THREE.Vector3(); this.tmp = {};
     this.level = null; this.mode = 'idle'; this.paused = true; this.lock = 0; this.S = null; this.heroes = {}; this.hero = null; this.mates = []; this.enemies = []; this.things = []; this.npcs = []; this.lights = []; this.extra = []; this.run = {}; this.boss = null; this.ui = null; this.audio = null; this.quests = null; this.tokens = 0; this.dt = 0; this.stopT = 0; this.slowT = 0; this.slowK = 1; this.kNow = 1; this.ult = 0; this.focusUse = null; this.camAt = null; this.flowT = 0; this.zoomT = 0; this.zoomV = 1; this.flashA = 0; this.secondT = 0; this.sw = {}; this.stCache = {}; this.hover = 0; this.god = false; this.shotT = 0; this.perfT = 0; this.combatT = 0; this.snap = true;
-    this.fl = document.createElement('div'); this.fl.className = 'flash'; document.body.append(this.fl);
+    this.fl = document.createElement('div'); this.fl.className = 'flash'; (document.getElementById('stage') || document.body).append(this.fl);
   }
   get locked() { return this.lock > 0 || this.mode !== 'play'; }
   get diff() { return DIFFS[this.S?.diff ?? 1]; }
@@ -161,7 +162,7 @@ export class Game {
   }
   useNow() { const q = this.focusUse; if (!q || this.locked) return false; input.clear(); this.hero.vx = this.hero.vz = 0; q.use(); return true; }
   draw(dt, fdt, rdt) {
-    const h = this.hero, e = this.e, L = this.level, u = this.S; void u; h.sync(dt); h.shadow(); for (const m of this.mates) { m.sync(dt); m.shadow(); } const sc = Math.min(innerHeight, innerWidth) / 390; for (const q of this.enemies) { if (q.asleep) continue; q.sync(dt); q.shadow(); if (!this.lock) q.bar(sc); } for (const q of this.npcs) q.draw(dt, sc); for (const q of this.things) q.draw(dt, sc); this.isle?.draw(dt, sc); if (!this.lock) traitDraw(this, dt, sc); if (this.gp) { this.gp.visible = !this.cine || !this.npc('galpi'); this.gp.sync(dt); this.gp.shadow(); }
+    const h = this.hero, e = this.e, L = this.level, u = this.S; void u; h.sync(dt); h.shadow(); for (const m of this.mates) { m.sync(dt); m.shadow(); } const sc = Math.min(view.h, view.w) / 390; for (const q of this.enemies) { if (q.asleep) continue; q.sync(dt); q.shadow(); if (!this.lock) q.bar(sc); } for (const q of this.npcs) q.draw(dt, sc); for (const q of this.things) q.draw(dt, sc); this.isle?.draw(dt, sc); if (!this.lock) traitDraw(this, dt, sc); if (this.gp) { this.gp.visible = !this.cine || !this.npc('galpi'); this.gp.sync(dt); this.gp.shadow(); }
     this.zoomT -= rdt; const near = this.boss ? 1.22 : this.inCombat ? 1.05 : 1; e.zoomTo = this.camZoom ?? (this.zoomT > 0 ? this.zoomV : near); const c = this.camAt || (this.mode === 'title' ? this.titleCam() : null); if (c) e.follow(c.x, c.y ?? L.height(c.x, c.z), c.z, rdt * (c.k ?? 0.6), this.snap); else { const bx = this.boss && !this.boss.dead ? (this.boss.x - h.x) * 0.22 : 0, bz = this.boss && !this.boss.dead ? (this.boss.z - h.z) * 0.22 : 0; e.follow(h.x + h.vx * 0.12 + clamp(bx, -3, 3), Math.max(-0.4, h.gy) + h.air * 0.3, h.z + h.vz * 0.12 + clamp(bz, -3, 3), rdt, this.snap); }
     U.uHero.value.set(h.x, h.m.position.y, h.z, 1); e.heroPos.set(h.x, h.m.position.y + 1, h.z); const P = L.props.push; if (P) { P[0].set(h.x, h.z, 1.3, 0); let n = 1; for (const q of this.mates) if (n < 6 && q.state !== 'dead') P[n++].set(q.x, q.z, 1.1, 0); for (const q of this.enemies) { if (n >= 6) break; if (q.asleep || q.fly || q.dead) continue; P[n++].set(q.x, q.z, q.r + 0.7, 0); } for (; n < 6; n++) P[n].set(0, 0, 0, 0); }
     this.updLights(fdt); this.parts.update(fdt, e.target); this.slashes.update(fdt); this.decals.update(fdt); e.update(fdt, rdt); L.tick?.(fdt); this.over.update(fdt); e.render(); if (this.snap) { this.snap = false; e.render(); }

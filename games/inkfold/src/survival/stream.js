@@ -67,7 +67,7 @@ export class StreamLevel extends Level {
     const end = performance.now() + this.budget; do { if (!this.job) { const q = this.next(x, z, NEAR, dx, dz); if (!q) break; this.job = this.load(...q); } if (this.job.next().done) this.job = null; } while (performance.now() < end);
     // draw only what the camera (or the sun, for shadows) can see
     const e = this.e, t = e.target, V = e.V || 15, asp = e.w / e.h, hw = V * asp * 0.76 + 8, up = V * 1.06 + 8, dn = V * 0.62 + 12; for (const c of this.chunks.values()) { if (!c.ready) continue; const see = (c.cx + 1) * CU > t.x - hw && c.cx * CU < t.x + hw && (c.cz + 1) * CU > t.z - up && c.cz * CU < t.z + dn; if (see) { if (c.warm) { for (const k in c.meshes) c.meshes[k].visible = true; c.warm = null; } c.group.visible = true; } else if (c.warm) { const m = c.warm.pop(); for (const k in c.meshes) c.meshes[k].visible = c.meshes[k] === m; c.group.visible = !!m; if (!m) { for (const k in c.meshes) c.meshes[k].visible = true; c.warm = null; } } else c.group.visible = false; } // meshes far away go to the graphics chip one per frame
-    this.sky(fdt);
+    this.bv?.tick(fdt); this.sky(fdt);
   }
 
   /* ---------- things in the way ---------- */
@@ -78,7 +78,8 @@ export class StreamLevel extends Level {
   around(c) { const R = (c.r ?? Math.hypot(c.hx, c.hz)) + 1; this.refresh(c.x - R, c.z - R, c.x + R, c.z + R); }
 
   /* ---------- finding the way ---------- */
-  refresh(x0, z0, x1, z1) { const m = this.map; for (let j = Math.floor(z0); j < Math.ceil(z1); j++) for (let i = Math.floor(x0); i < Math.ceil(x1); i++) { const x = i + 0.5, z = j + 0.5, k = ((j & NM) << 8) + (i & NM); let bad = m.sample(m.dry, x, z) < 0.3; const a = this.grid.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)); if (a && !bad) for (const c of a) if (!c.off && (c.r ? (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r + 0.35) ** 2 : obbDist(c, x, z) < 0.35)) { bad = true; break; } this.nb[k] = bad ? 1 : 0; const q = ((Math.floor(z * 2) & WM) << WB) + (Math.floor(x * 2) & WM), r = m.rampId[q], l = m.clv[q]; this.navH[k] = r && m.ramps[r - 1] ? m.rampH(m.ramps[r - 1], x, z) : l >= 0 ? l * LH : WATER_Y; } }
+  refresh(x0, z0, x1, z1) { const m = this.map, B = this.blk; for (let j = Math.floor(z0); j < Math.ceil(z1); j++) for (let i = Math.floor(x0); i < Math.ceil(x1); i++) { const x = i + 0.5, z = j + 0.5, k = ((j & NM) << 8) + (i & NM); let bad = m.sample(m.dry, x, z) < 0.3, struck = false; const a = this.grid.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)); if (a && (!bad || B)) for (const c of a) if (!c.off && (c.r ? (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r + 0.35) ** 2 : obbDist(c, x, z) < 0.35)) { bad = struck = true; break; } const q = ((Math.floor(z * 2) & WM) << WB) + (Math.floor(x * 2) & WM), r = m.rampId[q], l = m.clv[q]; let H = r && m.ramps[r - 1] ? m.rampH(m.ramps[r - 1], x, z) : l >= 0 ? l * LH : WATER_Y;
+    if (B && B.some(x, z)) { const wet = l < 0 && !r, n = B.nav(x, z, H, wet); if (n !== null) { H = n; if (n > 900) bad = true; else if (wet || !struck) bad = struck; } else if (bad && !struck && !wet && B.apron(x >> 1, z >> 1)) bad = false; } this.nb[k] = bad ? 1 : 0; this.navH[k] = H; } }
   navMask() { return this.nb; }
   updateFlow(x, z, reach = 30) {
     if (this.stale) { this.stale = false; this.refresh(x - 24, z - 24, x + 24, z + 24); } const f = this.flow, b = this.nb, H = this.navH, q = this.queue; f.fill(1e9); let i0 = Math.floor(x), j0 = Math.floor(z); if (b[((j0 & NM) << 8) + (i0 & NM)]) { let bi = 0, bj = 0, bd = 1e9; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (!b[(((j0 + j) & NM) << 8) + ((i0 + i) & NM)] && i * i + j * j < bd) { bd = i * i + j * j; bi = i; bj = j; } if (bd > 100) return; i0 += bi; j0 += bj; }
@@ -118,7 +119,7 @@ export class StreamLevel extends Level {
     const l = lerp(lerp(0.44, 0.62, A.fog), 0.07, n), w = Math.max(k * 0.8, A.fog * 0.95); C.lerp(TC.setRGB(l * 0.94, l, l * 1.13, THREE.LinearSRGBColorSpace), w); if (A.fog > 0.01) { const d = (this.e.V || 14) * 1.866, F = U.uFog.value; F.set(lerp(F.x, d * 0.82, A.fog), lerp(F.y, d * 1.75, A.fog)); }
     U.uCloud.value *= 1 - k * 0.85; U.uWx.value.set(A.cover, A.wet); const G = g.grade.value; G.x *= 1 - k * 0.2; G.y *= 1 - k * 0.06; const c = A.cover * (1 - n); g.tintA.value.x *= 1 - 0.02 * k - 0.03 * c; g.tintA.value.z *= 1 + 0.04 * k + 0.04 * c;
   }
-  dispose() { U.uWx.value.set(0, 0); for (const c of [...this.chunks.values()]) { if (!c.ready) continue; this.mesher.free(c); } this.e.scene.remove(this.group); this.mesher.dispose(); this.lt.dispose(); for (const h of HIT.value) h.set(1e9, 1e9, 9, 0); }
+  dispose() { U.uWx.value.set(0, 0); for (const c of [...this.chunks.values()]) { if (!c.ready) continue; this.mesher.free(c); } this.e.scene.remove(this.group); this.bv?.dispose(); this.mesher.dispose(); this.lt.dispose(); for (const h of HIT.value) h.set(1e9, 1e9, 9, 0); }
 }
 const DD = [1, 0, 1, -1, 0, 1, 0, 1, 1, 0, -1, 1, 1, 1, 1.414, 1, -1, 1.414, -1, 1, 1.414, -1, -1, 1.414], TMP = new Float32Array(6), TC = new THREE.Color();
 const lin = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
