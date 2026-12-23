@@ -23,6 +23,7 @@ export const U = {
   uHeroPx: { value: new THREE.Vector3(0, 0, 100) }, // hero on screen: x, y, radius of the see-through window
   uNoise: { value: null },
   uLightMap: { value: null },
+  uDetail: { value: null }, uTurf: { value: null }, // painted surfaces of things and of the ground
   uLightAmt: { value: 0 },
   uMapSize: { value: new THREE.Vector4(1, 1, 0, 0) }, // size and origin of the map textures in world units
   uShadowMap: { value: null },

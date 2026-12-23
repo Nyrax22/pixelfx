@@ -21,6 +21,7 @@ export function geometry(name) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, o + m.n, m.v * 3), 3, true));
   g.setAttribute('acol', new THREE.BufferAttribute(new Uint8Array(b, o + m.c, m.v * 4), 4, true));
+  if (m.l !== undefined) { const L = new Uint8Array(b, o + m.l, m.v * 3), a = new Uint8Array(m.v * 4); for (let i = 0; i < m.v; i++) { a[i * 4] = L[i * 3 + 2]; a[i * 4 + 1] = L[i * 3]; a[i * 4 + 2] = L[i * 3 + 1]; a[i * 4 + 3] = m.d ?? 255; } g.setAttribute('aloc', new THREE.BufferAttribute(a, 4, false)); } // corner of a leaf card, surface, how hidden, strength
   if (m.j !== undefined) { g.setAttribute('sidx', new THREE.BufferAttribute(new Uint8Array(b, o + m.j, m.v * 4), 4, false)); g.setAttribute('swgt', new THREE.BufferAttribute(new Uint8Array(b, o + m.w, m.v * 4), 4, true)); }
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + m.x, m.i), 1));
   g.boundingBox = new THREE.Box3(new THREE.Vector3(...m.min), new THREE.Vector3(...m.max)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());

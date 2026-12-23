@@ -7,6 +7,8 @@ import path from 'path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import sharp from 'sharp';
+import { LAY, LAYERS, guess, grain, calm, hsv as hsv3 } from '../src/gfx/surface.js';
+import { occlusion } from './ao.mjs';
 
 const KAY = process.argv[2] || '/home/user/kaykit-game-assets';
 const KEN = process.argv[3] || '/home/user/kenney';
@@ -160,17 +162,38 @@ for (const [nm, f] of Object.entries({ sk_blade: 'Skeleton_Blade', sk_axe: 'Skel
 const CHARS = { knight: `${ADV}/Characters/gltf/Knight.glb`, mage: `${ADV}/Characters/gltf/Mage.glb`, rogue: `${ADV}/Characters/gltf/Rogue.glb`, hooded: `${ADV}/Characters/gltf/Rogue_Hooded.glb`, barbarian: `${ADV}/Characters/gltf/Barbarian.glb`, sk_minion: `${SKE}/Characters/gltf/Skeleton_Minion.glb`, sk_warrior: `${SKE}/Characters/gltf/Skeleton_Warrior.glb`, sk_rogue: `${SKE}/Characters/gltf/Skeleton_Rogue.glb`, sk_mage: `${SKE}/Characters/gltf/Skeleton_Mage.glb` };
 const CLIPS = { 'Idle': 1, 'Idle_B': 1, 'Idle_Combat': 1, 'Walking_A': 1, 'Walking_D_Skeletons': 1, 'Running_A': 1, 'Running_B': 1, 'Running_C': 1, '1H_Melee_Attack_Chop': 0, '1H_Melee_Attack_Jump_Chop': 0, '1H_Melee_Attack_Slice_Diagonal': 0, '1H_Melee_Attack_Slice_Horizontal': 0, '1H_Melee_Attack_Stab': 0, '2H_Melee_Attack_Chop': 0, '2H_Melee_Attack_Slice': 0, '2H_Melee_Attack_Spin': 0, '2H_Melee_Attack_Spinning': 1, '2H_Melee_Attack_Stab': 0, '2H_Melee_Idle': 1, '1H_Ranged_Shoot': 0, '2H_Ranged_Aiming': 1, '2H_Ranged_Shoot': 0, '2H_Ranged_Shooting': 1, 'Block_Attack': 0, 'Blocking': 1, 'Block_Hit': 0, 'Dodge_Forward': 0, 'Hit_A': 0, 'Hit_B': 0, 'Death_A': 0, 'Death_B': 0, 'Death_C_Skeletons': 0, 'Spellcast_Shoot': 0, 'Spellcast_Raise': 0, 'Spellcast_Long': 0, 'Spellcasting': 1, 'Spellcast_Summon': 0, 'Jump_Full_Short': 0, 'Jump_Idle': 1, 'Jump_Land': 0, 'Jump_Start': 0, 'Cheer': 1, 'Interact': 0, 'PickUp': 0, 'Use_Item': 0, 'Throw': 0, 'Taunt': 0, 'Taunt_Longer': 0, 'Spawn_Ground_Skeletons': 0, 'Skeletons_Awaken_Floor': 0, 'Sit_Chair_Idle': 1, 'Sit_Floor_Idle': 1, 'Lie_Idle': 1, 'Lie_StandUp': 0, 'Dualwield_Melee_Attack_Slice': 0, 'Dualwield_Melee_Attack_Chop': 0, 'Unarmed_Melee_Attack_Punch_A': 0, 'Unarmed_Melee_Attack_Kick': 0 };
 
+/* ---------- painted surfaces and shade ---------- */
+const ROCK = /^(rock_|mountain|rubble|stone_pile|res_stone)/, TREE = /^(oak|tree_|pine|fir|maple|dead_tree|palm|log$|stump)/, HOUSE = /^(home_|blacksmith|tavern|market|church|windmill|watermill|castle|tower_|barracks|archery|lumbermill|mine$|ruin|scaffold|stall)/, STONY = /^(wall|column|pillar|floor|arch|crypt|grave|stone_pillar|fence_stone|statue|obelisk|barrier|shrine|coffin|path_|altar|fence_pillar|castle_wall)/, FOODY = /^(f_|pumpkin|flower|mushroom|egg)/, GEAR = /^(g_|coin|key|chest|sword)/;
+// c: colour of the face, n: its direction. Returns the name of a surface.
+function surfaceOf(name, c, n, flag) {
+  const [h, s, v] = hsv3(...c); if (flag > 140) return 'plain';
+  if (/^c_/.test(name)) { if (/^c_sk/.test(name)) return s < 0.3 && v > 0.5 ? 'stone' : LAYERS[guess(...c, 0, { grey: 'metal', brown: 'leather' })]; if (h >= 12 && h < 32 && s > 0.25 && s < 0.58 && v > 0.72) return 'plain'; return LAYERS[guess(...c, 0, { grey: 'metal', brown: 'leather', pale: 'cloth' })]; } // faces stay smooth
+  if (ROCK.test(name)) return 'rock'; if (FOODY.test(name) && !flag) return 'skin';
+  if (TREE.test(name)) return flag ? (/^(pine|fir|palm)/.test(name) ? 'needles' : 'leaves') : /^(log|stump)/.test(name) && Math.abs(n[1]) > 0.8 ? 'wood' : 'bark'; if (flag > 24) return /^(bush|fern)/.test(name) ? 'leaves' : 'skin';
+  if (HOUSE.test(name)) { if (h >= 65 && h < 170 && s > 0.2 && n[1] > 0.7) return 'leaves'; if (s < 0.2) return v > 0.8 ? 'skin' : 'masonry'; if (h >= 8 && h < 48 && s < 0.75) return v > 0.85 ? 'skin' : 'plank'; return n[1] > 0.15 ? 'tiles' : 'cloth'; }
+  if (STONY.test(name)) return LAYERS[guess(...c, 0, { grey: /^(wall|castle|crypt|barrier)/.test(name) && Math.abs(n[1]) < 0.4 ? 'masonry' : 'stone', pale: 'stone' })]; if (GEAR.test(name)) return LAYERS[guess(...c, 0, { grey: 'metal', pale: 'metal' })];
+  return LAYERS[guess(...c, 0, { grey: /anvil|grind|lantern|iron|torch|keg|barrel|weapon|bucket|campfire_stand/.test(name) ? 'metal' : 'stone', brown: /sack|bedroll|tent|chair|stool/.test(name) && s < 0.45 ? 'cloth' : 'wood' })];
+}
+// Splits the corners where two surfaces meet, and works out how closed in each one is.
+function dress(name, m) {
+  const T = m.idx.length / 3, lay = new Uint8Array(T); for (let t = 0; t < T; t++) { const c = [0, 0, 0], n = [0, 0, 0]; let f = 0; for (let k = 0; k < 3; k++) { const i = m.idx[t * 3 + k]; for (let q = 0; q < 3; q++) { c[q] += m.col[i * 4 + q] / 3; n[q] += m.nor[i * 3 + q] / 3; } f += m.col[i * 4 + 3] / 3; } lay[t] = LAY[surfaceOf(name, c, n, f)]; }
+  const G = grain(m.pos, m.idx, lay), map = new Map(), o = empty(), sk = m.jnt.length > 0; o.lay = [];
+  for (let t = 0; t < T; t++) for (let k = 0; k < 3; k++) { const i = m.idx[t * 3 + k], key = i * 256 + G[t]; let j = map.get(key); if (j === undefined) { j = o.pos.length / 3; map.set(key, j); o.pos.push(...m.pos.slice(i * 3, i * 3 + 3)); o.nor.push(...m.nor.slice(i * 3, i * 3 + 3)); o.col.push(...m.col.slice(i * 4, i * 4 + 4)); if (sk) { o.jnt.push(...m.jnt.slice(i * 4, i * 4 + 4)); o.wgt.push(...m.wgt.slice(i * 4, i * 4 + 4)); } o.lay.push(G[t], 0, 0); if (!/^c_/.test(name) && m.col[i * 4 + 3] === 0) { const q = calm(m.col[i * 4], m.col[i * 4 + 1], m.col[i * 4 + 2], lay[t]), at = j * 4; o.col[at] = q[0]; o.col[at + 1] = q[1]; o.col[at + 2] = q[2]; } } o.idx.push(j); }
+  let low = 1e9; for (let i = 1; i < o.pos.length; i += 3) low = Math.min(low, o.pos[i]); const A = occlusion(o.pos, o.nor, o.idx, { ground: Math.abs(low) < 0.15 && !/^(g_|c_|f_|res_)/.test(name) ? low : null, rays: o.idx.length > 6000 ? 24 : 40 }); for (let i = 0; i < A.length; i++) o.lay[i * 3 + 1] = Math.round(A[i] * 255); return o;
+}
+
 /* ---------- writer ---------- */
 const chunks = []; let offset = 0;
 const push = (arr) => { const bf = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength); const at = offset; chunks.push(bf); offset += bf.length; const pad = (4 - (offset % 4)) % 4; if (pad) { chunks.push(Buffer.alloc(pad)); offset += pad; } return at; };
 const header = { meshes: {}, chars: {}, clips: {}, bones: [] };
 function writeMesh(name, m, extra = {}) {
+  if (!m.lay) m = dress(name, m);
   const nv = m.pos.length / 3; if (!nv) throw new Error('empty ' + name); if (nv > 65535) throw new Error('too big ' + name);
   const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; m.pos.forEach((v, i) => { mn[i % 3] = Math.min(mn[i % 3], v); mx[i % 3] = Math.max(mx[i % 3], v); });
   const sc = Math.max(...mx.map((v, k) => v - mn[k])) || 1;
   const pos = new Uint16Array(m.pos.map((v, i) => Math.round((v - mn[i % 3]) / sc * 65535)));
   const nor = new Int8Array(m.nor.map((v) => Math.round(v * 127))); const col = new Uint8Array(m.col); const idx = new Uint16Array(m.idx);
-  const e = { v: nv, i: idx.length, min: mn.map((v) => +v.toFixed(4)), max: mx.map((v) => +v.toFixed(4)), s: +sc.toFixed(6), p: push(pos), n: push(nor), c: push(col), x: push(idx), ...extra };
+  const e = { v: nv, i: idx.length, min: mn.map((v) => +v.toFixed(4)), max: mx.map((v) => +v.toFixed(4)), s: +sc.toFixed(6), p: push(pos), n: push(nor), c: push(col), x: push(idx), l: push(new Uint8Array(m.lay)), ...extra };
   if (m.jnt.length) { e.j = push(new Uint8Array(m.jnt)); const w = new Uint8Array(m.wgt.length); for (let i = 0; i < m.wgt.length; i += 4) { const s = m.wgt[i] + m.wgt[i + 1] + m.wgt[i + 2] + m.wgt[i + 3] || 1; let tot = 0, big = i; for (let k = 0; k < 4; k++) { w[i + k] = Math.round(m.wgt[i + k] / s * 255); tot += w[i + k]; if (w[i + k] > w[big]) big = i + k; } w[big] += 255 - tot; } e.w = push(w); }
   header.meshes[name] = e; return e;
 }

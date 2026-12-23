@@ -13,6 +13,10 @@ ${FOLD}
 varying vec3 vN; varying vec3 vW; varying vec4 vC; varying vec4 vS; varying float vK; varying float vF;
 uniform mat4 uShadowMat;
 attribute vec4 acol;
+#ifndef TERRAIN
+#define SURF
+attribute vec4 aloc; varying vec4 vL; flat varying vec3 vD; // place on the model and how hidden it is; surface, direction of its grain, strength
+#endif
 #ifdef SKIN
 attribute vec4 sidx; attribute vec4 swgt; uniform mat4 uBones[BONES];
 #endif
@@ -40,6 +44,9 @@ void main(){
   vec3 p = position, n = normal;
 #endif
   vK = 0.0; vF = uFold;
+#ifdef SURF
+  vD = vec3(mod(aloc.y, 32.0), floor(aloc.y / 32.0), aloc.w / 255.0); vL = vec4(p, aloc.z / 255.0);
+#endif
 #ifdef TOP
 #elif defined(RAWCOL)
   vC = acol;
@@ -52,7 +59,7 @@ void main(){
 #endif
 #ifdef CHUNK
   float sway = step(0.1, acol.a) * step(acol.a, 0.6);
-  float h = p.y - abase.y;
+  float h = p.y - abase.y; { float a = aloc.x * 0.0245436926, ca = cos(a), sa = sin(a); vec3 q = p - abase; vL.xyz = vec3(q.x * ca - q.z * sa, q.y, q.x * sa + q.z * ca); }
   float w = sin(uTime * 1.6 + abase.x * 0.35 + abase.z * 0.27) + 0.5 * sin(uTime * 2.7 + abase.x * 0.8);
   p.xz += sway * w * 0.016 * h * h * vec2(0.8, 0.5) / (1.0 + h * 0.18);
 #ifdef BAKED
@@ -69,10 +76,13 @@ void main(){
   vF = foldAt(p.xz); vec3 wp = p; wp.y = p.y * (1.0 - vF) + alvl * 0.05 * vF; wp.y += ripple(p.xz) * 0.4 * step(0.5, alvl);
   vec3 wn = n; vK = alvl;
 #elif defined(USE_INSTANCING)
-  vec3 ib = instanceMatrix[3].xyz; vec3 q = mat3(instanceMatrix) * p; vec3 wn = mat3(instanceMatrix) * n;
+  vL.xyz *= length(instanceMatrix[0].xyz); vec3 ib = instanceMatrix[3].xyz; vec3 q = mat3(instanceMatrix) * p; vec3 wn = mat3(instanceMatrix) * n;
   float r = ripple(ib.xz); vF = foldAt(ib.xz);
   vec3 wp = ib + q; wp.y = ib.y * (1.0 - vF) + q.y * (1.0 - 0.4 * r) + r * 0.7;
 #else
+#ifdef SURF
+  vL.xyz *= length(modelMatrix[0].xyz);
+#endif
   vec3 wp = (modelMatrix * vec4(p, 1.0)).xyz; vec3 wn = mat3(modelMatrix) * n; vF = foldAt(modelMatrix[3].xz);
 #endif
 #ifdef FXVARY
@@ -84,7 +94,22 @@ void main(){
   vN = wn; vW = wp;
   vS = uShadowMat * vec4(wp + normalize(wn) * 0.07, 1.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+#ifdef SURF
+  if (vD.x > 19.5) { float k = floor(aloc.x + 0.5); vL.xy = vec2(mod(k, 2.0), floor(mod(k, 4.0) * 0.5)) * 0.96 + 0.02; // a leaf card: which corner this is
+#ifdef DEPTH
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // the crown behind the leaves throws the shadow
+#endif
+  }
+#endif
 }`;
+
+// The painted surface of a model, laid on from the side it faces most. 1 = colour stays as it is.
+export const SURFACE = /* glsl */`
+precision highp sampler2DArray; uniform sampler2DArray uDetail; varying vec4 vL; flat varying vec3 vD;
+vec4 surface(){ // the factors keep faces that lean by exactly 45 degrees from flickering between two sides
+  vec3 q = vL.xyz * 0.5, g = abs(cross(dFdx(vL.xyz), dFdy(vL.xyz))) * vec3(1.0, 1.09, 0.95); if (vD.y > 1.5) { q = q.xzy; g = g.xzy; } else if (vD.y > 0.5) { q = q.yxz; g = g.yxz; }
+  vec2 uv = vD.x > 19.5 ? vL.xy : g.x > max(g.y, g.z) ? q.zy : g.y > g.z ? q.xz : q.xy; vec4 t = texture(uDetail, vec3(uv, vD.x)); vec3 f = t.rgb * 2.0; return vec4(mix(vec3(1.0), f * f, vD.z), t.a); }
+`;
 
 export const FRAG_PARS = /* glsl */`
 precision highp float; precision highp sampler2DShadow;
@@ -145,6 +170,10 @@ int bioAt(vec2 xz, vec3 n1, vec3 n2, out float e, out int second){
 
 export const WORLD_FRAG = /* glsl */`
 ${FRAG_PARS}
+#ifndef TERRAIN
+#define SURF
+${SURFACE}
+#endif
 #ifdef ACTOR
 uniform vec4 uFlash; uniform float uDissolve, uAlpha; uniform vec3 uTint, uDisCol; uniform vec4 uHue;
 #endif
@@ -152,14 +181,21 @@ uniform vec4 uFlash; uniform float uDissolve, uAlpha; uniform vec3 uTint, uDisCo
 uniform vec3 uPaint;
 #endif
 void main(){
-  vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
-  vec3 c = vC.rgb; float glow = 0.0; float ao = 1.0; float flag = vC.a;
+  vec3 N = normalize(vN); float glow = 0.0, ao = 1.0, flag = vC.a; vec3 c = vC.rgb;
+#ifdef SURF
+  vec4 sf = surface(); if (vD.x > 19.5) { if (sf.a < 0.42) discard; } else if (!gl_FrontFacing) N = -N; float hid = vL.w;
+#else
+  if (!gl_FrontFacing) N = -N;
+#endif
   if (flag > 0.1 && flag < 0.6) { // foliage takes the colours of the region
 #ifndef BAKED
     float l = dot(c, vec3(0.35, 0.5, 0.15)); float big = texture(uNoise, vW.xz * 0.013).r;
     vec3 f = mix(uFoliage, uFoliage2, clamp((flag - 0.2) * 3.0 + (big - 0.5) * 2.2, 0.0, 1.0)); c = f * (0.5 + l * 2.3);
 #endif
     ao = 0.72 + 0.28 * smoothstep(0.0, 3.0, vW.y); }
+#ifdef SURF
+  c *= sf.rgb * (1.0 - 0.34 * hid); ao *= 1.0 - 0.72 * hid;
+#endif
 #ifdef PAINT
   c *= uPaint;
 #endif
@@ -199,15 +235,16 @@ void bioCol(int b){ uG1 = uBG[b * 3].rgb; uG2 = uBG[b * 3 + 1].rgb; uG3 = uBG[b 
 #else
 uniform vec3 uG1, uG2, uG3;
 #endif
-// Two sheets of coloured paper laid over the base sheet; each has a crisp cut edge.
+// Three shades of grass that run into each other; t: the blades, which let one shade reach into the other.
 vec2 sheets(vec2 xz){ vec3 a = texture(uNoise, xz * 0.0125).rgb, b = texture(uNoise, xz * 0.052).rgb; return vec2(a.r * 0.66 + b.r * 0.34 - 0.52, a.g * 0.6 + b.g * 0.4 - 0.62); }
-vec3 grassCol(vec2 xz, float lvl){ vec2 m = sheets(xz); vec3 c = mix(uG1, uG2, smoothstep(-0.004, 0.004, m.x)); c = mix(c, uG3, smoothstep(-0.004, 0.004, m.y)); return c * (0.95 + 0.045 * lvl); }
+vec3 grassMix(vec2 xz, float lvl, float t){ vec2 m = sheets(xz) + t; vec3 c = mix(uG1, uG2, smoothstep(-0.07, 0.07, m.x)); c = mix(c, uG3, smoothstep(-0.05, 0.09, m.y)); return c * (0.95 + 0.045 * lvl); }
+vec3 grassCol(vec2 xz, float lvl){ return grassMix(xz, lvl, 0.0); }
 `;
 export const GROUND_FRAG = /* glsl */`
 ${FRAG_PARS}
 ${BIO}
 ${GROUND_COL}
-uniform sampler2D uGroundMap, uGroundMap2; uniform vec3 uInk; uniform float uPlank;
+uniform sampler2D uGroundMap, uGroundMap2, uTurf; uniform vec3 uInk; uniform float uPlank;
 #ifdef BIOME
 uniform vec3 uBP[18]; vec3 uP1, uP2, uP3;
 #else
@@ -220,12 +257,10 @@ void main(){
 #ifdef BIOME
   float bE; int bB, bA = bioAt(pxz, n1, n2, bE, bB); bioCol(bA); uSnow = max(uSnow, uWx.x); uP1 = uBP[bA * 3]; uP2 = uBP[bA * 3 + 1]; uP3 = uBP[bA * 3 + 2];
 #endif
-  vec2 sd = -uSunDir.xz * 0.2; vec3 c = grassCol(pxz, vK);
-  { vec2 m = sheets(vW.xz), ms = sheets(vW.xz - sd); // the sheet above throws a thin shadow
-    float s1 = smoothstep(-0.004, 0.012, ms.x) * (1.0 - smoothstep(-0.004, 0.004, m.x)), s2 = smoothstep(-0.004, 0.012, ms.y) * (1.0 - smoothstep(-0.004, 0.004, m.y));
-    c *= 1.0 - 0.2 * max(s1, s2); c *= 1.0 + 0.1 * (smoothstep(0.012, 0.0, abs(m.x - 0.004)) + smoothstep(0.012, 0.0, abs(m.y - 0.004))); c *= 0.95 + 0.1 * n3; }
-#ifdef BIOME // where two regions meet one sheet lies on the other
-  if (bA > bB) c = mix(c, vec3(1.0, 0.95, 0.84) * 0.8, 0.75 * (1.0 - smoothstep(0.006, 0.02, bE))); else c *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.075, bE));
+  vec3 tf = texture(uTurf, pxz * 0.0781).rgb * 2.0, tg = texture(uTurf, pxz.yx * 0.0293 + 0.37).rgb * 2.0; // painted blades, earth and rock; the second, larger copy hides that the first repeats
+  float bl = tf.r - 1.0; vec3 c = grassMix(pxz, vK, bl * 0.22); { float f = 1.0 + bl * 0.9 + (tg.r - 1.0) * 0.45; c *= f * f * (0.97 + 0.06 * n3); }
+#ifdef BIOME // where two regions meet they run into each other
+  if (bE < 0.09) { vec3 a1 = uG1, a2 = uG2, a3 = uG3; float s0 = uSnow; bioCol(bB); vec3 o = grassMix(pxz, vK, bl * 0.22) * (1.0 + bl * 1.4); float k = 0.5 * (1.0 - smoothstep(0.0, 0.09, bE + bl * 0.1)); c = mix(c, o, k); uSnow = mix(s0, uSnow, k); uSnow = max(uSnow, uWx.x); uG1 = a1; uG2 = a2; uG3 = a3; }
 #endif
   // second paint (stone slabs or planks): g.a is its distance field
   float w2 = (g.a - 0.5) * 8.0 + (n2.r - 0.5) * 0.7; float k2 = smoothstep(-0.05, 0.05, w2);
@@ -233,13 +268,12 @@ void main(){
     vec2 q = uPlank > 0.5 ? pxz / vec2(3.4, 0.62) : pxz / vec2(1.34, 0.98); float row = floor(q.y); q.x += mod(row, 2.0) * 0.5 + row * 0.13; vec2 cell = floor(q), f = fract(q); float hsh = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
     float ex = min(f.x, 1.0 - f.x) * (uPlank > 0.5 ? 3.4 : 1.34), ey = min(f.y, 1.0 - f.y) * (uPlank > 0.5 ? 0.62 : 0.98); float e = min(ex, ey);
     float jn = smoothstep(0.02, 0.085, e + (n2.b - 0.5) * 0.05); float hl = smoothstep(0.2, 0.05, abs(e - 0.1)) * step(f.y, 0.5);
-    vec3 st = uP3 * (0.86 + 0.24 * hsh) * (0.94 + 0.12 * n3) * (1.0 + 0.12 * hl); st = mix(uP3 * 0.52, st, jn);
-    st = mix(st, c * 0.9, smoothstep(0.62, 0.74, n1.b * 0.4 + n2.g * 0.6) * 0.55 * (1.0 - uPlank)); c = mix(c, st, k2); }
+    float rk = 1.0 + (texture(uTurf, pxz * 0.0781 + cell * 0.31).b * 2.0 - 1.0) * 0.9; vec3 st = uP3 * (0.88 + 0.2 * hsh) * rk * rk * (1.0 + 0.12 * hl); st = mix(uP3 * 0.52, st, jn);
+    st = mix(st, c * 0.9, smoothstep(0.6, 0.76, n1.b * 0.4 + n2.g * 0.6 + bl * 0.12) * 0.6 * (1.0 - uPlank)); st = mix(st, c * 0.82, (1.0 - jn) * 0.45 * (1.0 - uPlank)); c = mix(c, st, k2); }
   // path
-  float w1 = (g.r - 0.5) * 8.0 + (n2.g - 0.5) * 0.9 + (n3 - 0.5) * 0.12; float k1 = smoothstep(-0.03, 0.03, w1) * (1.0 - k2);
-  vec3 pc = mix(uP1, uP2, smoothstep(0.47, 0.53, n2.r * 0.7 + n1.g * 0.3)) * (0.95 + 0.1 * n3);
-  if (k1 > 0.0) { float w1s = (texture(uGroundMap, (vW.xz + sd * 1.3 - MAPR.zw) / MAPR.xy).r - 0.5) * 8.0 + (texture(uNoise, (vW.xz + sd * 1.3) * 0.071).g - 0.5) * 0.9; pc *= mix(0.74, 1.0, smoothstep(-0.05, 0.1, w1s)); }
-  c = mix(c, pc, k1); c = mix(c, mix(uG2, vec3(1.0, 0.95, 0.8), 0.45), (1.0 - smoothstep(0.0, 0.055, abs(w1 + 0.06))) * (1.0 - k2) * 0.6);
+  float w1 = (g.r - 0.5) * 8.0 + (n2.g - 0.5) * 0.9 - bl * 0.9; float k1 = smoothstep(-0.14, 0.14, w1) * (1.0 - k2);
+  float er = 1.0 + (tf.g - 1.0) * 1.1 + (tg.g - 1.0) * 0.5; vec3 pc = mix(uP1, uP2, smoothstep(0.4, 0.6, n2.r * 0.7 + n1.g * 0.3)) * er * er;
+  c = mix(c, pc * mix(0.8, 1.0, smoothstep(0.0, 0.55, w1)), k1);
   // shade at the foot of cliffs and walls
   float ao = mix(0.5, 1.0, smoothstep(0.0, 0.62, g.b)); c *= mix(vec3(0.6, 0.58, 0.78), vec3(1.0), ao);
   if (uSnow > 0.0) { float ks = uSnow * (1.0 - k1 * 0.7) * (1.0 - k2 * 0.6) * smoothstep(0.2, 0.5, n1.b + 0.25); c = mix(c, vec3(0.84, 0.9, 1.0) * (0.9 + 0.14 * n2.r - 0.2 * uWx.x) * mix(vec3(0.6, 0.66, 0.86), vec3(1.0), ao), ks); }

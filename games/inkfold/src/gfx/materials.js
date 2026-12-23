@@ -3,7 +3,7 @@ import { U } from './uniforms.js';
 import * as S from './shaders.js';
 
 export const BONES = 23;
-const mk = (o) => new THREE.ShaderMaterial(o);
+const mk = (o) => { const m = new THREE.ShaderMaterial(o); m.defaultAttributeValues = { ...m.defaultAttributeValues, aloc: [0, 0, 0, 0] }; return m; }; // models without painted surfaces read zeros
 // Props that were just struck: x, z, seconds since, strength.
 export const HIT = { value: Array.from({ length: 4 }, () => new THREE.Vector4(1e9, 1e9, 9, 0)) };
 
@@ -23,7 +23,7 @@ export function worldMat({ skin, chunk, terrain, actor, paint, baked, side = THR
 }
 
 export function depthMat({ skin, chunk, terrain, baked, top, side = THREE.FrontSide } = {}) {
-  const defines = {}; const uniforms = { ...U };
+  const defines = { DEPTH: 1 }; const uniforms = { ...U };
   if (skin) { defines.SKIN = 1; defines.BONES = skin.length / 16; uniforms.uBones = { value: skin }; }
   if (chunk) defines.CHUNK = 1;
   if (baked) { defines.BAKED = 1; uniforms.uHit = HIT; }

@@ -6,6 +6,7 @@ import { Buf, buildStairs, simplify } from '../world/terrain.js';
 import { COL, colliderFor } from '../world/props.js';
 import { terrainMat, worldMat, depthMat } from '../gfx/materials.js';
 import { geometry } from '../gfx/models.js';
+import { CARD } from '../gfx/surface.js';
 import { U } from '../gfx/uniforms.js';
 import * as S from '../gfx/shaders.js';
 import { THEMES } from '../data/themes.js';
@@ -42,7 +43,7 @@ export function palettes() {
 
 /* ---------- models with what the painter needs to know about each vertex ---------- */
 const MODELS = new Map();
-function model(name) { let m = MODELS.get(name); if (m) return m; const g = geometry(name), a = g.attributes, n = a.position.count, c = a.acol.array, gain = new Float32Array(n), k0 = new Float32Array(n); for (let i = 0; i < n; i++) { const f = c[i * 4 + 3] / 255; if (f > 0.1 && f < 0.6) { gain[i] = 0.5 + 2.3 * (0.35 * LIN[c[i * 4]] + 0.5 * LIN[c[i * 4 + 1]] + 0.15 * LIN[c[i * 4 + 2]]); k0[i] = (f - 0.2) * 3; } } m = { n, p: a.position.array, nr: a.normal.array, c, i: g.index.array, gain, k0 }; MODELS.set(name, m); return m; }
+function model(name) { let m = MODELS.get(name); if (m) return m; const g = geometry(name), a = g.attributes, n = a.position.count, c = a.acol.array, gain = new Float32Array(n), k0 = new Float32Array(n); for (let i = 0; i < n; i++) { const f = c[i * 4 + 3] / 255; if (f > 0.1 && f < 0.6) { gain[i] = 0.5 + 2.3 * (0.35 * LIN[c[i * 4]] + 0.5 * LIN[c[i * 4 + 1]] + 0.15 * LIN[c[i * 4 + 2]]); k0[i] = (f - 0.2) * 3; } } m = { n, p: a.position.array, nr: a.normal.array, c, i: g.index.array, gain, k0, l: a.aloc?.array }; MODELS.set(name, m); return m; }
 
 export class Mesher {
   constructor(world) {
@@ -117,9 +118,9 @@ export class Mesher {
   /* --- everything that stands on the ground, in one mesh --- */
   *props(m, c, add) {
     let nv = 0, ni = 0; const L = m.props; for (const p of L) { p.shade ??= (COL[p.name]?.shade || 0) * p.s; const q = model(p.name); nv += q.n; ni += q.i.length; } c.cols = []; c.nodes = []; if (!nv) return;
-    const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), B = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0, work = 0;
+    const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), B = new Float32Array(nv * 3), A = new Uint8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0, work = 0;
     for (const p of L) {
-      const q = model(p.name), y = p.y ?? Math.max(PAGE_Y, m.heightAt(p.x, p.z)), sn = Math.sin(p.r), cs = Math.cos(p.r), sx = p.s * (p.sx ?? 1), sy = p.s * (p.sy ?? 1), t = p.tint, b = this.region(m, p.x / TILE, p.z / TILE), fa = FOL[b][0], fb = FOL[b][1], big = (noiseAt(p.x * 0.013, p.z * 0.013, 0) - 0.5) * 2.2, snow = b === 3 && !p.dry, { p: gp, nr: gn, c: gc, gain, k0 } = q;
+      const q = model(p.name), y = p.y ?? Math.max(PAGE_Y, m.heightAt(p.x, p.z)), sn = Math.sin(p.r), cs = Math.cos(p.r), sx = p.s * (p.sx ?? 1), sy = p.s * (p.sy ?? 1), t = p.tint, b = this.region(m, p.x / TILE, p.z / TILE), fa = FOL[b][0], fb = FOL[b][1], big = (noiseAt(p.x * 0.013, p.z * 0.013, 0) - 0.5) * 2.2, snow = b === 3 && !p.dry, { p: gp, nr: gn, c: gc, gain, k0, l: gl } = q; if (gl) { A.set(gl, vo * 4); const ang = Math.round((((p.r % 6.283185) + 6.283185) % 6.283185) * 40.7436654) & 255; for (let i = 0, o = vo * 4; i < q.n; i++, o += 4) if ((A[o + 1] & 31) < CARD) A[o] = ang; }
       for (let i = 0; i < q.n; i++) {
         const x = gp[i * 3] * sx, yy = gp[i * 3 + 1] * sy, z = gp[i * 3 + 2] * sx, o = (vo + i) * 3, u = (vo + i) * 4, nx = gn[i * 3], ny = gn[i * 3 + 1], nz = gn[i * 3 + 2]; P[o] = p.x + x * cs + z * sn; P[o + 1] = y + yy; P[o + 2] = p.z - x * sn + z * cs; N[u] = nx * cs + nz * sn; N[u + 1] = ny; N[u + 2] = -nx * sn + nz * cs; B[o] = p.x; B[o + 1] = y; B[o + 2] = p.z; const g = gain[i], f = gc[i * 4 + 3]; let r0 = gc[i * 4], r1 = gc[i * 4 + 1], r2 = gc[i * 4 + 2];
         if (g) { const k = clamp(k0[i] + big); r0 = sr((fa[0] + (fb[0] - fa[0]) * k) * g); r1 = sr((fa[1] + (fb[1] - fa[1]) * k) * g); r2 = sr((fa[2] + (fb[2] - fa[2]) * k) * g); } if (t) { r0 *= t[0]; r1 *= t[1]; r2 *= t[2]; }
@@ -127,7 +128,7 @@ export class Mesher {
         C[u] = r0 > 255 ? 255 : r0; C[u + 1] = r1 > 255 ? 255 : r1; C[u + 2] = r2 > 255 ? 255 : r2; C[u + 3] = f; }
       const gi = q.i; for (let i = 0; i < gi.length; i++) I[io + i] = gi[i] + vo; const k = colliderFor(p, y); if (k) c.cols.push(k); if (p.id !== undefined || p.pid !== undefined) { const nd = { id: p.id ?? p.pid, name: p.name, x: p.x, z: p.z, y, s: p.s, r: p.r, v0: vo, vn: q.n, col: k, b }; if (k) k.node = nd; c.nodes.push(nd); }
       vo += q.n; io += gi.length; work += q.n; if (work > 3500) { work = 0; yield; } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('acol', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('abase', new THREE.BufferAttribute(B, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = c.sphere; add('props', g, this.mProp, { dep: this.dProp }); c.tris = ni / 3;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('acol', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('abase', new THREE.BufferAttribute(B, 3)); g.setAttribute('aloc', new THREE.BufferAttribute(A, 4, false)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = c.sphere; add('props', g, this.mProp, { dep: this.dProp }); c.tris = ni / 3;
   }
   // Contact shade under props, then the two textures the ground reads.
   maps(m, c) {

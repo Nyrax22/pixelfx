@@ -3,6 +3,7 @@ import { BASES, UNIQ, itemPower, rollItem, rollUniq } from './data/items.js';
 import { loadModels, meta, has } from './gfx/models.js';
 import { registerProc } from './gfx/proc.js';
 import { loadBlocks, BU } from './gfx/blocks.js';
+import { loadDetail } from './gfx/detail.js';
 import * as BLK from './data/blocks.js';
 import * as VOX from './survival/voxel.js';
 import { blockPic } from './survival/blockmesh.js';
@@ -49,7 +50,7 @@ async function fetchPack(url, on) {
 }
 async function start() {
   loadSettings(); lang.set(settings.lang); input.init(); const fonts = Promise.all(['16px Jua', 'bold 16px "Gowun Batang"'].map((f) => document.fonts.load(f, '가A').catch(() => 0)));
-  loadArt(window.INKFOLD_MAPART || 'img/mapart.webp'); const pics = pic.loadPics(window.INKFOLD_PICS || 'img/pics.webp'), blocks = loadBlocks(window.INKFOLD_BLOCKS || 'img/blocks.webp'), buf = await fetchPack(window.INKFOLD_PACK || 'models.bin', (p) => bar(p * 0.7)); await loadModels(buf); await pics; await blocks; registerProc(ISLE_MODELS); bar(0.8); await frame(); await Promise.race([fonts, new Promise((r) => setTimeout(r, 2500))]);
+  loadArt(window.INKFOLD_MAPART || 'img/mapart.webp'); const pics = pic.loadPics(window.INKFOLD_PICS || 'img/pics.webp'), blocks = loadBlocks(window.INKFOLD_BLOCKS || 'img/blocks.webp'), detail = loadDetail(window.INKFOLD_DETAIL || 'img/detail.webp', window.INKFOLD_TURF || 'img/ground.webp'), buf = await fetchPack(window.INKFOLD_PACK || 'models.bin', (p) => bar(p * 0.7)); await loadModels(buf); await pics; await blocks; await detail; registerProc(ISLE_MODELS); bar(0.8); await frame(); await Promise.race([fonts, new Promise((r) => setTimeout(r, 2500))]);
   const g = (window.G = new Game(document.getElementById('game'))); g.input = input; g.audio = new Audio_(g); new UI(g); new Quests(g); if (settings.quality < 0 && settings.ladder !== undefined) g.ladder(settings.ladder); else g.e.setTier(settings.quality < 0 ? g.guessTier() : settings.quality); bar(0.9); await frame(); onFit(() => { g.e.resize(); g.redraw = true; }); input.any = () => g.audio.unlock();
   let last = performance.now(); const loop = (t) => { requestAnimationFrame(loop); if (g.manual) { last = t; return; } const dt = (t - last) / 1000; last = t; g.frame(dt); g.audio.tick(dt); g.watchFps?.(dt); };
   if (DEV) Object.assign(window, { ...DATA, FISH, BUGS, RELICS, NOTES_: NOTES, VERSES, GOALS, BASES, IP: itemPower, ROLL: rollItem, RUNIQ: rollUniq, UNIQ_: UNIQ, HEROES_: HEROES, ROLLV: rollVerses, META: meta, HAS: has, BLK: { ...BLK, ...VOX, blockPic, BU }, PIC: pic, NPCIDS: Object.keys(NPCS), HEROIDS: Object.keys(HEROES), START_W, ENEMYIDS: [...Object.keys(ENEMIES), ...Object.keys(BOSSES)], ISLE: (o) => test.isle(g, o), RUN: (o) => g.isleNew(o?.slot || 'v0', o), LANG: (l) => { settings.lang = l; lang.set(l); g.ui.last = {}; } }); await g.toTitle(); bar(1); requestAnimationFrame(loop); const L = document.getElementById('load'); if (L) { L.classList.add('bye'); setTimeout(() => L.remove(), 500); }

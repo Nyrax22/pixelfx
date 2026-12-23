@@ -2,13 +2,15 @@
 import * as THREE from 'three';
 import { models } from './models.js';
 import { rng } from '../core/math.js';
+import { LAY, guess, grain } from './surface.js';
 
 const col = new THREE.Color();
 // Collects flat-shaded triangles with a colour per face. Alpha carries the shader flag (0.3 = foliage, 1 = glows).
 export class Facets {
-  constructor() { this.p = []; this.c = []; this.bone = []; this.b = 0; this.m = null; this.flag = 0; }
-  color(hex, flag = 0) { col.set(hex).convertLinearToSRGB(); this.rgb = [Math.round(col.r * 255), Math.round(col.g * 255), Math.round(col.b * 255)]; this.flag = flag; return this; }
-  tri(a, b, c, f = 1) { for (const q of [a, b, c]) { const v = this.m ? new THREE.Vector3(...q).applyMatrix4(this.m) : { x: q[0], y: q[1], z: q[2] }; this.p.push(v.x, v.y, v.z); this.c.push(Math.min(255, this.rgb[0] * f), Math.min(255, this.rgb[1] * f), Math.min(255, this.rgb[2] * f), this.flag); this.bone.push(this.b); } return this; }
+  constructor() { this.p = []; this.c = []; this.l = []; this.bone = []; this.b = 0; this.m = null; this.flag = 0; this.like = {}; }
+  // lay: name of the painted surface; without it the colour decides.
+  color(hex, flag = 0, lay) { this.lay = lay === undefined ? -1 : LAY[lay]; col.set(hex).convertLinearToSRGB(); this.rgb = [Math.round(col.r * 255), Math.round(col.g * 255), Math.round(col.b * 255)]; this.flag = flag; return this; }
+  tri(a, b, c, f = 1) { for (const q of [a, b, c]) { const v = this.m ? new THREE.Vector3(...q).applyMatrix4(this.m) : { x: q[0], y: q[1], z: q[2] }; this.p.push(v.x, v.y, v.z); this.c.push(Math.min(255, this.rgb[0] * f), Math.min(255, this.rgb[1] * f), Math.min(255, this.rgb[2] * f), this.flag); this.bone.push(this.b); } this.l.push(this.lay >= 0 ? this.lay : guess(...this.rgb, this.flag, this.like)); return this; }
   quad(a, b, c, d, f = 1) { return this.tri(a, b, c, f).tri(a, c, d, f); }
   box(x, y, z, w, h, d, f = 1) { const X = [x - w / 2, x + w / 2], Y = [y, y + h], Z = [z - d / 2, z + d / 2]; const P = (i, j, k) => [X[i], Y[j], Z[k]]; this.quad(P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1), f); this.quad(P(1, 0, 0), P(0, 0, 0), P(0, 1, 0), P(1, 1, 0), f); this.quad(P(1, 0, 1), P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), f * 0.95); this.quad(P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0), f * 0.95); this.quad(P(0, 1, 1), P(1, 1, 1), P(1, 1, 0), P(0, 1, 0), f * 1.05); this.quad(P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1), f * 0.8); return this; }
   // Double-sided sheet: thin things such as paper wings.
@@ -17,6 +19,7 @@ export class Facets {
     const n = this.p.length / 3, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); const N = new Int8Array(n * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     for (let i = 0; i < n; i += 3) { a.fromArray(this.p, i * 3); b.fromArray(this.p, i * 3 + 3); c.fromArray(this.p, i * 3 + 6); b.sub(a); c.sub(a); b.cross(c).normalize(); for (let k = 0; k < 3; k++) { N[(i + k) * 3] = b.x * 127; N[(i + k) * 3 + 1] = b.y * 127; N[(i + k) * 3 + 2] = b.z * 127; } }
     g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true)); g.setAttribute('acol', new THREE.BufferAttribute(new Uint8Array(this.c), 4, true));
+    { const id = new Uint32Array(n); for (let i = 0; i < n; i++) id[i] = i; const L = grain(this.p, id, this.l), A = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { A[i * 4 + 1] = L[(i / 3) | 0]; A[i * 4 + 3] = 255; } g.setAttribute('aloc', new THREE.BufferAttribute(A, 4, false)); }
     if (skin) { const J = new Uint8Array(n * 4), W = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { J[i * 4] = this.bone[i]; W[i * 4] = 255; } g.setAttribute('sidx', new THREE.BufferAttribute(J, 4, false)); g.setAttribute('swgt', new THREE.BufferAttribute(W, 4, true)); }
     const idx = n > 65535 ? new Uint32Array(n) : new Uint16Array(n); for (let i = 0; i < n; i++) idx[i] = i; g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   }
@@ -61,4 +64,4 @@ const list = {
   ptree_a: () => paperTree(1, 3, 1.35, 4.6, FOL), ptree_b: () => paperTree(2, 4, 1.5, 5.8, FOL2), ptree_c: () => paperTree(3, 2, 1.05, 3.0, FOL),
   puff_a: () => puffTree(4, 4, 1.35, 2.1, FOL), puff_b: () => puffTree(5, 5, 1.6, 2.5, FOL2), puff_c: () => puffTree(6, 3, 1.0, 1.5, FOL), puff_bush: () => puffTree(7, 4, 0.72, 0.1, FOL2),
 };
-export function registerProc(more) { Object.assign(list, more); for (const k in list) { const g = list[k](); models.geo.set(k, g); models.head.meshes[k] = { min: g.boundingBox.min.toArray(), max: g.boundingBox.max.toArray(), proc: 1 }; } }
+export function registerProc(more) { Object.assign(list, more); for (const k in list) { if (models.head.meshes[k]) continue; const g = list[k](); models.geo.set(k, g); models.head.meshes[k] = { min: g.boundingBox.min.toArray(), max: g.boundingBox.max.toArray(), proc: 1 }; } }
