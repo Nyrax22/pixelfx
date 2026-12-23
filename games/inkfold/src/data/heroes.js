@@ -14,7 +14,7 @@ export const HEROES = {
     skills: {
       s1: { name: ['회오리 베기', 'Whirl Cut'], desc: ['몸을 돌리며 주위의 적을 연속으로 벱니다. 도는 동안 움직일 수 있습니다.', 'Spin and cut everything around you. You can move while spinning.'], cd: 7, icon: 'spin', lab: ['회오리', 'Whirl'] },
       s2: { name: ['방패 돌진', 'Shield Rush'], desc: ['방패를 앞세워 돌진해 적을 밀치고 기절시킵니다.', 'Rush behind your shield, shoving and stunning enemies.'], cd: 9, icon: 'rush', lab: ['방패 돌진', 'Rush'] },
-      ult: { name: ['차원 가르기', 'Dimension Cut'], desc: ['세계를 접었다 펴며 일직선을 가릅니다. 차원 방벽을 무시합니다.', 'Cut a line through both dimensions at once. Ignores dimension barriers.'], icon: 'slash' },
+      ult: { name: ['책장 가르기', 'Page Cutter'], desc: ['책장을 가르듯 일직선을 벱니다. 정예의 껍질을 무시합니다.', 'Cut one long line, as if through a page. Goes right through the shells of elites.'], icon: 'slash' },
     },
   },
   sera: {
@@ -54,7 +54,7 @@ export const HEROES = {
       { clip: '2H_Melee_Attack_Chop', strike: 0.78, sp: 1.7, hit: 0.28, next: 0.6, end: 0.76, m: 2.5, range: 3.3, arc: 1.9, lunge: 6, kb: 13, heavy: 1, slam: 1, slash: { from: -0.6, to: 0.6, roll: 1.45, r1: 3.4 } },
     ],
     skills: {
-      s1: { name: ['지면 강타', 'Ground Slam'], desc: ['뛰어올라 땅을 내리찍습니다. 주위의 적이 떠오릅니다.', 'Leap and hammer the ground, throwing nearby enemies into the air.'], cd: 7, icon: 'quake', lab: ['내리찍기', 'Slam'] },
+      s1: { name: ['지면 강타', 'Ground Slam'], desc: ['뛰어올라 땅을 내리찍습니다. 주위의 적이 떠오릅니다.', 'Leap and hammer the ground, throwing nearby enemies into the air.'], cd: 7, icon: 'quake', lab: ['땅울림', 'Quake'] },
       s2: { name: ['산의 분노', 'Mountain Rage'], desc: ['8초 동안 공격력이 오르고 때릴 때마다 체력을 회복합니다.', 'For 8 seconds hit harder and heal with every blow.'], cd: 16, icon: 'anger', lab: ['분노', 'Rage'] },
       ult: { name: ['폭풍 도끼', 'Axe Storm'], desc: ['3초 동안 도끼를 휘두르며 돌진합니다.', 'Spin through the field with your axe for 3 seconds.'], icon: 'axes' },
     },

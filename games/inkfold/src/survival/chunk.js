@@ -41,7 +41,7 @@ const J1 = 0.0105, J2 = 0.071;
 
 export class ChunkMap extends GameMap {
   constructor(world) {
-    super('chunk', CT, CT, { seed: world.seed % 9973, pad: CP }); this.world = world; this.maxLv = 0; const f = () => new Float32Array(CN); this.clv = new Int8Array(CN); this.F = [f(), f(), f(), f()]; this.sdf3 = [f(), f(), f(), f()]; this.sdf2 = f(); this.dry = f(); this.shore = f(); this.ao = f(); this.edgeSdf = f(); this.rail = new Uint8Array(CN); this.sea = f(); wobble();
+    super('chunk', CT, CT, { seed: world.seed % 9973, pad: CP }); this.world = world; this.maxLv = 0; const f = () => new Float32Array(CN); this.clv = new Int8Array(CN); this.F = [f(), f(), f(), f()]; this.sdf3 = [f(), f(), f(), f()]; this.dry = f(); this.shore = f(); this.ao = f(); this.edgeSdf = f(); this.rail = new Uint8Array(CN); this.sea = f(); wobble();
   }
   reset(cx, cz) {
     this.cx = cx; this.cz = cz; const ox = (this.ox = cx * CT), oz = (this.oz = cz * CT); this.tx = ox - CP; this.tz = oz - CP; this.ix = ox * SUB; this.iz = oz * SUB; this.org = this.tx * TILE; this.orgz = this.tz * TILE;
@@ -85,16 +85,16 @@ export class ChunkMap extends GameMap {
 
   // Masks, collision distances and shading, as GameMap.build does for a story map.
   *fields() {
-    const { lv, F, clv, rampId, deck, sdf3, sdf2, dry, shore, ao, inkF, edgeSdf, rail, sea } = this, n = CN; let max = 0; for (let k = 0; k < n; k++) if (lv[k] > max) max = lv[k]; this.maxLv = max;
+    const { lv, F, clv, rampId, deck, sdf3, dry, shore, ao, edgeSdf, rail, sea } = this, n = CN; let max = 0; for (let k = 0; k < n; k++) if (lv[k] > max) max = lv[k]; this.maxLv = max;
     CALM.fill(1); for (const r of [...this.ramps, ...this.decks]) this.each(r.x - 2, r.z - 2, r.x + r.w + 2, r.z + r.h + 2, (k, x, z) => { const d = Math.max(r.x - x, x - r.x - r.w, r.z - z, z - r.z - r.h, 0); CALM[k] = Math.min(CALM[k], clamp((d - 0.8) / 1.1)); });
     const wi = this.ix, wj = this.iz; for (let j = 0; j < CW; j++) { const o = ((j + wj) & 255) * WN; for (let i = 0; i < CW; i++) { const k = j * CW + i; NZ[k] = WOB[o + ((i + wi) & 255)] * 0.34 * CALM[k] * 4; } }
     for (let L = 0; L <= max; L++) { const f = F[L]; for (let k = 0; k < n; k++) HARD[k] = f[k] = lv[k] >= L ? 1 : 0; blur(f, TMP, CW, CW, 2); blur(f, TMP, CW, CW, 2); if (this.ramps.length || this.decks.length) blur(HARD, TMP, CW, CW, 1); for (let k = 0; k < n; k++) { const m = f[k]; if (m === 1 || m === 0) { if (CALM[k] < 1) f[k] = HARD[k] + (m - HARD[k]) * CALM[k]; continue; } const v = clamp(m + NZ[k] * m * (1 - m)); f[k] = CALM[k] < 1 ? HARD[k] + (v - HARD[k]) * CALM[k] : v; } if (L) { const g = F[L - 1]; for (let k = 0; k < n; k++) if (f[k] > g[k]) f[k] = g[k]; } } yield;
     for (let k = 0; k < n; k++) { let l = -1; while (l < max && F[l + 1][k] > 0.5) l++; if (deck[k] && l < 0) l = deck[k] - 1; if (rampId[k]) l = this.ramps[rampId[k] - 1].from; clv[k] = l; } if (this.ramps.length) this.rails(rail);
-    for (let L = 0; L <= max; L++) { for (let k = 0; k < n; k++) { const r = rampId[k], ok = r ? this.ramps[r - 1].from === L || this.ramps[r - 1].from + 1 === L : clv[k] >= 0 && clv[k] <= L; MASK[k] = !ok || rail[k] ? 1 : 0; } sdf(MASK, sdf3[L], true); yield; } for (let L = max + 1; L <= MAXL; L++) sdf3[L].set(sdf3[max]);
-    for (let k = 0; k < n; k++) { const e = (sea[k] + 50) * TILE; edgeSdf[k] = e; sdf2[k] = Math.min(e, -inkF[k]); MASK[k] = clv[k] < 0 || rail[k] ? 1 : 0; } sdf(MASK, dry); for (let k = 0; k < n; k++) MASK[k] = clv[k] === WATER ? 0 : 1; sdf(MASK, shore, true); yield;
+    for (let L = 0; L <= max; L++) { for (let k = 0; k < n; k++) { const r = rampId[k], from = r ? this.ramps[r - 1].from : clv[k]; MASK[k] = from > L || rail[k] > L ? 1 : 0; } sdf(MASK, sdf3[L], true); yield; } for (let L = max + 1; L <= MAXL; L++) sdf3[L].set(sdf3[max]);
+    for (let k = 0; k < n; k++) { edgeSdf[k] = (sea[k] + 50) * TILE; MASK[k] = clv[k] < 0 || rail[k] ? 1 : 0; } sdf(MASK, dry); for (let k = 0; k < n; k++) MASK[k] = clv[k] === WATER ? 0 : 1; sdf(MASK, shore, true); yield;
     ao.fill(4); for (let L = 0; L < max; L++) { const f = F[L + 1]; for (let k = 0; k < n; k++) MASK[k] = f[k] > 0.5 ? 1 : 0; const s = sdf(MASK, HARD); for (let k = 0; k < n; k++) if (clv[k] === L && !rampId[k]) ao[k] = Math.max(0, s[k]); yield; }
   }
-  rails(m) { for (const r of this.ramps) { const ns = r.dir === N_; for (const side of [0, 1]) { const x = ns ? r.x + (side ? r.w : -0.25) : r.x, z = ns ? r.z : r.z + (side ? r.h : -0.25), w = ns ? 0.25 : r.w, h = ns ? r.h : 0.25, cut = 0.45, x2 = !ns && r.dir === E_ ? x + cut : x, w2 = ns ? w : w - cut, h2 = ns ? h - cut : h; this.each(x2 + 0.01, z + 0.01, x2 + w2 - 0.01, z + h2 - 0.01, (k) => { m[k] = 1; }); } } }
+  rails(m) { for (const r of this.ramps) { const ns = r.dir === N_; for (const side of [0, 1]) { const x = ns ? r.x + (side ? r.w : -0.25) : r.x, z = ns ? r.z : r.z + (side ? r.h : -0.25), w = ns ? 0.25 : r.w, h = ns ? r.h : 0.25, cut = 0.45, x2 = !ns && r.dir === E_ ? x + cut : x, w2 = ns ? w : w - cut, h2 = ns ? h - cut : h; this.each(x2 + 0.01, z + 0.01, x2 + w2 - 0.01, z + h2 - 0.01, (k) => { m[k] = r.from + 1; }); } } }
 
   // Room for something of radius r (tiles) at (x, z): one level all round, off the road, off the stairs.
   room(x, z, r, road = -1.2) { const k = this.ki(x, z), l = this.clv[k]; if (k < 0 || l < 0 || this.pathF[k] > road || this.stoneF[k] > -0.7 || this.inkF[k] > -1 || this.rampId[k] || this.deck[k]) return false; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, q = this.ki(x + Math.cos(a) * r, z + Math.sin(a) * r); if (q < 0 || this.clv[q] !== l || this.rampId[q] || this.deck[q]) return false; } return true; }

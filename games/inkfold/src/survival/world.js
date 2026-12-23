@@ -88,7 +88,7 @@ export class World {
     const bag = []; for (const t in PLACES) if (!/village|mark|altar|throne|cage|dock/.test(t)) for (let i = 0; i < PLACES[t].n; i++) bag.push([t, i]); for (let i = bag.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
     for (const t of ['ruin', 'chest1', 'quarry', 'totem', 'trader']) { const i = bag.findIndex((q) => q[0] === t), p = find(t, 300, (x, z, m) => { const d = Math.hypot(x - st.x, z - st.z); return d < 80 ? 1 + Math.min(m, 20) : -1; }, 6); if (p && i >= 0) { bag.splice(i, 1); put(t, ...p, { near: 1 }); } } // something to find right away
     for (const [t] of bag) { const K = PLACES[t], p = find(t, 26, (x, z, m) => (K.b && !K.b.includes(this.biome(x, z))) || (K.d && far(x, z) < K.d[0]) ? -1 : m, 7); if (p) put(t, ...p); }
-    for (let t = 0, i = 0; t < 1500 && i < 12; t++) { const x = R.range(60, size - 60), z = R.range(60, size - 60), d = -this.at(this.D, x, z); if (d < 15 || d > 24 || P.some((p) => p.t === 'islet' && Math.hypot(p.x - x, p.z - z) < size * 0.12)) continue; put('islet', x, z, { r: R.range(4.5, 7), n: i++ }); } // off the coast: only a folded hero gets there
+    for (let t = 0, i = 0; t < 1500 && i < 12; t++) { const x = R.range(60, size - 60), z = R.range(60, size - 60), d = -this.at(this.D, x, z); if (d < 15 || d > 24 || P.some((p) => p.t === 'islet' && Math.hypot(p.x - x, p.z - z) < size * 0.12)) continue; put('islet', x, z, { r: R.range(4.5, 7), n: i++ }); } // off the coast: a long swim, or a trip in the paper boat
     for (const l of this.lakes) if (l.r > 7) put('pond', l.x, l.z, { r: Math.max(2.2, l.r * 0.3), main: l.main });
     this.byT = {}; for (const p of P) (this.byT[p.t] ||= []).push(p);
   }

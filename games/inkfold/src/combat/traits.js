@@ -1,31 +1,31 @@
-// What makes each hero fight in a way of their own: a trait that grows with training, their own way to dodge,
-// and something the fold does for them alone.
+// What makes each hero fight in a way of their own: a trait that grows with training, their own way to dodge
+// and their own way to come down from a jump (combat/slam.js).
 import { TAU, clamp } from '../core/math.js';
 import { D, F } from '../gfx/fx.js';
 import { lang, t } from '../core/i18n.js';
 
 const R = Math.random, pct = (v) => Math.round(v * 100);
-// v(l): the numbers at training level l + 1. d, dodge and fold are what the menu says about it.
+// v(l): the numbers at training level l + 1. d, dodge and slam are what the menu says about it.
 export const TRAITS = {
   rian: {
     ic: 'riposte', n: ['반격의 방패', 'Riposte'], short: ['막고 되받아치기', 'Block and strike back'], roll: { ic: 'run', lab: ['구르기', 'Roll'] }, v: (l) => ({ a: 7.5 - l * 0.75, b: 2.9 + l * 0.35 }), show: (v) => ({ a: +v.a.toFixed(1), b: pct(v.b) }),
     d: ['{a}초마다 방패가 공격을 한 번 막습니다. 막거나 완벽하게 피한 뒤 바로 공격하면 넓게 베는 반격이 나갑니다(공격력 {b}%).', 'The shield stops one blow every {a} s. Attack right after a block or a perfect dodge for a wide counter ({b}% attack).'],
-    dodge: ['굴러서 피합니다. 완벽하게 피하면 반격이 준비됩니다.', 'Rolls out of the way. A perfect dodge readies the counter.'], fold: ['2D에서 일어서면 방패가 바로 다시 준비됩니다.', 'Standing up from 2D readies the shield at once.'],
+    dodge: ['굴러서 피합니다. 완벽하게 피하면 반격이 준비됩니다.', 'Rolls out of the way. A perfect dodge readies the counter.'], slam: ['뛰어올라 내려찍으면 방패 충격이 퍼져 적을 밀쳐 내고, 반격이 준비됩니다.', 'His slam sends out a shield shock that throws foes back and readies the counter.'],
   },
   sera: {
     ic: 'hawk', n: ['매의 눈', 'Hawk Eye'], short: ['멀수록 아프게, 네 번째는 관통', 'Hurts more from afar, every fourth pierces'], roll: { ic: 'run', lab: ['구르기', 'Roll'] }, v: (l) => ({ a: 0.36 + l * 0.07, b: 1.7 + l * 0.2 }), show: (v) => ({ a: pct(v.a), b: pct(v.b) }),
     d: ['멀리서 맞힐수록 피해가 커집니다(최대 +{a}%). 네 번째 화살은 모두를 꿰뚫고 피해가 {b}%입니다.', 'The farther the target, the harder the hit (up to +{a}%). Every fourth shot goes through everyone for {b}% damage.'],
-    dodge: ['구르면 꿰뚫는 화살이 바로 장전됩니다.', 'Rolling loads the piercing shot at once.'], fold: ['2D에서는 화살이 더 멀리 날고 한 명을 더 꿰뚫습니다.', 'In 2D her bolts fly farther and go through one more foe.'],
+    dodge: ['구르면 꿰뚫는 화살이 바로 장전됩니다.', 'Rolling loads the piercing shot at once.'], slam: ['뛰어올라 공격하면 공중에 잠깐 떠서 화살 다섯 발을 아래로 쏩니다.', 'Attacking from a jump, she hangs in the air and looses five bolts at the ground.'],
   },
   mori: {
     ic: 'word', n: ['이어지는 활자', 'Chain Letters'], short: ['글자 넷이 모이면 폭발', 'Four letters spell a blast'], roll: { ic: 'blink', lab: ['순간이동', 'Blink'] }, v: (l) => ({ a: 1.5 + l * 0.32, r: 3 + l * 0.15 }), show: (v) => ({ a: pct(v.a) }),
     d: ['맞힐 때마다 적에게 글자가 붙습니다. 네 글자가 모이면 터져 둘레에 공격력 {a}% 피해를 주고, 곁의 적에게 글자가 옮겨 붙습니다.', 'Every hit stamps a letter on the foe. Four of them go off for {a}% attack all around and pass a letter on to everyone near.'],
-    dodge: ['구르는 대신 짧게 순간이동하고, 지나친 적에게 글자를 남깁니다.', 'Blinks instead of rolling, and stamps every foe on the way.'], fold: ['2D에서는 글자가 두 개씩 붙습니다.', 'In 2D every hit stamps two letters.'],
+    dodge: ['구르는 대신 짧게 순간이동하고, 지나친 적에게 글자를 남깁니다.', 'Blinks instead of rolling, and stamps every foe on the way.'], slam: ['뛰어올라 공격하면 커다란 활자가 떨어지고, 맞은 적에게 글자가 두 개씩 붙습니다.', 'Attacking from a jump calls down a giant block of type that stamps two letters on everyone it hits.'],
   },
   bram: {
     ic: 'boil', n: ['끓는 피', 'Boiling Blood'], short: ['다칠수록 세지고, 이기면 회복', 'Stronger when hurt, heals with every kill'], roll: { ic: 'charge', lab: ['들이받기', 'Charge'] }, v: (l) => ({ a: 0.5 + l * 0.09, s: 0.22 + l * 0.04, h: 0.03 + l * 0.005 }), show: (v) => ({ a: pct(v.a), b: +(v.h * 100).toFixed(1) }),
     d: ['체력이 낮을수록 세고 빨라집니다(최대 피해 +{a}%). 적을 쓰러뜨리면 체력을 {b}% 되찾습니다.', 'The lower his health, the harder and faster he strikes (up to +{a}% damage). Every kill gives back {b}% health.'],
-    dodge: ['구르는 대신 어깨로 들이받아 적을 밀쳐 냅니다.', 'Charges shoulder first instead of rolling and throws foes aside.'], fold: ['2D에서 일어설 때 충격이 두 배로 크고 넓습니다.', 'Standing up from 2D hits twice as hard, and wider.'],
+    dodge: ['구르는 대신 어깨로 들이받아 적을 밀쳐 냅니다.', 'Charges shoulder first instead of rolling and throws foes aside.'], slam: ['남들보다 넓고 세게 내려찍고, 맞은 적을 띄워 올립니다.', 'He slams wider and harder than the others and throws foes into the air.'],
   },
 };
 export const newTrait = () => ({ wait: 0, counter: 0, shots: 0, load: 0, boil: 0, gone: 0 });
@@ -53,7 +53,7 @@ export function traitMul(h, e) {
 }
 // After a blow has landed.
 export function traitLand(h, e, o) {
-  const g = h.g; if (h.id === 'mori' && !o.sub) stamp(h, e, (o.heavy ? 2 : 1) * (g.flat ? 2 : 1));
+  const g = h.g; if (h.id === 'mori' && !o.sub) stamp(h, e, o.heavy ? 2 : 1);
   if (h.id === 'bram' && e.dead && !e.prop) { const v = Math.round(g.stats('bram').hp * own(h).h * (e.elite || e.boss ? 3 : 1)); g.heal(h, v, true); g.parts.burst(5, { life: 0.7, size: 0.34, size1: 0.1, f: F.heart, color: 0xff7a6a, add: 0.5 }, (q) => { q.x = h.x + (R() - 0.5); q.z = h.z + (R() - 0.5) * 0.6; q.y = h.dy + 0.8 + R(); q.vy = 1.6 + R(); }); }
 }
 /* the knight's counter */
@@ -78,7 +78,7 @@ export function stamp(h, e, n, seen) {
   if (e.dead || e.prop || e.untouchable) return; const g = h.g, w = (e.word ||= { n: 0, t: 0, pop: 0 }); w.n = Math.min(4, w.n + n); w.t = 7; w.pop = 1; if (h.mine) { g.hint('tr_mori'); g.sfx('tick', e, 0.45); } if (w.n < 4) return; e.word = null; g.run_(blast(h, e, seen || new Set()));
 }
 function* blast(h, e, seen) {
-  const g = h.g, v = own(h), me = h.mine; seen.add(e); yield 0.09; const x = e.x, z = e.z, y = g.level.height(x, z), Y = y * (g.flat ? 0 : 1), top = e.y + e.h; letters().forEach((c, i) => g.over.pop(c, x + (i - 1.5) * 0.75, top + 0.2 + Math.sin(i * 2) * 0.2, z, { color: HUE[i], size: me ? 30 : 18, split: false, life: 0.9, big: 0.6, rise: 1.9, dx: 0 }));
+  const g = h.g, v = own(h), me = h.mine; seen.add(e); yield 0.09; const x = e.x, z = e.z, y = g.level.height(x, z), Y = y, top = e.y + e.h; letters().forEach((c, i) => g.over.pop(c, x + (i - 1.5) * 0.75, top + 0.2 + Math.sin(i * 2) * 0.2, z, { color: HUE[i], size: me ? 30 : 18, split: false, life: 0.9, big: 0.6, rise: 1.9, dx: 0 }));
   g.sfx('boom', e, me ? 0.6 : 0.25); g.sfx('stampit', e, me ? 0.8 : 0.3); if (me) g.e.addShake(0.32); g.combat.ring(x, Y, z, v.r, 0xf0a0ff, 0.36); g.light(x, Y + 1.4, z, v.r * 2.4, 0xd06ae0, 0.3); g.parts.add({ x, y: Y + 0.9, z, life: 0.2, size: v.r * 0.7, size1: v.r * 2, f: F.dot, color: 0xffd8ff, add: 1, fadeIn: 0.02 });
   g.parts.burst(16, { x, y: Y + 0.7, z, life: 0.6, size: 0.4, drag: 2.5, grav: 6 }, (q) => { const a = R() * TAU, s = 4 + R() * v.r * 2; q.vx = Math.cos(a) * s; q.vz = Math.sin(a) * s; q.vy = 2 + R() * 4; q.f = [F.scrap, F.page, F.drop][(R() * 3) | 0]; q.color = HUE[(R() * 4) | 0]; q.vr = (R() - 0.5) * 16; q.size = 0.22 + R() * 0.28; });
   for (const q of g.combat.arc({ team: 'hero', x, z, y: y + 0.5, yaw: 0 }, { range: v.r, up: 3, through: 1 })) { const link = q !== e && !seen.has(q); g.combat.hit(h, q, { m: v.a, kb: 5, kx: q.x - x || 0.01, kz: q.z - z || 0.01, sub: 1, multi: 1, brk: 2, sfx: 'magicHit' }); if (link) stamp(h, q, 1, seen); } if (me) g.track('word');
@@ -104,6 +104,4 @@ export function* dodge(h, a) {
   }
   h.play('Dodge_Forward', { speed: 1.05, fade: 0.04, loop: false }); h.push(s * 13.5, c * 13.5, 0.3); g.sfx('dodge', h); g.combat.dust(h.x, h.dy, h.z, 5, 1); if (h.id === 'sera' && !h.tr.load) load(h); for (let i = 0; i < 5; i++) { yield 0.055; g.parts.add({ x: h.x, y: h.dy + 1, z: h.z, life: 0.24, size: 1.5, size1: 0.6, f: F.dot, color: h.def.color, a: 0.32, add: 0.8 }); } h.cancel = true; h.landed(); yield 0.1;
 }
-// The page stands up again.
-export function traitStand(h) { if (h.id === 'rian' && h.tr.wait > 0) ready(h); }
 void D;

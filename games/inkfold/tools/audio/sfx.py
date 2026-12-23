@@ -266,6 +266,15 @@ def _(i):   # a big sheet comes down flat: a glide downwards, a crease, and the 
 def _(i): return verb(mix((swish(.36, 480, 3200, .8, bell(.36, .5)), 1.2), (rustle(.34, 1200, 1600, 7500, bell(.34, .4)), .7), (tone(.3, 190, 780, .16, a=.02, shape='tri', end=.24), .32), (tone(.14, 170, 330, .05, end=.05), .9, .2), (filt(N(.05), 900, 5200) * ad(.05, .0006, .01), .6, .2)), .16, .9, .25)
 
 
+@fx('scribble', -7, 3)   # a pen drawing fast on paper: three or four strokes
+def _(i):
+    x = [(filt(N(d), 1700, 7200) * bell(d, .45, .7, 1.1) * (.55 + .45 * np.sin(2 * np.pi * R.uniform(95, 150) * T(d))), .9, at) for d, at in ((.075, 0), (.06, .085), (.09, .15), (.055, .25))]; return mix(*x, (rustle(.3, 420, 1500, 6500), .35), (tone(.05, 520, 380, .014, shape='tri', end=.04), .3, .27))
+
+
+@fx('popbook', -2, 3)   # a picture in a pop-up book snaps upright: card, a springy paper note, a soft thump
+def _(i): v = var(i, .1); return verb(mix((card(1, 150 * v, 1.1), 1), (tone(.2, 190 * v, 560 * v, .09, end=.09, shape='tri'), .75), (tone(.16, 420 * v, 620 * v, .05, end=.1, vib=.9, vr=26), .28, .07), (swish(.2, 700, 3600, .7, bell(.2, .35)), .6), (rustle(.24, 1500, 1700, 7500, ad(.24, .002, .06)), .6), (tone(.2, 120, 52, .055), .8, .015)), .12, .6, .16)
+
+
 @fx('splash', -2)
 def _(i): return verb(mix((filt(N(.6), 350, 3600) * ad(.6, .012, .13), 1.2), (tone(.24, 420, 120, .07, curve=.05), .7), *[(tone(.09, R.uniform(420, 1100), R.uniform(900, 1900), .025, end=.06), .32, .08 + R.random() * .42) for _ in range(9)]), .14, .8, .2)
 

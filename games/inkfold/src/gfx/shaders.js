@@ -1,9 +1,9 @@
-// World shaders. One vertex/fragment pair, specialised with #defines, so every object folds, hops,
-// takes light and turns into pixels the same way.
+// World shaders. One vertex/fragment pair, specialised with #defines, so every object takes light the same way
+// and stands up out of the page together when the island opens.
 export const FOLD = /* glsl */`
 uniform float uTime, uFold, uFoldDir; uniform vec4 uWave; uniform vec4 uHero;
-// How flat the world is at a point. While folding, a ring runs outward from the hero and presses it down.
-float foldAt(vec2 xz){ if (uFoldDir == 0.0) return uFold; float k = 1.0 - smoothstep(uWave.z - 3.5, uWave.z + 3.5, distance(xz, uWave.xy)); return uFoldDir > 0.0 ? k : 1.0 - k; }
+// How flat the page still is at a point. A ring runs outward and the world stands up behind it.
+float foldAt(vec2 xz){ if (uFoldDir == 0.0) return uFold; return smoothstep(uWave.z - 3.5, uWave.z + 3.5, distance(xz, uWave.xy)); }
 float ripple(vec2 xz){ if (uWave.w == 0.0) return 0.0; float k = clamp(1.0 - abs(distance(xz, uWave.xy) - uWave.z) / 5.0, 0.0, 1.0); return k * k * (3.0 - 2.0 * k) * uWave.w; }
 vec3 toLin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 `;
@@ -59,6 +59,8 @@ void main(){
   for (int i = 0; i < 4; i++) { vec2 q = abs(abase.xz - uHit[i].xy); if (q.x + q.y < 0.05) { float a = uHit[i].w * exp(-uHit[i].z * 6.5); p.x += sin(uHit[i].z * 46.0) * a * (0.05 + h * 0.055); p.y += h * a * 0.05 * sin(uHit[i].z * 38.0 + 1.0); } } // struck by a tool
 #endif
   float r = ripple(abase.xz); vF = foldAt(abase.xz);
+  if (vF > 0.001) { // turned back round its foot, lying on the page, swinging up
+    float a = vF * 1.5, ca = cos(a), sa = sin(a), dz = p.z - abase.z; p.z = abase.z + dz * ca - h * sa; h = h * ca + max(dz * sa, 0.0) * 0.2; n = vec3(n.x, n.y * ca + n.z * sa, n.z * ca - n.y * sa); }
   p.y = abase.y * (1.0 - vF) + h * (1.0 - 0.35 * r) + r * 1.1;
   vec3 wp = p; vec3 wn = n;
   // Trees and roofs between the camera and the hero turn see-through.
@@ -86,7 +88,7 @@ void main(){
 
 export const FRAG_PARS = /* glsl */`
 precision highp float; precision highp sampler2DShadow;
-uniform float uTime, uLightAmt, uShadowAmt, uShadowTexel, uTexel, uCloud;
+uniform float uTime, uLightAmt, uShadowAmt, uShadowTexel, uCloud;
 #ifdef BIOME
 float uSnow = 0.0;
 #else
@@ -113,7 +115,6 @@ float shadowAt(){
 // Light that reaches a point: sky + sun + the baked torch map + up to four moving lights.
 vec3 lightAt(vec3 N, vec3 P, float ao){
   float nl = dot(N, uSunDir); float wrap = clamp(nl * 0.78 + 0.22, 0.0, 1.0); wrap = wrap * wrap * (3.0 - 2.0 * wrap);
-  if (vF > 0.5) { float f2 = floor(wrap * 2.0 + 0.62) / 2.0; wrap = f2 * 0.7 + 0.22; }
   float sh = shadowAt();
   if (uCloud > 0.0) sh *= 1.0 - uCloud * smoothstep(0.5, 0.68, texture(uNoise, P.xz * 0.0052 + uTime * vec2(0.0035, 0.0016)).b) * (1.0 - vF);
   vec3 l = mix(uGround, uSky, N.y * 0.5 + 0.5) * ao + uSunCol * wrap * sh;
@@ -121,7 +122,9 @@ vec3 lightAt(vec3 N, vec3 P, float ao){
   for (int i = 0; i < 4; i++) { vec4 L = uPL[i]; if (L.w <= 0.0) continue; vec3 d = L.xyz - P; float a = clamp(1.0 - dot(d, d) / (L.w * L.w), 0.0, 1.0); l += uPLC[i] * a * a * (0.55 + 0.45 * max(0.0, dot(N, normalize(d)))); }
   return l;
 }
-vec3 fogIt(vec3 c, vec3 P){ float d = distance(P, uCam); float f = smoothstep(uFog.x, uFog.y, d) * (1.0 - vF); return mix(c, uFogCol, f); }
+// Distance haze. Where the page is still flat the world is only a brown drawing on it, with a glow where it wakes.
+vec3 fogIt(vec3 c, vec3 P){ c = mix(c, uFogCol, smoothstep(uFog.x, uFog.y, distance(P, uCam)));
+  if (vF > 0.0) { float l = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(c, vec3(1.0, 0.82, 0.58) * (0.16 + l * 0.8), vF * 0.9) + vF * (1.0 - vF) * vec3(1.6, 1.15, 0.5); } return c; }
 `;
 
 // The big island has six regions at once: which one a point belongs to comes from two small maps of weights and a noise
@@ -203,26 +206,25 @@ export const GROUND_FRAG = /* glsl */`
 ${FRAG_PARS}
 ${BIO}
 ${GROUND_COL}
-uniform sampler2D uGroundMap, uGroundMap2, uPixPat; uniform vec3 uInk; uniform float uPlank;
+uniform sampler2D uGroundMap, uGroundMap2; uniform vec3 uInk; uniform float uPlank;
 #ifdef BIOME
 uniform vec3 uBP[18]; vec3 uP1, uP2, uP3;
 #else
 uniform vec3 uP1, uP2, uP3;
 #endif
 void main(){
-  vec3 N = vec3(0.0, 1.0, 0.0); bool flat2 = vF > 0.5;
-  vec2 pxz = flat2 ? (floor(vW.xz / uTexel) + 0.5) * uTexel : vW.xz; vec2 uvp = (pxz - MAPR.zw) / MAPR.xy;
+  vec3 N = vec3(0.0, 1.0, 0.0); vec2 pxz = vW.xz, uvp = (pxz - MAPR.zw) / MAPR.xy;
   vec4 g = texture(uGroundMap, uvp), g2 = texture(uGroundMap2, uvp);
   vec3 n1 = texture(uNoise, pxz * 0.0105).rgb, n2 = texture(uNoise, pxz * 0.071).rgb; float n3 = texture(uNoise, vW.xz * 0.43).b;
 #ifdef BIOME
   float bE; int bB, bA = bioAt(pxz, n1, n2, bE, bB); bioCol(bA); uP1 = uBP[bA * 3]; uP2 = uBP[bA * 3 + 1]; uP3 = uBP[bA * 3 + 2];
 #endif
   vec2 sd = -uSunDir.xz * 0.2; vec3 c = grassCol(pxz, vK);
-  if (!flat2) { vec2 m = sheets(vW.xz), ms = sheets(vW.xz - sd); // the sheet above throws a thin shadow
+  { vec2 m = sheets(vW.xz), ms = sheets(vW.xz - sd); // the sheet above throws a thin shadow
     float s1 = smoothstep(-0.004, 0.012, ms.x) * (1.0 - smoothstep(-0.004, 0.004, m.x)), s2 = smoothstep(-0.004, 0.012, ms.y) * (1.0 - smoothstep(-0.004, 0.004, m.y));
     c *= 1.0 - 0.2 * max(s1, s2); c *= 1.0 + 0.1 * (smoothstep(0.012, 0.0, abs(m.x - 0.004)) + smoothstep(0.012, 0.0, abs(m.y - 0.004))); c *= 0.95 + 0.1 * n3; }
 #ifdef BIOME // where two regions meet one sheet lies on the other
-  if (flat2) c *= bE < 0.014 ? 0.72 : 1.0; else if (bA > bB) c = mix(c, vec3(1.0, 0.95, 0.84) * 0.8, 0.75 * (1.0 - smoothstep(0.006, 0.02, bE))); else c *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.075, bE));
+  if (bA > bB) c = mix(c, vec3(1.0, 0.95, 0.84) * 0.8, 0.75 * (1.0 - smoothstep(0.006, 0.02, bE))); else c *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.075, bE));
 #endif
   // second paint (stone slabs or planks): g.a is its distance field
   float w2 = (g.a - 0.5) * 8.0 + (n2.r - 0.5) * 0.7; float k2 = smoothstep(-0.05, 0.05, w2);
@@ -234,26 +236,23 @@ void main(){
     st = mix(st, c * 0.9, smoothstep(0.62, 0.74, n1.b * 0.4 + n2.g * 0.6) * 0.55 * (1.0 - uPlank)); c = mix(c, st, k2); }
   // path
   float w1 = (g.r - 0.5) * 8.0 + (n2.g - 0.5) * 0.9 + (n3 - 0.5) * 0.12; float k1 = smoothstep(-0.03, 0.03, w1) * (1.0 - k2);
-  vec3 pc = mix(uP1, uP2, smoothstep(0.47, 0.53, n2.r * 0.7 + n1.g * 0.3)) * (flat2 ? 1.0 : 0.95 + 0.1 * n3);
-  if (k1 > 0.0 && !flat2) { float w1s = (texture(uGroundMap, (vW.xz + sd * 1.3 - MAPR.zw) / MAPR.xy).r - 0.5) * 8.0 + (texture(uNoise, (vW.xz + sd * 1.3) * 0.071).g - 0.5) * 0.9; pc *= mix(0.74, 1.0, smoothstep(-0.05, 0.1, w1s)); }
-  c = mix(c, pc, k1); if (!flat2) c = mix(c, mix(uG2, vec3(1.0, 0.95, 0.8), 0.45), (1.0 - smoothstep(0.0, 0.055, abs(w1 + 0.06))) * (1.0 - k2) * 0.6);
-  if (flat2) { // in 2D: a pixel pattern instead of noise
-    ivec2 ip = ivec2(floor(vW.xz / uTexel)); vec4 pt = texelFetch(uPixPat, ip & 127, 0); float on = pt.a * (1.0 - max(k1, k2)); c = mix(c, c * (pt.r > 0.5 ? 1.3 : 0.76), on); c = mix(c, c * 0.84, step(0.5, pt.b) * k1); }
+  vec3 pc = mix(uP1, uP2, smoothstep(0.47, 0.53, n2.r * 0.7 + n1.g * 0.3)) * (0.95 + 0.1 * n3);
+  if (k1 > 0.0) { float w1s = (texture(uGroundMap, (vW.xz + sd * 1.3 - MAPR.zw) / MAPR.xy).r - 0.5) * 8.0 + (texture(uNoise, (vW.xz + sd * 1.3) * 0.071).g - 0.5) * 0.9; pc *= mix(0.74, 1.0, smoothstep(-0.05, 0.1, w1s)); }
+  c = mix(c, pc, k1); c = mix(c, mix(uG2, vec3(1.0, 0.95, 0.8), 0.45), (1.0 - smoothstep(0.0, 0.055, abs(w1 + 0.06))) * (1.0 - k2) * 0.6);
   // shade at the foot of cliffs and walls
   float ao = mix(0.5, 1.0, smoothstep(0.0, 0.62, g.b)); c *= mix(vec3(0.6, 0.58, 0.78), vec3(1.0), ao);
   if (uSnow > 0.0) { float ks = uSnow * (1.0 - k1 * 0.7) * (1.0 - k2 * 0.6) * smoothstep(0.2, 0.5, n1.b + 0.25); c = mix(c, vec3(0.84, 0.9, 1.0) * (0.9 + 0.14 * n2.r) * mix(vec3(0.6, 0.66, 0.86), vec3(1.0), ao), ks); }
   vec3 l = lightAt(N, vW, 1.0); vec3 o = c * l; float glow = 0.0;
-  // ink: a wet stain in 3D, a hard wall with a bright lip in 2D
-  float wi = (g.g - 0.5) * 8.0 + (n2.b - 0.5) * 0.55 * (1.0 - vF); float ki = smoothstep(-0.02, 0.05, wi);
+  // spilled ink: a wet stain
+  float wi = (g.g - 0.5) * 8.0 + (n2.b - 0.5) * 0.55; float ki = smoothstep(-0.02, 0.05, wi);
   if (ki > 0.0) {
     vec3 V = normalize(uCam - vW), H = normalize(uSunDir + V); vec3 iN = normalize(vec3((n2.r - 0.5) * 0.5, 1.0, (n2.g - 0.5) * 0.5)); float sp = pow(max(0.0, dot(iN, H)), 60.0) * 1.1;
     vec3 ic = uInk * (0.5 + 0.6 * l) + sp * vec3(0.7, 0.75, 1.0) + uInk * 1.6 * smoothstep(0.25, 0.0, wi);
-    if (flat2) { float hatch = step(0.5, fract((pxz.x + pxz.y) * 0.9)); ic = uInk * (0.75 + 0.5 * hatch); ic = mix(ic, uInk * 3.2 + 0.05, step(wi, 0.2)); }
     o = mix(o, ic, ki); }
   gl_FragColor = vec4(toSrgb(fogIt(o, vW)), glow);
 }`;
 
-// The cut edge of each layer: a pale torn rim in 3D, a contour line in 2D. uv.x runs along, uv.y across.
+// The cut edge of each layer: a pale torn rim. uv.x runs along, uv.y across.
 export const RIM_FRAG = /* glsl */`
 ${FRAG_PARS}
 varying vec2 vUv;
@@ -266,8 +265,7 @@ void main(){
 #ifdef BIOME
   int bi = int(vC.a * 255.0 + 0.5); vec3 uRimA = uBR[bi * 2], uRimB = uBR[bi * 2 + 1]; uSnow = bi == 3 ? 1.0 : 0.0;
 #endif
-  float n = texture(uNoise, vW.xz * 0.23).r; float v = vUv.y + (n - 0.5) * 0.5 * (1.0 - vF);
-  if (vF > 0.5) { if (vUv.y > 0.62 || fract(vUv.x * 0.42) > 0.72) discard; gl_FragColor = vec4(toSrgb(uRimB * 0.34), 0.3); return; }
+  float n = texture(uNoise, vW.xz * 0.23).r; float v = vUv.y + (n - 0.5) * 0.5;
   if (v > 0.8) discard;
   vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0); vec3 c = mix(uRimA, uRimB, smoothstep(0.3, 0.8, v)) * (0.94 + 0.1 * n); if (uSnow > 0.0) c = mix(c, vec3(0.93, 0.96, 1.0), uSnow);
   gl_FragColor = vec4(toSrgb(fogIt(c * l, vW)), 0.0);
@@ -305,7 +303,7 @@ uniform vec3 uBW[18], uSea[3], uPaper;
 uniform vec3 uW1, uW2, uW3;
 #endif
 void main(){
-  vec2 pxz = vW.xz; float t = uTime; if (vF > 0.5) { pxz = (floor(vW.xz / uTexel) + 0.5) * uTexel; t = floor(uTime * 5.0) / 5.0; }
+  vec2 pxz = vW.xz; float t = uTime;
   float d = texture(uGroundMap2, (pxz - MAPR.zw) / MAPR.xy).r * 4.0; // distance to the shore
 #ifdef BIOME
   vec4 ba = texture(uBioA, vW.xz * uWorld), bb = texture(uBioB, vW.xz * uWorld); float sea = bb.b * 64.0; ba *= ba * ba; bb.rg *= bb.rg * bb.rg; float bs = 1.0 / (ba.r + ba.g + ba.b + ba.a + bb.r + bb.g);
@@ -323,16 +321,16 @@ void main(){
 #endif
   vec3 V = normalize(uCam - vW); vec3 N = normalize(vec3((n1.g - 0.5) * 0.7, 1.0, (n2.b - 0.5) * 0.7)); float sp = pow(max(0.0, dot(N, normalize(uSunDir + V))), 90.0) * (1.0 - vF);
   vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0); vec3 o = c * l + sp * uSunCol * 0.7;
-  // an ink line drawn across the water: a floating film in 3D, a wall in 2D
-  vec2 iw = (n1.rg - 0.5) * 1.2 * (1.0 - vF); float wi = (texture(uGroundMap, (pxz + iw - MAPR.zw) / MAPR.xy).g - 0.5) * 8.0, ki = smoothstep(-0.02, 0.05, wi);
-  if (ki > 0.0) { vec3 ic = uInk * (0.5 + 0.6 * l) + sp * 0.8 + uInk * 1.6 * smoothstep(0.25, 0.0, wi); if (vF > 0.5) { ic = uInk * (0.75 + 0.5 * step(0.5, fract((pxz.x + pxz.y) * 0.9))); ic = mix(ic, uInk * 3.2 + 0.05, step(wi, 0.2)); } else ki *= 0.9; o = mix(o, ic, ki); }
+  // spilled ink drifting on the water
+  vec2 iw = (n1.rg - 0.5) * 1.2; float wi = (texture(uGroundMap, (pxz + iw - MAPR.zw) / MAPR.xy).g - 0.5) * 8.0, ki = smoothstep(-0.02, 0.05, wi);
+  if (ki > 0.0) { vec3 ic = uInk * (0.5 + 0.6 * l) + sp * 0.8 + uInk * 1.6 * smoothstep(0.25, 0.0, wi); o = mix(o, ic, ki * 0.9); }
   gl_FragColor = vec4(toSrgb(fogIt(o, vW)), sp * 0.5);
 }`;
 
 // The book page the whole world stands on, and the desk around it.
 export const PAGE_FRAG = /* glsl */`
 ${FRAG_PARS}
-uniform sampler2D uPage, uGroundMap, uGroundMap2; uniform vec4 uPageRect; uniform vec3 uPageCol, uDesk, uInk, uPit;
+uniform sampler2D uPage; uniform vec4 uPageRect; uniform vec3 uPageCol, uDesk;
 void main(){
   vec2 uv = (vW.xz - uPageRect.xy) / uPageRect.zw;
   float n = texture(uNoise, vW.xz * 0.02).r, n2 = texture(uNoise, vW.xz * 0.21).g;
@@ -341,12 +339,7 @@ void main(){
   vec2 e = min(uv, 1.0 - uv) * uPageRect.zw; float ed = min(e.x, e.y); pg *= mix(0.8, 1.0, smoothstep(0.0, 6.0, ed));
   float gut = abs(uv.x - 0.5) * uPageRect.z; pg *= mix(0.7, 1.0, smoothstep(0.0, 5.0, gut));
   vec3 dk = uDesk * (0.8 + 0.35 * texture(uNoise, vW.xz * vec2(0.004, 0.05)).r); dk *= mix(0.35, 1.0, smoothstep(0.0, 5.0, -ed)); vec3 c = mix(dk, pg, smoothstep(-0.06, 0.06, ed));
-  vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0); vec3 o = c * l; vec2 mu = (vW.xz - uMapSize.zw) / uMapSize.xy;
-  // pits: bottomless in 3D, blank paper with a faint grid in 2D
-  if (all(greaterThan(mu, vec2(0.0))) && all(lessThan(mu, vec2(1.0)))) { float pit = (texture(uGroundMap2, mu).g - 0.5) * 8.0; if (pit > 0.0) {
-    if (vF > 0.5) { vec2 q = (floor(vW.xz / uTexel) + 0.5) * uTexel; vec2 gr = step(fract(q * 0.5), vec2(0.05)); o = mix(uPit * 0.42 + 0.05, uPit * 0.85 + 0.1, max(gr.x, gr.y)) * (0.92 + 0.16 * step(0.5, fract((q.x + q.y) * 0.25))); if (pit < 0.22) o = uPit * 1.5 + 0.12; }
-    else { float sw = texture(uNoise, vW.xz * 0.05 + vec2(uTime * 0.012, -uTime * 0.02)).r * texture(uNoise, vW.xz * 0.11 - vec2(uTime * 0.02, 0.0)).g; o = mix(uPit * 0.34, vec3(0.012, 0.008, 0.024), smoothstep(0.0, 1.7, pit)) + uPit * smoothstep(0.3, 0.55, sw) * 0.22; }
-    float wi = (texture(uGroundMap, mu).g - 0.5) * 8.0, ki = smoothstep(-0.02, 0.05, wi); if (ki > 0.0 && vF > 0.5) { vec3 ic = uInk * (0.75 + 0.5 * step(0.5, fract((vW.x + vW.z) * 0.9))); o = mix(o, mix(ic, uInk * 3.2 + 0.05, step(wi, 0.2)), ki); } } }
+  vec3 o = c * lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0);
   gl_FragColor = vec4(toSrgb(fogIt(o, vW)), 0.0);
 }`;
 
@@ -377,10 +370,10 @@ void main(){
   float vk = vK; vec3 fol = uFoliage2;
 #endif
   float lv = floor(vk), hue = fract(vk); vec3 c = grassCol(vW.xz, lv); vec3 tip = mix(c * 1.4, fol * 1.45, hue * 0.7);
-  c = mix(c * 0.86, tip, vC.x * vC.x); if (vF > 0.5) c = vC.x > 0.45 ? tip * 0.95 : c * 0.8;
+  c = mix(c * 0.86, tip, vC.x * vC.x);
   if (uSnow > 0.0) c = mix(c, vec3(0.85, 0.91, 1.0), uSnow * (0.3 + 0.6 * vC.x));
   vec3 l = lightAt(vec3(0.0, 1.0, 0.0), vW, 1.0);
-  gl_FragColor = vec4(toSrgb(fogIt(c * l, vW)), 0.3 * step(0.5, vF));
+  gl_FragColor = vec4(toSrgb(fogIt(c * l, vW)), 0.0);
 }`;
 
 export const DEPTH_FRAG = 'void main(){ gl_FragColor = vec4(1.0); }';

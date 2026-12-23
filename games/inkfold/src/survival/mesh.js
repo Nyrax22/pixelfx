@@ -2,7 +2,7 @@
 // Neighbouring chunks agree on their common border: edges are cut there and take their direction from both sides.
 import * as THREE from 'three';
 import { TILE, LH, SUB, CELL, WATER, PAGE_Y, WATER_Y } from '../world/map.js';
-import { Buf, buildStairs, simplify, pixelPattern } from '../world/terrain.js';
+import { Buf, buildStairs, simplify } from '../world/terrain.js';
 import { COL, colliderFor } from '../world/props.js';
 import { terrainMat, worldMat, depthMat } from '../gfx/materials.js';
 import { geometry } from '../gfx/models.js';
@@ -56,7 +56,7 @@ export class Mesher {
   // Textures and the two materials that read them; reused by later chunks.
   slot() {
     const s = this.pool.pop(); if (s) return s; const mk = () => { const d = new Uint8Array(CN * 4), t = new THREE.DataTexture(d, CW, CW, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; return { d, t }; }, a = mk(), b = mk(), rect = { value: new THREE.Vector4() }, P = this.pal, ink = { value: new THREE.Color(0x1d1633) }, base = { ...this.bio, uRect: rect, uGroundMap: { value: a.t }, uGroundMap2: { value: b.t }, uInk: ink };
-    return { a, b, rect, ground: terrainMat(S.GROUND_FRAG, { ...base, uBG: P.uBG, uBP: P.uBP, uPlank: { value: 0 }, uPixPat: { value: pixelPattern() } }, { defines: { TOP: 1, BIOME: 1 } }), water: terrainMat(S.WATER_FRAG, { ...base, uBW: P.uBW, uSea: P.uSea, uPaper: P.uPaper }, { defines: { TOP: 1, BIOME: 1 } }) };
+    return { a, b, rect, ground: terrainMat(S.GROUND_FRAG, { ...base, uBG: P.uBG, uBP: P.uBP, uPlank: { value: 0 } }, { defines: { TOP: 1, BIOME: 1 } }), water: terrainMat(S.WATER_FRAG, { ...base, uBW: P.uBW, uSea: P.uSea, uPaper: P.uPaper }, { defines: { TOP: 1, BIOME: 1 } }) };
   }
 
   // m: the painted chunk. c: the record that receives meshes, colliders and nodes.

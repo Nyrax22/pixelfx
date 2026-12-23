@@ -9,7 +9,6 @@ import { HEROES } from '../data/heroes.js';
 import { ENEMIES } from '../data/enemies.js';
 import { rollItem } from '../data/items.js';
 import { F } from '../gfx/fx.js';
-import { foldAt } from '../gfx/uniforms.js';
 import { input } from '../core/input.js';
 import { t, josa } from '../core/i18n.js';
 import { TAU, clamp } from '../core/math.js';
@@ -76,7 +75,7 @@ Object.assign(Isle.prototype, {
   puff(h) { const g = this.g; g.parts.burst(12, { life: 0.7, size: 0.36, f: F.page, color: h.def.color, drag: 2 }, (p) => { const b = R() * TAU; p.x = h.x; p.z = h.z; p.y = h.dy + R() * 2; p.vx = Math.cos(b) * 3; p.vz = Math.sin(b) * 3; p.vy = 1.5 + R() * 2.4; p.vr = 8; }); g.combat.dust(h.x, h.dy, h.z, 5); },
   vanish(h) { this.puff(h); this.g.sfx('page', h); h.act?.stop(); h.end(); h.clip = null; },
   // Into sight: the player has come near, or they have come back.
-  appear(id, x, z) { const g = this.g, h = g.heroes[id], L = this.level; if (!g.map.loaded(x, z)) return false; const s = L.dryAt(x, z, 0.5) ? { x, z } : L.unfoldSpot(x, z, 9); if (!s) return false; Object.assign(h, { x: s.x, z: s.z, air: 0, vair: 0, vx: 0, vz: 0, kx: 0, kz: 0, pt: 0, gy: 99 }); L.ground(h, true, g.flat); if (h.state === 'dead') h.revive(); else { h.end(); h.clip = null; } this.sv.jobs[id].away = false; this.allies(); this.puff(h); return true; },
+  appear(id, x, z) { const g = this.g, h = g.heroes[id], L = this.level; if (!g.map.loaded(x, z)) return false; const s = L.dryAt(x, z, 0.5) ? { x, z } : L.landSpot(x, z, 9); if (!s) return false; Object.assign(h, { x: s.x, z: s.z, air: 0, vair: 0, vx: 0, vz: 0, kx: 0, kz: 0, pt: 0 }); L.settle(h); if (h.state === 'dead') h.revive(); else { h.end(); h.clip = null; } this.sv.jobs[id].away = false; this.allies(); this.puff(h); return true; },
 
   /* ---------- the hours they spend ---------- */
   jobs(dt) {
@@ -110,7 +109,7 @@ Object.assign(Isle.prototype, {
   // Planes swoop in from where the sender is, drop the load over the player and sail on.
   post(dt, sc) {
     const g = this.g, L = g.hero; if (!this.planes?.length) return; this.planes = this.planes.filter((q) => {
-      q.t += dt; const u = q.t / 2.5, s = (0.5 - u) * 44, f = foldAt(L.x, L.z), y = L.y * (1 - f) + 2.7 + Math.abs(s) * 0.34 + Math.sin(q.t * 3) * 0.15; q.x = L.x + Math.sin(q.a) * s + Math.cos(q.a) * 0.6; q.z = L.z + Math.cos(q.a) * s * 0.8 - 0.6; q.m.position.set(q.x, y, q.z); q.m.rotation.set(s > 0 ? 0.24 : -0.3, q.a + Math.PI, Math.sin(q.t * 4) * 0.25, 'YXZ'); q.m.scale.setScalar(1.15);
+      q.t += dt; const u = q.t / 2.5, s = (0.5 - u) * 44, y = L.y + 2.7 + Math.abs(s) * 0.34 + Math.sin(q.t * 3) * 0.15; q.x = L.x + Math.sin(q.a) * s + Math.cos(q.a) * 0.6; q.z = L.z + Math.cos(q.a) * s * 0.8 - 0.6; q.m.position.set(q.x, y, q.z); q.m.rotation.set(s > 0 ? 0.24 : -0.3, q.a + Math.PI, Math.sin(q.t * 4) * 0.25, 'YXZ'); q.m.scale.setScalar(1.15);
       if (R() < dt * 26) g.parts.add({ x: q.x, y, z: q.z, life: 0.5, size: 0.3, size1: 0.05, f: F.dot, color: 0xfff6dc, a: 0.7, add: 0.4 }); if (Math.abs(s) < 9) { const v = g.tv.set(q.x, y + 0.9, q.z), o = g.over.tmp; g.e.project(v, o); if (!o.behind) g.over.text(t(HEROES[q.id].name), o.x, o.y, 14 * sc, 0xfff6dc); }
       if (!q.done && s < 1.2) { q.done = 1; g.sfx('pluck', L, 0.8); for (const r in q.bag) this.pop(r, q.bag[r], q.x, L.y, q.z, null, 2.2); if (q.gold) g.coins(q.x, y - 0.4, q.z, q.gold); this.sv.nmail = (this.sv.nmail || 0) + 1; } if (u < 1) return true; g.unmesh(q.m); return false;
     });
@@ -137,7 +136,7 @@ Object.assign(Isle.prototype, {
   },
   // The player arrived in time: the attackers are here.
   rescue(id) {
-    const g = this.g, I = this, h = g.hero, lv = Math.max(1, this.peril(id, h.x, h.z).lv || 1), day = this.sv.day + (this.sv.vol - 1) * 12, pool = RAID.filter((q) => q[2] <= day + 1 && q[2] > day - 16), list = []; let left = (5 + 2.4 * Math.min(day, 9)) * this.rule.foe; this.level.updateFlow(h.x, h.z, false, 36); g.ui.region([`${josa(HEROES[id].name[0], '을', '를')} 구하세요`, `Save ${HEROES[id].name[1]}`], ['몰려온 적을 모두 물리치세요', 'Beat everyone who came']); g.audio?.fight?.(true); g.sfx('war', null, 0.7);
+    const g = this.g, I = this, h = g.hero, lv = Math.max(1, this.peril(id, h.x, h.z).lv || 1), day = this.sv.day + (this.sv.vol - 1) * 12, pool = RAID.filter((q) => q[2] <= day + 1 && q[2] > day - 16), list = []; let left = (5 + 2.4 * Math.min(day, 9)) * this.rule.foe; this.level.updateFlow(h.x, h.z, 36); g.ui.region([`${josa(HEROES[id].name[0], '을', '를')} 구하세요`, `Save ${HEROES[id].name[1]}`], ['몰려온 적을 모두 물리치세요', 'Beat everyone who came']); g.audio?.fight?.(true); g.sfx('war', null, 0.7);
     g.run_((function* () { for (let i = 0; i < 9 && left > 0.5; i++) { const q = pool[(R() * pool.length) | 0]; if (q[1] > left + 0.8) continue; left -= q[1]; const s = I.spot(9, 15, ENEMIES[q[0]].fly) || I.spot(10, 20, true); if (!s) continue; const e = g.spawn(q[0], s.x, s.z, { lv, spawn: true, leash: 1e9, hpMul: 1.3, atkMul: 1.5 }); e.aggro = true; e.raid = true; e.noOffer = true; I.mobs.add(e); list.push(e); g.combat.ink(s.x, I.level.height(s.x, s.z), s.z, 8, 0x2a1f4a, 1.2); yield 0.14; } I.saved = { id, list, lv }; })());
   },
   relief() { const g = this.g, q = this.saved, h = g.hero; if (h.state === 'dead' || q.list.some((e) => !e.dead && !e.gone)) return; this.saved = null; if (!q.list.length) return; g.sfx('clear'); g.slow(0.3, 0.6); g.coins(h.x, h.dy + 1.2, h.z, 20 + q.lv * 6); g.drop(h.x, h.z + 1, { item: rollItem(q.lv + 1, { r: R() < 0.3 ? 2 : 1, cls: g.classes() }) }); g.gainXp(20 + q.lv * 8); this.sv.nsave = (this.sv.nsave || 0) + 1; g.toast([`${josa(HEROES[q.id].name[0], '을', '를')} 지켜 냈습니다!`, `${HEROES[q.id].name[1]} is safe!`], 'crown'); },
@@ -150,7 +149,7 @@ Object.assign(Isle.prototype, {
   /* ---------- work near the player ---------- */
   // The nearest piece of work of a kind round a place. bad: what could not be reached.
   nodeFor(h, j, taken, bad) {
-    const flat = this.g.flat, T = this.sv.tool; let b = null, bs = 1e9; for (const n of this.level.nodesNear(j.x, j.z, 27)) { const N = NODES[n.name]; if (!N || n.id === undefined || n.off || KIND[N.kind] !== j.k || taken.includes(n) || bad.has(n) || (N.need || 0) > (T[N.tool] || 0) || (N.dim && (N.dim === '2D') !== flat)) continue; const s = Math.hypot(n.x - h.x, n.z - h.z) + (!flat && Math.abs(n.y - h.gy) > 1.1 ? 14 : 0) - (N.kind === 'ore' ? 12 : 0); if (s < bs) { bs = s; b = n; } } return b;
+    const T = this.sv.tool; let b = null, bs = 1e9; for (const n of this.level.nodesNear(j.x, j.z, 27)) { const N = NODES[n.name]; if (!N || n.id === undefined || n.off || KIND[N.kind] !== j.k || taken.includes(n) || bad.has(n) || (N.need || 0) > (T[N.tool] || 0)) continue; const s = Math.hypot(n.x - h.x, n.z - h.z) + (Math.abs(n.y - h.gy) > 1.1 ? 14 : 0) - (N.kind === 'ore' ? 12 : 0); if (s < bs) { bs = s; b = n; } } return b;
   },
   // Nothing left here: move on to fresh ground a little farther away, out of sight.
   wander(id) { const j = this.job(id), W = this.W; if (!j) return; const b = W.biome(j.x / 2, j.z / 2); for (let i = 0; i < 40; i++) { const a = R() * TAU, d = 60 + R() * 60, x = j.x + Math.cos(a) * d, z = j.z + Math.sin(a) * d; if (W.at(W.D, x / 2, z / 2) < 6 || (i < 25 && W.biome(x / 2, z / 2) !== b)) continue; const h = this.g.heroes[id]; this.vanish(h); Object.assign(j, { fx: h.x, fz: h.z, x: +x.toFixed(1), z: +z.toFixed(1), go: d / 9, T: d / 9, away: true }); this.allies(); this.g.toast([`${josa(HEROES[id].name[0], '이', '가')} 일감을 찾아 조금 더 멀리 갑니다.`, `${HEROES[id].name[1]} goes a little farther to find more work.`], JOBS[j.k].ic); return; } },

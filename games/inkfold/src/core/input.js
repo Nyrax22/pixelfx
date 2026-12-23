@@ -1,6 +1,6 @@
 // Keyboard, gamepad and touch, all feeding the same buffered actions.
-const KEYS = { KeyJ: 'attack', KeyZ: 'attack', KeyK: 'dodge', KeyX: 'dodge', Space: 'dodge', KeyL: 'fold', KeyF: 'fold', ShiftLeft: 'fold', KeyU: 's1', Digit1: 's1', KeyI: 's2', Digit2: 's2', KeyO: 'ult', Digit3: 'ult', KeyH: 'potion', KeyR: 'potion', KeyE: 'use', Enter: 'use', KeyQ: 'swap', Tab: 'swap', Escape: 'pause', KeyM: 'map', KeyB: 'bag', KeyC: 'party', KeyV: 'quests' };
-const PAD = { 0: 'dodge', 1: 's2', 2: 'attack', 3: 's1', 4: 'swap', 5: 'fold', 6: 'potion', 7: 'ult', 9: 'pause', 8: 'map' };
+const KEYS = { KeyJ: 'attack', KeyZ: 'attack', KeyK: 'dodge', KeyX: 'dodge', ShiftLeft: 'dodge', Space: 'jump', KeyL: 'jump', KeyU: 's1', Digit1: 's1', KeyI: 's2', Digit2: 's2', KeyO: 'ult', Digit3: 'ult', KeyH: 'potion', KeyR: 'potion', KeyE: 'use', Enter: 'use', KeyQ: 'swap', Tab: 'swap', Escape: 'pause', KeyM: 'map', KeyB: 'bag', KeyC: 'party', KeyV: 'quests' };
+const PAD = { 0: 'jump', 1: 'dodge', 2: 'attack', 3: 's1', 4: 'swap', 5: 's2', 6: 'potion', 7: 'ult', 9: 'pause', 8: 'map' };
 class Input {
   constructor() { this.x = 0; this.z = 0; this.stick = [0, 0]; this.keys = new Set(); this.buf = {}; this.held = {}; this.now = 0; this.device = 'touch' in window || navigator.maxTouchPoints > 0 ? 'touch' : 'key'; this.enabled = true; this.padPrev = []; this.any = null; this.onDevice = null; }
   init(canvas) {

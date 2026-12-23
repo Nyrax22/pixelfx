@@ -1,7 +1,7 @@
 // Turns a built GameMap into meshes: layered paper tops, torn rims, stacked-sheet cliffs, water, stairs and decks.
 import * as THREE from 'three';
 import { clamp, noise2, rng, lerp } from '../core/math.js';
-import { TILE, LH, SUB, CELL, WATER, VOID, PAGE_Y, WATER_Y, N_, E_, S_, W_, signed } from './map.js';
+import { TILE, LH, SUB, CELL, WATER, VOID, PAGE_Y, WATER_Y, N_, E_, S_, W_ } from './map.js';
 import { terrainMat, worldMat, depthMat } from '../gfx/materials.js';
 import { U } from '../gfx/uniforms.js';
 import * as S from '../gfx/shaders.js';
@@ -29,7 +29,6 @@ export class Terrain {
     const m = this.map, n = m.cw * m.ch, a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), e = (v) => Math.round(clamp(v / 8 + 0.5) * 255);
     const ao = m.ao; for (const p of m.props) if (p.shade) { const r = p.shade; m.each(p.x / TILE - r, p.z / TILE - r, p.x / TILE + r, p.z / TILE + r, (k, x, z) => { const d = Math.hypot(x * TILE - p.x, z * TILE - p.z) / (r * TILE) * 1.4; ao[k] = Math.min(ao[k], d + 0.12); }); }
     for (let k = 0; k < n; k++) { a[k * 4] = e(m.pathF[k]); a[k * 4 + 1] = e(m.inkF[k]); a[k * 4 + 2] = Math.round(clamp(ao[k] / 1.5) * 255); a[k * 4 + 3] = e(m.stoneF[k]); b[k * 4] = Math.round(clamp(m.shore[k] / 4) * 255); b[k * 4 + 3] = 255; }
-    if (m.pit) { const q = signed(m.pit, m.cw, m.ch); for (let k = 0; k < n; k++) b[k * 4 + 1] = Math.round(clamp(0.5 - q[k] / 8) * 255); }
     this.gmap = this.tex(a, m.cw, m.ch); this.gmap2 = this.tex(b, m.cw, m.ch); U.uMapSize.value.set(m.cw * CELL, m.ch * CELL, m.org, m.org);
     this.makeLightMap();
   }
@@ -41,7 +40,7 @@ export class Terrain {
   }
   makeMaterials() {
     const t = this.theme, C = (h) => ({ value: new THREE.Color(h) }); const g = { uG1: C(t.g[0]), uG2: C(t.g[1]), uG3: C(t.g[2]) };
-    this.gcol = g; this.mGround = terrainMat(S.GROUND_FRAG, { ...g, uP1: C(t.path[0]), uP2: C(t.path[1]), uP3: C(t.stone), uInk: C(t.ink ?? 0x1a1430), uPlank: { value: t.plank ? 1 : 0 }, uGroundMap: { value: this.gmap }, uGroundMap2: { value: this.gmap2 }, uPixPat: { value: pixelPattern() } });
+    this.gcol = g; this.mGround = terrainMat(S.GROUND_FRAG, { ...g, uP1: C(t.path[0]), uP2: C(t.path[1]), uP3: C(t.stone), uInk: C(t.ink ?? 0x1a1430), uPlank: { value: t.plank ? 1 : 0 }, uGroundMap: { value: this.gmap }, uGroundMap2: { value: this.gmap2 } });
     this.mRim = terrainMat(S.RIM_FRAG, { uRimA: C(t.rim[0]), uRimB: C(t.rim[1]) }, { defines: { FXVARY: 1 }, params: { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 } });
     this.mCliff = terrainMat(S.CLIFF_FRAG, { uC1: C(t.cliff[0]), uC2: C(t.cliff[1]), uC3: C(t.cliff[2]) });
     this.mWater = terrainMat(S.WATER_FRAG, { uGroundMap: { value: this.gmap }, uInk: C(t.ink ?? 0x1a1430), uGroundMap2: { value: this.gmap2 }, uW1: C(t.water[0]), uW2: C(t.water[1]), uW3: C(t.water[2]) });
@@ -105,13 +104,12 @@ export class Terrain {
     const m = this.map, t = this.theme, mg = 16, x0 = -mg, z0 = -mg * 0.8, w = m.ww + mg * 2, h = m.wh + mg * 1.6; const b = new Buf(), y = PAGE_Y - 0.01, big = 90, n = 12; const X0 = x0 - big, Z0 = z0 - big, WW = w + big * 2, HH = h + big * 2;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) b.v(X0 + (WW * i) / n, y, Z0 + (HH * j) / n, 0, 1, 0, 0, 0, 0, 0, -2); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; b.i.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
     this.pageTex = pageTexture(m, x0, z0, w, h); this.textures.push(this.pageTex); const C = (c) => ({ value: new THREE.Color(c) });
-    this.mPage = terrainMat(S.PAGE_FRAG, { uPage: { value: this.pageTex }, uPageRect: { value: new THREE.Vector4(x0, z0, w, h) }, uPageCol: C(t.page ?? 0xe9dcc0), uDesk: C(t.desk ?? 0x5a3b2a), uGroundMap: { value: this.gmap }, uGroundMap2: { value: this.gmap2 }, uInk: C(t.ink ?? 0x1a1430), uPit: C(t.water[1]) }); this.mats.push(this.mPage); this.page = new THREE.Mesh(b.geo(), this.mPage); this.page.matrixAutoUpdate = false; this.group.add(this.page);
+    this.mPage = terrainMat(S.PAGE_FRAG, { uPage: { value: this.pageTex }, uPageRect: { value: new THREE.Vector4(x0, z0, w, h) }, uPageCol: C(t.page ?? 0xe9dcc0), uDesk: C(t.desk ?? 0x5a3b2a) }); this.mats.push(this.mPage); this.page = new THREE.Mesh(b.geo(), this.mPage); this.page.matrixAutoUpdate = false; this.group.add(this.page);
   }
-  setFlat(on) { for (const c of this.cliffs) c.visible = !on; }
   dispose() { this.group.traverse((o) => o.geometry?.dispose()); for (const t of this.textures) t.dispose(); for (const m of this.mats) m.dispose(); }
 }
 
-// Stairs are stacked slabs, decks are planks. They flatten with the ground.
+// Stairs are stacked slabs, decks are planks.
 export function buildStairs(m, t, ck) {
   const col = new THREE.Color(), r = rng(m.seed + 77);
   const box = (x0, x1, y0, y1, z0, z1, hex, L, dark = 1, sides = 'swe') => {
@@ -134,19 +132,11 @@ export function buildStairs(m, t, ck) {
     for (const s of [0, 1]) { if (alongX) { const z = s ? z1 - 0.52 : z0 + 0.38; box(x0, x1, y - 0.3, y + 0.1, z, z + 0.16, 0x7d5534, L + 0.1, 1); for (let q = 0; q <= 1; q++) { const x = q ? x1 - 0.3 : x0 + 0.1; m.props.push({ name: '_post', x: x + 0.1, z: z + 0.08, r: 0, s: 1, y: y - 0.1 }); } } else { const x = s ? x1 - 0.52 : x0 + 0.38; box(x, x + 0.16, y - 0.3, y + 0.1, z0, z1, 0x7d5534, L + 0.1, 1); for (let q = 0; q <= 1; q++) { const z = q ? z1 - 0.3 : z0 + 0.1; m.props.push({ name: '_post', x: x + 0.08, z: z + 0.1, r: 0, s: 1, y: y - 0.1 }); } } } }
 }
 
-// Ramer-Douglas-Peucker for closed loops, keeping segments short enough to bend with the fold ripple.
+// Ramer-Douglas-Peucker for closed loops, keeping segments short enough to bend with the ring that opens the page.
 export function simplify(p, tol) {
   const n = p.length; if (n < 8) return p; let far = 0, fd = 0; for (let i = 1; i < n; i++) { const d = (p[i][0] - p[0][0]) ** 2 + (p[i][1] - p[0][1]) ** 2; if (d > fd) { fd = d; far = i; } } const q = [...p, p[0]], keep = new Uint8Array(n + 1); keep[0] = keep[far] = keep[n] = 1; const st = [[0, far], [far, n]];
   while (st.length) { const [a, b] = st.pop(); let m = 0, mi = -1; const ax = q[a][0], az = q[a][1], dx = q[b][0] - ax, dz = q[b][1] - az, l = Math.hypot(dx, dz) || 1; for (let i = a + 1; i < b; i++) { const d = Math.abs((q[i][0] - ax) * dz - (q[i][1] - az) * dx) / l; if (d > m) { m = d; mi = i; } } if (m > tol || (l > 2.4 && b - a > 3)) { if (mi < 0) mi = (a + b) >> 1; keep[mi] = 1; st.push([a, mi], [mi, b]); } }
   const o = []; for (let i = 0; i < n; i++) if (keep[i]) o.push(p[i]); return o;
-}
-
-let pixTex = null;
-export function pixelPattern() {
-  if (pixTex) return pixTex; const n = 128, d = new Uint8Array(n * n * 4), r = rng(911); const set = (x, y, c, v) => { d[(((y + n) % n) * n + ((x + n) % n)) * 4 + c] = v; };
-  for (let k = 0; k < 170; k++) { const x = r.int(0, n), y = r.int(0, n), light = r() < 0.5 ? 255 : 0; const kind = r.int(0, 3); const put = (dx, dy, l = light) => { set(x + dx, y + dy, 3, 255); set(x + dx, y + dy, 0, l); }; if (kind === 0) { put(0, 0); put(-1, -1); put(1, -1); } else if (kind === 1) { put(0, 0); put(1, 0); } else if (kind === 2) { put(0, 0, 0); put(-1, -1, 255); put(0, -1, 255); put(1, -1, 255); put(-1, 0, 0); put(1, 0, 0); } else put(0, 0); }
-  for (let k = 0; k < 240; k++) { const x = r.int(0, n), y = r.int(0, n); set(x, y, 2, 255); if (r() < 0.5) set(x + 1, y, 2, 255); }
-  pixTex = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); pixTex.magFilter = pixTex.minFilter = THREE.NearestFilter; pixTex.needsUpdate = true; return pixTex;
 }
 
 const LOREM = ['Once, before the ink was dry, the world had hills. A child asked how high the sky was and the book answered by growing.', 'Paper remembers every fold. Press it flat and it sleeps; lift one corner and the mountains stand up again.', 'They say the Flat King was drawn too low on the first page, so that everyone who read him looked down.', 'A bookmark keeps a place, a promise, and once in a while a life.', 'Between two pages there is a seam. In the seam there is a village. In the village somebody is always awake.'];
@@ -160,4 +150,3 @@ function pageTexture(m, x0, z0, w, h) {
   g.globalAlpha = 0.5; for (let i = 0; i < 26; i++) { const a = r(), x = lerp(x0, x0 + w, r()), z = r.chance(0.5) ? z0 + r() * 14 : z0 + h - r() * 14, s = 0.2 + a * a * 1.1; g.beginPath(); g.arc(x, z, s, 0, 7); g.fill(); for (let q = 0; q < 5; q++) { const t = r() * 6.28, d = s * (1.2 + r() * 1.4); g.beginPath(); g.arc(x + Math.cos(t) * d, z + Math.sin(t) * d, s * 0.18 * r(), 0, 7); g.fill(); } }
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
 }
-void signed;

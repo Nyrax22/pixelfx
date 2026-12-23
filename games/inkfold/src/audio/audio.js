@@ -7,7 +7,7 @@ import SFX from '../../assets/audio/sfx.json';
 const PRE = 0.1, ALOOP = 18, KEEP = 4;
 const AMB = { isle: 'field', title: 'field', prologue: 'field', hub: 'field', meadow: 'field', grove: 'wood', grave: 'night', crypt: 'library', peak: 'wind', cave: 'cave', gate: 'castle', castle: 'castle', tower: 'library' };
 const TUNED = new Set('perfect item heart gem rare chest bookmark levelup clear quest questDone ultReady skillup chapter decree potion swap down arena anvil horn war bell craft stampit'.split(' '));
-const OFTEN = { step: 90, step2: 90, hit: 24, coin: 45, spike: 40, splat: 40, uiMove: 40, crate: 40, shatter: 60, magicHit: 40, die: 40, slam: 60, chop: 30, mine: 30, pluck: 45, crumble: 60, crash: 60, sizzle: 200 };
+const OFTEN = { popbook: 45, scribble: 60, step: 90, step2: 90, hit: 24, coin: 45, spike: 40, splat: 40, uiMove: 40, crate: 40, shatter: 60, magicHit: 40, die: 40, slam: 60, chop: 30, mine: 30, pluck: 45, crumble: 60, crash: 60, sizzle: 200 };
 const vol = (v) => v ** 1.6;
 export class Audio_ {
   constructor(g) { this.g = g; this.ctx = null; this.tracks = new Map(); this.pos = {}; this.base = null; this.battle = false; this.now = null; this.seq = 0; this.last = {}; this.live = 0; this.acc = 0; this.amb = null; this.flat = false; this.dim = false; this.slowT = 0; this.airN = 0; this.glow = 0; if (window.InkfoldNative) this.unlock(); }

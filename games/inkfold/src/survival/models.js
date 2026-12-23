@@ -83,7 +83,32 @@ function hearth() { const f = new Facets(), q = rng(15); for (let i = 0; i < 9; 
 // A letter folded into a dart; the stripe takes the sender's colour.
 function plane() { const f = new Facets(); f.color(0xfdf6e4); f.quad([0, 0, 0.9], [-0.62, 0.2, -0.6], [-0.1, 0.06, -0.6], [0, 0, 0.9], 1).tri([0, 0, 0.9], [-0.1, 0.08, -0.6], [-0.62, 0.22, -0.6], 1.05).tri([0, 0, 0.9], [0.62, 0.22, -0.6], [0.1, 0.08, -0.6], 1.05).tri([0, 0, 0.9], [-0.62, 0.21, -0.6], [-0.1, 0.07, -0.6], 0.8).tri([0, 0, 0.9], [0.1, 0.07, -0.6], [0.62, 0.21, -0.6], 0.8); f.color(0xe6d6b0).tri([0, 0, 0.9], [-0.1, 0.08, -0.6], [0, -0.32, -0.56], 0.86).tri([0, 0, 0.9], [0, -0.32, -0.56], [0.1, 0.08, -0.6], 0.96).tri([0, 0, 0.9], [0, -0.32, -0.56], [-0.1, 0.08, -0.6], 0.86).tri([0, 0, 0.9], [0.1, 0.08, -0.6], [0, -0.32, -0.56], 0.96); return f.geo(); }
 
+// The boat everyone folds as a child: a hull with two raised ends, a red band and a little flag at the back.
+function paperBoat() {
+  const f = new Facets(), M = [], n = 6; for (let i = 0; i <= n; i++) { const u = i / n, w = Math.sin(u * Math.PI), z = -1.55 + u * 3.1, y = 0.42 + 0.5 * (1 - w) ** 1.6; M.push({ z, y, w: 0.8 * w ** 0.7, b: 0.42 * w ** 0.8, yb: -0.16 + 0.34 * (1 - w) ** 2 }); }
+  for (let i = 0; i < n; i++) { const a = M[i], b = M[i + 1], k = 0.9 + 0.12 * (i & 1); for (const s of [-1, 1]) { const A = [s * a.w, a.y, a.z], B = [s * b.w, b.y, b.z], C = [s * b.b, b.yb, b.z * 0.86], E = [s * a.b, a.yb, a.z * 0.86], q = 0.32, A1 = A.map((v, j) => v + (E[j] - v) * q), B1 = B.map((v, j) => v + (C[j] - v) * q); f.color(0xe0584a); if (s > 0) f.quad(A, A1, B1, B, k); else f.quad(A, B, B1, A1, k); f.color(0xfdf6e4); if (s > 0) f.quad(A1, E, C, B1, k); else f.quad(A1, B1, C, E, k); const D = (v) => [v[0] * 0.9, v[1] - 0.01, v[2] * 0.97]; f.color(0xf1e2c0); if (s > 0) f.quad(D(A), D(B), D(C), D(E), 0.86); else f.quad(D(A), D(E), D(C), D(B), 0.86); f.color(0xfffaf0); if (s > 0) f.quad(A, B, D(B), D(A), 1.1); else f.quad(A, D(A), D(B), B, 1.1); } f.color(0xe9d8b2).quad([-a.b * 0.9, a.yb + 0.05, a.z * 0.84], [-b.b * 0.9, b.yb + 0.05, b.z * 0.84], [b.b * 0.9, b.yb + 0.05, b.z * 0.84], [a.b * 0.9, a.yb + 0.05, a.z * 0.84], 1).quad([a.b, a.yb, a.z * 0.86], [b.b, b.yb, b.z * 0.86], [-b.b, b.yb, b.z * 0.86], [-a.b, a.yb, a.z * 0.86], 0.7); }
+  f.color(0x9a6b43).box(0, 0.6, -1.28, 0.07, 1.25, 0.07); f.color(0x4ab4d8).sheet([0, 1.82, -1.3], [0, 1.38, -1.3], [0.05, 1.58, -2.0], 1, 0.9); return f.geo();
+}
+// Wings of folded sheets, worn on the back; they reach out along x.
+function paperWings() {
+  const f = new Facets(); for (const s of [-1, 1]) { const P = [[0.1, 0.1, 0], [0.55, 0.62, -0.16], [1.35, 0.78, -0.3], [2.15, 0.5, -0.36]], Q = [[0.08, -0.34, 0.02], [0.62, -0.36, -0.1], [1.2, -0.22, -0.2], [2.15, 0.5, -0.36]]; for (let i = 0; i < 3; i++) { const v = (p, d = 0) => [p[0] * s, p[1], p[2] + d], k = 0.88 + 0.13 * (i & 1); f.color(i === 2 ? 0x8fd0f0 : 0xfdf6e4); f.sheet(v(P[i]), v(Q[i]), v(Q[i + 1]), k, k * 0.92).sheet(v(P[i]), v(Q[i + 1]), v(P[i + 1]), k * 1.05, k * 0.95); f.color(0xf5c244); const e = 0.07; f.sheet(v(P[i], 0.02), v([P[i][0], P[i][1] - e, P[i][2]], 0.02), v([P[i + 1][0], P[i + 1][1] - e, P[i + 1][2]], 0.02)).sheet(v(P[i], 0.02), v([P[i + 1][0], P[i + 1][1] - e, P[i + 1][2]], 0.02), v(P[i + 1], 0.02)); } }
+  f.color(0xd0643a).box(0, -0.3, 0.02, 0.22, 0.46, 0.1); return f.geo();
+}
+// A paper doll cut from a poster, a string of crackers round its belly and a fuse on its head.
+function dollFire() {
+  const f = new Facets(), S = [[-0.16, 0], [0.16, 0], [0.2, 0.5], [0.52, 0.66], [0.5, 0.86], [0.2, 0.9], [0.13, 1.0], [-0.13, 1.0], [-0.2, 0.9], [-0.5, 0.86], [-0.52, 0.66], [-0.2, 0.5]]; f.color(0xfdf6e4); slab(f, [S[0], S[1], S[2], S[11]], 0.05); slab(f, [S[11], S[2], S[5], S[8]], 0.05); slab(f, [S[2], S[3], S[4], S[5]], 0.05); slab(f, [S[10], S[11], S[8], S[9]], 0.05); f.color(0xfdf6e4); slab(f, Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU + 0.39; return [Math.cos(a) * 0.29, 1.26 + Math.sin(a) * 0.29]; }), 0.05);
+  f.color(0x2a1f4a).box(-0.1, 1.27, 0.06, 0.06, 0.09, 0.02).box(0.1, 1.27, 0.06, 0.06, 0.09, 0.02).color(0xd0404a).box(0, 1.13, 0.06, 0.14, 0.04, 0.02); for (let i = 0; i < 5; i++) f.color(i & 1 ? 0xf5c244 : 0xd0404a).box(-0.26 + i * 0.13, 0.42, 0.1, 0.1, 0.3, 0.1); f.color(0x6d4a2e).box(0.06, 1.52, 0, 0.04, 0.12, 0.04).box(0.13, 1.6, 0, 0.12, 0.04, 0.04); return f.geo();
+}
+
+// A fat mushroom on a stalk pleated like a spring. The pale target on its cap says: step here.
+function bouncer() {
+  const f = new Facets(); f.color(0xf6e6c4); for (let i = 0; i < 3; i++) { ring(f, i * 0.17, i * 0.17 + 0.09, 0.4, 0.54, 10); ring(f, i * 0.17 + 0.09, i * 0.17 + 0.17, 0.54, 0.4, 10, 0.9); } f.color(0xe2c08a); ring(f, 0.51, 0.62, 0.42, 1.0, 12, 0.8);
+  f.color(0xe8453c); ring(f, 0.62, 0.8, 1.0, 1.06, 12); ring(f, 0.8, 1.02, 1.06, 0.86, 12, 1.04); ring(f, 1.02, 1.17, 0.86, 0.58, 12, 1.1); f.color(0xfff3d6); ring(f, 1.17, 1.24, 0.58, 0.4, 12, 1.05); f.color(0xf5a030); ring(f, 1.24, 1.28, 0.4, 0.24, 10, 1.1); f.color(0xfff3d6); disc(f, 1.29, 0.25, 10, 1.1);
+  const q = rng(77); f.color(0xfff3d6); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.2; lump(f, q, Math.cos(a) * 0.96, 0.9, Math.sin(a) * 0.96, 0.15, 0.13, 0.15, 0, 0.16); } return f.geo();
+}
+
 export const ISLE = {
+  bouncer, paper_boat: paperBoat, paper_wings: paperWings, doll_fire: dollFire,
   mail_plane: plane,
   st_fire: hearth, f_leg: () => leg(0xe8737a, 0xf6a5a2), f_roast: () => leg(0xa85a2a, 0xd08a45), f_sheaf: sheaf, f_soup2: () => bowl(0xf3e4c4, 0xe9b06a, [0xc9744a, 0xf1dcb0, 0x7fae48], 6), f_porr2: () => bowl(0x6fa0c8, 0xf0a23a, [0xfff2d0, 0xe07a26], 5), f_stew2: () => bowl(0x8a5a3a, 0x9c4f2c, [0xd98a4a, 0xe8c25a, 0x6f9a40, 0x7a3a24], 8), f_curry2: () => bowl(0xc8434a, 0xe8892a, [0xfdf6e4, 0xfdf6e4, 0xc8342a, 0x7fae48], 8),
   res_rock: rocks, res_fiber: fiber, res_paper: paper, res_coal: () => nuggets(0x35323c), res_copper: () => nuggets(0xe08548), res_iron: () => nuggets(0xb9b3b8), res_silver: () => nuggets(0xeef6ff, 160), res_ink: () => nuggets(0x5f4be0, 175), res_star: () => nuggets(0xffd45a, 200), res_crystal: () => gems(0xc6a8ff, 190), res_jelly: jelly, res_hide: hide, res_feather: feather, res_core: core, res_page: page,

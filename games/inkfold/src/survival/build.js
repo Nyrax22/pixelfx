@@ -3,7 +3,6 @@ import { Isle } from './isle.js';
 import { BUILD, RES, FOOD } from './data.js';
 import { CU } from './mesh.js';
 import { Thing, addKinds } from '../world/things.js';
-import { foldAt } from '../gfx/uniforms.js';
 import { meta } from '../gfx/models.js';
 import { D, F } from '../gfx/fx.js';
 import { t, josa } from '../core/i18n.js';
@@ -34,7 +33,7 @@ class Built extends Thing {
   }
   power() { return 1 + 0.35 * (this.g.isle?.st0?.mason || 0); }
   draw(dt, sc) {
-    this.lift = 0; this.place(); const g = this.g, p = this.pop < 1 ? 1 + Math.sin(this.pop * Math.PI) * 0.16 : 1; if (this.pop < 1) for (const m of this.parts) m.scale.set(m.s0 * p, m.s0 * (0.4 + 0.6 * this.pop) * (2 - p), m.s0 * p); if (this.hit > 0.02) this.body.rotation.z = Math.sin(this.t * 60) * 0.06 * this.hit; else this.body.rotation.z = 0; if (this.head) { this.head.rotation.y = this.aim; const f = foldAt(this.x, this.z); this.head.position.set(this.x - Math.sin(this.aim) * 0.18 * (this.kick || 0), this.y * (1 - f) + 1.06, this.z - Math.cos(this.aim) * 0.18 * (this.kick || 0)); } if (this.open_) { this.open_.visible = this.o > 0.5; this.body.visible = this.o <= 0.5; }
+    this.lift = 0; this.place(); const g = this.g, p = this.pop < 1 ? 1 + Math.sin(this.pop * Math.PI) * 0.16 : 1; if (this.pop < 1) for (const m of this.parts) m.scale.set(m.s0 * p, m.s0 * (0.4 + 0.6 * this.pop) * (2 - p), m.s0 * p); if (this.hit > 0.02) this.body.rotation.z = Math.sin(this.t * 60) * 0.06 * this.hit; else this.body.rotation.z = 0; if (this.head) { this.head.rotation.y = this.aim; this.head.position.set(this.x - Math.sin(this.aim) * 0.18 * (this.kick || 0), this.dy + 1.06, this.z - Math.cos(this.aim) * 0.18 * (this.kick || 0)); } if (this.open_) { this.open_.visible = this.o > 0.5; this.body.visible = this.o <= 0.5; }
     if (this.k === 'mark') { this.body.rotation.y = (this.r || 0) + Math.sin(this.t * 1.1) * 0.16; g.decals.put(D.glow, this.x, this.y, this.z, 0, 2.4, 2.4, 0, 0xffb45a, 0.35 + 0.1 * Math.sin(this.t * 2)); } else if (this.B.lum) g.decals.put(D.glow, this.x, this.y, this.z, 0, 3, 3, 0, 0xff9a4a, 0.28 + 0.05 * Math.sin(this.t * 9)); const hurt = this.b.hp < this.max * 0.995; if (hurt && (this.barT > 0 || this.b.hp < this.max * 0.5) && !g.lock) { const v = g.tv.set(this.x, this.dy + 2.3, this.z), o = g.over.tmp; g.e.project(v, o); if (!o.behind) { const w = 38 * sc, k = clamp(this.b.hp / this.max); g.over.rect(o.x, o.y, w + 4 * sc, 7 * sc, 0x2b1d2a, 0.8); g.over.rect(o.x - (w * (1 - k)) / 2, o.y, w * k, 4 * sc, k > 0.4 ? 0x9fd0ff : 0xff8a5a, 1); } }
   }
   remove() { if (this.lamp) { this.g.level?.dropLamp?.(this.lamp); this.lamp = null; } super.remove(); }
@@ -65,8 +64,8 @@ Object.assign(Isle.prototype, {
   },
   // Draws the piece that would be set down.
   ghost(dt) {
-    const p = this.plan; if (!p) return; const g = this.g, L = this.level; p.t += dt; const [x, z] = this.planAt(p); if (x !== p.x || z !== p.z || p.r !== p.r0 || p.t > 0.2) { p.t = 0; p.x = x; p.z = z; p.r0 = p.r; p.ok = this.can(p.B.c) && this.roomFor(p.k, x, z, p.r); } p.dx = p.dx === undefined ? x : damp(p.dx, x, 22, dt); p.dz = p.dz === undefined ? z : damp(p.dz, z, 22, dt); const y = L.map.heightAt(x, z), f = foldAt(x, z), yaw = p.r * TAU * 0.25; p.yaw = p.yaw === undefined ? yaw : p.yaw + wrapA(yaw - p.yaw) * (1 - Math.exp(-20 * dt));
-    for (const m of [p.m, p.top]) if (m) { m.position.set(p.dx, y * (1 - f) + (m === p.top ? 1.06 : 0.03), p.dz); m.rotation.y = p.yaw; const u = m.material.uniforms; u.uAlpha.value = 0.62; u.uTint.value.setHex(p.ok ? 0xd8ffd0 : 0xff8a80); }
+    const p = this.plan; if (!p) return; const g = this.g, L = this.level; p.t += dt; const [x, z] = this.planAt(p); if (x !== p.x || z !== p.z || p.r !== p.r0 || p.t > 0.2) { p.t = 0; p.x = x; p.z = z; p.r0 = p.r; p.ok = this.can(p.B.c) && this.roomFor(p.k, x, z, p.r); } p.dx = p.dx === undefined ? x : damp(p.dx, x, 22, dt); p.dz = p.dz === undefined ? z : damp(p.dz, z, 22, dt); const y = L.map.heightAt(x, z), yaw = p.r * TAU * 0.25; p.yaw = p.yaw === undefined ? yaw : p.yaw + wrapA(yaw - p.yaw) * (1 - Math.exp(-20 * dt));
+    for (const m of [p.m, p.top]) if (m) { m.position.set(p.dx, y + (m === p.top ? 1.06 : 0.03), p.dz); m.rotation.y = p.yaw; const u = m.material.uniforms; u.uAlpha.value = 0.62; u.uTint.value.setHex(p.ok ? 0xd8ffd0 : 0xff8a80); }
     const [bx, bz] = box(p.k), c = p.ok ? 0x8fe07a : 0xff5a4a; g.decals.put(D.rect, x - Math.cos(yaw) * bx, y, z + Math.sin(yaw) * bx, yaw + Math.PI / 2, bx * 2, Math.max(0.5, bz + 0.15), 0, c, 0.5); const rad = p.B.range || p.B.r; if (rad) g.decals.put(D.ring, x, y, z, 0, rad, rad, 0, p.B.range ? 0xffe08a : 0xffb45a, 0.5);
   },
   put() {
