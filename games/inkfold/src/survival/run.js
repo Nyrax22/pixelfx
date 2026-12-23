@@ -4,6 +4,8 @@ import { input } from '../core/input.js';
 import { settings, saveSettings, dropSlot } from '../core/save.js';
 import { Isle, newRun } from './isle.js';
 import { loadMeta, saveMeta, kit, val } from './meta.js';
+import './bag.js';
+import './craft.js';
 import './build.js';
 import './sites.js';
 import './jobs.js';

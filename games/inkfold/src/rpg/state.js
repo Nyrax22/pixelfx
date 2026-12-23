@@ -3,7 +3,7 @@ import { HEROES, ORDER } from '../data/heroes.js';
 import { itemStats, rollItem, BASES } from '../data/items.js';
 import { SAVE_V } from '../core/save.js';
 
-export const MAXLV = 40, BAG = 60;
+export const MAXLV = 40;
 export const xpNeed = (l) => Math.round(22 * l ** 1.5 + 26 * l);
 // Training that helps every hero.
 export const TREE = {

@@ -1,5 +1,10 @@
 // Everything on the island that is only numbers and names: materials, what gives them, recipes, food, buildings.
 // Text is [Korean, English].
+import { USE, USES, TOOLS, MOREFOOD, DISHES, MOREBUFFS } from './goods.js';
+import { HOUSE, SETS, FURNITURE, FARM, DEFENCES } from './homes.js';
+
+export { USE, CROPS, SEEDS } from './goods.js';
+export const REACH = 16; // how near a chest must be for crafting to use what is in it
 export const RES = {
   wood: { n: ['나무', 'Wood'], m: 'res_wood' }, stone: { n: ['돌', 'Stone'], m: 'res_rock' }, fiber: { n: ['풀실', 'Fibre'], m: 'res_fiber' }, paper: { n: ['종이', 'Paper'], m: 'res_paper' }, coal: { n: ['숯', 'Coal'], m: 'res_coal' },
   copper: { n: ['구리', 'Copper'], m: 'res_copper' }, iron: { n: ['철', 'Iron'], m: 'res_iron' }, silver: { n: ['은박', 'Silver leaf'], m: 'res_silver' }, ink: { n: ['먹쇠', 'Ink steel'], m: 'res_ink' }, crystal: { n: ['잉크 결정', 'Ink crystal'], m: 'res_crystal' }, star: { n: ['별쇠', 'Star metal'], m: 'res_star' },
@@ -10,9 +15,11 @@ export const FOOD = {
   berry: { n: ['산딸기', 'Berry'], m: 'f_berry', f: 8, h: 0.05 }, honey: { n: ['꿀', 'Honey'], m: 'honey', f: 24, h: 0.3, b: ['regen', 60] }, mush: { n: ['버섯', 'Mushroom'], m: 'f_mush', f: 9, h: 0.04 }, pumpkin: { n: ['호박', 'Pumpkin'], m: 'pumpkin', f: 14, h: 0.07 }, iceberry: { n: ['얼음 열매', 'Frost berry'], m: 'f_iceberry', f: 9, h: 0.05, ult: 10 }, pepper: { n: ['불고추', 'Fire pepper'], m: 'f_pepper', f: 6, h: 0.02, b: ['atk', 40] }, wheat: { n: ['밀', 'Wheat'], m: 'f_sheaf', f: 0, h: 0 }, meat: { n: ['날고기', 'Raw meat'], m: 'f_leg', f: 10, h: 0.03 }, rose: { n: ['종이장미', 'Paper rose'], m: 'rose', f: 0, h: 0 },
   steak: { n: ['구운 고기', 'Roast meat'], m: 'f_roast', f: 30, h: 0.24 }, skewer: { n: ['버섯 꼬치', 'Mushroom skewer'], m: 'f_skewer', f: 24, h: 0.17 }, bread: { n: ['빵', 'Bread'], m: 'f_bread', f: 32, h: 0.15 },
   soup: { n: ['버섯 수프', 'Mushroom soup'], m: 'f_soup2', f: 42, h: 0.34, b: ['regen', 120] }, porridge: { n: ['호박죽', 'Pumpkin porridge'], m: 'f_porr2', f: 50, h: 0.36, b: ['def', 180] }, pie: { n: ['딸기 파이', 'Berry pie'], m: 'f_pie', f: 46, h: 0.32, b: ['spd', 180] }, stew: { n: ['사냥꾼 스튜', "Hunter's stew"], m: 'f_stew2', f: 60, h: 0.46, b: ['atk', 180] }, curry: { n: ['불고추 카레', 'Fire curry'], m: 'f_curry2', f: 60, h: 0.5, b: ['crit', 180] }, sherbet: { n: ['얼음 셔벗', 'Frost sherbet'], m: 'f_ice', f: 26, h: 0.25, b: ['ult', 180] }, fish: { n: ['생선', 'Fish'], m: 'f_fish', f: 10, h: 0.04 }, grill: { n: ['생선구이', 'Grilled fish'], m: 'f_grill', f: 30, h: 0.26 }, chowder: { n: ['생선 수프', 'Fish chowder'], m: 'f_chowder', f: 52, h: 0.42, b: ['ult', 180] }, sushi: { n: ['종이 초밥', 'Paper sushi'], m: 'f_sushi', f: 58, h: 0.5, b: ['crit', 210] }, feast: { n: ['장미 잔칫상', 'Rose banquet'], m: 'f_cake', f: 100, h: 1, b: ['all', 300] },
+  ...MOREFOOD,
 };
 export const BUFFS = {
   atk: { n: ['공격력 +15%', 'Attack +15%'], ic: 'sword', f: (s) => { s.atk *= 1.15; } }, def: { n: ['방어력 +30%', 'Defence +30%'], ic: 'shield', f: (s) => { s.def *= 1.3; } }, spd: { n: ['이동 속도 +12%', 'Speed +12%'], ic: 'boot', f: (s) => { s.spd += 0.12; } }, crit: { n: ['치명타 +12%', 'Crit +12%'], ic: 'star', f: (s) => { s.crit += 0.12; } }, ult: { n: ['필살 게이지 +50%', 'Finisher charges +50%'], ic: 'burst', f: (s) => { s.ultRe += 0.5; } }, regen: { n: ['체력이 천천히 참', 'Health comes back slowly'], ic: 'heart', f: (s) => { s.regen = (s.regen || 0) + 0.006; } }, all: { n: ['모든 능력 +15%', 'Everything +15%'], ic: 'crown', f: (s) => { s.atk *= 1.15; s.def *= 1.15; s.hp = Math.round(s.hp * 1.15); s.spd += 0.08; s.ultRe += 0.2; } },
+  ...MOREBUFFS,
 };
 
 /* ---------- what can be gathered ---------- */
@@ -54,10 +61,10 @@ for (let i = 0; i < 5; i++) { RECIPES.push({ id: 'w' + i, tab: 'gear', gear: 'w'
 const cook = (id, at, c, n = 1) => RECIPES.push({ id, tab: 'food', food: id, n: FOOD[id].n, m: FOOD[id].m, at, c, k: n });
 cook('steak', 'fire', { meat: 1, wood: 1 }); cook('grill', 'fire', { fish: 1, wood: 1 }); cook('skewer', 'fire', { mush: 2, wood: 1 }); cook('bread', 'fire', { wheat: 3, wood: 1 }); cook('soup', 'pot', { mush: 3, berry: 1, wood: 1 }); cook('porridge', 'pot', { pumpkin: 2, wheat: 1, wood: 1 }); cook('pie', 'pot', { berry: 4, wheat: 2, wood: 1 }); cook('stew', 'pot', { meat: 2, mush: 1, pumpkin: 1, wood: 1 }); cook('chowder', 'pot', { fish: 2, mush: 1, wood: 1 }); cook('sushi', 'pot', { fish: 3, wheat: 2 }); cook('sherbet', 'pot', { iceberry: 3, berry: 2 }); cook('curry', 'pot', { pepper: 2, meat: 1, wheat: 1, coal: 1 }); cook('feast', 'pot', { meat: 3, wheat: 3, berry: 3, rose: 2, coal: 2 });
 RECIPES.push(
-  { id: 'verse', tab: 'press', n: ['글귀 찍기', 'Print a verse'], ic: 'scroll', at: 'press', c: { paper: 24, ink: 3, crystal: 1 }, grow: 1.35, d: ['새 글귀 셋 중 하나를 고릅니다. 찍을 때마다 비싸집니다.', 'Choose one of three verses. Costs more every time.'] },
-  { id: 'page', tab: 'press', n: ['책장 한 장', 'A spare page'], m: 'res_page', at: 'press', c: { paper: 40, star: 3, crystal: 4 }, grow: 1.5, d: ['목숨이 하나 늘어납니다.', 'One more life.'] },
-  { id: 'home', tab: 'press', n: ['귀환 쪽지', 'Homeward note'], ic: 'home', at: 'press', c: { paper: 6, jelly: 2 }, d: ['언제든 마지막으로 쉰 책갈피로 돌아갑니다.', 'Return to the last bookmark you rested at, from anywhere.'] },
-  { id: 'gemup', tab: 'press', n: ['보석 갈기', 'Cut gems'], ic: 'gem', at: 'press', c: { crystal: 2, silver: 3 }, d: ['장비 강화에 쓰는 보석 4개를 만듭니다.', 'Makes 4 gems for improving gear.'] },
+  ...TOOLS, ...USES.map((r) => ({ ...r, n: USE[r.use].n, m: USE[r.use].m, d: USE[r.use].d })), ...DISHES.map((r) => ({ ...r, n: FOOD[r.food].n, m: FOOD[r.food].m })),
+  { id: 'verse', tab: 'use', n: ['글귀 찍기', 'Print a verse'], ic: 'scroll', at: 'press', c: { paper: 24, ink: 3, crystal: 1 }, grow: 1.35, d: ['새 글귀 셋 중 하나를 고릅니다. 찍을 때마다 비싸집니다.', 'Choose one of three verses. Costs more every time.'] },
+  { id: 'page', tab: 'use', n: ['책장 한 장', 'A spare page'], m: 'res_page', at: 'press', c: { paper: 40, star: 3, crystal: 4 }, grow: 1.5, d: ['목숨이 하나 늘어납니다.', 'One more life.'] },
+  { id: 'gemup', tab: 'use', n: ['보석 갈기', 'Cut gems'], ic: 'gem', at: 'press', c: { crystal: 2, silver: 3 }, d: ['장비 강화에 쓰는 보석 4개를 만듭니다.', 'Makes 4 gems for improving gear.'] },
 );
 
 /* ---------- building ---------- */
@@ -77,7 +84,19 @@ export const BUILD = {
   spikes: { n: ['가시 울짱', 'Spike barrier'], d: ['다가온 적을 찌릅니다.', 'Hurts whatever comes close.'], m: 'st_spikes', c: { wood: 6, stone: 3 }, at: 'bench', hp: 110, snap: 2, dmg: 0.5 },
   turret: { n: ['쇠뇌탑', 'Crossbow post'], d: ['가까운 적을 스스로 쏩니다.', 'Shoots at enemies by itself.'], m: 'st_turret', top: 'st_bow', c: { wood: 16, copper: 8, fiber: 6 }, at: 'furnace', hp: 170, shot: 0.8, every: 1.1, range: 13 },
   turret2: { n: ['먹쇠 쇠뇌탑', 'Ink-steel post'], d: ['더 세고 더 빠르게, 두 발씩 쏩니다.', 'Stronger, faster, and fires in pairs.'], m: 'st_turret', top: 'st_bow2', c: { iron: 14, ink: 6, feather: 6 }, at: 'anvil', hp: 320, shot: 1.05, every: 0.75, range: 15, twin: 1 },
+  ...DEFENCES, ...FARM, ...HOUSE, ...SETS, ...FURNITURE,
 };
+for (const k in BUILD) BUILD[k].cat ||= /^(fence|gate|wall|spikes|turret)/.test(k) ? 'def' : 'st';
+
+/* ---------- what lies in the bag ---------- */
+// A building folded up to be carried is 'k_' and its name.
+const KITS = {};
+export const kitOf = (id) => (id.startsWith('k_') && BUILD[id.slice(2)] ? id.slice(2) : null);
+// Name, picture and all the rest of anything that can be carried.
+export function thingOf(id) { const q = RES[id] || FOOD[id] || USE[id]; if (q) return q; const k = kitOf(id); return k ? (KITS[id] ||= { n: BUILD[k].n, m: BUILD[k].m, d: BUILD[k].d, kit: k }) : null; }
+// How many share one slot.
+export function stackOf(id) { if (RES[id]) return 50; if (FOOD[id]) return 20; if (USE[id]) return USE[id].st; const B = BUILD[kitOf(id)]; return !B ? 10 : B.cat === 'house' || B.snap || B.lay === 'edge' ? 20 : B.cat === 'furn' ? 5 : 3; }
+export const kindOf = (id) => (RES[id] ? 'res' : FOOD[id] ? 'food' : 'made');
 
 /* ---------- who lives where ---------- */
 // [kind, weight, from day]

@@ -26,6 +26,8 @@ import { START_W } from './ui/isle.js';
 import './ui/jobs.js';
 import './ui/night.js';
 import './ui/book.js';
+import './ui/bag.js';
+import './ui/craft.js';
 import { FISH, BUGS, RELICS } from './data/species.js';
 import { NOTES } from './survival/today.js';
 import { loadArt } from './ui/map.js';

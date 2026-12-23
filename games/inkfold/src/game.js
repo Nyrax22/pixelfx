@@ -19,7 +19,7 @@ import { HEROES } from './data/heroes.js';
 import { lvGain } from './data/enemies.js';
 import { RARITY, rollItem, itemName, BASES, UNIQ, itemPower, rollUniq, uniqOf } from './data/items.js';
 import { powerKill } from './combat/powers.js';
-import { heroStats, xpNeed, MAXLV, BAG } from './rpg/state.js';
+import { heroStats, xpNeed, MAXLV } from './rpg/state.js';
 import { THEMES } from './data/themes.js';
 import { REGIONS } from './world/regions.js';
 import { makeCreature } from './gfx/creatures.js';
@@ -67,7 +67,7 @@ export class Game {
     const S = this.S; v = Math.round(v * (1 + this.stats(this.hero.id).xp)); const M = this.lvCap; if (S.lvl >= M) return; S.xp += v; let up = 0; while (S.lvl < M && S.xp >= xpNeed(S.lvl)) { S.xp -= xpNeed(S.lvl); S.lvl++; up++; } if (S.lvl >= M) S.xp = 0; if (!up) return;
     this.dirty(); for (const id in S.heroes) { S.heroes[id].sp += up; S.heroes[id].hp = this.calc(id).hp; } S.fp += up; const h = this.hero; this.sfx('levelup'); this.ui.levelUp(S.lvl, up); this.haptic(30); this.combat.ring(h.x, h.dy, h.z, 4, 0xffe08a, 0.7); for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU; this.parts.add({ x: h.x + Math.cos(a) * 1.1, y: h.dy + 0.2, z: h.z + Math.sin(a) * 1.1, vy: 4 + Math.random() * 4, life: 0.9 + Math.random() * 0.4, size: 0.5, size1: 0.1, f: F.star, color: [0xffe08a, 0xfff6d0, 0xffb84a][i % 3], add: 1, drag: 1.5, vr: 4 }); } this.quests?.check();
   }
-  give(it, quiet) { const S = this.S; if (S.inv.length >= BAG) { const w = S.inv.filter((q) => !q.lock).sort((a, b) => itemPower(a) - itemPower(b))[0]; if (w) { S.inv.splice(S.inv.indexOf(w), 1); this.addGold(20 + w.l * 4); this.toast(['가방이 가득 차 약한 장비를 팔았습니다.', 'Bag full: sold your weakest piece.']); } } it.n = 1; S.inv.push(it); if (it.r >= 3) S.st.epic = (S.st.epic || 0) + 1; if (!quiet) { this.ui.item(it); this.sfx(it.r >= 3 ? 'rare' : 'item'); } if (it.q) { (S.uq ||= {})[it.q] = (S.uq[it.q] || 0) + 1; this.found?.('uniq', it.q); this.save?.(); } this.track('item', 1, it); return it; }
+  give(it, quiet) { const S = this.S, N = this.isle; it.n = 1; if (N && !N.gearFits()) { N.spill({}, { gear: [it] }); N.fullSay(true); } else S.inv.push(it); if (it.r >= 3) S.st.epic = (S.st.epic || 0) + 1; if (!quiet) { this.ui.item(it); this.sfx(it.r >= 3 ? 'rare' : 'item'); } if (it.q) { (S.uq ||= {})[it.q] = (S.uq[it.q] || 0) + 1; this.found?.('uniq', it.q); this.save?.(); } this.track('item', 1, it); return it; }
 
   // The piece of gear that only this chief, guardian or king has. The first time it is sure to fall.
   relic(by, x, z, lv, p = 0.35) { const S = this.S, id = uniqOf(by); if (!id || (S.uq?.[id] && Math.random() > p)) return; this.drop(x, z, { item: rollUniq(id, lv, [HEROES[S.hero].weapon, ...this.classes()]) }); this.sfx('rare', { x, z }); }

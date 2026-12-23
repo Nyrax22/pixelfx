@@ -111,11 +111,11 @@ Object.assign(Isle.prototype, {
     const g = this.g, L = g.hero; if (!this.planes?.length) return; this.planes = this.planes.filter((q) => {
       q.t += dt; const u = q.t / 2.5, s = (0.5 - u) * 44, y = L.y + 2.7 + Math.abs(s) * 0.34 + Math.sin(q.t * 3) * 0.15; q.x = L.x + Math.sin(q.a) * s + Math.cos(q.a) * 0.6; q.z = L.z + Math.cos(q.a) * s * 0.8 - 0.6; q.m.position.set(q.x, y, q.z); q.m.rotation.set(s > 0 ? 0.24 : -0.3, q.a + Math.PI, Math.sin(q.t * 4) * 0.25, 'YXZ'); q.m.scale.setScalar(1.15);
       if (R() < dt * 26) g.parts.add({ x: q.x, y, z: q.z, life: 0.5, size: 0.3, size1: 0.05, f: F.dot, color: 0xfff6dc, a: 0.7, add: 0.4 }); if (Math.abs(s) < 9) { const v = g.tv.set(q.x, y + 0.9, q.z), o = g.over.tmp; g.e.project(v, o); if (!o.behind) g.over.text(t(HEROES[q.id].name), o.x, o.y, 14 * sc, 0xfff6dc); }
-      if (!q.done && s < 1.2) { q.done = 1; g.sfx('pluck', L, 0.8); for (const r in q.bag) this.pop(r, q.bag[r], q.x, L.y, q.z, null, 2.2); if (q.gold) g.coins(q.x, y - 0.4, q.z, q.gold); this.sv.nmail = (this.sv.nmail || 0) + 1; } if (u < 1) return true; g.unmesh(q.m); return false;
+      if (!q.done && s < 1.2) { q.done = 1; g.sfx('pluck', L, 0.8); if (this.deliver(q.bag)) g.toast([`${HEROES[q.id].name[0]}의 소포 일부를 상자에 넣었습니다.`, `Part of ${HEROES[q.id].name[1]}'s parcel went into a chest.`], 'chest'); for (const r in q.bag) this.pop(r, q.bag[r], q.x, L.y, q.z, null, 2.2); if (q.gold) g.coins(q.x, y - 0.4, q.z, q.gold); this.sv.nmail = (this.sv.nmail || 0) + 1; } if (u < 1) return true; g.unmesh(q.m); return false;
     });
   },
   // Everything still in the air counts at once.
-  postNow() { const g = this.g; for (const q of this.planes || []) { if (!q.done) { for (const r in q.bag) this.take(r, q.bag[r], r in FOOD, true); if (q.gold) this.S.gold += q.gold; } g.unmesh(q.m); } this.planes = []; },
+  postNow() { const g = this.g; for (const q of this.planes || []) { if (!q.done) { this.deliver(q.bag); for (const r in q.bag) this.take(r, q.bag[r], r in FOOD, true); if (q.gold) this.S.gold += q.gold; } g.unmesh(q.m); } this.planes = []; },
 
   /* ---------- alone in the dark ---------- */
   // Nightfall: who of those out there will be attacked, and when.
