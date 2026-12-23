@@ -1,18 +1,16 @@
-// Blocks on the island: laying and taking them, what happens to the land under them, what foes do to them and what some
-// of them do to whoever steps on them.
+// Blocks on the island: laying and taking them, what happens to the land under them and what foes do to them.
 import { Isle } from './isle.js';
 import { MATS, SH } from '../data/blocks.js';
 import { Voxels, TOPY, SN, DX, DZ, TALL, keyOf, xOf, yOf, zOf, matOf, shapeOf } from './voxel.js';
 import { BlockView } from './blockmesh.js';
 import { CU } from './mesh.js';
 import { obbDist } from '../world/props.js';
-import { blast } from './gimmicks.js';
 import { TINT } from '../gfx/blocks.js';
 import { F } from '../gfx/fx.js';
 import { josa } from '../core/i18n.js';
 import { TAU } from '../core/math.js';
 
-const R = Math.random, SOUND = { nature: 'dig', wood: 'place', stone: 'thud', roof: 'thud', paper: 'page', light: 'ting', metal: 'clank', sweet: 'plop', fun: 'boing' }, BREAK = { nature: 'crumble', stone: 'crumble', roof: 'crumble', metal: 'clank', light: 'shatter' };
+const R = Math.random, SOUND = { nature: 'dig', wood: 'place', stone: 'thud', brick: 'thud', roof: 'thud', cloth: 'page', light: 'ting', metal: 'clank' }, BREAK = { nature: 'crumble', stone: 'crumble', brick: 'crumble', roof: 'crumble', metal: 'clank', light: 'shatter' };
 const lampKey = (x, z) => (z >> 1) * 4096 + (x >> 1), hexOf = (g) => { const m = Math.max(g[0], g[1], g[2]), q = (v) => Math.round((v / m) * 255); return (q(g[0]) << 16) | (q(g[1]) << 8) | q(g[2]); };
 
 Object.assign(Isle.prototype, {
@@ -64,7 +62,7 @@ Object.assign(Isle.prototype, {
   // A block as something that can be struck, for whoever tears at it.
   brick(k) { const V = this.V, c = V.m.get(k); return c ? { gone: false, hurt: (d, e) => this.hurtBlock(k, d * (e?.boss ? 5 : 1), e) } : null; },
   hurtBlock(k, d, src) {
-    const g = this.g, V = this.V, c = V.m.get(k); if (!c) return; const M = matOf(c), x = xOf(k), y = yOf(k), z = zOf(k), max = this.brickMax(M), was = V.hp.get(k) ?? M.hp, hp = was - (d / max) * M.hp, at = { x: x * 2 + 1, z: z * 2 + 1 }; if (M.fx === 'boom') { this.fuse_(x, y, z); return; } this.chips(x, y, z, M, 5); if (hp > 0) { V.hp.set(k, hp); const st = (v) => (v < M.hp * 0.34 ? 3 : v < M.hp * 0.67 ? 2 : v < M.hp ? 1 : 0); if (st(hp) !== st(was)) this.level.bv.touch(x, z, 0); g.sfx(M.g === 'stone' || M.g === 'metal' ? 'mine' : 'chop', at, 0.5); if (src && src !== g.hero && (this.wallT || 0) < g.S.time) { this.wallT = g.S.time + 20; g.toast(['몬스터가 집을 부수고 있습니다!', 'Monsters are tearing at your building!'], 'home'); } return; }
+    const g = this.g, V = this.V, c = V.m.get(k); if (!c) return; const M = matOf(c), x = xOf(k), y = yOf(k), z = zOf(k), max = this.brickMax(M), was = V.hp.get(k) ?? M.hp, hp = was - (d / max) * M.hp, at = { x: x * 2 + 1, z: z * 2 + 1 }; this.chips(x, y, z, M, 5); if (hp > 0) { V.hp.set(k, hp); const st = (v) => (v < M.hp * 0.34 ? 3 : v < M.hp * 0.67 ? 2 : v < M.hp ? 1 : 0); if (st(hp) !== st(was)) this.level.bv.touch(x, z, 0); g.sfx(/stone|brick|metal|roof/.test(M.g) ? 'mine' : 'chop', at, 0.5); if (src && src !== g.hero && (this.wallT || 0) < g.S.time) { this.wallT = g.S.time + 20; g.toast(['몬스터가 집을 부수고 있습니다!', 'Monsters are tearing at your building!'], 'home'); } return; }
     this.smash(k, src !== g.hero);
   },
   // A block breaks. What foes break stands again at dawn.
@@ -73,8 +71,6 @@ Object.assign(Isle.prototype, {
   // Shots that end on a block.
   shotBlock(s) { if (s.team === 'hero' || !s.src) return; this.hurtBlock(s.hitB, (s.src.atk || 8) * 0.5, s.src); },
   // An explosion: what is near enough breaks. foe: it stands again at dawn; otherwise the pieces lie about.
-  blastBlocks(x, y, z, r, foe) { const V = this.V; if (!V?.some(x, z, r)) return; const l = []; for (let c = -1; c <= TOPY; c++) for (let b = (z - r) >> 1; b <= (z + r) >> 1; b++) for (let a = (x - r) >> 1; a <= (x + r) >> 1; a++) if (V.at(a, c, b)) { const d = Math.hypot(a * 2 + 1 - x, c * 2 + 1 - y - 0.6, b * 2 + 1 - z); if (d < r) l.push([keyOf(a, c, b), d]); } for (const [k, d] of l) { const c = V.m.get(k); if (!c) continue; const M = matOf(c); if (M.fx === 'boom') { this.fuse_(xOf(k), yOf(k), zOf(k), 0.15 + R() * 0.25); continue; } if (M.hp > 250 && d > r * 0.45) continue; this.smash(k, foe); if (!foe && R() < 0.8) this.pop('b_' + M.id, 1, xOf(k) * 2 + 1, Math.max(0, yOf(k) * 2), zOf(k) * 2 + 1); } },
-  // A firework crate: the fuse burns, then it bursts and sets off the next.
-  fuse_(x, y, z, t = 1.1) { const g = this.g, I = this, k = keyOf(x, y, z), S = (this.fuses ||= new Set()); if (S.has(k)) return; S.add(k); g.sfx('fuse', { x: x * 2 + 1, z: z * 2 + 1 }); g.run_((function* () { for (let q = t; q > 0; q -= g.dt) { if (R() < 0.5) g.parts.add({ x: x * 2 + 1, y: y * 2 + 2.1, z: z * 2 + 1, vx: (R() - 0.5) * 3, vz: (R() - 0.5) * 3, vy: 2 + R() * 2, life: 0.3, size: 0.3, f: F.spark6, color: 0xffd27a, add: 1 }); yield; } S.delete(k); if (I.V?.m.has(k)) { I.V.put(x, y, z, 0); blast(g, x * 2 + 1, z * 2 + 1, 3.9, y * 2 + 0.6); } })()); },
+  blastBlocks(x, y, z, r, foe) { const V = this.V; if (!V?.some(x, z, r)) return; const l = []; for (let c = -1; c <= TOPY; c++) for (let b = (z - r) >> 1; b <= (z + r) >> 1; b++) for (let a = (x - r) >> 1; a <= (x + r) >> 1; a++) if (V.at(a, c, b)) { const d = Math.hypot(a * 2 + 1 - x, c * 2 + 1 - y - 0.6, b * 2 + 1 - z); if (d < r) l.push([keyOf(a, c, b), d]); } for (const [k, d] of l) { const c = V.m.get(k); if (!c) continue; const M = matOf(c); if (M.hp > 250 && d > r * 0.45) continue; this.smash(k, foe); if (!foe && R() < 0.8) this.pop('b_' + M.id, 1, xOf(k) * 2 + 1, Math.max(0, yOf(k) * 2), zOf(k) * 2 + 1); } },
 });
 void MATS; void DX; void DZ;
