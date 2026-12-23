@@ -64,10 +64,13 @@ function scene(L,n,x,y,z){
  if(gd<best){best=gd;bp=gp}
  hitP=bp;return best;
 }
-// PRIO: materials that must survive downsampling (eyes, teeth ...)
+// what bare metal mirrors, by how far the surface looks up: a lamp above, a dark horizon, a weak glow from the floor
+const ENV=[[-1,.44],[-.62,.58],[-.3,.46],[-.06,.66],[.14,.76],[.38,.86],[.6,1.04],[.8,.98],[1.01,.84]];
+const env=y=>{let i=1;while(i<ENV.length-1&&y>ENV[i][0])i++;const a=ENV[i-1],b=ENV[i],t=clamp((y-a[0])/(b[0]-a[0]),0,1);return a[1]+(b[1]-a[1])*t};
+// PRIO: materials that must survive downsampling (eyes, teeth ...). met: numbers of the materials that are bare metal. grad: how much a flat face brightens towards its top
 function render(model,o){
  const W=o.w,H=o.h,ox=o.ox,oy=o.oy,S=o.S||3,sc=o.sc||2,prio=o.prio||{},P=model.p,cov=o.cov||.42;
- const mat=new Uint8Array(W*H),nx=new Float32Array(W*H),ny=new Float32Array(W*H),ao=new Float32Array(W*H),zz=new Float32Array(W*H).fill(-1e9);
+ const met=o.met,grad=o.grad||0,gv=new Float32Array(W*H),mat=new Uint8Array(W*H),nx=new Float32Array(W*H),ny=new Float32Array(W*H),ao=new Float32Array(W*H),zz=new Float32Array(W*H).fill(-1e9);
  const L=new Array(P.length),K=[-.22,.86,.46];
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
   const px=(i+.5-ox)/sc,py=(oy-(j+.5))/sc,mg=.75/sc;let n=0,z1=-1e9,z0=1e9;
@@ -84,18 +87,18 @@ function render(model,o){
    if(pr.mf){if(pr.t===0){const ax=x-pr.a[0],ay=y-pr.a[1],az=z-pr.a[2];m=pr.mf(clamp((ax*pr.o[0]+ay*pr.o[1]+az*pr.o[2])*pr.il2,0,1),x,y,z,gx,gy,gz)}
     else{const ax=x-pr.o[0],ay=y-pr.o[1],az=z-pr.o[2],M=pr.M;m=pr.mf(M[0]*ax+M[3]*ay+M[6]*az,M[1]*ax+M[4]*ay+M[7]*az,M[2]*ax+M[5]*ay+M[8]*az,x,y,z)}}
    let oc=0;for(const [h,w] of [[.35,.5],[.8,.32],[1.6,.2],[3,.1]]){const d=scene(L,n,x+gx*h,y+gy*h,z+gz*h);oc+=max(0,h-d)*w}
-   vote[m]=(vote[m]||0)+(prio[m]||1);ss.push([m,gx,gy,gz,clamp(1-oc*.9,0,1),z]);
+   vote[m]=(vote[m]||0)+(prio[m]||1);ss.push([m,gx,gy,gz,clamp(1-oc*.9,0,1),z,grad&&pr.t===2?clamp((y-pr.o[1])/(abs(pr.M[3])*pr.hx+abs(pr.M[4])*pr.hy+abs(pr.M[5])*pr.hz),-1,1):0]);
   }
   if(hits<S*S*cov){// keep tiny high-priority details
    continue}
   let bm=0,bv=0;for(const k in vote)if(vote[k]>bv){bv=vote[k];bm=+k}
-  let sx=0,sy=0,sz=0,sa=0,sd=0,c=0;for(const s of ss)if(s[0]===bm){sx+=s[1];sy+=s[2];sz+=s[3];sa+=s[4];sd+=s[5];c++}
-  const l=sqrt(sx*sx+sy*sy+sz*sz)||1,k=j*W+i;mat[k]=bm;nx[k]=sx/l;ny[k]=sy/l;ao[k]=sa/c;zz[k]=sd/c;
+  let sx=0,sy=0,sz=0,sa=0,sd=0,sg=0,c=0;for(const s of ss)if(s[0]===bm){sx+=s[1];sy+=s[2];sz+=s[3];sa+=s[4];sd+=s[5];sg+=s[6];c++}
+  const l=sqrt(sx*sx+sy*sy+sz*sz)||1,k=j*W+i;mat[k]=bm;nx[k]=sx/l;ny[k]=sy/l;ao[k]=sa/c;zz[k]=sd/c;gv[k]=sg/c;
  }
  // shade: soft top light, cavity darkening, crisp inner lines at depth jumps
  const sh=new Uint8Array(W*H),thr=o.thr||.85;
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i;if(!mat[k])continue;
-  const X=nx[k],Y=ny[k],Z=sqrt(max(0,1-X*X-Y*Y));let v=.56+.44*max(0,X*K[0]+Y*K[1]+Z*K[2]);v*=.5+.5*ao[k];
+  const X=nx[k],Y=ny[k],Z=sqrt(max(0,1-X*X-Y*Y));const mt=met&&met.has(mat[k]);let v=mt?env(Y-X*.12):.56+.44*max(0,X*K[0]+Y*K[1]+Z*K[2]);if(grad)v+=grad*gv[k]*Z;v*=mt?.62+.38*ao[k]:.5+.5*ao[k];
   let e=0;const z=zz[k];
   if(i>0&&mat[k-1]&&zz[k-1]>z+thr)e=1;if(i<W-1&&mat[k+1]&&zz[k+1]>z+thr)e=1;if(j>0&&mat[k-W]&&zz[k-W]>z+thr)e=1.25;if(j<H-1&&mat[k+W]&&zz[k+W]>z+thr)e=max(e,.6);
   v*=1-.24*e;
@@ -113,8 +116,10 @@ function crop(f){let x0=1e9,y0=1e9,x1=-1,y1=-1;for(let j=0;j<f.H;j++)for(let i=0
  return{w,h,ox:f.ox-x0,oy:f.oy-y0,a,n}}
 // colour ramp per material: darker steps drift cool, lighter steps drift warm
 const MUL=[.36,.48,.6,.72,.85,.98,1.1,1.24];
-function ramp(hex){const c=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)],o=[];
- for(const m of MUL){const q=c.map(v=>v*m),d=max(0,1-m)*.22,l=max(0,m-1)*.35;o.push([q[0]*(1-d)+16*d,q[1]*(1-d)+14*d,q[2]*(1-d)+40*d].map((v,i)=>clamp(Math.round(v*(1-l)+[255,242,212][i]*l),0,255)))}return o}
+const MET=[.24,.37,.52,.7,.86,1.02,1.34,1.8];// bare metal: deeper shadows, a hard cold shine
+function ramp(hex){const mt=hex[0]==='^';hex=hex.replace(/^[*^!]+/,'');const c=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)],o=[];
+ if(mt){const w=c[0]>c[2]+40?[255,238,190]:[236,244,255];for(const m of MET){const l=max(0,m-1)*.5,d=max(0,1-m)*.2;o.push(c.map((v,i)=>clamp(Math.round((v*m*(1-d)+[14,18,34][i]*d)*(1-l)+w[i]*l),0,255)))}}
+ else for(const m of MUL){const q=c.map(v=>v*m),d=max(0,1-m)*.22,l=max(0,m-1)*.35;o.push([q[0]*(1-d)+16*d,q[1]*(1-d)+14*d,q[2]*(1-d)+40*d].map((v,i)=>clamp(Math.round(v*(1-l)+[255,242,212][i]*l),0,255)))}return o}
 // ---- preview ----
 const zlib=require('zlib'),fs=require('fs');
 const CT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^c>>>1:c>>>1;t[n]=c>>>0}return t})();

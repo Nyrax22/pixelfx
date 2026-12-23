@@ -19,9 +19,10 @@ const SPB=new Uint8Array(ART.total*2);
 (function(){const s=atob(ART.b),u=new Uint8Array(s.length+4);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);inflate(u,SPB);ART.b=null})();
 // frame table: offset into the blob for every frame
 const GR=ART.groups;{let o=0;for(const g in GR){const q=GR[g];q.F=q.fr.split('|').map(s=>{const v=s.split(' ').map(Number),f={w:v[0],h:v[1],ox:v[2],oy:v[3],e:v.slice(4),o};o+=v[0]*v[1];return f})}}
-const hex=h=>{h=h.replace('*','');return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]};
-const RM=[.36,.48,.6,.72,.85,.98,1.1,1.24];
-function ramp(h){const c=hex(h),o=[];for(const m of RM){const d=Math.max(0,1-m)*.22,l=Math.max(0,m-1)*.35;for(let i=0;i<3;i++)o.push(clamp(Math.round((c[i]*m*(1-d)+[16,14,40][i]*d)*(1-l)+[255,242,212][i]*l),0,255))}return o}
+const hex=h=>{h=h.replace(/^[*^]/,'');return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]};
+const RM=[.36,.48,.6,.72,.85,.98,1.1,1.24],RMM=[.24,.37,.52,.7,.86,1.02,1.34,1.8];
+// ^ in front of a colour: bare metal, with deeper shadows and a hard cold shine
+function ramp(h){const c=hex(h),o=[];if(h[0]==='^'){const w=c[0]>c[2]+40?[255,238,190]:[236,244,255];for(const m of RMM){const l=Math.max(0,m-1)*.5,d=Math.max(0,1-m)*.2;for(let i=0;i<3;i++)o.push(clamp(Math.round((c[i]*m*(1-d)+[14,18,34][i]*d)*(1-l)+w[i]*l),0,255))}return o}for(const m of RM){const d=Math.max(0,1-m)*.22,l=Math.max(0,m-1)*.35;for(let i=0;i<3;i++)o.push(clamp(Math.round((c[i]*m*(1-d)+[16,14,40][i]*d)*(1-l)+[255,242,212][i]*l),0,255))}return o}
 const LE=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
 // pack one group: positions are shared by the colour, normal and glow sheets
 function layout(q){if(q.W)return;let x=0,y=0,rh=0;const W=q.W=Math.min(1024,Math.max(256,Math.ceil(Math.sqrt(q.F.reduce((s,f)=>s+(f.w+1)*(f.h+1),0))*1.15)));for(const f of q.F){if(x+f.w>W){x=0;y+=rh+1;rh=0}f.x=x;f.y=y;x+=f.w+1;rh=Math.max(rh,f.h)}q.H=y+rh+1}

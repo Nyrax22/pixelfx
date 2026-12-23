@@ -21,15 +21,25 @@ function key(s,x,y,c=WHT2,on=1){const w=Math.max(11,tw7(s)+6);x=Math.round(x);y=
 // ---- the baked pictures in menus: outlined so dark guns stay readable, or only their shape ----
 const PICS=new Map();
 function picC(n,m){const k=n+'|'+m;let c=PICS.get(k);if(c)return c;const f=pf(n),w=f.w+2,h=f.h+2,s=mk(w,h),q=s.getContext('2d');c=mk(w,h);const g=c.getContext('2d');
- q.drawImage(PAT.A[0],f.x,f.y,f.w,f.h,1,1,f.w,f.h);q.globalCompositeOperation='source-in';q.fillStyle=m===1?'#565c68':m===2?'#fff':'#0a0b0d';q.fillRect(0,0,w,h);
- if(m!==1){for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(s,a,b);g.drawImage(PAT.A[0],f.x,f.y,f.w,f.h,1,1,f.w,f.h)}else g.drawImage(s,0,0);
+ q.drawImage(PAT.A[0],f.x,f.y,f.w,f.h,1,1,f.w,f.h);q.globalCompositeOperation='source-in';q.fillStyle=m===1?'#565c68':m===2?'#fff':m===3?'#000':'#0a0b0d';q.fillRect(0,0,w,h);
+ if(m!==1&&m!==3){for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(s,a,b);g.drawImage(PAT.A[0],f.x,f.y,f.w,f.h,1,1,f.w,f.h)}else g.drawImage(s,0,0);
  PICS.set(k,c);return c}
 function pic(n,cx,cy,k=1,m=0,a=1){const c=picC(n,m),w=Math.round(c.width*k),h=Math.round(c.height*k),q=bx.globalAlpha;if(a<1)bx.globalAlpha=q*a;bx.drawImage(c,Math.round(cx-w/2),Math.round(cy-h/2),w,h);if(a<1)bx.globalAlpha=q;return w}
 // the largest baked size of a picture that fits into w x h, its dark outline included, and that picture in the middle of its frame, m clear of the edge
 const fitN=(n,w,h)=>{let r=n;for(let i=0;i<13;i++){const f=pf(i?n+i:n);if(!f)break;r=i?n+i:n;if(f.w+2<=w&&f.h+2<=h)break}return r};
-const picIn=(n,x,y,w,h,m=3,o=0,a=1)=>pic(fitN(n,w-m*2,h-m*2),x+w/2,y+h/2,1,o,a);
+const picIn=(n,x,y,w,h,m=3,o=0,a=1)=>{const q=fitN(n,w-m*2,h-m*2);if(!o){const c=picC(q,3),X=Math.round(x+w/2-c.width/2),Y=Math.round(y+h/2-c.height/2),r=Math.round(x+w)-1,b=Math.round(y+h)-1,g=bx.globalAlpha;bx.globalAlpha=g*a*.38;for(const e of h>30?[3,2]:[2]){const W=Math.min(c.width,r-X-e+1),H=Math.min(c.height,b-Y-e);if(W>0&&H>0)bx.drawImage(c,0,0,W,H,X+e-1,Y+e,W,H)}bx.globalAlpha=g}return pic(q,x+w/2,y+h/2,1,o,a)};
 // a lit tray behind a picture
-function tray(x,y,w,h,c='#4a515d',d='#2a2f37'){x=Math.round(x);y=Math.round(y);R(x,y,w,h,'#08090b');for(let i=0;i<h-2;i+=2)R(x+1,y+1+i,w-2,Math.min(2,h-2-i),mixC(c,d,i/(h-2)));R(x+1,y+1,w-2,1,'rgba(255,255,255,.18)')}
+// (a lamp hangs over it): scratched tin with rivets, planks for the brown ones, sacking for the green ones. Painted once per size
+const TRY=new Map();
+function tray(x,y,w,h,c='#4a515d',d='#2a2f37'){x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);const k=w+'|'+h+c+d;let q=TRY.get(k);if(!q){if(TRY.size>90)TRY.clear();TRY.set(k,q=trayC(w,h,c,d))}bx.drawImage(q,x,y)}
+function trayC(w,h,c,d){const q=mk(w,h),g=q.getContext('2d'),im=g.createImageData(w,h),D=im.data,A=hex(c),B=hex(d),wood=A[0]>A[2]+16,sack=!wood&&A[1]>A[0]+10,ph=h>44?11:h>26?9:7,sd=w*7+h*13;
+ for(let Y=0;Y<h;Y++)for(let X=0;X<w;X++){const i=(Y*w+X)*4,e=Math.min(X,Y,w-1-X,h-1-Y);D[i+3]=255;if(!e){D[i]=8;D[i+1]=9;D[i+2]=11;continue}
+  const u=(X-w/2)/(w*.6),v=(Y+h*.1)/(h*1.12),t=clamp(1.06-Math.sqrt(u*u*.8+v*v),0,1);let m=1;
+  if(wood){const p=Math.floor((Y+3)/ph),r=(Y+3)%ph;m=.8+nn(NHH,X+p*61+sd,(Y+p*29)*2)*.42;if(!r)m*=.45;else if(r===1)m*=1.16;const s=(p*47+sd)%(w-8)+4;if(Math.abs(X-s)<1&&r)m*=.6}
+  else if(sack)m=.84+((X+Y)&1)*.07+(Y&1)*.05+(nn(NC,X*3+sd,Y*3)-.5)*.42;
+  else{m=.86+(nn(NHH,X*2+sd,Y*5)-.5)*.3+(nn(NC,X*4,Y*4+sd)-.5)*.3;const s=nn(NVV,(X*2+Y*3+sd)&255,Y*2);if(s>.88)m*=1.18}
+  if(e===1)m*=Y===1?1.5:Y===h-2?.55:.8;const f=.34+.98*t;for(let j=0;j<3;j++)D[i+j]=clamp((B[j]+(A[j]-B[j])*Math.min(1,t*1.5))*m*f*[1.12,1.0,.84][j],0,255)}
+ g.putImageData(im,0,0);if(!wood&&!sack&&w>30&&h>17)for(const [X,Y] of [[3,3],[w-5,3],[3,h-5],[w-5,h-5]]){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(X,Y,2,2);g.fillStyle='rgba(220,226,235,.4)';g.fillRect(X,Y,1,1)}return q}
 const MXC=new Map();
 function mixC(a,b,t){t=Math.round(t*16)/16;const k=a+b+t;let v=MXC.get(k);if(v)return v;const p=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16)),A=p(a),B=p(b);v='rgb('+A.map((q,i)=>Math.round(q+(B[i]-q)*t)).join()+')';MXC.set(k,v);return v}
 // rounded boxes and discs made of whole pixels

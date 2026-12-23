@@ -1,12 +1,13 @@
 'use strict';
 const H=require('./human.js'),{RX,RY,RZ,Fr,Model,noise3,clamp}=H;const {sin,cos,PI,max,min,abs}=Math;
-const {ground}=require('./zed.js'),GUN=require('./guns.js');
+const {ground}=require('./zed.js'),GUN=require('./guns.js'),kit=require('./kit.js');
 // each prop builds with its own palette; a colour starting with * glows in the dark
 const PROPS={};
 function def(name,fn,o={}){PROPS[name]={fn,...o}}
 function make(name){
- const d=PROPS[name],m=new Model(),pal=[],C=c=>{let i=pal.indexOf(c);if(i<0){pal.push(c);i=pal.length-1;if(i>30)throw new Error('palette '+name)}return i+1};
- const f=new Fr([0,0,0],RX(d.pitch==null?10:d.pitch)).sub(0,0,0,RY(-(d.yaw||0)));
+ const d=PROPS[name],m=new Model(),pal=[],met=new Set(),prio={},C=c=>{const hi=c.includes('!');if(hi)c=c.replace('!','');let i=pal.indexOf(c);if(i<0){pal.push(c);i=pal.length-1;if(i>30)throw new Error('palette '+name);if(c[0]==='^')met.add(i+1)}if(hi)prio[i+1]=2.4;return i+1};
+ const f=new Fr([0,0,0],RX(d.pitch==null?10:d.pitch)).sub(0,0,0,RY(-(d.yaw||0)),RZ(d.nice?d.rot||0:0));
+ if(d.nice){m.group(0);d.fn(kit(m,f,C));return{m,pal,met,prio}}// items: built from kit.js, with bare metal and small things that must not get lost
  const rc=c=>typeof c==='function'?(...a)=>C(c(...a)):C(c);
  const api={m,f,C,G:(k=0)=>m.group(k),
   BX:(x0,x1,y0,y1,z0,z1,c,r=.2,o)=>m.box(f,[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],[(x1-x0)/2,(y1-y0)/2,(z1-z0)/2],r,rc(c),o),
@@ -104,70 +105,21 @@ def('barr',({B,G})=>{const w=wood('#6d5036','#7d5e42','#58402a');B(0,24,-1,13.6,
 def('plank',({B})=>{B(0,0,-1,13.6,1.7,.6,wood('#6d5036','#7d5e42','#58402a'),.25,RZ(3))},{pitch:6});
 def('plank2',({B})=>{B(0,0,-1,13.6,1.7,.6,wood('#64492f','#74563b','#503925'),.25,RZ(-6))},{pitch:6});
 // ---------------- pickups and icons ----------------
-def('i_cash',({B,BX,G})=>{B(0,1.3,0,3.8,1.1,2,(x,y,z)=>abs(x)<.9?'#d8cfae':abs(z)<.7&&abs(x)<2.2?'#7fa674':'#557f4f',.15,RY(-14))},{pitch:34});
-def('i_coin',({CY,G})=>{CY(0,1.9,0,1.9,.42,'#d1a03a',.15,{rot:RX(90)});G();CY(0,1.9,.3,1.2,.3,'#e8c45e',.1,{rot:RX(90)})},{pitch:4,yaw:20});
-def('i_med',({BX,G,CP})=>{BX(-3.8,3.8,0,5,-1.8,1.8,'#d3cdbd',.7);G();BX(-.65,.65,1,4,1.6,2,'#2f9a52',.05);BX(-1.6,1.6,1.9,3.1,1.6,2,'#2f9a52',.05);CP([-1.4,5.2,0],[1.4,5.2,0],.42,.42,'#8a8478');BX(-3.9,3.9,3.5,3.8,-1.85,1.85,'#a8a294',.05)},{pitch:14,yaw:14});
-def('i_ammo',({BX,G,CY})=>{BX(-3.4,3.4,0,3.6,-1.8,1.8,mil,.3);G();for(let i=0;i<5;i++)CY(-2.4+i*1.2,4.2,0,.48,1.1,'#c0923a',.3);BX(-2.2,2.2,1,2.4,1.7,2,'#b9a45c',.05)},{pitch:14,yaw:14});
-// a burning torch: most of it is flame, so nobody takes it for a grenade
-def('i_torch',({CP,G,CY,SP,TO})=>{G();CP([-1.6,0,0],[.2,6.2,0],.62,.78,(t,x,y,z)=>noise3(x*2,y*.5,z*2)>.6?'#5a3b22':'#7d5431');G(.2);CY(.5,7.0,0,1.35,1.3,'#c9b489',.4,{rot:RZ(-16)});TO(.4,6.3,0,1.3,.3,'#8a7448',{rot:RZ(-16)});TO(.7,7.6,0,1.35,.3,'#5b2c16',{rot:RZ(-16)});
- G(.7);SP(1.1,10.4,0,2.9,3.2,1.6,'*#ff5a14');CP([1.0,11.4,0],[-.3,16.4,0],2.1,.25,'*#ff5a14');CP([2.4,10.6,0],[3.8,14.4,0],1.4,.2,'*#ff5a14');CP([-.8,10,0],[-2.3,13.2,0],1.2,.2,'*#ff5a14');G(.5);SP(1.1,10.0,1.4,2.0,2.4,1.0,'*#ffa51f');CP([1.0,11,1.5],[.5,14.2,1.2],1.4,.2,'*#ffa51f');G(.4);SP(1.0,9.4,2.3,1.15,1.5,.7,'*#fff2a6');CP([1,10,2.3],[.9,12,2.1],.8,.15,'*#fff2a6')},{pitch:4});
-def('i_vest',({G,B,BX,SP})=>{G(.8);BX(-3.6,3.6,0,6,-1.4,1.4,'#4a4d44',1);for(const s of [1,-1])BX(s>0?1.5:-3.4,s>0?3.4:-1.5,5,9,-1.1,1,'#4a4d44',.8);G();for(const x of [-2.4,0,2.4])BX(x-1,x+1,.8,3.2,1,2,'#3a3d35',.3);BX(-2.6,2.6,4.3,5.2,1.1,1.6,'#6a6d5c',.2)},{pitch:8,yaw:12});
-def('i_sil',({CX,CP,G,BX,CY})=>{const r={rot:RZ(90)};CY(.3,2.4,0,1.5,3.5,'#34373d',.35,r);G();for(const x of [-2.1,-.5,1.1,2.7])CY(x,2.4,0,1.62,.22,'#4c5058',.1,r);G();CY(-4.1,2.4,0,1.05,.7,'#a9aeb6',.1,r);CY(-4.5,2.4,0,1.2,.16,'#7d828b',.05,r);G();CY(3.95,2.4,0,1.1,.2,'#101114',.05,r)},{pitch:10});
-def('i_mod',({CX,CP,G,BX,CY})=>{CP([-3.6,2.4,0],[1.8,2.4,0],1.5,1.5,'#b9862f');G(.2);CP([1.8,2.4,0],[4.2,2.4,0],1.42,.35,'#a8552c');G();CY(-4,2.4,0,1.75,.4,'#8a6424',.15,{rot:RZ(90)})},{pitch:10});
-def('i_perk',({G,CP,CY,B})=>{G();B(-2,1.5,-1.1,1.15,2.3,.25,'#b8362c',.05,RZ(-16));B(2,1.5,-1.1,1.15,2.3,.25,'#b8362c',.05,RZ(16));G();CY(0,6.2,-.8,4.1,.4,'#2f66b4',.25,{rot:RX(90)});G();CY(0,6.2,-.6,3.3,.4,'#dfe6ee',.2,{rot:RX(90)});G(.45);for(let i=0;i<5;i++){const a=PI/2+i*2*PI/5;CP([0,6.2,.3],[cos(a)*4.3,6.2+sin(a)*4.3,.2],1.45,.3,'*#ffc22e')}},{pitch:4});// a medal: a gold star on a ribbon
-def('i_key',({TO,CP,G})=>{TO(-2.2,3,0,1.3,.45,'#c0963e',{rot:RX(90)});CP([-.9,3,0],[3.8,3,0],.42,.42,'#c0963e');CP([3.4,3,0],[3.4,1.6,0],.36,.36,'#c0963e');CP([2.2,3,0],[2.2,1.8,0],.36,.36,'#c0963e')},{pitch:8});
-// blood sample: a glass tube with something glowing in it. Also the pictures for the lab
-def('i_vial',({CY,G,TO})=>{CY(0,3.4,0,1.55,3.3,'#b7cfc6',.5);G(.1);CY(0,2.7,.25,1.5,2.3,'*#6fe03c',.4);CY(-.75,3.2,1.2,.28,2.4,'*#d8ffb8',.1);G();CY(0,7.0,0,1.75,.75,'#7a5a3c',.3);TO(0,6.1,0,1.65,.25,'#d9d2c0')},{pitch:6,yaw:10,rot:-12});
-def('i_shield',({B,G,CP,SP})=>{const sh=(W,h,z,c)=>{for(let i=0;i<11;i++){const v=i/10;B(0,5.4-v*h,z,W*Math.sqrt(Math.max(.03,1-Math.pow(v,2))),.4,.6,c,.15)}B(0,6.7,z,W,1.6,.6,c,.4)};sh(3.9,4.7,0,'#cfd9e6');G();sh(3.2,4,.5,'#2f6cc4');G(.2);SP(0,5.3,1.5,1.3,1.3,.8,'*#8af04a');for(let i=0;i<8;i++){const a=i*Math.PI/4;CP([Math.cos(a)*1.2,5.3+Math.sin(a)*1.2,1.6],[Math.cos(a)*2.1,5.3+Math.sin(a)*2.1,1.6],.22,.36,'*#b4f878')}},{pitch:2,yaw:-10});
-def('i_mag',({BX,G,CY,CP})=>{BX(-1.7,1.7,0,6.2,-1.1,1.1,'#454b56',.35);G();for(let i=0;i<4;i++)BX(-1.8,1.8,.7+i*1.35,1.15+i*1.35,-1.2,1.2,'#2c3038',.1);for(const x of [-.75,.75])CP([x,6.3,0],[x,8.3,0],.62,.3,'#d09a3a');G(.3);CP([3.6,1.5,0],[3.6,6.4,0],.5,.5,'*#8ae0a0');CP([3.6,7.6,0],[2.4,5.7,0],.2,.62,'*#8ae0a0');CP([3.6,7.6,0],[4.8,5.7,0],.2,.62,'*#8ae0a0')},{pitch:6,yaw:12});
-def('i_bag',({B,BX,G,CP,CY,SP})=>{G(.5);B(0,3.2,0,3.4,3.1,1.8,'#6d5636',1.2);G();B(0,5.4,.3,3.3,1.2,1.9,'#836a44',.9);BX(-1.6,1.6,1.1,3.4,1.6,2.5,'#58452b',.5);for(const x of [-2,2])BX(x-.35,x+.35,1.2,6,1.7,2.3,'#4a3a25',.15);CP([-1,6.7,0],[1,6.7,0],.4,.4,'#4a3a25');G(.2);CY(3.4,1.1,1.6,1.1,.3,'#e8c45e',.1,{rot:null});CY(4.1,.6,2.6,1.1,.3,'#d1a03a',.1)},{pitch:12,yaw:14});
-def('i_life',({SP,CP,G,BX})=>{G(.9);SP(-1.55,5.6,0,1.95,1.95,1.2,'#c22a2a');SP(1.55,5.6,0,1.95,1.95,1.2,'#c22a2a');CP([-1.3,4.9,0],[0,1.2,0],1.75,.35,'#c22a2a');CP([1.3,4.9,0],[0,1.2,0],1.75,.35,'#c22a2a');G(.15);const L=[[-3.4,4.2],[-1.6,4.2],[-.7,6.2],[.5,2.4],[1.3,4.2],[3.4,4.2]];for(let i=0;i<5;i++)CP([L[i][0],L[i][1],1.6],[L[i+1][0],L[i+1][1],1.6],.32,.32,'*#fff0e0')},{pitch:2,yaw:-8});
+// worn things for the shop, the floor and the thumb buttons: see items.js
+require('./items.js')(def);
 for(const g of ['pistol','smg','magnum','shotgun','ar','rifle','flamer','lmg','launcher']){const k=g==='pistol'?1.42:1;PROPS['g_'+g]={gun:g,sc:2*k};PROPS['n_'+g]={gun:g,sc:1.56*k};PROPS['b_'+g]={gun:g,sc:4*k,w:230,h:120,oy:70}}// n_: a bit smaller, for the button on narrow phones. // b_: the big picture used in menus. The first gun is small, so its pictures are drawn closer
 // large versions of the pickups for the shop, the item buttons and the HUD
 for(const [n,s] of [['med',6],['ammo',6],['vest',5],['mod',6],['sil',6],['perk',6],['torch',4],['cash',5],['vial',5],['shield',5.4],['mag',5],['bag',5.4],['life',5.6]])PROPS['b_'+n]={...PROPS['i_'+n],sc:s,w:170,h:150,oy:130};PROPS.b_torch=null;
-// ---------------- the perks: one picture for each, big enough to tell them apart on a phone ----------------
-{const pk=(n,f,o)=>def('k_'+n,f,{sc:5.4,w:180,h:150,oy:132,pitch:5,...o}),up=(CP,x,y,z,c,k=1)=>{CP([x,y,z],[x,y+3.6*k,z],.62*k,.62*k,c);CP([x,y+5.2*k,z],[x-1.7*k,y+2.9*k,z],.24*k,.72*k,c);CP([x,y+5.2*k,z],[x+1.7*k,y+2.9*k,z],.24*k,.72*k,c)},
- shell=(o,x,y,z,k=1,q=0)=>{const {CP,CY,G}=o,s=Math.sin(q*PI/180),c=Math.cos(q*PI/180),P=(u,v)=>[x+(u*c+v*s)*k,y+(-u*s+v*c)*k,z],r={rot:RZ(-q)};G(.15);CP(P(0,.4),P(0,4.6),1.25*k,1.25*k,'#c8932f');CP(P(0,4.9),P(0,7.4),1.18*k,.3*k,'#b8562a');G();const b=P(0,-.9);CY(b[0],b[1],z,1.5*k,.35*k,'#8f6a24',.12,r)},
- // an arc that ends in a flat arrow head
- ring=(o,c,a0,a1,R,y,z,r=.5)=>{const n=12;for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/n,b=a0+(a1-a0)*(i+1)/n;o.CP([cos(a)*R,y+sin(a)*R,z],[cos(b)*R,y+sin(b)*R,z],r,r,c)}o.G();const e=a1,s=sin(e),q=cos(e),tip=[q*R-s*2.9,y+s*R+q*2.9,z];for(let i=-3;i<=3;i++){const w=i*.62;o.CP(tip,[q*(R+w),y+s*(R+w),z],.12,.42,c)}},
- shoe=(o,x,y,c1,c2)=>{const {BX,CP,G,B}=o;G(.7);CP([x-2.3,y+1.6,0],[x+2.7,y+1.35,0],1.35,1.05,c1);CP([x-2.2,y+1.6,0],[x-2.3,y+4.4,0],1.4,1.35,c1);CP([x-1.6,y+3,0],[x+1.4,y+1.7,0],1.3,1,c1);G();BX(x-3.7,x+3.9,y-.3,y+.75,-1.5,1.5,'#eef0f2',.45);G();for(let i=0;i<3;i++)B(x-.4+i*.85,y+3.05-i*.55,1.1,.18,.7,.5,'#ffffff',.05,RZ(-28));BX(x-3.75,x-.95,y+5.1,y+5.9,-1.5,1.5,c2,.35)};
- pk('dmg',o=>{shell(o,-1.6,1.7,0,1.15,0);o.G(.3);up(o.CP,4.1,2,0,'*#ff5a2a',1.15)});
- pk('rof',o=>{[[-1.6,8.2],[1.2,5],[-1.6,1.8]].forEach(([x,y])=>{shell(o,x,y,0,.62,90);o.G(.2);for(const d of [-.45,.45])o.CP([x-1.9,y+d,0],[x-5.2,y+d,0],.32,.08,'*#ffb83a')})});
- pk('rel',o=>{const {BX,G,CP}=o;BX(-1.6,1.6,1.4,7,-1.1,1.1,'#59616e',.35);G();for(let i=0;i<3;i++)BX(-1.7,1.7,2.2+i*1.5,2.7+i*1.5,-1.2,1.2,'#2c3038',.1);for(const x of [-.75,.75])CP([x,7.1,0],[x,8.9,0],.62,.3,'#d09a3a');G();ring(o,'*#7ae8a0',-PI*.2,PI*.6,5.3,5,.4,.5);G();ring(o,'*#7ae8a0',PI*.8,PI*1.6,5.3,5,.4,.5)});
- pk('mag',o=>{const {CY,G,CP}=o,r={rot:RX(90)};CY(0,5,0,4.9,1.2,'#4c535f',.4,r);G();CY(0,5,.5,3.9,1.1,'#343a44',.2,r);G();CY(0,5,1.1,1.1,.9,'#7d858f',.2,r);G(.1);for(let i=0;i<10;i++){const a=i*PI/5+.3;CP([cos(a)*2.1,5+sin(a)*2.1,1.5],[cos(a)*2.9,5+sin(a)*2.9,1.5],.62,.62,'#d8a03a');CP([cos(a)*2.9,5+sin(a)*2.9,1.5],[cos(a)*3.6,5+sin(a)*3.6,1.5],.55,.15,'#b8562a')}});
- pk('spd',o=>{shoe(o,1.6,2.6,'#e8542e','#ffd24a');o.G(.1);for(const [y,l] of [[7.4,3.2],[5.3,4.6],[3.2,3.4]])o.CP([-3.4,y,0],[-3.4-l,y,0],.42,.1,'*#bfe6ff')});
- pk('dj',o=>{shoe(o,-1.7,1.2,'#3f7fd0','#ffd24a');o.G(.2);for(const y of [3.2,6.6]){o.CP([5,y+2.6,0],[3.2,y+.6,0],.3,.62,'*#8af06a');o.CP([5,y+2.6,0],[6.8,y+.6,0],.3,.62,'*#8af06a')}});
- pk('ls',o=>{const {TO,G,BX,CP}=o;TO(0,5.4,0,4.4,.55,'#e8ecf0',{rot:RX(90)});G();for(let i=0;i<4;i++){const a=i*PI/2;CP([cos(a)*3.5,5.4+sin(a)*3.5,.2],[cos(a)*6,5.4+sin(a)*6,.2],.42,.42,'#e8ecf0')}G();BX(-.85,.85,3,7.8,-.3,1.1,'*#4ade6a',.2);BX(-2.4,2.4,4.55,6.25,-.3,1.1,'*#4ade6a',.2)});
- pk('greed',o=>{const {CY,G,CP}=o;for(let i=0;i<6;i++)CY(-2.4+(i%2?.18:-.12),.7+i*1.05,0,2.5,.42,i%2?'#e0b040':'#f2cc5c',.14);G();for(let i=0;i<3;i++)CY(2.9+(i%2?.15:0),.7+i*1.05,.9,2.3,.42,i%2?'#e0b040':'#f2cc5c',.14);G(.3);up(CP,3.4,5.2,.6,'*#7af08a',.95)},{pitch:22});
- pk('crit',o=>{const {CY,G,CP}=o,r={rot:RX(90)};[['#d83a30',5.3],['#f2efe6',4.1],['#d83a30',2.9],['#f2efe6',1.7]].forEach(([c,q],i)=>{CY(0,5.4,i*.3,q,.35,c,.08,r);G()});CY(0,5.4,1.3,.75,.3,'#17181c',.05,r);G(.15);CP([.2,5.6,1.8],[4.6,9.4,4],.3,.3,'#8a5f36');CP([4,8.9,3.7],[5.4,10.1,4.4],.75,.55,'*#ffc83a')});
- pk('pierce',o=>{const {B,G,CP}=o;for(const x of [-2.6,1.4]){B(x,5,0,.45,4.3,2.6,'#7f8a98',.15);G()}CP([-7,5,1.6],[-3.2,5,1.6],.15,.8,'*#ffae3a');CP([-3.2,5,1.6],[3,5,1.6],.8,.95,'*#ffc85a');G(.15);CP([2.8,5,1.6],[4.4,5,1.6],1.3,1.3,'#c8932f');CP([4.6,5,1.6],[7.4,5,1.6],1.24,.25,'#b8562a')},{yaw:16,pitch:8});
- pk('regen',o=>{const {SP,CP,G,BX}=o;G(.9);for(const s of [1,-1]){SP(s*1.75,6.4,0,2.2,2.2,1.3,'#3fc46a');CP([s*1.45,5.6,0],[0,1.4,0],1.95,.4,'#3fc46a')}G();BX(-.75,.75,3.3,7.7,1.6,2.7,'#f4fff4',.15);BX(-2.2,2.2,4.75,6.25,1.6,2.7,'#f4fff4',.15)},{pitch:2,yaw:-8});
-}
-// ---------------- what every gun eats: eight pictures that cannot be mixed up, each in the colours of its gun ----------------
-{const am=(n,f,o)=>def('b_am_'+n,f,{sc:5.4,w:180,h:150,oy:132,pitch:7,...o}),
- // a cartridge standing on (x,y): half width w, case length l, tip length t, tilted by q degrees
- rd=(o,x,y,z,w,l,t,tip,{q=0,c='#d6a03a',n=.22,rim='#8f6a24'}={})=>{const {CP,CY,G}=o,s=Math.sin(q*PI/180),k=Math.cos(q*PI/180),P=v=>[x+v*s,y+v*k,z],r={rot:RZ(-q)};G();let p=P(l/2);CY(p[0],p[1],z,w,l/2,c,.2,r);p=P(.2);CY(p[0],p[1],z,w*1.14,.24,rim,.08,r);G(.08);CP(P(l-.1),P(l+t),w*.88,n,tip)};
- am('smg',o=>{const {B,G}=o;G();B(-1.9,5,-.6,1.6,4.5,1.1,'#454d5a',.35,RZ(9));G();for(let i=0;i<3;i++)B(-2.35+i*.45+.28,7.3-i*2.3,.35,.62,.42,.3,'#d6a03a',.1,RZ(9));G();B(-1.12,.5,-.6,2,.55,1.35,'#2fa39a',.2,RZ(9));rd(o,-2.95,9.1,-.6,.72,1,.8,'#b8562a',{q:-9,n:.4});rd(o,2,0,.8,1.05,3,.95,'#b8562a',{n:.62});rd(o,4.6,0,.4,1.05,3,.95,'#b8562a',{n:.62})});
- am('magnum',o=>{const s={c:'#d5dae2',rim:'#9aa2b0',n:1.02};rd(o,-2.6,.6,-1.2,1.72,5.2,1.7,'#e07a34',s);rd(o,2.5,.6,-1.2,1.72,5.2,1.7,'#e07a34',s);rd(o,0,-.6,1.8,1.72,5.2,1.7,'#e07a34',s)});
- am('shotgun',o=>{const {CY,G,CP}=o,sh=(x,y,z,q)=>{const s=Math.sin(q*PI/180),k=Math.cos(q*PI/180),r={rot:RZ(-q)},a=(v,w,h,c,d)=>{G();CY(x+v*s,y+v*k,z,w,h,c,d,r)};a(4.1,1.7,2.9,'#d8302a',.2);a(6.9,1.5,.3,'#8f1c1a',.1);a(1,1.84,1.05,'#e0ac40',.12);a(.15,2.02,.22,'#a87a28',.06)};sh(-2.7,1.2,-1.4,0);sh(1.7,1.2,-1.4,0);sh(-3.6,.2,1.9,84)});
- am('ar',o=>{const {B,G}=o;G(.35);for(let i=0;i<5;i++)B(-2.5+i*i*.16,8-i*1.75,-.5,1.85,1.2,1.15,'#83923c',.3,RZ(3+i*5.5));G();for(let i=0;i<4;i++)B(-2.45+(i+.35)*(i+.35)*.16,7.3-i*1.75,.55,1.95,.2,.25,'#4a5422',.05,RZ(4+i*5.5));rd(o,-2.55,8.8,-.5,.8,1,1.5,'#c8682c',{q:-2});rd(o,2.7,.2,.6,.95,4.2,2.3,'#c8682c');rd(o,5.1,.2,.2,.95,4.2,2.3,'#c8682c')});
- am('rifle',o=>{const {B,G}=o;for(let i=0;i<4;i++)rd(o,-3.9+i*2.6,.6,-.2,.98,5.8,3.4,'#d8362a',{n:.1});G();B(0,1.15,.75,5.3,.62,.5,'#59616e',.12);G();B(0,1.15,1.2,4.7,.18,.2,'#8d97a6',.05)});
- am('flamer',o=>{const {BX,G,CP,CY,SP}=o;G(.3);BX(-3.5,3.5,0,7.9,-1.7,1.5,'#c9302a',.9);G();for(const s of [1,-1])CP([s*2.6,8.1,-.2],[s*1.5,9.6,-.2],.42,.42,'#8f1c1a');CP([-1.5,9.6,-.2],[1.5,9.6,-.2],.46,.46,'#8f1c1a');G();CY(3.1,8.9,-.1,.95,.85,'#ffc23a',.15,{rot:RZ(-24)});G();BX(-3.6,3.6,1.1,1.8,-1.8,1.6,'#7c1a18',.1);G(.5);SP(0,3.9,1.7,1.75,1.6,.5,'*#ffb02e');CP([-.1,4.6,1.8],[.4,7.2,1.7],1.15,.15,'*#ffb02e');CP([-.9,4.4,1.8],[-1.5,6,1.7],.7,.12,'*#ffb02e');G(.3);SP(.05,3.6,2.1,.85,.95,.35,'*#fff4b8')});
- am('lmg',o=>{const {BX,G,B}=o;G();BX(-5.2,1.6,0,6.2,-2.4,1.2,'#c8a02c',.35);G();BX(-5.35,1.75,4.9,5.6,-2.5,1.35,'#7d6418',.1);BX(-3.2,-.4,1.6,3.7,1.1,1.5,'#f0dc8c',.05);G();B(-1.8,7.2,-2.6,3.5,.35,1.6,'#a8861f',.15,RX(-52));const L=[[-2.6,7.2,0],[-.5,7.5,0],[1.6,7.3,8],[3.5,6.2,40],[4.5,4.3,78],[4.7,2.2,92]];L.forEach(([x,y,q],i)=>{const s=Math.sin(q*PI/180),k=Math.cos(q*PI/180);rd(o,x-1.5*s,y-1.5*k,1.9-i*.02,.78,2.3,1.5,'#b8562a',{q,n:.15})})},{pitch:9});
- am('launcher',o=>{const {CY,G,SP}=o,g=(x,y,z)=>{G();CY(x,y+1.5,z,2.05,1.5,'#d6a03a',.2);G();CY(x,y+.25,z,2.25,.28,'#8f6a24',.08);G();CY(x,y+3.4,z,2.15,.42,'#3a3f49',.12);G();SP(x,y+4,z,2.02,3.1,2.02,'#f0782a');SP(x,y+6.4,z,.75,.75,.75,'#ffc25a')};g(-2.7,1.3,-1.6);g(2.7,1.3,-1.6);g(0,0,2.2)});
-}
 // ---------------- the torch and the cure on the thumb buttons: a short torch that is nearly all flame, in the sizes the buttons have on different screens ----------------
-def('t_torch',({CP,G,CY,SP,TO})=>{G();CP([-1.5,0,0],[.1,4.2,0],1.0,1.15,(t,x,y,z)=>noise3(x*2,y*.5,z*2)>.6?'#6a472b':'#8f623a');G(.2);CY(.4,4.9,0,1.9,1.1,'#d9c59a',.4,{rot:RZ(-16)});TO(.6,5.7,0,1.9,.4,'#5b2c16',{rot:RZ(-16)});
- G(.7);SP(1,8.6,0,3.9,3.6,1.8,'*#ff5a14');CP([.9,9.6,0],[-.4,15.2,0],2.7,.3,'*#ff5a14');CP([2.8,8.9,0],[4.6,13.2,0],1.7,.25,'*#ff5a14');CP([-1.4,8.2,0],[-3.2,11.8,0],1.5,.25,'*#ff5a14');G(.5);SP(1,8.2,1.5,2.7,2.7,1.1,'*#ffa51f');CP([.9,9.2,1.6],[.4,12.9,1.3],1.9,.25,'*#ffa51f');G(.4);SP(.9,7.6,2.4,1.6,1.7,.8,'*#fff2a6');CP([.9,8.2,2.4],[.8,10.5,2.2],1.1,.2,'*#fff2a6')},{pitch:4});
 PROPS.b_torch={...PROPS.t_torch,sc:4.4,w:170,h:150,oy:130};
 [[1.05,1.9],[1.32,2.4],[1.64,3],[2.05,3.8]].forEach(([a,b],i)=>{PROPS['t_torch'+i]={...PROPS.t_torch,sc:a,w:120,h:110,oy:96};PROPS['t_med'+i]={...PROPS.i_med,sc:b,w:120,h:110,oy:96}});delete PROPS.t_torch;
 for(const [n,s] of [['med',4],['torch',2.6],['ammo',4],['vial',2.6]])PROPS['m_'+n]={...PROPS['i_'+n],sc:s,w:120,h:110,oy:96};
 // menu pictures in many sizes (b_smg, b_smg1, b_smg2 ...): a menu takes the largest one that fits its frame, so nothing has to be shrunk, stretched or cut off
 for(const n of Object.keys(PROPS))if(/^[bk]_/.test(n)){const g=PROPS[n].gun;if(g){PROPS[n].sc*=1.6;PROPS[n].w=300;PROPS[n].ox=130;PROPS[n].oy=90;PROPS[n].h=150}
- (g?[.85,.72,.625,.56,.5,.45,.4,.36,.32,.28,.25]:[.9,.81,.72,.64,.57,.51,.45,.4,.35,.3,.26,.21]).forEach((k,i)=>{PROPS[n+(i+1)]={...PROPS[n],sc:PROPS[n].sc*k}})}
+ (g?[.85,.72,.625,.56,.5,.45,.4,.36,.32,.28,.25,.228]:[.9,.81,.72,.64,.57,.51,.45,.4,.35,.3,.26,.21]).forEach((k,i)=>{PROPS[n+(i+1)]={...PROPS[n],sc:PROPS[n].sc*k}})}
 for(const [n,s] of [['m_vial1',1.5],['m_vial2',1.1]])PROPS[n]={...PROPS.i_vial,sc:s,w:120,h:110,oy:96};
 const {M}=H;
-function makeGun(g){const P=require('./player.js').PAL,m=new Model();GUN.draw(m,g,new Fr([0,0,0],RX(6)));const pal=[];for(let i=1;i<32;i++)pal.push(P[i]||'#888888');return{m,pal}}
+function makeGun(g){const R=GUN.reg(g),m=new Model();GUN.draw(m,g,new Fr([0,0,0],RX(6)));const pal=[];for(let i=1;i<32;i++)pal.push(R.pal[i]||'#888888');return{m,pal,met:R.met,prio:R.prio}}
 // ---------------- the three buildings ----------------
 def('tank',({G,CY,BX,SP,TO})=>{G(.3);CY(0,7.2,-1,2.9,6.6,(x,y,z)=>abs(y-1.6)<1.5?'#d8c9a0':n2(x,y,z,4)>.74?'#6a2a1c':'#b03524',1.5);G();CY(0,14.6,-1,1.1,.8,'#4c4f55',.2);CY(0,15.8,-1,.7,.5,'#8d949e',.15);BX(-1.8,1.8,16,16.7,-1.6,-.4,'#8d949e',.2);TO(0,1,-1,2.75,.4,'#5e2418');BX(-1.1,1.1,8,9.4,1.7,2,'#1d1c1e',.1)});
 def('hazb',({G,CY,TO,B})=>{G(.2);CY(0,7,-2,4.6,6.8,(x,y,z)=>abs(y)<1.9?'#26272a':n2(x,y,z,8)>.76?'#6d5a22':'#c39a2c',.5);TO(0,4.6,-2,4.5,.35,'#8d7022');TO(0,9.6,-2,4.5,.35,'#8d7022');CY(0,14,-2,4.2,.3,'#8d7022',.2);G();B(0,7,2.6,1.3,1.3,.2,'#e0bb3a',.2,RZ(45))});
