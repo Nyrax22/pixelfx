@@ -106,7 +106,7 @@ function render(model,o){
   if((j<H-1&&!mat[k+W])||(j===H-1))v*=.88;
   sh[k]=clamp(Math.round((v-.3)/.095),0,7);
  }
- return{W,H,ox,oy,mat,sh,nx,ny};
+ return{W,H,ox,oy,mat,sh,nx,ny,ao,zz};
 }
 // crop to content; origin stays the anchor point
 function crop(f){let x0=1e9,y0=1e9,x1=-1,y1=-1;for(let j=0;j<f.H;j++)for(let i=0;i<f.W;i++)if(f.mat[j*f.W+i]){x0=min(x0,i);x1=max(x1,i);y0=min(y0,j);y1=max(y1,j)}

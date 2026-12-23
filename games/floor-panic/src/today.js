@@ -60,8 +60,8 @@ function stamp(){SV.td.r=1;SV.sm=(SV.sm|0)+STAMPR;run.smM=(run.smM|0)+STAMPR;SV.
  if(SV.tc===127){SV.tc=0;SV.tn=(SV.tn|0)+1;SV.sm+=CARDR;run.smM+=CARDR;TOA.push({t:0,h:'THE CARD IS FULL!',b:'ALL SEVEN RULES',r:CARDR,c:GLD})}S.toast();save()}
 const stampN=()=>{let n=0;for(let i=0;i<7;i++)n+=(SV.tc|0)>>i&1;return n};
 // ---- the title: today's rule on a card of its own ----
-function drawTodayBtn(){const q=TDR[tdI()],s=tdS(),op=tdOpen(),w=PORT?UW-10:Math.max(94,tw(q.n)+36),h=PORT?25:30,x=PORT?5:UW-w-5,y=PORT?shortT()?72:Math.round(sB+12)-h-4:(bigT()?36:27)+5,hov=!touchUI&&inR(mouse,{x,y,w,h}),bl=op&&Math.sin(T*4)>0;
- btns.push({x,y,w,h,fn:()=>openMeta('tdy'),dis:false});R(x,y,w,h,bl?q.c:'#000');R(x+1,y+1,w-2,h-2,hov?'#343a46':'rgba(24,26,33,.95)');R(x+1,y+1,w-2,1,'rgba(255,255,255,.25)');tray(x+3,y+3,h-4,h-6,...q.tr);picIn(q.ic,x+3,y+3,h-4,h-6,1);
+function drawTodayBtn(){const q=TDR[tdI()],s=tdS(),op=tdOpen(),w=PORT?UW-10:Math.max(94,tw(q.n)+36),h=PORT?25:30,x=PORT?5:UW-w-5,y=PORT?shortT()?72:Math.round(sB+12)-h-4:(bigT()?36:27)+5,hov=!touchUI&&inR(mouse,{x,y,w,h});
+ btns.push({x,y,w,h,fn:()=>openMeta('tdy'),dis:false});slabP(x,y,w,h,hov?'#4c5563':'#343b46',0);if(op)rimF(x,y,w,h,q.c,.4+.35*Math.sin(T*4));tray(x+3,y+3,h-4,h-6,...q.tr);picIn(q.ic,x+3,y+3,h-4,h-6,1);
  const tx=x+h+4;if(PORT){T7('TODAY',tx,y+4,GLD);T7(q.n,tx,y+14,q.c);{const L=op?'STAMPS '+stampN()+'/7':'BEST: '+s.b+' DOWN';text(bx,L,x+w-(op?11:6),y+5,op?'#c8ccd4':GRNC,1,2)}text(bx,op?'NEW RULE EVERY DAY':'PLAY AGAIN',x+w-(op?11:6),y+15,'#9aa0aa',1,2)}
  else{T7('TODAY',tx,y+5,GLD);text(bx,op?stampN()+'/7':'DONE',x+w-(op?10:5),y+6,op?'#c8ccd4':GRNC,1,2);text(bx,q.n,tx,y+18,q.c,1)}if(op)dotR(x+w-2,y+3)}
 // ---- its page: what is different today, the card with the seven stamps, and what comes tomorrow ----

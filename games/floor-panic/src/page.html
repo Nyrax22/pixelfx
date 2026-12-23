@@ -26,16 +26,16 @@ function rng(s){s=s>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>
 function shuffle(a,R=Math.random){for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 // World units: 1 unit = RS art pixels. Only one storey is ever on screen: a strip SH units tall between black bars.
 const RS=2,CH=96,TPM=2,BTM=12,SH=CH+TPM+BTM,GH=SH*RS;
-let DPR=1,DW=1280,DH=720,US=4,UW=320,UH=180,WS=4,VW=320,GW=644,STY=340,PORT=false,Q=1,QF=1,PADM=0;// PADM: the screen is laid out for thumbs
+let DPR=1,DW=1280,DH=720,US=4,UW=320,UH=180,WS=4,VW=320,GW=644,STY=340,PORT=false,Q=1,QF=1,PADM=0,HR=1;// PADM: the screen is laid out for thumbs. HR: canvas pixels per HUD unit, 1 while playing, more in menus (fine.js)
 function resize(){
  DPR=Math.min(window.devicePixelRatio||1,3);
  DW=Math.max(2,Math.round(innerWidth*DPR));DH=Math.max(2,Math.round(innerHeight*DPR));PORT=DH>DW*1.05;
  US=Math.max(1,Math.floor(touchUI||PORT?Math.min(DH/(PORT?300:174),DW/(PORT?190:320)):Math.max(Math.min(DW/400,DH/225),Math.min(2,Math.min(DW/320,DH/180)))));UW=Math.ceil(DW/US);UH=Math.ceil(DH/US);
- cv.width=UW;cv.height=UH;cv.style.width=UW*US/DPR+'px';cv.style.height=UH*US/DPR+'px';bx.imageSmoothingEnabled=false;
+ cv.style.width=UW*US/DPR+'px';cv.style.height=UH*US/DPR+'px';
  const mid=cam.x+VW/2;PADM=touchUI&&(state==='pad'||!onT())?1:0;
  if(PADM)padView();// playing with the thumbs: the corridor gets all the room the buttons leave
  else{WS=Math.min(DH*(PORT?.42:touchUI?.57:.6)/SH,DW/(PORT?170:225));STY=PORT?Math.max(DH*.34,SH/2*WS+77*US):DH*(touchUI?.425:.468)}
- VW=DW/WS;cam.x=mid-VW/2;
+ HR=0;hudRes();VW=DW/WS;cam.x=mid-VW/2;
  GW=Math.ceil(VW*RS)+4;
  Q=Math.min(1,Math.sqrt((touchUI?1.7e6:2.7e6)/(DW*DH)))*QF;glc.width=Math.round(DW*Q);glc.height=Math.round(DH*Q);glc.style.width=DW/DPR+'px';glc.style.height=DH/DPR+'px';// not 100vh: on phones that also counts what is under the browser's own bar
  if(window.glSize)glSize();
@@ -58,7 +58,7 @@ const FG={};for(let i=0;i<GL.length;i++)FG[GL[i]]=GD[i];
 const SEG=[[],[[2,1]],[[1,1]],[[1,2]],[[0,1]],[[0,1],[2,1]],[[0,2]],[[0,3]]];
 const tw=(s,k=1)=>String(s).length*4*k-k;
 function text(c,s,x,y,col,k=1,al=0,sh){
- s=String(s).toUpperCase();
+ s=String(s).toUpperCase();if(HR>1&&c===bx)return fineT(s,x,y,col,al,k,sh===undefined?'#000':sh,1);
  if(al===1)x-=tw(s,k)>>1;else if(al===2)x-=tw(s,k);
  x=Math.round(x);y=Math.round(y);
  if(sh)text(c,s,x+k,y+k,sh,k,0);
@@ -72,7 +72,7 @@ const W7={};for(const c in F7){let m=0;for(const d of F7[c]){const v=parseInt(d,
 const TC7=new Map();
 const tw7=(s,k=1)=>{let w=0;for(const c of String(s).toUpperCase())w+=(W7[c]||3)+1;return(w-1)*k};
 function T7(s,x,y,col,al=0,k=1,sh='#000'){
- s=String(s).toUpperCase();const key=s+'|'+col+'|'+(sh||'');let t=TC7.get(key);
+ s=String(s).toUpperCase();if(HR>1)return fineT(s,x,y,col,al,k,sh,0);const key=s+'|'+col+'|'+(sh||'');let t=TC7.get(key);
  if(!t){const w=tw7(s)+2;t=mk(Math.max(1,w),9);const g=t.getContext('2d'),put=(dx,dy,c)=>{g.fillStyle=c;let ox=dx;for(const ch of s){const q=F7[ch]||F7[' '];for(let r=0;r<7;r++){const v=parseInt(q[r],32);for(let i=0;i<5;i++)if(v>>(4-i)&1)g.fillRect(ox+i,dy+r,1,1)}ox+=(W7[ch]||3)+1}};
   if(sh)put(1,1,sh);put(0,0,col);if(TC7.size>240)TC7.delete(TC7.keys().next().value);TC7.set(key,t)}
  const w=tw7(s,k);if(al===1)x-=w/2;else if(al===2)x-=w;bx.drawImage(t,Math.round(x),Math.round(y),t.width*k,t.height*k)}

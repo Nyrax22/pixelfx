@@ -100,5 +100,3 @@ function drawOpt(){
  const tog=(n,k)=>{const on=SV[k]!==0;T7(n,x+8,y+ty,WHT2);btn(x+w-90,y,82,rh-3,on?'ON':'OFF',()=>{SV[k]=on?0:1;if(!on&&k==='vb')vib(40);save()},{grn:on});y+=rh};
  vol('SOUND','vs',5);vol('MUSIC','vm',4);tog('SCREEN SHAKE','sk');if(touchUI){tog('VIBRATION','vb');T7('BUTTONS',x+8,y+ty,WHT2);btn(x+w-90,y,82,rh-3,'ARRANGE',openPad,{gold:1});y+=rh}
  btn(UW/2-45,y0+h-bb-5,90,bb,'BACK',closeOpt,{pri:1});if(kp.Escape||kp.Enter)closeOpt()}
-// a gear, drawn small
-function gear(x,y,c){R(x+2,y,3,9,c);R(x-1,y+3,9,3,c);R(x,y+1,7,7,c);R(x+2,y+3,3,3,'#0b0c0f')}

@@ -75,7 +75,7 @@ window.tShoot=(b,f,gun,code,seed,w,h)=>{
  new Function(...Object.keys(H8),code)(...Object.values(H8));shakeA=0;hurtFx=0;PU.length=0;cam.x=Math.round((P.x+tX-VW/2)*RS)/RS;drawWorld();
  const c=document.createElement('canvas');c.width=w;c.height=h;const off=GW/2-Math.round(VW*RS/2);c.getContext('2d').drawImage(tCap,-(sX(P.x+tX)+off-(w>>1)),-(sY(FY+3+tY)-h));const d=c.getContext('2d').getImageData(0,0,w,h).data,px=[];for(let i=0;i<d.length;i+=4)px.push(d[i],d[i+1],d[i+2]);return{url:c.toDataURL(),px}};
 `;
-module.exports = { SC, W, H };
+module.exports = { SC, W, H, quant, png8 };
 // ---- a picture with a palette of its own: median cut, then a few rounds of k-means. Small enough to sit in the game
 function quant(px, n, N) { // px: RGB bytes, n: pixels, N: colours
   const boxes = [Uint32Array.from({ length: n }, (_, i) => i)], at = (i, c) => px[i * 3 + c];

@@ -123,6 +123,8 @@ for(const [n,s] of [['med',4],['torch',2.6],['ammo',4],['vial',2.6],['axe',2.6]]
 for(const n of Object.keys(PROPS))if(/^k_/.test(n)){const s=PROPS[n].sc;PROPS[n].sc=s*.45;[.4,.35,.3,.26,.21].forEach((k,i)=>{PROPS[n+(i+1)]={...PROPS[n],sc:s*k}})}
 for(const n of Object.keys(PROPS))if(/^b_/.test(n)){const g=PROPS[n].gun;if(g){PROPS[n].sc*=1.6;PROPS[n].w=300;PROPS[n].ox=130;PROPS[n].oy=90;PROPS[n].h=150}
  (g?[.85,.72,.625,.56,.5,.45,.4,.36,.32,.28,.25,.228]:[.9,.81,.72,.64,.57,.51,.45,.4,.35,.3,.26,.21]).forEach((k,i)=>{PROPS[n+(i+1)]={...PROPS[n],sc:PROPS[n].sc*k}})}
+// signs for the menus only: a few sizes are enough
+for(const [n,s] of [['lock',6.4],['gift',5.4],['list',4.9],['gear',5],['spk',5],['mute',5],['clap',5.2]]){const q={...PROPS['i_'+n],w:170,h:150,oy:130};delete PROPS['i_'+n];[1,.8,.64,.51,.4,.31].forEach((k,i)=>{PROPS['b_'+n+(i||'')]={...q,sc:s*k}})}
 for(const [n,s] of [['m_vial1',1.5],['m_vial2',1.1]])PROPS[n]={...PROPS.i_vial,sc:s,w:120,h:110,oy:96};
 const {M}=H;
 function makeGun(g){const R=GUN.reg(g),m=new Model();GUN.draw(m,g,new Fr([0,0,0],RX(6)));const pal=[];for(let i=1;i<32;i++)pal.push(R.pal[i]||'#888888');return{m,pal,met:R.met,prio:R.prio}}
