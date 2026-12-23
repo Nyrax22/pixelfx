@@ -165,7 +165,7 @@ function drawNewGun(){if(!newG||state!=='play'||P.dead)return;const g=newG.id,t=
  GUNS[g].tr.forEach((s,i)=>text(bx,'+ '+s,x+106,y+42+i*8,'#c8e08a',1));bx.globalAlpha=1}
 function drawBanner(){
  if(!BN)return;const t=BN.t,D=BN.small?2.2:2.5,a=t<.18?t/.18:t>D-.35?Math.max(0,(D-t)/.35):1;bx.globalAlpha=a;const cx=UW/2,dn=newG?.24:0;
- if(BN.small){const y=Math.round(uY(SH*(.17+dn)));T7(BN.big,cx,y,BN.col,1,UW>=300?2:1);if(BN.sub)T7(BN.sub,cx,y+(UW>=300?18:11),'#d8d5cc',1)}
+ if(BN.small){const y=Math.round(uY(SH*(.17+dn)));T7(BN.big,cx,y,BN.col,1,UW>=300?2:1);if(BN.sub)wrap7(BN.sub,UW-12).forEach((l,i)=>T7(l,cx,y+(UW>=300?18:11)+i*9,'#d8d5cc',1))}
  else{const y=Math.round(uY(SH*(.23+dn))),k=UW<230?3:4;T7(BN.big,cx,y,BN.col,1,k);const w=Math.round(Math.min(1,t*2.2)*Math.max(60,tw7(BN.sub)+20));R(cx-w/2,y+7*k+4,w,1,'rgba(236,233,224,.5)');if(BN.sub)T7(BN.sub.slice(0,Math.floor(t*40)),cx,y+7*k+8,'#c8c6be',1)}
  bx.globalAlpha=1}
 // thoughts and voices float above your head
@@ -261,11 +261,20 @@ function drawElevUI(){
  fl.forEach((f,i)=>{const r=i/cols|0,c=i%cols,inRow=Math.min(cols,fl.length-r*cols),x=Math.round((UW-(inRow*(bw+4)-4))/2+c*(bw+4)),y=top+23+r*(bh+4),here=f===cur.f,ty=run.plan[f],hov=!touchUI&&inR(mouse,{x,y,w:bw,h:bh});btns.push({x,y,w:bw,h:bh,fn:()=>rideTo(f),dis:here});
   card(x,y,bw,bh,hov&&!here,GLD);T7(f+'F',x+bw/2,y+6,here?GLD:WHT2,1);text(bx,here?'YOU':TAG[ty]||(FLR.get(f).clr?'CLEAR':''),x+bw/2,y+19,here?GLD:TAGC[ty]||GRY,1,1)});
  btn(UW/2-50,top+27+rows*(bh+4),100,mH(17),'CLOSE',closeUI,{pri:1});if(kp.Escape||kp.KeyE)closeUI()}
+// a gold band across the top of the card: this one completes a combo
+function ribbon(cx,y,n,w){let s='COMBO: '+n;if(tw7(s)>w-10)s=n+'!';const q=tw7(s)+8,x=Math.round(cx-q/2);R(x-1,y-1,q+2,13,'#000');R(x,y,q,11,Math.sin(T*6)>0?'#ffd75a':'#e8b02c');R(x,y,q,1,'#fff0b0');R(x,y+10,q,1,'#9a6a14');T7(s,cx,y+2,'#2a1a04',1,1,null)}
+// what you have so far, as a row of small pictures with a dot for every level; the halves of a combo stand on gold
+const myPk=()=>PERKS.filter(p=>P.pk[p.id]>0).sort((a,b)=>(b.fx|0)-(a.fx|0));
+function perkRow(cx,y,w,L=myPk()){if(!L.length)return;const s=18,n=Math.min(L.length,Math.floor(w/s)),x0=Math.round(cx-n*s/2),cb=myCombos();for(let i=0;i<n;i++){const p=L[i],x=x0+i*s,g=cb.some(c=>c.a===p.id||c.b===p.id);R(x,y,17,17,g?'#e8b02c':'#000');R(x+1,y+1,15,15,p.tr?p.tr[0]:'#3a3428');picIn(p.ic,x+1,y+1,15,14,1);for(let k=0;k<P.pk[p.id];k++)R(x+2+k*3,y+14,2,2,g?'#fff0b0':'#e8d8a0')}}
+// the same on the pause screen, with the combos by name
+function pkList(x,y,w,h){const L=myPk(),C=myCombos();if(!L.length)return;T7('PERKS',x+w/2,y,'#d2d0c8',1);y+=11;h-=11;const s=18,per=Math.max(1,Math.floor(w/s));for(let r=0;r*per<L.length&&(r+1)*20<=h;r++){const q=L.slice(r*per,(r+1)*per);perkRow(x+w/2,y,w,q);y+=20;h-=20}
+ for(const c of C){if(h<20)break;T7(c.n,x+w/2,y+2,c.c,1);const t=wrap(c.d,Math.floor(w/4));t.forEach((l,i)=>text(bx,l,x+w/2,y+11+i*7,'#b8bdc6',1,1));const q=14+t.length*7;y+=q;h-=q}}
 function drawPerk(){
- dim(.8);if(!uiP)return;const cw=PORT?Math.min(200,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),rows=PORT?uiP.length:1,ch=PORT?Math.min(108,Math.floor((UH-26)/rows)-5):Math.min(124,UH-36),ln=Math.max(...uiP.map(p=>Math.min(3,wrap7(p.d,cw-12).length))),lv=!PORT&&ch>=104,ph=clamp(ch-22-ln*10-(lv?9:0),24,66),top=Math.max(20,Math.round(UH/2-rows*(ch+5)/2));T7('CHOOSE A PERK',UW/2,top-17,GLD,1,UW>=300?2:1);
- cardGrid(uiP,cw,ch,top+3,(p,x,y,i)=>{const hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch});btns.push({x,y,w:cw,h:ch,fn:()=>choosePerk(p),dis:false});card(x,y,cw,ch,hov,GLD);tray(x+3,y+3,cw-6,ph,hov?'#7a6434':'#5a4a26','#2c2414');
-  picIn(p.ic,x+3,y+3,cw-6,ph,ph<40?3:5);T7(p.n,x+cw/2,y+ph+8,WHT2,1);wrap7(p.d,cw-12).slice(0,3).forEach((l,j)=>T7(l,x+cw/2,y+ph+19+j*10,'#b8bdc6',1));
-  if(p.max>1&&lv)text(bx,'LEVEL '+(P.pk[p.id]+1)+' / '+p.max,x+cw/2,y+ch-9,'#8a909c',1,1);digit(i,x+5,y+5)},PORT?1:3);
+ dim(.8);if(!uiP)return;const cw=PORT?Math.min(200,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),rows=PORT?uiP.length:1,ch=PORT?Math.min(108,Math.floor((UH-26)/rows)-5):Math.min(124,UH-36),ln=Math.max(...uiP.map(p=>Math.min(3,wrap7(pkD(p),cw-12).length))),lv=!PORT&&ch>=104,ph=clamp(ch-22-ln*10-(lv?9:0),24,66),rb=uiP.some(makes)?6:0,top=Math.max(20+rb,Math.round(UH/2-rows*(ch+5)/2));T7('CHOOSE A PERK',UW/2,top-17-rb,GLD,1,UW>=300?2:1);
+ cardGrid(uiP,cw,ch,top+3,(p,x,y,i)=>{const hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch});const cb=makes(p),t=p.tr;btns.push({x,y,w:cw,h:ch,fn:()=>choosePerk(p),dis:false});card(x,y,cw,ch,hov||!!cb,cb?Math.sin(T*6)>0?'#ffe27a':'#e8b02c':p.fx?p.c:GLD);tray(x+3,y+3,cw-6,ph,t?hov?mixC(t[0],'#ffffff',.18):t[0]:hov?'#7a6434':'#5a4a26',t?t[1]:'#2c2414');
+  picIn(p.ic,x+3,y+3,cw-6,ph,ph<40?3:5);T7(p.n,x+cw/2,y+ph+8,p.fx?p.c:WHT2,1);wrap7(pkD(p),cw-12).slice(0,3).forEach((l,j)=>T7(l,x+cw/2,y+ph+19+j*10,'#b8bdc6',1));
+  if(p.max>1&&lv)text(bx,'LEVEL '+(P.pk[p.id]+1)+' / '+p.max,x+cw/2,y+ch-9,'#8a909c',1,1);digit(i,x+5,y+5);if(cb)ribbon(x+cw/2,y-6,cb.n,cw)},PORT?1:3);
+ const by=top+3+rows*(ch+5);if(UH-by>=20)perkRow(UW/2,by+Math.min(8,(UH-by-18)>>1),UW-16);
  uiP.forEach((p,i)=>{if(kp['Digit'+(i+1)])choosePerk(p)})}
 // ---- the supply drop ----
 function itemCard(it,x,y,w,h,i,foot){const hov=!touchUI&&inR(mouse,{x,y,w,h})&&!it.got,fh=h>=78?14:12,nl=Math.min(3,wrap(it.d,Math.floor((w-8)/4)).length),ph=clamp(h-fh-22-nl*7,22,58);card(x,y,w,h,hov,GLD);tray(x+3,y+3,w-6,ph,'#525966','#2a2f37');if(it.ic==='b_torch'){bx.globalAlpha=.3+.08*Math.sin(T*9);R(x+4,y+4,w-8,ph-2,'#c8541a');bx.globalAlpha=1}
@@ -297,7 +306,7 @@ function drawWin(){
 
 function drawPause(){
  dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);btn(UW/2-62,top+22,124,mH(21),'RESUME',resume,{pri:1});let y=top+26+mH(21);for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['QUIT THIS RUN',()=>quitRun()]])if(n){btn(UW/2-62,y,124,mH(19),n,f,o);y+=mH(19)+4}
-if(PORT)drawMis(UW/2-86,y+12,172);else if(UW>=400)drawMis(10,Math.round(UH/2-26),Math.min(150,UW/2-82));
+if(PORT){drawMis(UW/2-86,y+12,172);if(UH-y>90)pkList(Math.round(UW/2-86),y+70,172,UH-y-76)}else if(UW>=400){drawMis(10,Math.round(UH/2-26),Math.min(150,UW/2-82));const w=Math.min(150,UW/2-82);pkList(UW-10-w,Math.max(26,Math.round(UH/2-62)),w,UH-Math.max(26,Math.round(UH/2-62))-(touchUI?6:26))}else if(touchUI&&UH-y>=22)perkRow(UW/2,UH-20,UW-20);
  if(!touchUI){text(bx,'A/D MOVE   W JUMP   MOUSE AIM AND SHOOT   R RELOAD   E USE',UW/2,UH-21,'#9aa0aa',1,1,'#000');text(bx,'B GUN BAG   Q NEXT GUN   F THROW TORCH   C CURE',UW/2,UH-12,'#9aa0aa',1,1,'#000')}if(kp.Escape||kp.KeyP||kp.Enter)resume()}
 // ---- title: pick a building ----
 const FAC=[];

@@ -2,12 +2,12 @@
 // Two of them that fit together make a combo with a name of its own. fx: one of these, tr: the colours of its tray, d2: what the second level does
 PERKS.push(
  {id:'fire',n:'HOT LEAD',d:'EVERY 4TH BULLET SETS THEM ON FIRE',d2:'EVERY 2ND BULLET SETS THEM ON FIRE',ic:'k_fire',max:2,fx:1,c:'#ff9a3a',tr:['#7a3c1c','#30140a']},
- {id:'bolt',n:'LIVE WIRE',d:'LIGHTNING JUMPS FROM A HIT TO 2 MORE',d2:'LIGHTNING JUMPS TO 3 MORE AND STRIKES MORE OFTEN',ic:'k_bolt',max:2,fx:1,c:'#8ad0ff',tr:['#3e4680','#121630']},
+ {id:'bolt',n:'LIVE WIRE',d:'LIGHTNING JUMPS FROM A HIT TO 2 MORE',d2:'LIGHTNING JUMPS TO 3 MORE, MORE OFTEN',ic:'k_bolt',max:2,fx:1,c:'#8ad0ff',tr:['#3e4680','#121630']},
  {id:'ice',n:'COLD SNAP',d:'HITS SLOW THEM DOWN, THEN FREEZE THEM',d2:'THEY FREEZE TWICE AS FAST',ic:'k_ice',max:2,fx:1,c:'#bfe8ff',tr:['#5a6690','#1c2238']},
  {id:'boom',n:'CHAIN REACTION',d:'1 IN 4 KILLS BLOWS UP',d2:'1 IN 2 KILLS BLOWS UP',ic:'k_boom',max:2,fx:1,c:'#ff7a4a',tr:['#74301e','#2a0e0a']},
  {id:'split',n:'SPLINTERS',d:'A BULLET THAT HITS BURSTS INTO 3',d2:'A BULLET THAT HITS BURSTS INTO 5',ic:'k_split',max:2,fx:1,c:'#ffd08a',tr:['#6a5424','#28200e']},
- {id:'last',n:'LAST WORD',d:'THE LAST BULLET OF A MAGAZINE EXPLODES',d2:'THE LAST 2 BULLETS OF A MAGAZINE EXPLODE',ic:'k_last',max:2,fx:1,c:'#ff8a6a',tr:['#6a2c2a','#28100e']},
- {id:'push',n:'BACK OFF!',d:'RELOADING KNOCKS THEM BACK',d2:'RELOADING KNOCKS THEM BACK FARTHER AWAY',ic:'k_push',max:2,fx:1,c:'#ffd98a',tr:['#525a70','#1c2028']},
+ {id:'last',n:'LAST WORD',d:'THE LAST BULLET OF A MAGAZINE EXPLODES',d2:'THE LAST 2 BULLETS EXPLODE',ic:'k_last',max:2,fx:1,c:'#ff8a6a',tr:['#6a2c2a','#28100e']},
+ {id:'push',n:'BACK OFF!',d:'RELOADING KNOCKS THEM BACK',d2:'RELOADING KNOCKS THEM FARTHER BACK',ic:'k_push',max:2,fx:1,c:'#ffd98a',tr:['#525a70','#1c2028']},
  {id:'quake',n:'HEAVY LANDING',d:'LANDING FROM A JUMP KNOCKS THEM OVER',d2:'LANDING KNOCKS THEM OVER FARTHER AWAY',ic:'k_quake',max:2,fx:1,c:'#e0b878',tr:['#5e4a32','#241a10']},
 );
 const COMBOS=[
@@ -58,7 +58,7 @@ function jump(x,y,z0,n,dm=3.4*fxK()){const far=duo('bolt','ice'),seen=[z0];let a
 const FRZ=new Set(['chase','wind','kite','scream','spit','idle']),COLDNO=new Set(['egg','heart','queen','stalk','tent']);
 function chill(z,a){if(z.dead||z.frz>0||COLDNO.has(z.type))return;z.cold=Math.min(1,(z.cold||0)+a/(z.t.boss?5:z.t.m>2?1.8:1));z.coT=1.3;if(z.cold>=1)freeze(z,1.7)}
 function freeze(z,t){if(z.dead||z.frz>0||z.t.boss||!FRZ.has(z.st)||z.y<FY-1||COLDNO.has(z.type))return;
- z.stun=0;z.atk=0;z.flash=0;z.ff=zFrame(z);z.frz=t;z.cold=0;z.burn=0;z.vx=0;z.st='chase';z.cool=Math.max(z.cool,.5);S.freeze(z);for(let i=0;i<9;i++)frost(z.x+rnd(-6,6),z.y-rnd(2,z.h))}
+ z.stun=0;z.atk=0;z.flash=0;z.ff=zFrame(z);z.frz=t;z.cold=0;z.burn=0;z.vx=0;z.kv*=.25;z.st='chase';z.cool=Math.max(z.cool,.5);S.freeze(z);for(let i=0;i<9;i++)frost(z.x+rnd(-6,6),z.y-rnd(2,z.h))}
 const frost=(x,y)=>PT.push({x,y,vx:rnd(-12,12),vy:rnd(-22,4),life:rnd(.4,1),c:pick(['#e8f8ff','#a8dcff','#ffffff']),s:Math.random()<.3?2:1,g:16,add:1});
 // the ice goes to pieces and takes the body with it
 function shatter(z){S.shat(z);HFX.push({x:z.x,y:z.y-z.h*.5,t:0,d:.22,k:1.2,a:0,c:'#c8ecff'});for(let i=0;i<20;i++)PT.push({x:z.x+rnd(-z.t.w,z.t.w)*.5,y:z.y-rnd(1,z.h),vx:rnd(-110,110),vy:rnd(-150,-10),life:rnd(.7,1.5),c:pick(['#8fc4e6','#c9ebfa','#5c93bd','#ffffff']),s:ri(2,4),g:430,bnc:1});for(let i=0;i<8;i++)frost(z.x+rnd(-8,8),z.y-rnd(0,z.h));
@@ -67,7 +67,7 @@ function shatter(z){S.shat(z);HFX.push({x:z.x,y:z.y-z.h*.5,t:0,d:.22,k:1.2,a:0,c
 function blast(x,y,dm,r,o={}){snd('boom',x,{v:.42,r:1.4-r*.004});shake(r>40?5:3);BM.push({x,y,t:0,d:.44,r:r*.46,s:Math.random()*99,L:r*2.6});
  for(const z of Z){if(!pkOK(z)||z===o.ex)continue;const d=Math.hypot(z.x-x,(z.y-z.h/2-y)*.6)-z.t.w/2;if(d>=r)continue;hitZ(z,dm*(1-.5*Math.max(0,d)/r),false,sgn(z.x-x)*95,z.x,z.y-z.h/2,1);if(!z.dead){if(!z.t.boss)z.stun=Math.max(z.stun,.35);if(o.hot)ignite(z,1.8)}}
  for(let i=0;i<12;i++){const a=rnd(0,6.28),v=rnd(40,170);PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,life:rnd(.2,.5),c:pick(['#ffe08a','#ffb040','#ff6a1a']),s:ri(1,3),add:1,g:200})}smoke(x,y,4,'#2e2a2c',.4);
- if(duo('boom','split')&&!o.sp)for(let i=0;i<6;i++)ray(x,y,-2.85+i*.51+(i>2?.3:0),70,2.4*fxK(),0,14,0,{ex:o.ex,sp:1,c:'#ffc07a'})}
+ if(duo('boom','split')&&!o.sp)for(let i=0;i<6;i++){const a=-2.85+i*.51+(i>2?.3:0);ray(x+Math.cos(a)*9,y+Math.sin(a)*7,a,62,2.4*fxK(),0,14,0,{ex:o.ex,sp:1,c:'#ffc07a'})}}
 // somebody died. True: there is nothing left to lie down
 function killFx(z){const k=P.pk,ice=z.frz>0;if(ice)shatter(z);
  if(k.boom&&!z.t.boss&&z.type!=='egg'){const wild=z.burn>0&&k.fire>0;P.bk=(P.bk|0)+(z.type==='rat'?0:1);if(wild||z.type!=='rat'&&(Math.random()<.25*k.boom||P.bk>=7-k.boom*2)){P.bk=0;BLQ.push({x:z.x,y:Math.min(FY-6,z.y-z.h*.45),t:.1,r:wild?38:33,dm:7.5*fxK(),hot:wild,ex:z})}}
@@ -95,8 +95,6 @@ function updPF(dt){
 // how cold somebody is, once a step. True while he is a block of ice
 function coldZ(z,dt){if(z.cold>0&&(z.coT-=dt)<=0)z.cold=Math.max(0,z.cold-dt*.8);if(!(z.frz>0))return false;z.frz-=dt;z.vx=0;if(z.frz<=0){z.stun=.3;S.crack(z);for(let i=0;i<8;i++)PT.push({x:z.x+rnd(-6,6),y:z.y-rnd(1,z.h),vx:rnd(-50,50),vy:rnd(-60,0),life:.7,c:'#a8d4ec',s:2,g:420})}return true}
 // ---- pictures ----
-// slot by slot the same people, only carved out of ice
-LOOKX.ice=[(()=>{const o={},r=['#7fb4d8','#5a8cb4','#3c6a94','#94c4e2','#6a9cc4','#4c7ca8','#3a628a','#2c4e74','#4a789e','#eaf8ff','#1e3450','#e2f4ff','#74a8cc','#3c648a','#5486ae'];for(let i=1;i<32;i++)o[i]=r[(i-1)%r.length];return o})()];
 const iceWarm=()=>{for(const g of ['walk','walkB','run'])try{zAt(g,0,'ice')}catch(e){}};
 function zigzag(a,w,c,al,amp){const X1=sX(a.x1),Y1=sY(a.y1),X2=sX(a.x2),Y2=sY(a.y2),L=Math.hypot(X2-X1,Y2-Y1)||1,n=Math.max(2,Math.ceil(L/15)),nx2=-(Y2-Y1)/L,ny2=(X2-X1)/L,sd=a.s+Math.floor(T*34)*7.3;ex.globalAlpha=al;ex.fillStyle=c;let x=X1,y=Y1;
  for(let i=1;i<=n;i++){const q=i/n,j=i===n?0:(hsh(sd+i*3.7)-.5)*2*amp,x2=X1+(X2-X1)*q+nx2*j,y2=Y1+(Y2-Y1)*q+ny2*j;line2(ex,x-(w>>1),y-(w>>1),x2-(w>>1),y2-(w>>1),w);x=x2;y=y2}ex.globalAlpha=1}
@@ -105,8 +103,11 @@ function drawPF(){
  for(const b of BM)if(b.L){const k=1-b.t/b.d;light(b.x,b.y,16,b.L,[1,.6,.25],5*k*k,{k:.6,sh:.6,dk:0,wr:.2})}
  glowOn();
  for(const a of ARCS){if(a.t<0)continue;const k=1-a.t/a.d;zigzag(a,5,'#2f6cff',.34*k,9);zigzag(a,3,'#7ac4ff',.7*k,9);zigzag(a,1,'#ffffff',k,9);if(a.t<.12){zigzag({...a,s:a.s+31},1,'#a8dcff',.7*k,15)}eR(sX(a.x2)-3,sY(a.y2)-3,7,7,'#dff4ff',k*.8)}
- for(const r of RINGS){const k=r.t/r.d,e=1-Math.pow(1-k,2.4),R0=r.r*RS*e,X=sX(r.x),Y=sY(r.y),n=r.f?46:64;for(let i=0;i<n;i++){const a=i/n*6.283,c=Math.cos(a),s=Math.sin(a);if(r.f){const h=(1-k)*(6+7*hsh(i*3.1));eR(X+c*R0,Y+4+s*R0*.1-h,3,h,r.c,(1-k)*.62)}else{eR(X+c*R0,Y+s*Math.min(R0,46)*.82,k<.5?3:2,k<.5?3:2,r.c,(1-k)*.8);eR(X+c*R0*.86,Y+s*Math.min(R0,46)*.7,1,1,r.c,(1-k)*.6)}}}
- glowOff();
+ // a wall of air that runs away to both sides, or the floor boards that jump up one after the other
+ for(const r of RINGS){const k=r.t/r.d,e=1-Math.pow(1-k,2),R0=r.r*RS*e,X=sX(r.x),Y=sY(r.y),q=(1-k)*(1-k*.4);
+  if(r.f){const n=Math.ceil(r.r*RS/3);for(let i=-n;i<=n;i++){const u=Math.abs(i*3),d=(R0-u)/(12+R0*.24);if(d<0||d>1)continue;const h=(4+15*hsh(i*3.1+r.x))*Math.sin(d*Math.PI)*(.5+.5*q);eR(X+i*3-1,Y+5-h,2,h,r.c,q*.75);eR(X+i*3-1,Y+5-h,2,2,'#ffffff',q*.7)}}
+  else for(const s of [-1,1])for(const [m,w,a] of [[1,3,.8],[.84,2,.45],[.68,1,.3]]){let x0=null,y0=0;for(let i=-7;i<=7;i++){const g=i/7,x=X+s*(R0*m)*(.55+.45*Math.cos(g*1.25)),y=Y+g*Math.min(40,16+R0*.5)*m;if(x0!=null){const b=w*(1-Math.abs(g)*.55);ex.globalAlpha=q*a*(1-Math.abs(g)*.5);ex.fillStyle=r.c;line2(ex,x0,y0,x,y,Math.max(1,Math.round(b)))}x0=x;y0=y}}ex.globalAlpha=1}
+ glowOff();for(const r of RINGS)light(r.x,r.y-6,13,r.r*2.1,[1,.86,.6],2.2*(1-r.t/r.d),{dk:0,wr:.2,k:.4,sh:.6});
  for(const a of ARCS){if(a.t<0)continue;const k=1-a.t/a.d;light((a.x1+a.x2)/2,(a.y1+a.y2)/2,15,92,[.5,.78,1],3.6*k,{dk:0,wr:.2,k:.4,sh:.6})}
  // the barrel shows what is ready: a spark when the lightning is charged, a glow when the last bullet is up
  if(state!=='play'||P.dead||P.rl>0||P.cp||P.hid)return;const q=G().mz+1,X=sX(P.x+Math.cos(P.a)*q),Y=sY(P.y-16+Math.sin(P.a)*q),m=P.own[P.g].m;

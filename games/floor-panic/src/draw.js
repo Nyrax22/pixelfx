@@ -105,6 +105,8 @@ function drawZ(z){
 const aimI=()=>{const el=P.face>0?-P.a:P.a-Math.PI;return clamp(Math.round((72-el*180/Math.PI)/6),0,24)};
 const PSK=[['#c99773','#94664c'],['#b8a07a','#83714f'],['#a0a27c','#6a7350'],['#8aa074','#546a49']],PPAL=[],MEZ=()=>zp({1:'#8aa074',2:'#5a6e4e',3:'#33251d',4:'#6b6749',5:'#454331',6:'#5b4d3b',7:'#463427',8:'#26221f',10:'#ff5a3a'})[0];
 LOOKX.me=[MEZ()];// the one from the mirror
+// slot by slot the same people, only carved out of ice
+LOOKX.ice=[(()=>{const o={},r=['#7fb4d8','#5a8cb4','#3c6a94','#94c4e2','#6a9cc4','#4c7ca8','#3a628a','#2c4e74','#4a789e','#eaf8ff','#1e3450','#e2f4ff','#74a8cc','#3c648a','#5486ae'];for(let i=1;i<32;i++)o[i]=r[(i-1)%r.length];return o})()];
 const infS=()=>{const q=P.dead?1:1-P.hp/P.mhp;return q<.3?0:q<.55?1:q<.78?2:3};
 const pPal=i=>PPAL[i]||(PPAL[i]={...GR.pl.pal,1:PSK[i][0],2:PSK[i][1]}),GPAL={},gPal=(i,g)=>GPAL[i+g]||(GPAL[i+g]={...pPal(i),...GR['pu_'+g].pal});// every gun brings its own colours
 function drawTurned(X,Y,fl){const t=P.dt,at=atlas('walk',MEZ(),'me',FZ),an=GR.walk.an;

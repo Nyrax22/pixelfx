@@ -13,7 +13,10 @@ async function open(o = {}) {
   p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/poki|ERR_FAILED|ReadPixels|GPU stall|WebGL-/.test(m.text())) errs.push('console: ' + m.text().slice(0, 300)) });
   await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
   const t0 = Date.now(); await p.goto(URL + (o.q == null || o.q === '?all=1' ? '' : o.q));
-  await p.waitForFunction(() => typeof state !== 'undefined' && state === 'title', null, { timeout: 60000 }).catch(e => errs.push('no title'));
+  // a page that breaks while it loads will never show the title: do not wait a minute for it
+  const wait = Date.now() + 60000; let up = false;
+  while (!up && Date.now() < wait) { up = await p.evaluate(() => { try { return state === 'title' } catch (e) { return false } }).catch(() => false); if (!up) { if (errs.some(e => /Error/.test(e) && !e.startsWith('console'))) break; await sleep(60) } }
+  if (!up) errs.push('no title');
   const ms = Date.now() - t0;
   // every building open, as if the player had come this far
   if (o.q == null || o.q === '?all=1') await p.evaluate(() => { SV.un = NBLD }).catch(() => 0);
