@@ -123,7 +123,7 @@ window.BOT=async function(si,o={}){
     else if(k==='exit'){if((!thr.length||lv)&&goal===room.dc&&!room.shut)doInteract()}
     else if(k==='room'){if(!visited.has(n)&&!thr.length&&goal===n.x){visited.add(n);doInteract()}}
     else if(k==='lock'){if(goal===n.x&&!thr.length&&!P.cp&&!lockBad(n)){doInteract();C('axe')}}
-    else if(k==='elev'||k==='brk'){}
+    else if(k==='elev'||k==='brk'||k==='nook'){}// a doorway to hide in is only of use when the herd comes
     else if(!thr.length||k==='safe'||k==='mbox'){if(k==='shop'){if(!n.bv){n.bv=1;doInteract()}}else if(!(k==='altar'&&P.hp<80)&&!(k==='vend'&&(run.cash<vendP()+10||P.hp>70))&&goal!=null&&Math.abs(goal-n.x)<30){tried.set(n,(tried.get(n)||0)+1);doInteract();C(k)}}}
    // weapon choice
    wpn(boss?['launcher','lmg','ar','rifle','shotgun','magnum','smg','flamer','pistol']:tgt&&tgt.type==='egg'?['pistol']:tgt&&tgt.type==='shld'&&tgt.dr>0?['magnum','rifle','launcher','ar','shotgun','lmg','smg','pistol']:thr.length>2?['lmg','ar','shotgun','smg','rifle','magnum','flamer','launcher','pistol']:thr.length&&Math.abs(t0.x-P.x)<90?['shotgun','ar','smg','magnum','lmg','rifle','pistol']:['pistol']);

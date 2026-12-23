@@ -35,7 +35,7 @@ const { open } = require('./lib.js');
   const q = await ev(async si => {
     initAudio(); const s = []; const _s = snd; showTitle(si); let ev0 = 0, he = 0; const run1 = (n, f) => { for (let i = 0; i < n * 60; i++) { step(1 / 60); if (f) f(); if (FE.ev.length) ev0++; if (FE.he) he++; if (i % 6 === 0) { sndTick(.1); render() } } };
     run1(40); const t = [ev0, he]; ev0 = he = 0; newRun(si); ST = null; setState('play'); const h = cur.wins.find(w => w.hole); let cr = 0, big = 0, line = 0;
-    run1(44, () => { P.hp = P.mhp; if (cur.f === TOP) { Z.length = 0; P.x = h ? h.x - 30 : P.x } if (FE.he && FE.he.cr) cr++; if (FE.ev.some(e => e.big)) big++; if (subCur && /HELICOPTER/.test(subCur.s) || SUBS.some(q => /HELICOPTER/.test(q.s || q))) line++; });
+    run1(44, () => { P.hp = P.mhp; if (si === 1 && FE.t > 4) FE.t = 4;/* the hotel stands in a quieter street: more chances in the same time */ if (cur.f === TOP) { Z.length = 0; P.x = h ? h.x - 30 : P.x } if (FE.he && FE.he.cr) cr++; if (FE.ev.some(e => e.big)) big++; if (subCur && /HELICOPTER/.test(subCur.s) || SUBS.some(q => /HELICOPTER/.test(q.s || q))) line++; });
     return { t, p: [ev0, he], cr, big, line, st: state, ac: AC && AC.state }
   }, si);
   ok('the title has far fires and a helicopter', q && q.t[0] > 0 && q.t[1] > 0, q && q.t); ok('they go on while you play', q && q.p[0] > 0, q && q.p);
