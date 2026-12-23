@@ -131,7 +131,7 @@ export class Isle {
   // Called when the hero wants to strike: a script for him to follow, or null for a real attack.
   swing(h) { if (this.plan) { this.put(); return (function* () { yield 0.12; })(); } if (this.foeNear(h)) return null; const p = this.toyAt(h); if (p) { h.yaw = h.yawTo = Math.atan2(p.x - h.x, p.z - h.z); return null; } const n = this.aim(h); return n ? this.gather(h, n) : null; }
   // Something to strike that is no foe: a crate, a glinting rock, a barrel.
-  toyAt(h) { let b = null, bd = 1e9; for (const p of this.g.things) { if (!p.breakable || p.gone) continue; const d = Math.hypot(p.x - h.x, p.z - h.z); if (d < (p.grab || 2.4) && d < bd) { bd = d; b = p; } } return b; }
+  toyAt(h) { let b = null, bd = 1e9; for (const p of this.g.things) { if (!p.breakable || p.gone) continue; const d = Math.hypot(p.x - h.x, p.z - h.z); if (d < (p.grab || 3) && d < bd) { bd = d; b = p; } } return b; }
   *gather(h, n) {
     const g = this.g, w = { held: '' };
     try {

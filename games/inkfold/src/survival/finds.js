@@ -46,7 +46,7 @@ class Glow extends Toy {
 class CoinPlant extends Toy {
   constructor(g, o) { super(g, o); this.useR = 2.2; this.grow(); this.show = o.fresh ? 0.1 : 1; }
   get age() { return this.g.isle.sv.day - this.p.d; }
-  grow() { const a = Math.min(2, this.age); if (this.a_ === a) return; this.a_ = a; for (const m of this.parts) this.g.unmesh(m); this.parts.length = 0; this.m = this.add(a > 1 ? 'coin_tree' : 'coin_sprout', { s: a > 1 ? 1 : 0.6 + a * 0.5 }); this.show = 0.1; if (a > 1 && !this.c) this.c = this.g.level.addDyn({ x: this.x, z: this.z, r: 0.42, y: this.y, h: 3 }); }
+  grow() { const a = Math.min(2, this.age); if (this.a_ === a) return; this.a_ = a; for (const m of this.parts) this.g.unmesh(m); this.parts.length = 0; this.m = this.add(a > 1 ? 'coin_tree' : 'coin_sprout', { s: a > 1 ? 1 : 1.1 + a * 0.6 }); this.show = 0.1; if (a > 1 && !this.c) this.c = this.g.level.addDyn({ x: this.x, z: this.z, r: 0.42, y: this.y, h: 3 }); }
   get verb() { return this.a_ > 1 ? [`금화 ${this.p.v} 따기`, `Pick ${this.p.v} gold`] : ['살펴보기', 'Look']; }
   set verb(v) { void v; }
   get soft() { return this.a_ < 2; }
@@ -60,7 +60,7 @@ class CoinPlant extends Toy {
 /* ---------- a berry that makes giants ---------- */
 class Berry extends Toy {
   constructor(g, o) { super(g, o); this.m = this.add('grow_berry'); this.useR = 1.9; this.verb = ['먹기', 'Eat']; this.lum = [1.1, 0.35, 0.6, 5]; }
-  use() { const g = this.g; this.spent(); g.sfx('eat', this); confetti(g, this.x, this.y + 0.8, this.z, 16, [0xf0457a, 0xffd23a, 0x8fc25a]); this.remove(); g.isle.grow(); }
+  use() { const g = this.g; this.spent(); g.sfx('eat', this); confetti(g, this.x, this.y + 0.8, this.z, 16, [0xf0457a, 0xffd23a, 0x8fc25a]); this.remove(); g.isle.giantOn(); }
   update(dt) { super.update(dt); this.tip('berry'); if (R() < dt * 5) this.g.parts.add({ x: this.x + (R() - 0.5) * 1.4, y: this.y + R() * 1.4, z: this.z + 0.4, vy: 0.9, life: 0.8, size: 0.4, size1: 0.05, f: F.star, color: 0xffb0d0, add: 0.8, vr: 2 }); }
   draw() { this.place(); const k = 1 + Math.sin(this.t * 3.2) * 0.04; this.m.scale.y *= k; this.m.scale.x *= 2 - k; this.shade(0.9); }
 }
@@ -90,7 +90,7 @@ class Nook extends Toy {
   is_rock() { this.m = this.add('odd_rock', { s: 1.15 }); this.solid('odd_rock', 1.15, { r: 0.66, h: 1 }); this.verb = ['들추기', 'Lift it']; this.use = this.lift_; this.useR = 2; }
   is_leaf() { this.m = this.add('leaf_heap', { s: 1.15 }); this.breakable = true; this.rad = 0.9; this.hit = this.scatter_; this.verb = ['헤치기', 'Rummage']; this.use = this.scatter_; }
   is_pot() { this.m = this.add('flower_pot'); this.solid('flower_pot', 1, { r: 0.5, h: 0.9, onShot: () => this.smash_() }); this.breakable = true; this.hit = this.smash_; this.verb = ['들여다보기', 'Peek inside']; this.use = this.smash_; this.useR = 1.8; }
-  is_hop() { this.m = this.add('hop_flower', { s: 1.1 }); this.legs = 3; this.hx = this.x; this.hz = this.z; }
+  is_hop() { this.m = this.add('hop_flower', { s: 1.7 }); this.legs = 3; this.hx = this.x; this.hz = this.z; }
   is_pin() { this.add('pinwheel_post'); this.pw = this.add('pinwheel', { y: 1.67, z: 0.16 }); this.solid('pinwheel_post', 1, { r: 0.22, h: 1.7 }); this.spin = 0; this.pops = null; }
   is_stump() { this.m = this.add('step_stump'); this.c = this.g.level.addDyn({ x: this.x, z: this.z, r: 0.66, y: this.y, h: 0.37 }); this.wt = 0; }
   is_ring() { const g = this.g, n = 7, gap = 1; this.st = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 0.35, x = Math.cos(a) * 1.5, z = Math.sin(a) * 1.25; if (i === gap) { this.hole = [x, z]; continue; } this.st.push(this.add('odd_rock', { x, z, s: 0.5 })); } let b = null; for (let i = 0; i < 24 && !b; i++) { const a = R() * TAU, d = 5 + R() * 3, x = this.x + Math.cos(a) * d, z = this.z + Math.sin(a) * d; if (g.level.dryAt(x, z, 0.7) && Math.abs(g.level.height(x, z) - this.y) < 0.3) b = { x, z }; } b ||= spotAt(g, this.x + 4, this.z + 3); this.loose = makeThing(g, { type: 'loose', ...b, nook: this, r: 0 }); g.things.push(this.loose); }

@@ -2,6 +2,8 @@
 import { build, context } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import './tools/clash.mjs';
+if (process.exitCode) process.exit(1);
 const out = 'build/web', serve = process.argv.includes('--serve'), dev = serve || process.argv.includes('--dev');
 if (!dev) rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });

@@ -28,7 +28,7 @@ Object.assign(Isle.prototype, {
   clear(x, z) { const L = this.level; for (const n of L.nodesNear(x, z + 1.6, 4.4)) if (!n.off && Math.abs(n.x - x) < 2.5 && n.z > z - 1 && n.z < z + 5 && meta(n.name).max[1] * n.s > 1.9) return false; return Math.abs(L.height(x, z + 1.6) - L.height(x, z)) < 0.4; },
   // The nearest spot in the open.
   open_(x, z, reach, rad = 1.6) { for (let i = 0; i < 90; i++) { const d = Math.sqrt(i / 90) * reach, a = i * 2.4, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (this.level.dryAt(X, Z, rad) && this.clear(X, Z)) return { x: X, z: Z }; } return null; },
-  beside(x, z, a, b, r, rad = 0.8) { const L = this.level, y = L.height(x, z); for (let i = 0; i < 26; i++) { const q = r() * TAU, d = a + r() * (b - a), X = x + Math.cos(q) * d, Z = z + Math.sin(q) * d; if (L.dryAt(X, Z, rad) && Math.abs(L.height(X, Z) - y) < 0.4 && L.los(x, z, X, Z, y + 0.7, 0.3) && this.clear(X, Z)) return [X, Z]; } return null; },
+  next_(x, z, a, b, r, rad = 0.8) { const L = this.level, y = L.height(x, z); for (let i = 0; i < 26; i++) { const q = r() * TAU, d = a + r() * (b - a), X = x + Math.cos(q) * d, Z = z + Math.sin(q) * d; if (L.dryAt(X, Z, rad) && Math.abs(L.height(X, Z) - y) < 0.4 && L.los(x, z, X, Z, y + 0.7, 0.3) && this.clear(X, Z)) return [X, Z]; } return null; },
 
   // Called for every piece of land that has just been put down, and for all of them in the morning.
   treats(c) {
@@ -43,8 +43,8 @@ Object.assign(Isle.prototype, {
     if (k === 'hive') { const l = []; for (const n of this.level.nodesNear(c.cx * CU + CU / 2, c.cz * CU + CU / 2, CU * 0.7)) if (!n.off && n.id !== undefined && n.c === c && TALL.test(n.name) && NODES[n.name]?.kind === 'tree' && meta(n.name).max[1] * n.s > 3.6 && (first ? far(n.x, n.z) : !this.calm(n.x, n.z)) && this.level.dryAt(n.x, n.z + 1.6, 0.5)) l.push(n); if (l.length) { this.hang(l[Math.floor(r() * l.length)], c, o); return; } k = 'coinrock'; }
     for (let t = 0; t < 5; t++) {
       const p = this.room(c, r, k === 'lift' ? 2.2 : k === 'keg' ? 1.9 : 1.4, ok, first ? 60 : 16); if (!p) return; const [x, z] = p, snow = W.biome(x / 2, z / 2) === 3;
-      if (k === 'ball') { const q = this.beside(x, z, 3.4, 6, r, 1); if (!q) continue; this.lay('ball', x, z, c, { ...o, snow, R: 0.74 }); this.lay('ball', q[0], q[1], c, { ...o, snow, R: 0.56 }); }
-      else if (k === 'keg') { const q = this.beside(x, z, 4.6, 7.4, r, 0.7), q2 = this.beside(x, z, 4.6, 7.4, r, 0.7); if (!q) continue; this.lay('split', x, z, c, o); this.lay('keg', q[0], q[1], c, o); if (q2 && hyp(q2[0] - q[0], q2[1] - q[1]) > 1.5) this.lay('keg', q2[0], q2[1], c, o); } else this.lay(k, x, z, c, { ...o, a: r() * TAU }); return;
+      if (k === 'ball') { const q = this.next_(x, z, 3.4, 6, r, 1); if (!q) continue; this.lay('ball', x, z, c, { ...o, snow, R: 0.74 }); this.lay('ball', q[0], q[1], c, { ...o, snow, R: 0.56 }); }
+      else if (k === 'keg') { const q = this.next_(x, z, 4.6, 7.4, r, 0.7), q2 = this.next_(x, z, 4.6, 7.4, r, 0.7); if (!q) continue; this.lay('split', x, z, c, o); this.lay('keg', q[0], q[1], c, o); if (q2 && hyp(q2[0] - q[0], q2[1] - q[1]) > 1.5) this.lay('keg', q2[0], q2[1], c, o); } else this.lay(k, x, z, c, { ...o, a: r() * TAU }); return;
     }
   },
   // A bees' nest, in front of the leaves so that it can be seen.
@@ -62,7 +62,7 @@ Object.assign(Isle.prototype, {
 
   /* ---------- while time passes ---------- */
   play(dt) {
-    const g = this.g, h = g.hero, sv = this.sv; if (g.lock || h.state === 'dead') { if (this.big && h.state === 'dead') this.shrink(); return; } if (this.big) this.tower(dt);
+    const g = this.g, h = g.hero, sv = this.sv; if (g.lock || h.state === 'dead') { if (this.big && h.state === 'dead') this.giantOff(); return; } if (this.big) this.tower(dt);
     if (this.night) { if (this.giftT < 20) this.giftT = 20; if (this.bossNight || this.ev === 'storm') return; this.fallT = (this.fallT ?? 16 + R() * 16) - dt; if (this.fallT <= 0 && (this.fallN || 0) < 5) { this.fallT = 34 + R() * 26; this.fallN = (this.fallN || 0) + 1; g.run_(this.streak()); } return; }
     this.giftT = (this.giftT ?? (sv.day === 1 ? 34 : 24 + R() * 20)) - dt; if (this.giftT > 0 || g.boss) return; this.giftT = 62 + R() * 42; this.present();
   },
@@ -75,11 +75,11 @@ Object.assign(Isle.prototype, {
   wished() { const g = this.g, h = g.hero, sv = this.sv; sv.wishn = Math.min(5, (sv.wishn || 0) + 1); g.sfx('wish'); g.sfx('heart', null, 0.6); g.parts.burst(26, { x: h.x, y: h.dy + 1, z: h.z, life: 1.3, size: 0.5, size1: 0.05, f: F.star, color: 0xffe07a, add: 1, grav: -2 }, (q) => { const a = R() * TAU; q.vx = Math.cos(a) * 2.4; q.vz = Math.sin(a) * 2.4; q.vy = 2 + R() * 3; }); g.toast([`소원을 빌었습니다. 내일 아침 별 조각이 떨어집니다. (${sv.wishn}/5)`, `Your wish is made. Star pieces will fall tomorrow morning. (${sv.wishn}/5)`], 'star'); g.track('wish'); },
 
   /* ---------- the giant ---------- */
-  grow() { const g = this.g, h = g.hero; this.big = this.bigL = 16; this.giant = h; this.bigHot = new Map(); this.treeT = 0; h.big = 1.7; g.sfx('grow', h); g.haptic?.(40); g.e.addShake(0.5); g.camZoom = 1.18; g.combat.ring(h.x, h.dy, h.z, 4, 0xffb0d0, 0.6); g.dirty(); shout(g, ['거인이 되었다!', 'YOU ARE A GIANT!'], h, 4.4, 0xffb0d0, 32); g.track('giant'); },
-  shrink() { const g = this.g, h = this.giant; if (!this.big && !h) return; this.big = 0; this.giant = null; if (h) { h.big = 0; h.s = 1; g.sfx('shrink', h); g.combat.dust(h.x, h.dy, h.z, 12, 1.6); h.inv = Math.max(h.inv, 0.8); } g.camZoom = null; g.dirty(); },
+  giantOn() { const g = this.g, h = g.hero; this.big = this.bigL = 16; this.giant = h; this.bigHot = new Map(); this.treeT = 0; h.big = 1.7; g.sfx('grow', h); g.haptic?.(40); g.e.addShake(0.5); g.camZoom = 1.18; g.combat.ring(h.x, h.dy, h.z, 4, 0xffb0d0, 0.6); g.dirty(); shout(g, ['거인이 되었다!', 'YOU ARE A GIANT!'], h, 4.4, 0xffb0d0, 32); g.track('giant'); },
+  giantOff() { const g = this.g, h = this.giant; if (!this.big && !h) return; this.big = 0; this.giant = null; if (h) { h.big = 0; h.s = 1; g.sfx('shrink', h); g.combat.dust(h.x, h.dy, h.z, 12, 1.6); h.inv = Math.max(h.inv, 0.8); } g.camZoom = null; g.dirty(); },
   // Foes are trodden on, trees and rocks give way.
   tower(dt) {
-    const g = this.g, h = g.hero, L = this.level, o = Math.ceil(this.big); if (this.giant !== h) { if (this.giant) { this.giant.big = 0; this.giant.s = 1; } this.giant = h; h.big = 1.7; } this.big -= dt; if (this.big <= 0) { this.shrink(); return; } if (this.big < 3 && Math.ceil(this.big) !== o) g.sfx('tick', null, 0.7); const S = this.big < 2.4 && Math.sin(this.big * 16) > 0 ? 1.75 : 2.05; h.s = damp(h.s, S, 9, dt); if (g.camZoom === null) g.camZoom = 1.18;
+    const g = this.g, h = g.hero, L = this.level, o = Math.ceil(this.big); if (this.giant !== h) { if (this.giant) { this.giant.big = 0; this.giant.s = 1; } this.giant = h; h.big = 1.7; } this.big -= dt; if (this.big <= 0) { this.giantOff(); return; } if (this.big < 3 && Math.ceil(this.big) !== o) g.sfx('tick', null, 0.7); const S = this.big < 2.4 && Math.sin(this.big * 16) > 0 ? 1.75 : 2.05; h.s = damp(h.s, S, 9, dt); if (g.camZoom === null) g.camZoom = 1.18;
     const v = hyp(h.vx, h.vz); if (h.air < 0.2) { this.stepT = (this.stepT || 0) - v * dt; if (this.stepT <= 0 && v > 1) { this.stepT = 2.6; g.sfx('stomp', h, 0.8); g.e.addShake(0.16); g.combat.ring(h.x, h.gy, h.z, 1.7, 0xf0e2c4, 0.35); g.combat.dust(h.x, h.gy, h.z, 4, 1.2); } for (const e of [...g.enemies]) { if (e.dead || e.untouchable || e.asleep || e.fly || hyp(e.x - h.x, e.z - h.z) > 1.35 + e.r || Math.abs(e.y - h.gy) > 1.6 || (this.bigHot.get(e) || 0) > g.S.time) continue; this.bigHot.set(e, g.S.time + 0.45); g.combat.hit(h, e, { m: 1.2, kb: 10, heavy: 1, sub: 1 }); } }
     this.treeT -= dt; if (this.treeT > 0 || h.air > 0.4) return; for (const n of L.nodesNear(h.x, h.z, 2.2)) { const N = NODES[n.name]; if (!N || n.off || n.id === undefined || hyp(n.x - h.x, n.z - h.z) > 1.35 + (n.col?.r ?? 0.4) || (N.need || 0) > (this.sv.tool[N.tool] || 0) || Math.abs(n.y - h.gy) > 1.3) continue; this.treeT = 0.11; this.work = null; this.blow(n, N, h); if (!n.off && n.hp > 0) { n.hp = 0.01; this.blow(n, N, h); } g.e.addShake(0.2); break; }
   },
