@@ -35,7 +35,7 @@ Object.assign(Isle.prototype, {
     const g = this.g, M = g.meta, B = (M.book ||= {}), k = kind + ':' + id, old = B[k]; if (old) { old[0]++; const big = cm > old[1]; if (big) old[1] = cm; if (cm) saveMeta(M); return { n: old[0], big }; }
     const w0 = this.won_(kind), d0 = this.drawn(); B[k] = [1, cm, quiet ? 1 : 0]; if (quiet) return { n: 1, first: true }; const d1 = d0 + 1, w1 = this.won_(kind); saveMeta(M); g.dirty(); g.track('draw', 1, kind); const P = PAGE[kind], o = { n: 1, first: true, gold: 0, gem: 0 };
     const r = kind === 'fish' ? FISH[id].r : kind === 'bug' ? BUGS[id].r : kind === 'relic' ? 1 : -1; if (r >= 0) { [o.gold, o.gem] = WORTH[r]; o.gold = Math.round(o.gold * (1 + this.sv.day * 0.08)); g.addGold(o.gold); this.S.gem += o.gem; g.sfx('scribble', null, 0.8); g.sfx(r > 1 ? 'rare' : 'questDone', null, 0.7); }
-    if (Math.floor(d1 / STEP) > Math.floor(d0 / STEP)) { const q = Math.floor(d1 / STEP); g.toast([`도감 ${d1}/${BOOK_N}: 체력 +${q}%, 공격력 +${(q * 0.6).toFixed(1)}%`, `Book ${d1}/${BOOK_N}: health +${q}%, attack +${(q * 0.6).toFixed(1)}%`], 'beast'); }
+    if (Math.floor(d1 / STEP) > Math.floor(d0 / STEP)) { const q = Math.floor(d1 / STEP); g.toast([`도감 ${d1}/${BOOK_N}: 체력 +${q}%, 공격력 +${(q * 0.6).toFixed(1)}%`, `Book ${d1}/${BOOK_N}: health +${q}%, attack +${(q * 0.6).toFixed(1)}%`], 'book'); }
     if (w1 > w0) { const v = P.v * w1; g.sfx('clear'); g.ui.great?.([`${P.n[0]} 도감 ${w1 < 1 ? '절반' : '완성'}! ${P.p[0].replace('{v}', v)}`, `${P.n[1]} page ${w1 < 1 ? 'half full' : 'complete'}! ${P.p[1].replace('{v}', v)}`], ['영원히 이어집니다', 'It stays with you for ever']); if (w1 === 1) { this.S.gem += 15; this.offer?.(3, { luck: 1.2, least: 1 }, 3); } }
     if (kind === 'relic') this.setDone(RELICS[id].g); return o;
   },

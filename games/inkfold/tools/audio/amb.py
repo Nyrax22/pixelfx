@@ -76,6 +76,11 @@ def place(name):
         z = np.zeros(L)
         for at, g in ((3.2, 1), (3.9, .7), (12.6, .8)): add(z, chirp(1750, 1180, .34, 60), at, g); add(z, chirp(1600, 1120, .22, 50), at + .42, g * .7)
         return y + wet(z, 2.4, .9) * .12 + air(120, 500, ((2, .3, 0),), .3) * .12, -29
+    if name == 'rain':
+        y = np.zeros(L)
+        for _ in range(2600): n = 30 + R.integers(150); u = np.arange(n) / SR; f = R.uniform(1400, 5200); add(y, (R.normal(0, 1, n) * .5 + np.sin(2 * np.pi * f * u) * .6) * np.exp(-u / R.uniform(.0008, .0035)), R.random() * 18, .1 + R.random() ** 4)
+        for _ in range(46): add(y, drip(R.choice((620, 740, 880, 990, 1175)) * R.uniform(.96, 1.04), .1), R.random() * 18, R.uniform(.4, 1.5))
+        return air(700, 6200, ((3, .22, 0), (7, .14, 1)), .42) * .5 + air(120, 420, ((2, .3, 0),), .2) * .16 + wet(y, .9, .25) * .3, -29
     if name == 'fire':
         y = np.zeros(L)
         for _ in range(420): n = 40 + R.integers(260); f = R.uniform(700, 4200); u = np.arange(n) / SR; add(y, (R.normal(0, 1, n) * .7 + np.sin(2 * np.pi * f * u)) * np.exp(-u / R.uniform(.0006, .003)), R.random() * 18, .12 + R.random() ** 5 * 2.2)
@@ -83,5 +88,5 @@ def place(name):
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    for n in sys.argv[2:] or ('field', 'wood', 'night', 'library', 'wind', 'cave', 'castle', 'sea', 'fire'):
+    for n in sys.argv[2:] or ('field', 'wood', 'night', 'library', 'wind', 'cave', 'castle', 'sea', 'rain', 'fire'):
         x, lu = place(n); x = x[None] * 10 ** ((lu - loudness(np.tile(x, 1)[None])) / 20); x = np.clip(x, -.9, .9); p, q = int(PRE * SR), int(POST * SR); encode(np.concatenate([x[:, -p:], x, x[:, :q]], 1), os.path.join(out, f'amb_{n}.mp3'), 32000, ['-q', '2', '-m', 'm', '--abr', '56']); print(n, round(float(np.abs(x).max()), 3), os.path.getsize(os.path.join(out, f'amb_{n}.mp3')) // 1024, 'KB')

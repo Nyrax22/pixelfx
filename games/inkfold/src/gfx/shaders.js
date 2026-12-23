@@ -96,7 +96,7 @@ uniform float uSnow;
 #endif
 uniform vec3 uSunDir, uSunCol, uSky, uGround, uFogCol, uRim, uCam, uFoliage, uFoliage2, uHeroPx; uniform vec2 uFog; uniform vec4 uHero, uMapSize;
 uniform sampler2D uNoise, uLightMap; uniform sampler2DShadow uShadowMap;
-uniform vec4 uPL[4]; uniform vec3 uPLC[4];
+uniform vec4 uPL[4]; uniform vec3 uPLC[4]; uniform vec2 uWx;
 varying vec3 vN; varying vec3 vW; varying vec4 vC; varying vec4 vS; varying float vK; varying float vF;
 vec3 toSrgb(vec3 c){ c = max(c, 0.0); return max(1.055 * pow(c, vec3(0.4166667)) - 0.055, 0.0); }
 float bayer(vec2 p){ ivec2 i = ivec2(p) & 3; int k = i.x + i.y * 4;
@@ -173,12 +173,13 @@ void main(){
   if (vK > 0.5) { // window onto the hero
     vec2 d = (gl_FragCoord.xy - uHeroPx.xy) / uHeroPx.z; float k = length(d * vec2(1.0, 0.8)); if (k < 1.0 && bayer(gl_FragCoord.xy) > smoothstep(0.45, 1.0, k) * 0.9 + 0.12) discard; }
 #endif
-#ifndef BAKED
-  if (uSnow > 0.0 && flag < 0.9) { float s = smoothstep(0.25, 0.7, N.y + (texture(uNoise, vW.xz * 0.09).r - 0.5) * 0.6) * uSnow;
-#ifdef ACTOR
-    s = 0.0;
+#ifndef ACTOR
+#ifdef BAKED
+  float sn = uWx.x * 0.92;
+#else
+  float sn = max(uSnow, uWx.x * 0.92);
 #endif
-    c = mix(c, vec3(0.86, 0.91, 1.0), s); }
+  if (sn > 0.0 && flag < 0.9) c = mix(c, vec3(0.86, 0.91, 1.0), sn * smoothstep(0.25, 0.7, N.y + (texture(uNoise, vW.xz * 0.09).r - 0.5) * 0.6));
 #endif
   vec3 l = lightAt(N, vW, ao);
   vec3 V = normalize(uCam - vW); float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0) * (0.4 + 0.6 * N.y) * (1.0 - vF);
@@ -217,7 +218,7 @@ void main(){
   vec4 g = texture(uGroundMap, uvp), g2 = texture(uGroundMap2, uvp);
   vec3 n1 = texture(uNoise, pxz * 0.0105).rgb, n2 = texture(uNoise, pxz * 0.071).rgb; float n3 = texture(uNoise, vW.xz * 0.43).b;
 #ifdef BIOME
-  float bE; int bB, bA = bioAt(pxz, n1, n2, bE, bB); bioCol(bA); uP1 = uBP[bA * 3]; uP2 = uBP[bA * 3 + 1]; uP3 = uBP[bA * 3 + 2];
+  float bE; int bB, bA = bioAt(pxz, n1, n2, bE, bB); bioCol(bA); uSnow = max(uSnow, uWx.x); uP1 = uBP[bA * 3]; uP2 = uBP[bA * 3 + 1]; uP3 = uBP[bA * 3 + 2];
 #endif
   vec2 sd = -uSunDir.xz * 0.2; vec3 c = grassCol(pxz, vK);
   { vec2 m = sheets(vW.xz), ms = sheets(vW.xz - sd); // the sheet above throws a thin shadow
@@ -242,6 +243,7 @@ void main(){
   // shade at the foot of cliffs and walls
   float ao = mix(0.5, 1.0, smoothstep(0.0, 0.62, g.b)); c *= mix(vec3(0.6, 0.58, 0.78), vec3(1.0), ao);
   if (uSnow > 0.0) { float ks = uSnow * (1.0 - k1 * 0.7) * (1.0 - k2 * 0.6) * smoothstep(0.2, 0.5, n1.b + 0.25); c = mix(c, vec3(0.84, 0.9, 1.0) * (0.9 + 0.14 * n2.r) * mix(vec3(0.6, 0.66, 0.86), vec3(1.0), ao), ks); }
+  float pd = 0.0; if (uWx.y > 0.0) { c *= 1.0 - 0.2 * uWx.y; pd = smoothstep(0.585, 0.61, n2.r * 0.55 + n1.g * 0.45) * uWx.y; c = mix(c, uSky * 0.62, pd * 0.62); } // puddles
   vec3 l = lightAt(N, vW, 1.0); vec3 o = c * l; float glow = 0.0;
   // spilled ink: a wet stain
   float wi = (g.g - 0.5) * 8.0 + (n2.b - 0.5) * 0.55; float ki = smoothstep(-0.02, 0.05, wi);
@@ -263,7 +265,7 @@ uniform vec3 uRimA, uRimB;
 #endif
 void main(){
 #ifdef BIOME
-  int bi = int(vC.a * 255.0 + 0.5); vec3 uRimA = uBR[bi * 2], uRimB = uBR[bi * 2 + 1]; uSnow = bi == 3 ? 1.0 : 0.0;
+  int bi = int(vC.a * 255.0 + 0.5); vec3 uRimA = uBR[bi * 2], uRimB = uBR[bi * 2 + 1]; uSnow = max(bi == 3 ? 1.0 : 0.0, uWx.x);
 #endif
   float n = texture(uNoise, vW.xz * 0.23).r; float v = vUv.y + (n - 0.5) * 0.5;
   if (v > 0.8) discard;
@@ -281,7 +283,7 @@ uniform vec3 uC1, uC2, uC3;
 #endif
 void main(){
 #ifdef BIOME
-  int bi = int(vC.a * 255.0 + 0.5); vec3 uC1 = uBC[bi * 3], uC2 = uBC[bi * 3 + 1], uC3 = uBC[bi * 3 + 2]; uSnow = bi == 3 ? 1.0 : 0.0;
+  int bi = int(vC.a * 255.0 + 0.5); vec3 uC1 = uBC[bi * 3], uC2 = uBC[bi * 3 + 1], uC3 = uBC[bi * 3 + 2]; uSnow = max(bi == 3 ? 1.0 : 0.0, uWx.x);
 #endif
   vec3 N = normalize(vN); float y = vW.y;
   float n = texture(uNoise, vec2((vW.x - vW.z) * 0.05, y * 0.11)).r, n2 = texture(uNoise, vec2((vW.x + vW.z) * 0.21, y * 0.6)).g;

@@ -17,6 +17,7 @@ export const U = {
   uFoliage: { value: new THREE.Color(0.42, 0.62, 0.25) },
   uFoliage2: { value: new THREE.Color(0.55, 0.7, 0.3) },
   uSnow: { value: 0 },
+  uWx: { value: new THREE.Vector2(0, 0) }, // weather: how much snow lies, how wet the ground is
   uCloud: { value: 0.5 },           // strength of drifting cloud shadows
   uHero: { value: new THREE.Vector4(0, 0, 0, 1) },  // xyz position, w = 1 while see-through props are on
   uHeroPx: { value: new THREE.Vector3(0, 0, 100) }, // hero on screen: x, y, radius of the see-through window
