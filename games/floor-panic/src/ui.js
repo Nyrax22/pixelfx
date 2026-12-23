@@ -269,11 +269,17 @@ function perkRow(cx,y,w,L=myPk()){if(!L.length)return;const s=18,n=Math.min(L.le
 // the same on the pause screen, with the combos by name
 function pkList(x,y,w,h){const L=myPk(),C=myCombos();if(!L.length)return;T7('PERKS',x+w/2,y,'#d2d0c8',1);y+=11;h-=11;const s=18,per=Math.max(1,Math.floor(w/s));for(let r=0;r*per<L.length&&(r+1)*20<=h;r++){const q=L.slice(r*per,(r+1)*per);perkRow(x+w/2,y,w,q);y+=20;h-=20}
  for(const c of C){if(h<20)break;T7(c.n,x+w/2,y+2,c.c,1);const t=wrap(c.d,Math.floor(w/4));t.forEach((l,i)=>text(bx,l,x+w/2,y+11+i*7,'#b8bdc6',1,1));const q=14+t.length*7;y+=q;h-=q}}
+// ---- the photograph on a perk card (art/cards.js): cut to the frame, never scaled. Narrow frames begin right behind the survivor's back, low ones show heads and guns ----
+const CIM={};for(const k in CARDS){const i=CIM[k]=new Image();i.src='data:image/png;base64,'+CARDS[k]}
+const SVX={dmg:49,rof:49,mag:65,ls:49,greed:53,crit:41,pierce:45,fire:49,bolt:41,ice:45,boom:41,split:45,last:41,dog:69};// where the survivor stands in it, if not in the middle
+function photo(p,x,y,w,h,hov){const im=CIM[p.id];if(!im||!im.complete||!im.naturalWidth)return 0;const W=im.naturalWidth,H=im.naturalHeight,cw=Math.min(w,W),ch=Math.min(h,H),q=SVX[p.id],sx=clamp(Math.round(q?q-16+Math.max(0,122-cw)*.28:(W-cw)/2),0,W-cw),sy=clamp(Math.round((H-ch)*.3),0,H-ch),X=Math.round(x+(w-cw)/2),Y=Math.round(y+(h-ch)/2);
+ R(x,y,w,h,'#0b0b0d');bx.drawImage(im,sx,sy,cw,ch,X,Y,cw,ch);if(hov){const g=bx.globalAlpha;bx.globalAlpha=g*.1;R(x,y,w,h,'#fff');bx.globalAlpha=g}
+ const g=bx.globalAlpha;bx.globalAlpha=g*.55;R(x,y,w,1,'#000');R(x,y,1,h,'#000');R(x+w-1,y,1,h,'#000');bx.globalAlpha=g*.3;R(x+1,y+1,w-2,1,'#000');bx.globalAlpha=g;R(x,y+h-1,w,1,'#000');R(x,y+h,w,1,p.fx?p.c:'#8a6a2a');return 1}
 function drawPerk(){
  dim(.8);if(!uiP)return;const cw=PORT?Math.min(200,UW-14):Math.min(128,Math.floor((UW-8)/3)-5),rows=PORT?uiP.length:1,ch=PORT?Math.min(108,Math.floor((UH-26)/rows)-5):Math.min(124,UH-36),ln=Math.max(...uiP.map(p=>Math.min(3,wrap7(pkD(p),cw-12).length))),lv=!PORT&&ch>=104,ph=clamp(ch-22-ln*10-(lv?9:0),24,66),rb=uiP.some(makes)?6:0,top=Math.max(20+rb,Math.round(UH/2-rows*(ch+5)/2));T7('CHOOSE A PERK',UW/2,top-17-rb,GLD,1,UW>=300?2:1);
- cardGrid(uiP,cw,ch,top+3,(p,x,y,i)=>{const hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch});const cb=makes(p),t=p.tr;btns.push({x,y,w:cw,h:ch,fn:()=>choosePerk(p),dis:false});card(x,y,cw,ch,hov||!!cb,cb?Math.sin(T*6)>0?'#ffe27a':'#e8b02c':p.fx?p.c:GLD);tray(x+3,y+3,cw-6,ph,t?hov?mixC(t[0],'#ffffff',.18):t[0]:hov?'#7a6434':'#5a4a26',t?t[1]:'#2c2414');
-  picIn(p.ic,x+3,y+3,cw-6,ph,ph<40?3:5);T7(p.n,x+cw/2,y+ph+8,p.fx?p.c:WHT2,1);wrap7(pkD(p),cw-12).slice(0,3).forEach((l,j)=>T7(l,x+cw/2,y+ph+19+j*10,'#b8bdc6',1));
-  if(p.max>1&&lv)text(bx,'LEVEL '+(P.pk[p.id]+1)+' / '+p.max,x+cw/2,y+ch-9,'#8a909c',1,1);digit(i,x+5,y+5);if(cb)ribbon(x+cw/2,y-6,cb.n,cw)},PORT?1:3);
+ cardGrid(uiP,cw,ch,top+3,(p,x,y,i)=>{const hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch});const cb=makes(p),t=p.tr;btns.push({x,y,w:cw,h:ch,fn:()=>choosePerk(p),dis:false});card(x,y,cw,ch,hov||!!cb,cb?Math.sin(T*6)>0?'#ffe27a':'#e8b02c':p.fx?p.c:GLD);
+  if(!photo(p,x+3,y+3,cw-6,ph,hov)){tray(x+3,y+3,cw-6,ph,t?t[0]:'#5a4a26',t?t[1]:'#2c2414');picIn(p.ic,x+3,y+3,cw-6,ph,ph<40?3:5)}T7(p.n,x+cw/2,y+ph+8,p.fx?p.c:WHT2,1);wrap7(pkD(p),cw-12).slice(0,3).forEach((l,j)=>T7(l,x+cw/2,y+ph+19+j*10,'#b8bdc6',1));
+  if(p.max>1&&lv)text(bx,'LEVEL '+(P.pk[p.id]+1)+' / '+p.max,x+cw/2,y+ch-9,'#8a909c',1,1);digit(i,x+5,y+ch-15);if(cb)ribbon(x+cw/2,y-6,cb.n,cw)},PORT?1:3);
  const by=top+3+rows*(ch+5);if(UH-by>=20)perkRow(UW/2,by+Math.min(8,(UH-by-18)>>1),UW-16);
  uiP.forEach((p,i)=>{if(kp['Digit'+(i+1)])choosePerk(p)})}
 // ---- the supply drop ----

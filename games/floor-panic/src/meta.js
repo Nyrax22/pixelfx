@@ -3,14 +3,14 @@
 // SV.sm samples, SV.lab {id: level}, SV.runs finished attempts, SV.ms three missions, SV.mt {kind: how many done}, SV.day {d, n}, SV.tut first floor done
 // SV.st[building].m: how often in a row you were beaten there; it makes the next try a little kinder
 const LABU=[
- {id:'imm',n:'IMMUNITY',d:l=>'INFECTION -'+l*5+'%',ic:'b_shield',max:5},
+ {id:'imm',n:'IMMUNITY',d:l=>'INFECTION -'+l*5+'%',ic:'b_mask',max:5},
  {id:'cure',n:'STRONG CURE',d:l=>'CURES HEAL '+(45+l*5)+'%',ic:'b_med',max:5},
  {id:'dmg',n:'HARD ROUNDS',d:l=>'+'+l*4+'% DAMAGE',ic:'b_mod',max:5},
  {id:'rel',n:'QUICK HANDS',d:l=>'RELOAD '+l*6+'% FASTER',ic:'b_mag',max:5},
  {id:'axe',n:'SHARP AXE',d:l=>'CHOPS '+l*10+'% FASTER',ic:'b_axe',max:5},
  {id:'loot',n:'SCAVENGER',d:l=>'+'+l*8+'% MORE CASH',ic:'b_bag',max:5},
  {id:'fire',n:'FIRE KIT',d:l=>'+'+l+' TORCH'+(l>1?'ES':''),ic:'b_torch',max:3},
- {id:'life',n:'SECOND CHANCE',d:()=>'ONE LIFE A RUN',ic:'b_life',max:1},
+ {id:'life',n:'SECOND CHANCE',d:()=>'ONE LIFE A RUN',ic:'b_shock',max:1},
 ];
 const lab=k=>(SV.lab&&SV.lab[k])|0,labP=u=>u.id==='life'?200:Math.round([12,25,45,75,120][lab(u.id)]*(u.id==='fire'?1.4:1)),labCan=()=>LABU.some(u=>lab(u.id)<u.max&&(SV.sm|0)>=labP(u));
 let LABF=null,GIFTF=null;const META={back:'title'};

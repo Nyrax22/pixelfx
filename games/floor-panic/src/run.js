@@ -9,7 +9,7 @@ const PERKS=[
  {id:'rof',n:'TRIGGER HAPPY',d:'+20% FIRE RATE',ic:'k_rof',max:3},
  {id:'rel',n:'SPEED LOADER',d:'RELOAD 30% FASTER',ic:'k_rel',max:2},
  {id:'mag',n:'BIG MAGS',d:'+40% MAGAZINE SIZE',ic:'k_mag',max:2},
- {id:'hp',n:'TOUGH BODY',d:'INFECTION SPREADS 25% SLOWER',ic:'b_shield',max:3},
+ {id:'hp',n:'TOUGH BODY',d:'INFECTION SPREADS 25% SLOWER',ic:'b_mask',max:3},
  {id:'spd',n:'LIGHT FEET',d:'MOVE 15% FASTER',ic:'k_spd',max:2},
  {id:'dj',n:'DOUBLE JUMP',d:'JUMP AGAIN IN MIDAIR',ic:'k_dj',max:1},
  {id:'ls',n:'CLEAN KILLS',d:'HEADSHOT KILLS CURE 5%',ic:'k_ls',max:1},

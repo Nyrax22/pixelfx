@@ -5,7 +5,7 @@ PERKS.push(
  {id:'bolt',n:'LIVE WIRE',d:'LIGHTNING JUMPS FROM A HIT TO 2 MORE',d2:'LIGHTNING JUMPS TO 3 MORE, MORE OFTEN',ic:'k_bolt',max:2,fx:1,c:'#8ad0ff',tr:['#3e4680','#121630']},
  {id:'ice',n:'COLD SNAP',d:'HITS SLOW THEM DOWN, THEN FREEZE THEM',d2:'THEY FREEZE TWICE AS FAST',ic:'k_ice',max:2,fx:1,c:'#bfe8ff',tr:['#5a6690','#1c2238']},
  {id:'boom',n:'CHAIN REACTION',d:'1 IN 4 KILLS BLOWS UP',d2:'1 IN 2 KILLS BLOWS UP',ic:'k_boom',max:2,fx:1,c:'#ff7a4a',tr:['#74301e','#2a0e0a']},
- {id:'split',n:'SPLINTERS',d:'A BULLET THAT HITS BURSTS INTO 3',d2:'A BULLET THAT HITS BURSTS INTO 5',ic:'k_split',max:2,fx:1,c:'#ffd08a',tr:['#6a5424','#28200e']},
+ {id:'split',n:'SPLINTERS',d:'HITS BURST INTO 3 SPLINTERS',d2:'HITS BURST INTO 5 SPLINTERS',ic:'k_split',max:2,fx:1,c:'#ffd08a',tr:['#6a5424','#28200e']},
  {id:'last',n:'LAST WORD',d:'THE LAST BULLET OF A MAGAZINE EXPLODES',d2:'THE LAST 2 BULLETS EXPLODE',ic:'k_last',max:2,fx:1,c:'#ff8a6a',tr:['#6a2c2a','#28100e']},
  {id:'push',n:'BACK OFF!',d:'RELOADING KNOCKS THEM BACK',d2:'RELOADING KNOCKS THEM FARTHER BACK',ic:'k_push',max:2,fx:1,c:'#ffd98a',tr:['#525a70','#1c2028']},
  {id:'quake',n:'HEAVY LANDING',d:'LANDING FROM A JUMP KNOCKS THEM OVER',d2:'LANDING KNOCKS THEM OVER FARTHER AWAY',ic:'k_quake',max:2,fx:1,c:'#e0b878',tr:['#5e4a32','#241a10']},
