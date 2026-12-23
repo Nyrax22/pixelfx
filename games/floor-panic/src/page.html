@@ -47,7 +47,8 @@ function pline(x0,y0,x1,y1,c,t=1){bx.fillStyle=c;const n=Math.max(Math.abs(x1-x0
 // ---- save ----
 const SV={un:1,last:0,mute:0,st:[{},{},{},{},{}]};// st: per building {best,win,fast,star}
 try{Object.assign(SV,JSON.parse(localStorage.getItem('floorPanic3')||'{}'))}catch(e){}
-while(SV.st.length<5)SV.st.push({});if((SV.st[2]||{}).win&&SV.un<4)SV.un=4;// saves from the three-building version
+while(SV.st.length<5)SV.st.push({});for(const s of SV.st){delete s.r;delete s.c}if(SV.lab&&SV.lab.cash){SV.lab.axe=SV.lab.cash;delete SV.lab.cash}// runs are not saved any more, and money starts over
+if((SV.st[2]||{}).win&&SV.un<4)SV.un=4;// saves from the three-building version
 function save(){try{localStorage.setItem('floorPanic3',JSON.stringify(SV))}catch(e){}}
 
 // ---- pixel font 3x5 ----

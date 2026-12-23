@@ -21,13 +21,14 @@ const PERKS=[
 const objFloor=f=>{const t=run.plan[f];return f>1&&t!=='shop'&&t!=='boss'&&!NOOBJ.has(t)&&(t!=='fire'||SGI===1)&&(t!=='chase'||SGI!==0&&SGI!==4)};// storeys with something to look after
 function mkRun(si){setStage(si);const r=run={seed:(Math.random()*1e9)>>>0,si,f:TOP,deep:TOP,t:0,kills:0,heads:0,cash:0,earned:0,revived:false,spT:5,sbag:[],hbag:[],rbag:[],obj:0,objT:0,nb:[],cb:0,cbT:0,cg:0,cgT:0,rooms:0,nz:0,nzT:0,nzW:0,hdC:0,hq:[],hqT:0};r.plan=makePlan();for(let f=2;f<=TOP;f++)if(objFloor(f))r.objT++;
  FLR.clear();FLU=[];ST=null;uiP=null;SUPD=null;ts=1;slowT=0;TRN=null;RIDE=null;room=null;cur=null;shopTab=0;BN=null;SUBS.length=0;subCur=null}
-let KIT=null;// what you carried into this building: trying again gives it back
+// A run starts with one pistol and the same few dollars every time; everything else is bought or found on the way down.
+// keep: straight on from a building you just cleared. The guns come along, the money does not
 function newRun(si,keep){
- const o=keep===2?KIT&&KIT.si===si?JSON.parse(KIT.s):null:keep&&P&&run?{own:P.own,pk:P.pk,vest:P.vest,sil:P.sil,dmgUp:P.dmgUp,mhp:P.mhp,fl:Math.max(3,P.fl),med:Math.max(1,P.med),g:P.g,cash:run.cash}:null;if(keep!==2)KIT=o?{si,s:JSON.stringify(o)}:null;
- mkRun(si);P=mkP();
- if(o){run.cash=o.cash;delete o.cash;Object.assign(P,o);P.hp=P.mhp;refill(.5);for(const g in P.own)P.own[g].m=magOf(g)}
- else{run.cash=SG.cash;P.fl=[2,5,3,3,3][si];P.med=si?2:1}
- run.cash+=lab('cash')*20;P.fl=Math.min(8,P.fl+lab('fire'));if(tutOn())startTut();// one pistol and some money: everything else is bought on the way down
+ const o=keep&&P&&run?{own:P.own,pk:P.pk,vest:P.vest,sil:P.sil,dmgUp:P.dmgUp,mhp:P.mhp,fl:Math.max(3,P.fl),med:Math.max(1,P.med),ax:Math.max(3,P.ax),g:P.g}:null;
+ mkRun(si);P=mkP();run.cash=SG.cash;run.mz=SV.st[si].m|0;
+ if(o){Object.assign(P,o);P.hp=P.mhp;refill(.5);for(const g in P.own)P.own[g].m=magOf(g)}
+ else{P.fl=[2,5,3,3,3][si];P.med=(si?2:1)+(run.mz>1?1:0)}
+ P.fl=Math.min(8,P.fl+lab('fire'));if(tutOn())startTut();
  run.kit=!!o;enterFloor(TOP);
  ST={ph:1,s:80,fade:1};updStairs(0);snapCam();setState('stairs');
 }
@@ -49,7 +50,7 @@ function enterFloor(f,how){
  if(cur.vis){unstash(cur.st);cur.st=null;floorIntro(cur,1)}else{cur.vis=1;spawnFloor(cur);floorIntro(cur)}
  if(f<run.deep){run.deep=f;addSm(1);mis('floor')}
  const sv=SV.st[SGI];if(!sv.best||f<sv.best){sv.best=f;save()}
- if(how!=='elev'&&!cur.svd){cur.svd=1;saveRun()}
+ if(how!=='elev')bankSm();
  if(how==='elev'||how==='lift'){P.x=cur.elx;P.y=FY;P.vx=P.vy=P.kx=0;P.onG=true;P.face=cur.er?1:-1;cur.elT=1.1;cur.eo=1;snapCam()}
 }
 function spawnFloor(fl){
@@ -163,10 +164,10 @@ function bossDown(z){mis('boss');addSm(10,z.x,z.y-z.h-14);ts=.25;slowT=1.3;shake
 // 100% infected: you fall, twitch, and get up again as one of them
 function die(){if(P.dead)return;if(lab('life')&&!run.lifeU){run.lifeU=1;P.hp=Math.round(P.mhp*.4);P.fv=0;P.inv=2.5;S.heal();shake(6);banner('SECOND CHANCE','YOU FIGHT IT OFF. ONCE.','#7ae08a',1);for(const z of Z)if(!z.dead&&!z.t.boss&&Math.abs(z.x-P.x)<90){z.kv+=sgn(z.x-P.x)*150/z.t.m;z.stun=1.2}return}P.dead=true;P.gb=null;P.hid=0;SUBS.length=0;subCur=null;P.dt=0;P.hp=0;P.fv=0;P.rl=0;P.gr=0;ts=.5;slowT=.9;deadT=3.4;shake(8);S.turn();SUBS.length=0;subCur=null}
 async function revive(){if(run.revived)return;state='busy';const ok=await rewarded();if(ok){run.revived=true;P.dead=false;P.hp=Math.round(P.mhp*.7);P.fv=0;P.inv=2.5;P.vy=0;P.y=FY;if(cur.gas&&!cur.gas.off&&!room)cur.gas.x+=(cur.er?-1:1)*160;for(const z of Z)if(!z.dead&&Math.abs(z.x-P.x)<110){z.kv+=sgn(z.x-P.x)*170/z.t.m;z.stun=1.3}S.heal();ts=1;setState('play')}else setState('dead')}
-async function retry(){state='busy';const s=SGI,c=!run.won&&SV.st[s].c;await commercial();newMis();c?loadRun(s,c,1):newRun(s,2)}
+async function retry(){state='busy';const s=SGI;await commercial();newMis();newRun(s)}
 async function nextStage(){state='busy';const s=SGI+1;await commercial();newMis();SV.last=s;newRun(s,1)}
 const STARN=()=>['ESCAPED','ALL '+SG.ob+' '+run.obj+'/'+run.objT,'NO DEATH UNDER '+Math.floor(SG.par/60)+':'+String(SG.par%60).padStart(2,'0')];
-function win(){run.won=true;for(const z of Z)z.dead=true;const sv=SV.st[SGI],a=[1,run.obj>=run.objT?1:0,!run.revived&&!run.dn&&run.t<SG.par?1:0];run.stars=a;run.first=!sv.win;
+function win(){run.won=true;for(const z of Z)z.dead=true;const sv=SV.st[SGI],a=[1,run.obj>=run.objT?1:0,!run.revived&&run.t<SG.par?1:0];run.stars=a;run.first=!sv.win;
  sv.win=(sv.win||0)+1;sv.best=1;if(!sv.fast||run.t<sv.fast)sv.fast=Math.round(run.t);sv.star=(sv.star|0)|a[0]|a[1]<<1|a[2]<<2;SV.un=Math.max(SV.un,Math.min(NBLD,SGI+2));endRun(1);S.fan();setState('win')}
 // ---- stairs: run down out of the strip, fade, come down into the next one ----
 function startStairs(){
@@ -188,14 +189,16 @@ const NEARR={mbox:18,rack:26,phone:16,room:12,exit:14,elev:16,search:16,chest:18
 const elevN=()=>{let n=0;for(const F of FLR.values())if(F.vis&&F.type!=='fall')n++;return n>1};// is there another floor to ride to
 function findNear(){near=null;if(state!=='play'||P.dead||TRN||!P.onG||P.gb)return;let bd=1e9;
  for(const it of room?room.inter:cur.inter){if(it.used||it.gone)continue;if(it.k==='elev'&&!elevN()&&cur.type!=='lift')continue;if(it.k==='brk'&&(it.t>0||it.cd>0))continue;if(it.k==='safe'&&it.on)continue;if((it.k==='valve'||it.k==='mbox'||it.k==='bv')&&it.trn>0||it.k==='bv'&&cur.ev.st!=='on'||it.k==='mbox'&&it.cd>0||it.k==='phone'&&!it.rg||it.k==='jack')continue;
-  const d=Math.abs(P.x-it.x);if(d<(NEARR[it.k]||22)&&d<bd){bd=d;near=it}}}
+  const d=Math.abs(P.x-it.x);if(d<(it.nr||NEARR[it.k]||22)&&d<bd){bd=d;near=it}}
+ if(!near&&!room)near=nearLock()}
 function doInteract(){if(!near||state!=='play'||TRN)return;const it=near;
  switch(it.k){case 'shop':openShop('shop');break;case 'dealer':openShop('dealer');break;case 'crate':it.used=1;S.open(it);openPerk();break;case 'box':openSup(it);break;
   case 'elev':cur.type==='lift'?liftUse():openElev();break;case 'sw':pullSwitch(it);break;case 'bv':it.trn=1.2;S.valve();break;case 'nook':hideIn(it);break;case 'room':enterRoom(it);break;case 'exit':exitRoom();break;case 'search':search(it);break;case 'chest':openChest(it);break;
   case 'safe':it.on=1;it.sT=1.2;S.click();say('STAY CLOSE TO THE SAFE.');break;case 'altar':useAltar(it);break;case 'nb':if(!it.bt)talkNb(it);break;
   case 'mbox':it.trn=cur.type==='boss'?.7:1;S.crank();break;case 'rack':openRack(it);break;case 'phone':answer(it);break;
   case 'fuse':useFuse(it);break;case 'valve':it.trn=1.3;S.valve();break;case 'vend':vendBuy(it);break;
-  case 'brk':it.t=6.5;it.cd=9;S.power();pop(it.x,FY-44,'LIGHT!','#ffe9a0');break}
+  case 'brk':it.t=6.5;it.cd=9;S.power();pop(it.x,FY-44,'LIGHT!','#ffe9a0');break;
+  case 'lock':useLock(it);break;case 'axec':takeAxe(it);break;default:if(it.fn)it.fn(it)}
  near=null}
 const TABS=['WEAPONS','AMMO','SUPPLIES'];
 // one box of bullets for one gun. lk: you do not have that gun yet
@@ -212,11 +215,13 @@ function shopItems(){
   {id:'flare',n:'TORCH X2',d:'LIGHTS AND BURNS',ic:'b_torch',cnt:P.fl+' / 6',p:30,dis:P.fl>=6},
   {id:'vest',n:'VEST',d:'BITES HURT LESS',ic:'b_vest',cnt:'LV '+P.vest,p:90+P.vest*45},
   {id:'mod',n:'GUN MOD',d:'+15% DAMAGE',ic:'b_mod',cnt:'LV '+P.dmgUp,p:80+P.dmgUp*55},
+  {id:'axe',n:'FIRE AXE X2',d:'OPENS LOCKED HOMES',ic:'b_axe',cnt:P.ax+' / '+AXMAX,p:35,dis:P.ax>=AXMAX},
   {id:'sil',n:'SILENCER',d:'SHOTS 35% QUIETER',ic:'b_sil',p:110,dis:P.sil>0}];
 }
 let near2={};
 function buy(it){if(it.lk){shopTab=0;hiG=it.g;hiT=T;S.click();return}if(it.own&&!it.am||it.dis||run.cash<it.p){S.deny();return}run.cash-=it.p;S.buy(GUNS[it.id]?1:0);
  if(it.id==='med'){P.med++}
+ else if(it.id==='axe')P.ax=Math.min(AXMAX,P.ax+2);
  else if(it.id==='flare')P.fl=Math.min(6,P.fl+2);
  else if(it.id==='am'){const o=P.own[it.g];o.r=Math.min(GUNS[it.g].max,o.r+it.pk)}
  else if(it.id==='all')refill(.5);
@@ -284,7 +289,7 @@ function updDemo(dt){
  else{if(run.kills>=d.k&&P.rl<=0){demoGun();P.cd=.4}if(P.x>CX1-lim)d.d=-1;else if(P.x<CX0+lim)d.d=1;mv=d.d;setFace(d.d)}
  P.vx+=(mv*62-P.vx)*Math.min(1,dt*9);P.x=clamp(P.x+P.vx*dt,CX0+30,CX1-30);if(Math.abs(P.vx)>9){P.mv=sgn(P.vx)===P.face?1:-1;P.leg+=Math.abs(P.vx)*dt/(P.mv>0?35:21)}else P.mv=0;
  P.tl+=(clamp(el,-1.1,1.1)-P.tl)*Math.min(1,dt*13);P.a=P.face>0?P.tl:Math.PI-P.tl;
- if(t&&d.r<=0&&P.tn<=0&&P.cd<=0&&P.rl<=0&&Math.abs(P.tl-el)<.09){shoot();if(G().rate<4||--d.b<=0){d.b=ri(3,6);d.r=rnd(.18,.5)}}
+ if(t&&d.r<=0&&P.tn<=0&&P.cd<=0&&P.rl<=0&&Math.abs(P.tl-el)<.09){shoot();if(P.own[P.g].m<=0)reload();if(G().rate<4||--d.b<=0){d.b=ri(3,6);d.r=rnd(.18,.5)}}
  if((d.n-=dt)<=0&&L.length<6){d.n=rnd(.7,1.7);let s=Math.random()<.68?d.d:-d.d;const at=s=>s>0?cam.x+VW+12:cam.x-12;if(at(s)>CX1-10||at(s)<CX0+10)s=-s;if(at(s)<CX1-10&&at(s)>CX0+10)demoZ(at(s))}}
 function showTitle(si){
  selS=si==null?clamp(SV.last|0,0,NBLD-1):si;mkRun(selS);run.plan[TOP]='normal';P=mkP();setBounds();

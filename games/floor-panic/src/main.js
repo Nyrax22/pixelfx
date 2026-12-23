@@ -4,7 +4,7 @@ function frameKeys(){
  if(state==='play'&&P&&!P.dead&&!TRN){
   if(kp.KeyW||kp.ArrowUp||kp.Space||jPress)P.jb=.13;
   if((kp.KeyJ||kp.KeyX)&&!touchUI)useMouse=false;
-  if(kp.KeyR)reload();if(kp.KeyQ)swapGun(1);if(kp.KeyF)throwFlare();if(kp.KeyC)useMed();if(kp.KeyB||kp.Tab){openBag();delete kp.KeyB;delete kp.Tab}
+  if(kp.KeyR)askReload();if(kp.KeyQ)swapGun(1);if(kp.KeyF)throwFlare();if(kp.KeyC)useMed();if(kp.KeyB||kp.Tab){openBag();delete kp.KeyB;delete kp.Tab}
   for(let i=0;i<9;i++)if(kp['Digit'+(i+1)])setGun(GO[i]);
   if(kp.KeyE){doInteract();delete kp.KeyE}
  }
@@ -31,7 +31,7 @@ function step(dt){
  if(state==='play'){
   if(hitstop>0){hitstop-=dt;return}
   run.t+=dt;updP(dt);
-  if(state==='play'){updTut(dt);updZ(dt);updNoise(dt);updLull(dt);updSlp(dt);updWRN(dt);if(room){updRoom(dt);updRoom2(dt)}else{updPhones(dt);updDoors(dt);updEvent(dt);updElevDoor(dt);updInter(dt);updSur(dt);updTanks(dt)}updPu(dt);updPK(dt);updFLA(dt);updGRN(dt);updFM(dt);updACD(dt);findNear()}
+  if(state==='play'){updTut(dt);updZ(dt);updNoise(dt);updLull(dt);updSlp(dt);updWRN(dt);if(room){updRoom(dt);updRoom2(dt)}else{updPhones(dt);updDoors(dt);updEvent(dt);updElevDoor(dt);updInter(dt);updSur(dt);updTanks(dt)}updPu(dt);updPK(dt);updFLA(dt);updGRN(dt);updFM(dt);updACD(dt);updSec(dt);findNear()}
   updFX(dt);if(!room)updLamps(dt);
   if(P.nm>0)P.nm-=dt;if(newG&&(newG.t+=dt)>4.2)newG=null;
   if(P.hp<P.mhp*.3&&!P.dead){beatT-=dt;if(beatT<=0){beatT=.85;S.beat()}}

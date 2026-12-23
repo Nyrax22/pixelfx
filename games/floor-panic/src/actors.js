@@ -65,7 +65,7 @@ const twx=()=>cam.x+VW/2+GX.fx/RS+(tap.x*US-DW/2)/WS/GX.zoom,twy=()=>SH/2+(tap.y
 
 // ---- player ----
 function mkP(){return{x:CX0+14,y:FY,vx:0,vy:0,kx:0,face:1,hp:100,mhp:100,onG:true,coy:0,jb:0,jcut:false,dju:false,inv:0,
- g:'pistol',own:{pistol:{m:12,r:0}},rl:0,rlMax:1,cd:0,a:0,rec:0,dead:false,dt:0,mx:0,my:0,tl:0,bl:0,tk:null,noT:0,hurtT:9,burnT:0,vest:0,dmgUp:0,sil:0,regT:0,fl:2,med:1,ff:0,fv:0,wf:0,
+ g:'pistol',own:{pistol:{m:12,r:0}},rl:0,rlMax:1,cd:0,a:0,rec:0,dead:false,dt:0,mx:0,my:0,tl:0,bl:0,tk:null,noT:0,hurtT:9,burnT:0,vest:0,dmgUp:0,sil:0,regT:0,fl:2,med:1,ax:3,cp:null,ff:0,fv:0,wf:0,
  ad:0,gb:null,hid:0,fd:0,mv:0,leg:0,tn:0,ld:0,it:0,hf:0,lean:0,fo:1,fkT:0,fkN:rnd(5,9),
  pk:{dmg:0,rof:0,rel:0,mag:0,hp:0,spd:0,dj:0,ls:0,greed:0,crit:0,pierce:0,regen:0}}}
 const G=()=>GUNS[P.g];
@@ -85,11 +85,16 @@ function nameG(){P.nm=1.6;for(let i=PU.length-1;i>=0;i--)if(PU[i].cb)PU.splice(i
 function swapGun(d){if(!P||P.dead||state!=='play')return;const own=GO.filter(id=>P.own[id]);if(own.length<2)return;let i=own.indexOf(P.g);P.g=own[(i+d+own.length)%own.length];P.rl=0;P.cd=.15;S.swap();nameG()}
 function setGun(id){if(P.own[id]&&P.g!==id){P.g=id;P.rl=0;P.cd=.15;S.swap();nameG()}}
 function reload(){const gd=G(),o=P.own[P.g];if(P.rl>0||o.m>=magOf(P.g))return;if(!gd.inf&&o.r<=0){if(o.m<=0){P.g='pistol';S.swap();pop(P.x,P.y-32,'OUT OF AMMO','#ff6a5a');if(!run.amH){run.amH=1;say('NO BULLETS LEFT FOR THAT ONE.','EVERY TRADER SELLS MORE.')}}else S.empty();return}P.rl=P.rlMax=gd.rel*(1-P.pk.rel*.3)*(1-lab('rel')*.06);S.rel()}
+// an empty gun only clicks: when to reload is up to you. With nothing left to load he pulls the pistol
+// the player asks for it: with a full magazine he only pats the gun
+function askReload(){if(!P||P.dead||state!=='play'||TRN||P.gb)return;const o=P.own[P.g];if(P.rl>0)return;if(o.m>=magOf(P.g)){P.nag=0;pop(P.x,P.y-32,'FULL','#a8aeb6');return}SV.rh|=o.m<=0?1:0;P.nag=0;reload()}
+function dry(){const gd=G(),o=P.own[P.g];if(!gd.inf&&o.r<=0){reload();return}P.cd=.2;P.nag=1.5;if(T-(P.dryT||-9)>.34){P.dryT=T;S.empty();vib(10)}}
+const lowMag=()=>{const o=P.own[P.g];return P.rl<=0&&o.m<magOf(P.g)&&(G().inf||o.r>0)?o.m<=0?2:o.m<=Math.ceil(magOf(P.g)*.25)?1:0:0};// 2: empty, 1: nearly
 function finishReload(){const gd=G(),o=P.own[P.g],need=magOf(P.g)-o.m;if(gd.inf)o.m+=need;else{const t=Math.min(need,o.r);o.m+=t;o.r-=t}S.reld()}
 function shoot(){
  const gd=G(),o=P.own[P.g];
  if(P.rl>0||P.cd>0)return;
- if(o.m<=0){reload();return}
+ if(o.m<=0){dry();return}
  o.m--;P.cd=1/(gd.rate*(1+P.pk.rof*.2)*(P.ad>0?1.25:1));P.rec=gd.ty==='flame'?.25:1;P.wf=.16;loud(gd.nz);
  const ca=Math.cos(P.a),sa=Math.sin(P.a),sx=P.x,sy=P.y-16,mx=sx+ca*gd.mz,my=sy+sa*gd.mz;
  P.mx=mx;P.my=my;
@@ -97,14 +102,13 @@ function shoot(){
  if(gd.ty==='flame'){
   muzzle=Math.max(muzzle,.03);if((P.ff-=1)<=0){P.ff=4;S.flame()}alertZ(P.x,170);
   for(let k=0;k<2;k++){const a=P.a+rnd(-gd.spr,gd.spr),v=rnd(200,245),l=gd.rng/218;FM.push({x:mx,y:my,vx:Math.cos(a)*v+P.vx*.5,vy:Math.sin(a)*v-8,life:l,ml:l,hit:[],dm})}
-  if(o.m<=0)reload();return}
+  return}
  muzzle=.06;S[gd.snd]();shake(gd.sh);alertZ(P.x,280);
- if(gd.ty==='gl'){GRN.push({x:mx,y:my,vx:ca*320+P.vx*.3,vy:sa*320-45,t:0,dm});P.kx-=ca*55;if(o.m<=0)reload();return}
+ if(gd.ty==='gl'){GRN.push({x:mx,y:my,vx:ca*320+P.vx*.3,vy:sa*320-45,t:0,dm});P.kx-=ca*55;return}
  PT.push({x:sx+ca*5,y:sy+sa*5-1,vx:-P.face*rnd(30,70),vy:rnd(-110,-70),life:1.6,c:P.g==='shotgun'?'#c83a2a':'#d8b040',s:2,g:520,bnc:1});
  if(gd.sh>1.5)smoke(mx,my,2,'#8a8480',.18);
  const pr=gd.pr+P.pk.pierce,sp=gd.spr*(P.mv||!P.onG?1.5:1)+P.bl*gd.bw;P.bl=Math.min(1,P.bl+gd.bl);
  for(let p=0;p<gd.pel;p++)ray(sx+ca*4,sy+sa*4,P.a+(Math.random()-.5)*2*sp,gd.rng+gd.mz,dm,pr,gd.kb,gd.mz-4);
- if(o.m<=0)reload();
 }
 const zh=z=>z.st==='down'?8:z.h;
 function slab(x,y,dx,dy,tm,x0,x1,y0,y1){let t0=0,t1=tm;
@@ -120,9 +124,11 @@ function ray(x,y,a,len,dm,pr,kb,skip=0){
  const hits=[];
  for(const z of Z){if(z.dead||z.al<.12)continue;const hw=z.t.w/2,t=slab(x,y,dx,dy,tm,z.x-hw,z.x+hw,z.y-zh(z),z.y+1);if(t>=0)hits.push({z,t})}
  if(P.tk&&!P.tk.gone){const k=P.tk,t=slab(x,y,dx,dy,tm,k.x-5,k.x+5,(k.y||FY)-19,(k.y||FY)+2);if(t>=0)hits.push({k,t})}
+ if(room&&room.tg)for(const q of room.tg){if(q.off)continue;const t=slab(x,y,dx,dy,tm,q.x-q.w/2,q.x+q.w/2,q.y-q.h,q.y);if(t>=0)hits.push({q,t})}
  hits.sort((a,b)=>a.t-b.t);
  let end=tm,n=0;
  for(const h of hits){const hx=x+dx*h.t,hy=y+dy*h.t;if(h.k){hitTank(h.k);sparks(hx,hy,6);end=h.t;env=false;break}
+  if(h.q){sparks(hx,hy,3);h.q.hit(h.q,hx,hy,dm);if(h.q.thru)continue;end=h.t;env=false;break}
   const z=h.z,head=z.st!=='down'&&hy<z.y-z.h+z.t.hh-.5;
   hitZ(z,dm*(head?(P.pk.crit?3:2):1),head,sgn(dx)*kb,hx+dx*3,hy);
   if(++n>pr){end=h.t;env=false;break}}
@@ -173,7 +179,8 @@ function updP(dt){
  if(P.onG&&sp>7){P.mv=sgn(moved)===P.face?1:-1;const q=P.leg;P.leg+=Math.abs(moved)/(P.mv>0?35:21);if(Math.floor(q*2)!==Math.floor(P.leg*2))S.step()}else{if(P.mv)P.leg=0;P.mv=0}
  const lt=P.onG?(P.mv>0?-.05*Math.min(1.2,sp/78):P.mv<0?.035:0):-.02*sgn(P.vx*P.face);P.lean+=(lt-P.lean)*Math.min(1,dt*10);
  let want=false;P.tk=null;
- if(useMouse||tap.on){// the gun points exactly where the mouse or the finger is
+ if(P.cp)P.a=P.face>0?0:Math.PI;// both hands are on the axe
+ else if(useMouse||tap.on){// the gun points exactly where the mouse or the finger is
   const wx=tap.on?twx():mwx(),wy=tap.on?twy():mwy();if(Math.abs(wx-P.x)>3)setFace(wx>P.x?1:-1);P.a=Math.atan2(wy-(P.y-16),wx-P.x);want=!!tap.on||mouse.down&&mouse.in;P.tl=0;
   if(!room)for(const t of cur.tanks)if(!t.gone&&Math.abs(t.x-wx)<8&&Math.abs((t.y||FY)-9-wy)<13&&Math.abs(t.x-P.x)>8)P.tk=t}
  else{// fire pad or keyboard: shoots straight ahead, dragging the pad (or I / K) tilts the gun
@@ -186,7 +193,7 @@ function updP(dt){
  P.cd-=dt;P.rec=Math.max(0,P.rec-dt*9);P.bl=Math.max(0,P.bl-dt*(want?.35:2.6));
  if(P.rl>0){P.rl-=dt*(P.ad>0?1.4:1);if(P.rl<=0){P.rl=0;finishReload()}}
  if(want&&P.tn<=.05&&!P.gb&&!P.hid)shoot();
- if(!want){P.noT+=dt;const o=P.own[P.g];if(P.noT>1.4&&P.rl<=0&&o.m<magOf(P.g)&&(G().inf||o.r>0))reload()}else P.noT=0;
+ if(want)P.noT=0;else P.noT+=dt;if(P.nag>0)P.nag-=dt;
  P.inv-=dt;P.hurtT+=dt;updFever(dt);if(P.dead)return;
  // the torch of the dark building is on its last battery
  if(SGI===1&&!room&&!(cur.pwA>.5)&&cur.type!=='shop'){P.fkN-=dt;if(P.fkN<=0){P.fkN=rnd(6,11);P.fkT=rnd(.16,.34);S.zap()}}
@@ -452,6 +459,9 @@ function collect(p){
  else if(p.k==='ammo'){if(GO.some(id=>P.own[id]&&!GUNS[id].inf)){refill(.3);pop(P.x,P.y-30,'AMMO','#d8c070')}else{run.cash+=10;pop(P.x,P.y-30,'+$10','#f0c848')}S.pick()}
  else if(p.k==='gun')giveGun(p.g);
  else if(p.k==='perk')openPerk();
+ else if(p.k==='axe')addAxe(p.n||1);
+ else if(p.k==='vest'){P.vest++;P.mhp+=25;P.hp+=25;pop(P.x,P.y-30,'VEST +1','#9ad0ff');S.perk()}
+ else if(p.k==='mod'){P.dmgUp++;pop(P.x,P.y-30,'GUN DAMAGE +15%','#ffd24a');S.perk()}
  else if(p.k==='flare'){if(P.fl<5){P.fl++;pop(P.x,P.y-30,'+1 TORCH','#ffa04a')}else{run.cash+=5;pop(P.x,P.y-30,'+$5','#f0c848')}S.pick()}
 }
 function updFX(dt){

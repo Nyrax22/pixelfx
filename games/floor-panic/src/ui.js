@@ -70,9 +70,9 @@ function gadget(){// one line per building: the thing you have to look after
  if(!g.on)return['GAS IN '+Math.max(0,Math.ceil(g.wait-g.t))+' S','#b8d44a'];
  const m=Math.round((cur.er?P.x-g.x:g.x-P.x)/8);return m<0?[Math.sin(T*14)>0?'GAS : GET OUT!':'','#ff5a4a']:['GAS : '+m+' M',m<9?'#ffab3a':'#b8d44a']}
 function objective(){const ev=cur.ev;
- if(room){const e=room.ev;if(e.k==='trap')return['SURVIVE',RED];if(e.k==='rw'&&e.st===1)return['WAVE '+Math.max(1,e.w)+' / '+e.n+'  DOOR LOCKED',RED];
+ if(room){const e=room.ev;if(room.ob){const q=room.ob(room,e);if(q)return q}if(e.k==='trap')return['SURVIVE',RED];if(e.k==='rw'&&e.st===1)return['WAVE '+Math.max(1,e.w)+' / '+e.n+'  DOOR LOCKED',RED];
   if(room.bear&&!room.bear.done&&room.bear.p>0)return['DON\'T LOOK AWAY FROM IT','#ff8a6a'];if(room.shut)return['THE DOOR IS LOCKED',RED];
-  if(room.k==='safe'&&room.inter.some(i=>i.k==='safe'&&i.on&&!i.used))return['CRACKING '+Math.round(room.inter.find(i=>i.k==='safe').p*100)+'%',GLD];if(e.air!=null)return e.air>0?['AIR '+Math.ceil(e.air)+' S','#b8d44a']:['NO AIR!',RED];{const p=cur.pu;if(p&&p.on&&!p.st&&p.t<=0)return['THEY FOUND YOU! GET OUT!',Math.sin(T*10)>0?'#ff6a5a':RED]}return['HOME '+room.d.num,GRY]}
+  if(room.k==='safe'&&room.inter.some(i=>i.k==='safe'&&i.on&&!i.used))return['CRACKING '+Math.round(room.inter.find(i=>i.k==='safe').p*100)+'%',GLD];if(e.air!=null)return e.air>0?['AIR '+Math.ceil(e.air)+' S','#b8d44a']:['NO AIR!',RED];{const p=cur.pu;if(p&&p.on&&!p.st&&p.t<=0)return['THEY FOUND YOU! GET OUT!',Math.sin(T*10)>0?'#ff6a5a':RED]}return room.sx?[SEC[room.sx].n,SEC[room.sx].cs]:['HOME '+room.d.num,GRY]}
  {const q=objRush();if(q)return q}
  if(cur.hd)return['HORDE! THE EXIT IS BLOCKED',Math.sin(T*10)>0?'#ff6a5a':RED];
  if(locked())return[(cur.type==='arm'?'ALARM  ':'LOCKDOWN  ')+Math.min(ev.k,ev.n)+' / '+ev.n,RED];
@@ -138,13 +138,13 @@ function drawHUD(){
  if(!tch&&UW>330&&run.t<16&&run.f===TOP&&!run.kit&&state==='play'&&!newG){bx.globalAlpha=clamp(16-run.t,0,1);const l=useMouse?[['A','D'],'MOVE',['W'],'JUMP',['R'],'RELOAD',['E'],'USE',['B'],'BAG']:[['A','D'],'MOVE',['W'],'JUMP',['J'],'SHOOT',['I','K'],'AIM',['E'],'USE'];let w=0;for(const q of l)w+=Array.isArray(q)?q.length*13:tw(q)+9;let x=Math.round(cx-w/2);R(x-5,sB-18,w+4,17,'rgba(0,0,0,.6)');for(const q of l)if(Array.isArray(q))for(const k of q){key(k,x,sB-15,WHT2);x+=13}else{text(bx,q,x+1,sB-12,'#d8d5cc',1,0,'#000');x+=tw(q)+9}bx.globalAlpha=1}
 }
 const bossShut=b=>b.type==='bteddy'&&b.st!=='zzz'&&b.st!=='tired'||b.type==='queen'&&b.st!=='open'&&b.st!=='spit'||b.type==='boss'&&b.st!=='tired';
-const LAB={shop:'TRADE',dealer:'TRADE',crate:'OPEN',box:'TAKE ONE',elev:'ELEVATOR',room:'ENTER',exit:'LEAVE',search:'SEARCH',chest:'OPEN',safe:'CRACK IT',altar:'PERK FOR +35%',nb:'TALK',fuse:'POWER',valve:'SHUT THE GAS',brk:'LIGHT',vend:'BUY',mbox:'WIND IT UP',rack:'TAKE A GUN',phone:'ANSWER',sw:'LIFT POWER',bv:'SHUT IT',nook:'HIDE'};
-const HGT={shop:44,dealer:36,crate:24,box:44,elev:66,room:62,exit:62,search:48,chest:24,safe:28,altar:32,nb:36,fuse:50,valve:46,brk:50,vend:46,mbox:40,rack:60,phone:50,sw:50,bv:46,nook:62};
+const LAB={shop:'TRADE',dealer:'TRADE',crate:'OPEN',box:'TAKE ONE',elev:'ELEVATOR',room:'ENTER',exit:'LEAVE',search:'SEARCH',chest:'OPEN',safe:'CRACK IT',altar:'PERK FOR +35%',nb:'TALK',fuse:'POWER',valve:'SHUT THE GAS',brk:'LIGHT',vend:'BUY',mbox:'WIND IT UP',rack:'TAKE A GUN',phone:'ANSWER',sw:'LIFT POWER',bv:'SHUT IT',nook:'HIDE',axec:'BREAK GLASS'};
+const HGT={axec:46,lock:71,shop:44,dealer:36,crate:24,box:44,elev:66,room:62,exit:62,search:48,chest:24,safe:28,altar:32,nb:36,fuse:50,valve:46,brk:50,vend:46,mbox:40,rack:60,phone:50,sw:50,bv:46,nook:62};
 function drawPrompt(){
- if(!near||tipOn||state!=='play'||TRN||BN&&!BN.small&&BN.t<2.4&&Math.abs(uX(near.x)-UW/2)<56)return;const x=Math.round(uX(near.x)),y=Math.round(uY(FY-(HGT[near.k]||40)));
+ if(!near||tipOn||state!=='play'||TRN||BN&&!BN.small&&BN.t<2.4&&Math.abs(uX(near.x)-UW/2)<56)return;const x=Math.round(uX(near.x)),y=Math.round(uY(FY-(near.ht||HGT[near.k]||40)));
  if(BN&&BN.small&&BN.t<2&&Math.abs(x-UW/2)<90&&y-14<uY(SH*.17)+(UW>=300?28:20))return;
- const lk=near.k==='exit'&&room.shut||near.k==='chest'&&near.lk||near.k==='room'&&(cur.hd||evBusy()),lab=rushLab()||(near.k==='vend'?'BUY $'+vendP():near.k==='elev'&&!elevOK()?'OFFLINE':lk?'LOCKED':near.k==='room'?'ENTER '+near.d.num:LAB[near.k]);
- const bad=near.k==='elev'&&!elevOK()&&!(cur.type==='lift'&&cur.ev.st==='here')||lk,b=Math.round(Math.sin(T*5));
+ const lk7=near.k==='lock',lk=near.k==='exit'&&room.shut||near.k==='chest'&&near.lk||near.k==='room'&&(cur.hd||evBusy()),lab=rushLab()||(near.k==='vend'?'BUY $'+vendP():near.k==='elev'&&!elevOK()?'OFFLINE':lk?'LOCKED':near.k==='room'?'ENTER '+near.d.num:lk7?lockLab(near):near.lb?lbOf(near):LAB[near.k]);
+ const bad=near.k==='elev'&&!elevOK()&&!(cur.type==='lift'&&cur.ev.st==='here')||lk||lk7&&lockBad(near)||near.bad&&near.bad(near),b=Math.round(Math.sin(T*5));
  if(touchUI){for(let i=0;i<5;i++){R(x-5+i,y-6+i+b,11-i*2,1,'#000');if(i<4)R(x-4+i,y-6+i+b,9-i*2,1,bad?'#ff6a5a':GLD)}if(bad)T7(lab,x,y+1,'#ff6a5a',1);return}
  key('E',x-5,y-13+b,bad?'#ff6a5a':'#fff');T7(lab,x,y+1,bad?'#ff6a5a':WHT2,1)}
 
@@ -277,11 +277,11 @@ function drawSup(){
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function star(x,y,on,k=1){const m=['...#...','...#...','#######','.#####.','..###..','.##.##.','.#...#.'];for(let j=0;j<7;j++)for(let i=0;i<7;i++)if(m[j][i]==='#')R(x+i*k,y+j*k,k,k,on?(j<3?'#ffe27a':'#e8b02c'):'#33353b')}
 function drawDead(){
- dim(.72);const c=SV.st[SGI].c,f0=c?c.f:TOP,two=!PORT,w1=two?Math.round(UW*.53)-14:UW-16,x1=8,x2=two?Math.round(UW*.53)+4:Math.round(UW/2-80),w2=two?UW-x2-8:160,k=UH<215?2:3;
+ dim(.72);const two=!PORT,w1=two?Math.round(UW*.53)-14:UW-16,x1=8,x2=two?Math.round(UW*.53)+4:Math.round(UW/2-80),w2=two?UW-x2-8:160,k=UH<215?2:3;
  let y=PORT?Math.max(10,Math.round(UH/2-172)):Math.max(5,Math.round(UH/2-(k===3?92:86)));T7('YOU TURNED',UW/2,y,'#9ac84a',1,k);y+=7*k+6;
  text(bx,(UW<240?'':'INFECTION 100%   ')+'KILLS '+run.kills+'   HEADSHOTS '+run.heads,UW/2,y,'#b8bdc6',1,1,'#000');y+=13;const y1=y;
  T7(SG.n,x1+1,y,SG.col);T7('ON '+run.f+'F',x1+w1-1,y,'#ff9a7a',2);y+=11;drawTrack(x1,y,w1);y+=22;drawSamples(x1,y,w1);y+=37;drawMis(x1+2,y,w1-2);y+=54;
- let b=two?y1:y+4;btn(x2,b,w2,28,'TRY AGAIN',retry,{pri:1,k:w2>=124?2:1});b+=31;text(bx,f0===TOP?'FROM THE TOP FLOOR':'FROM THE SAFE ROOM ON '+f0+'F',x2+w2/2,b,'#d8d5cc',1,1,'#000');b+=12;if(!run.revived){btn(x2,b,w2,24,'CURE ME HERE',revive,{gold:1,ad:1});b+=28}
+ let b=two?y1:y+4;btn(x2,b,w2,28,'TRY AGAIN',retry,{pri:1,k:w2>=124?2:1});b+=31;text(bx,'A NEW RUN : '+TOP+'F  $'+SG.cash,x2+w2/2,b,'#d8d5cc',1,1,'#000');b+=12;if(!run.revived){btn(x2,b,w2,24,'CURE ME HERE',revive,{gold:1,ad:1});b+=28}
  btn(x2,b,w2,mH(20),'BUILDINGS',()=>showTitle(SGI));if(kp.Enter)retry()}
 function drawWin(){
  winSky();dim(.58);const nx=SGI<NBLD-1,two=!PORT,w1=two?Math.round(UW*.53)-14:UW-16,x1=8,x2=two?Math.round(UW*.53)+4:Math.round(UW/2-80),w2=two?UW-x2-8:160;
@@ -293,7 +293,7 @@ function drawWin(){
  btn(x2,b,w2,mH(20),'PLAY AGAIN',retry,{pri:!nx});b+=mH(20)+4;btn(x2,b,w2,mH(20),'BUILDINGS',()=>showTitle(Math.min(NBLD-1,SGI+1)));if(kp.Enter)nx?nextStage():retry()}
 
 function drawPause(){
- dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);btn(UW/2-62,top+22,124,mH(21),'RESUME',resume,{pri:1});let y=top+26+mH(21);for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['SAVE AND QUIT',()=>showTitle(SGI)]])if(n){btn(UW/2-62,y,124,mH(19),n,f,o);y+=mH(19)+4}
+ dim(.72);const top=Math.max(8,Math.round(UH/2-52));T7('PAUSED',UW/2,top,WHT2,1,2);btn(UW/2-62,top+22,124,mH(21),'RESUME',resume,{pri:1});let y=top+26+mH(21);for(const [n,f,o] of [touchUI?['ARRANGE BUTTONS',openPad,{gold:1}]:[],['SETTINGS',openOpt],['QUIT THIS RUN',()=>quitRun()]])if(n){btn(UW/2-62,y,124,mH(19),n,f,o);y+=mH(19)+4}
 if(PORT)drawMis(UW/2-86,y+12,172);else if(UW>=400)drawMis(10,Math.round(UH/2-26),Math.min(150,UW/2-82));
  if(!touchUI){text(bx,'A/D MOVE   W JUMP   MOUSE AIM AND SHOOT   R RELOAD   E USE',UW/2,UH-21,'#9aa0aa',1,1,'#000');text(bx,'B GUN BAG   Q NEXT GUN   F THROW TORCH   C CURE',UW/2,UH-12,'#9aa0aa',1,1,'#000')}if(kp.Escape||kp.KeyP||kp.Enter)resume()}
 // ---- title: pick a building ----
@@ -315,18 +315,17 @@ function drawTitle(){
  const cx=UW/2,k=bigT()?4:3,jit=Math.random()<.03?1:0,w1=tw7('FLOOR',k),w2=tw7('PANIC',k),gp2=8,x0=Math.round(cx-(w1+w2+gp2)/2),sh=shortT(),P2=PORT&&!sh,ty=sh?20:PORT?26:bigT()?5:3;
  titleSky();T7('FLOOR',x0+jit,ty,WHT2,0,k,'#2a2a2e');T7('PANIC',x0+w1+gp2,ty,RED,0,k,'#3a0a08');if(fresh()){drawFirst();topIcons();return}drawTitleSide();
  const s=STG[selS],op=selS<SV.un,sv=SV.st[selS],pw=PORT?UW-10:Math.min(190,Math.round(UW*.45)),tw1=PORT?UW-10:UW-14-pw,cw=Math.min(54,Math.floor((tw1+4)/NBLD)-4),bh=UH-Math.round((bigT()?36:27)+SH*WS/US)-6,ch=sh?54:PORT?60:Math.max(54,Math.min(60,bh)),y0=sh?UH-125:PORT?Math.round(sB+12):UH-ch-5,tx=PORT?Math.round(cx-(NBLD*(cw+4)-4)/2):5;
- STG.forEach((q,i)=>{const x=tx+i*(cw+4),y=y0,o=i<SV.un,on=i===selS,hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch}),st=SV.st[i];btns.push({x,y,w:cw,h:ch,fn:()=>{if(on){if(o)SV.st[i].r?contRun(i):play1(i);else S.deny()}else showTitle(i)},dis:false});
+ STG.forEach((q,i)=>{const x=tx+i*(cw+4),y=y0,o=i<SV.un,on=i===selS,hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch}),st=SV.st[i];btns.push({x,y,w:cw,h:ch,fn:()=>{if(on){if(o)play1(i);else S.deny()}else showTitle(i)},dis:false});
   tray(x,y,cw,ch,on?'#3a3f4a':'#22252b',on?'#1a1c21':'#101114');const bc=on?q.col:hov?'#a8adb6':'#3a3d45';R(x,y,cw,1,bc);R(x,y+ch-1,cw,1,bc);R(x,y,1,ch,bc);R(x+cw-1,y,1,ch,bc);if(on){R(x+1,y+1,cw-2,1,bc);R(x+1,y+ch-2,cw-2,1,bc)}
   bx.globalAlpha=o?1:.38;bx.drawImage(facade(i),Math.round(x+cw/2-15),y+3);bx.globalAlpha=1;if(!o)lock(Math.round(x+cw/2)-3,y+18);else if(i===hotB()){R(x+cw-20,y+2,18,10,'#000');R(x+cw-19,y+3,16,8,'#24401a');text(bx,'X2',x+cw-17,y+5,'#c8f8a0',1);pic('m_vial2',x+cw-6,y+7)}
   if(o)for(let z=0;z<3;z++){const on2=(st.star|0)>>z&1;R(x+cw/2-7+z*5,y+ch-7,3,3,on2?'#ffd24a':'#3f424a')}else T7(String(i+1),x+cw/2,y+ch-10,'#7a7e86',1)});
  // the chosen building
  const px=PORT?5:UW-5-pw,py=PORT?y0+ch+5:y0,ph=P2?100:sh?62:ch;R(px,py,pw,ph,'#000');R(px+1,py+1,pw-2,ph-2,'#131519');R(px,py,pw,1,s.col);R(px,py+ph-1,pw,1,s.col);R(px,py,1,ph,s.col);R(px+pw-1,py,1,ph,s.col);
- T7(s.n,px+6,py+5,s.col);T7(s.fl+' FLOORS',px+pw-6,py+5,GRY,2);const back=op&&sv.r,tl=P2&&back?[]:wrap(op?sv.r?'SAVED ON '+sv.r.f+'F   KILLS '+(sv.r.r.kills|0)+'   $'+(sv.r.r.cash|0):s.ds:'CLEAR '+STG[selS-1].n+' TO UNLOCK THIS ONE.',Math.floor((pw-12)/4));if(P2&&back){T7('YOU STOPPED ON '+sv.r.f+'F',px+6,py+19,GLD);text(bx,'KILLS '+(sv.r.r.kills|0)+'   CASH $'+(sv.r.r.cash|0),px+6,py+32,'#c8c6be',1)}(P2&&op&&!back?tl.concat(wrap(s.ds2,Math.floor((pw-12)/4))):tl).slice(0,P2?4:2).forEach((l,i)=>text(bx,l,px+6,py+16+i*8,'#c8c6be',1));
- const by=py+ph-(P2?31:27),bw=P2?pw-12:Math.min(96,pw*.52|0),bx0=px+pw-bw-6;if(!sv.r||!op)for(let q=0;q<3;q++)star(px+(P2?pw/2-34:6)+q*(P2?24:14),by-(P2?22:-1)+(P2?0:4),(sv.star|0)>>q&1,P2?2:1.7|0||1);if(!P2&&!sv.r){const t=sv.win?'BEST '+mmss(sv.fast):sv.best?'BEST '+sv.best+'F':'';text(bx,t,px+6,by+15,GRY,1)}
- if(op&&sv.r){btn(bx0,by,bw,P2?26:22,P2?'CONTINUE':'CONTINUE '+sv.r.f+'F',()=>contRun(selS),{pri:1,k:P2?2:1});btn(px+6,P2?by-22:by,P2?bw:Math.max(40,pw-bw-18),P2?17:22,'NEW RUN',()=>play1(selS))}
- else btn(bx0,by,bw,P2?26:22,op?'PLAY':'LOCKED',()=>op?play1(selS):S.deny(),{pri:op,dis:!op,k:op?2:1});
+ T7(s.n,px+6,py+5,s.col);T7(s.fl+' FLOORS',px+pw-6,py+5,GRY,2);const wl=q=>wrap(q,Math.floor((pw-12)/4)),tl=wl(op?s.ds:'CLEAR '+STG[selS-1].n+' TO UNLOCK THIS ONE.');(P2&&op?tl.concat(wl(s.ds2)):tl).slice(0,P2?4:2).forEach((l,i)=>text(bx,l,px+6,py+16+i*8,'#c8c6be',1));
+ const by=py+ph-(P2?31:27),bw=P2?pw-12:Math.min(96,pw*.52|0),bx0=px+pw-bw-6;for(let q=0;q<3;q++)star(px+(P2?pw/2-34:6)+q*(P2?24:14),by-(P2?22:-1)+(P2?0:4),(sv.star|0)>>q&1,P2?2:1);if(!P2)text(bx,sv.win?'BEST '+mmss(sv.fast):sv.best?'BEST '+sv.best+'F':'',px+6,by+15,GRY,1);
+ btn(bx0,by,bw,P2?26:22,op?'PLAY':'LOCKED',()=>op?play1(selS):S.deny(),{pri:op,dis:!op,k:op?2:1});
  topIcons();
- if((kp.Enter||kp.Space)&&op)sv.r?contRun(selS):play1(selS);
+ if((kp.Enter||kp.Space)&&op)play1(selS);
  else if((kp.ArrowRight||kp.KeyD)&&selS<NBLD-1)showTitle(selS+1);else if((kp.ArrowLeft||kp.KeyA)&&selS>0)showTitle(selS-1)}
 function drawCross(){
  if(!useMouse||touchUI||!mouse.in||state!=='play'||P.dead)return;const x=Math.round(mouse.x),y=Math.round(mouse.y);if(y>sB+4){drawArrow(x,y);return}const g=Math.round(3+(P.rec+P.bl*.8)*4+(P.mv||!P.onG?1.5:0)+(G().pel>1?2:0));

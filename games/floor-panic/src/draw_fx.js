@@ -2,6 +2,8 @@
 function neon(s,x,y,c,lc,k=2){const X=sX(x),Y=sY(y),on=Math.sin(T*13)>-.86||Math.sin(T*3.1)>0,a=on?1:.15;ex.globalAlpha=a;text(ex,s,X+1,Y,c,k,1);ex.globalAlpha=1;light(x,y+4,6,64,lc,1.3*a,{wr:.4})}
 function drawInter(it){const x=it.x;
  switch(it.k){
+  case 'axec':shadow(x,16,.5,DBY+3);putProp(it.used?'axec_o':'axec',x,DBY);if(!it.used){light(x,DBY-26,8,34,[1,.42,.3],.9+.2*Math.sin(T*3),{wr:.35,dk:0});if(Math.sin(T*1.6+x)>.9){glowOn();eR(sX(x)-5,sY(DBY-34),2,2,'#fff');eR(sX(x)-6,sY(DBY-33.5),4,1,'#fff',.5);glowOff()}}break;
+  default:if(it.dr)it.dr(it);break;
   case 'vend':{const l=it.left>0;if(l){glowProp('vend',x,DBY+2.5);light(x,FY-20,14,62,[.6,.82,1],1.3,{wr:.25,dk:.4})}break}
   case 'shop':drawNPC('trader',x+4,shopT>0?'talk':'idle',T*(shopT>0?1.6:.5),true);putProp('stall',x,FY+1);neon('TRADER',x,TPM+13,'#ff6ab4',[1,.32,.62],2);light(x,FY-30,16,74,[1,.78,.5],1.3,{wr:.3});break;
   case 'crate':putProp(it.used?'crate_o':'crate',x,FY-1);if(!it.used)light(x,FY-22,14,40,[1,.8,.35],.8+.3*Math.sin(T*3),{wr:.4,dk:.3});break;
@@ -61,8 +63,9 @@ function drawRoom(rm){
  light(rm.dc,FY-26,12,56,rm.shut?REDL:[.8,.85,1],rm.shut?1.2:.8,{wr:.4,dk:0});if(rm.shut){const X=sX(rm.dc),Y=sY(DBY-44);for(let i=0;i<3;i++)put(PAT,0,PID[i&1?'plank2':'plank'],X,Y+20+i*24,0)}
  for(const it of rm.inter)if(it.k!=='exit')drawInter(it);
  const b=rm.bear;if(b&&!b.out){const j=b.go>0?Math.sin(T*64)*1.2:0;shadow(b.x,16);putProp('bear'+(b.go>0?3:b.k),b.x+j,FY-1,P.x<b.x);if(b.p>0||b.go>0)light(b.x,FY-12,10,30,[1,.2,.1],.5+(b.go>0?1.6:0),{dk:0})}else if(b)putProp('bear',b.x,FY-1);
- if(rm.tvG&&rm.tvG.s===1){const X=sX(rm.tvG.x),Y=sY(DBY-18);glowOn();for(let i=0;i<14;i++)eR(X-13+Math.random()*24,Y-8+Math.random()*16,3,1,'#cfe0ff',.7);glowOff()}}
-const PKN={cash:'i_cash',med:'i_med',ammo:'i_ammo',perk:'i_perk',flare:'i_torch',vest:'i_vest',mod:'i_mod',vial:'i_vial'},PKL={vial:[[.55,1,.3],1],cash:[[.5,1,.5],.35],med:[[.45,1,.55],.6],ammo:[[1,.8,.4],.5],perk:[[1,.8,.3],1.2],flare:[[1,.6,.22],1.1],gun:[[1,.85,.5],.9]};
+ if(rm.tvG&&rm.tvG.s===1){const X=sX(rm.tvG.x),Y=sY(DBY-18);glowOn();for(let i=0;i<14;i++)eR(X-13+Math.random()*24,Y-8+Math.random()*16,3,1,'#cfe0ff',.7);glowOff()}
+ if(rm.sx&&SEC[rm.sx].dr)SEC[rm.sx].dr(rm)}
+const PKN={cash:'i_cash',med:'i_med',ammo:'i_ammo',perk:'i_perk',flare:'i_torch',vest:'i_vest',mod:'i_mod',vial:'i_vial',axe:'i_axe'},PKL={axe:[[1,.45,.3],.8],vest:[[.5,.75,1],1],mod:[[1,.8,.3],1],vial:[[.55,1,.3],1],cash:[[.5,1,.5],.35],med:[[.45,1,.55],.6],ammo:[[1,.8,.4],.5],perk:[[1,.8,.3],1.2],flare:[[1,.6,.22],1.1],gun:[[1,.85,.5],.9]};
 function drawPK(p){const n=p.k==='gun'?'g_'+p.g:p.k==='cash'&&p.v<6?'i_coin':PKN[p.k],r=p.vy===0&&p.y>=FY-.5,b=r&&p.k!=='cash'?Math.sin(T*3+p.x)*1.2-1:0;if(r)shadow(p.x,9,.6,FY+p.oy);putProp(n,p.x,p.y+b+p.oy);const l=PKL[p.k];light(p.x,p.y-5,12,p.k==='perk'?44:24,l[0],l[1],{wr:.5,dk:0})}
 // ---- the fallen crumble: a noise mask eats the frame, and the rim of every hole glows ----
 let DZM=null,DZC=null,DZL=0;const DW2=260,DH2=200;
@@ -162,8 +165,9 @@ function drawWorld(){
  DZL=0;for(const q of CP)drawCorpse(q);
  for(const p of PK)drawPK(p);
  const zs=Z.filter(z=>!z.dead).sort((a,b)=>a.oy-b.oy);for(const z of zs)if(z.oy<=0)drawZ(z);
- drawP();if(P.hid)drawHid();
+ drawCat();drawP();if(P.hid)drawHid();
  for(const z of zs)if(z.oy>0)drawZ(z);if(P.gb)drawArms();
+ if(room&&room.sx&&SEC[room.sx].fr)SEC[room.sx].fr(room);
  drawFx();drawLight();
  // scene mood
  const dark=SGI===1&&!cur.pwA&&cur.type!=='shop',m=room?lerp(.23,.98,Math.min(1,room.la)):dark?.2:cur.type==='shop'?1.25:1,bl=1-cur.bo*.86,k=m*bl+flash*.22,pw=cur.pwA||0;

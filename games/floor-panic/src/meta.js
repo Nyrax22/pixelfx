@@ -1,12 +1,13 @@
-// ================= what stays between runs: samples and the lab, missions, the daily gift, saved runs, and the first minute =================
+// ================= what stays between runs: samples and the lab, missions, the daily gift, and the first minute =================
+// A run itself is never saved: money, guns and floors start over every time.
 // SV.sm samples, SV.lab {id: level}, SV.runs finished attempts, SV.ms three missions, SV.mt {kind: how many done}, SV.day {d, n}, SV.tut first floor done
-// SV.st[building].r: the run as it was at the start of the floor you are on; .c: the same at the last safe room
+// SV.st[building].m: how often in a row you were beaten there; it makes the next try a little kinder
 const LABU=[
  {id:'imm',n:'IMMUNITY',d:l=>'INFECTION -'+l*5+'%',ic:'b_shield',max:5},
  {id:'cure',n:'STRONG CURE',d:l=>'CURES HEAL '+(45+l*5)+'%',ic:'b_med',max:5},
  {id:'dmg',n:'HARD ROUNDS',d:l=>'+'+l*4+'% DAMAGE',ic:'b_mod',max:5},
  {id:'rel',n:'QUICK HANDS',d:l=>'RELOAD '+l*6+'% FASTER',ic:'b_mag',max:5},
- {id:'cash',n:'POCKET MONEY',d:l=>'START WITH $'+l*20,ic:'b_cash',max:5},
+ {id:'axe',n:'SHARP AXE',d:l=>'DOORS BREAK '+l*10+'% FASTER',ic:'b_axe',max:5},
  {id:'loot',n:'SCAVENGER',d:l=>'+'+l*8+'% MORE CASH',ic:'b_bag',max:5},
  {id:'fire',n:'FIRE KIT',d:l=>'+'+l+' TORCH'+(l>1?'ES':''),ic:'b_torch',max:3},
  {id:'life',n:'SECOND CHANCE',d:()=>'ONE LIFE A RUN',ic:'b_life',max:1},
@@ -69,16 +70,9 @@ function drawGift(){
  else{if(GIFTF)T7('+'+GIFTF.n+' SAMPLES!',UW/2,by-13,'#9af06a',1);btn(UW/2-62,by,124,21,'SEE YOU TOMORROW',closeMeta,{pri:1})}
  if(kp.Escape||kp.Enter)ok?takeGift(0):closeMeta()}
 function drawMisUI(){dim(.86);const bb=mH(19),w=Math.min(UW-10,230),h=99+bb,x=Math.round((UW-w)/2),y=Math.round((UH-h)/2);panel(x,y,w,h);T7('MISSIONS',UW/2,y+8,GLD,1,2);drawMis(x+10,y+30,w-18,19);btn(UW/2-50,y+h-bb-6,100,bb,'BACK',closeMeta,{pri:1});if(kp.Escape||kp.Enter)closeMeta()}
-// ---- saved runs. Dying sends you back to the last safe room with what you had there ----
-const PKEEP=['own','pk','vest','sil','dmgUp','mhp','hp','fl','med','g'],RSKIP=new Set(['hq','plan','seed','won','stars','first']);
-// dying again and again on the same stretch makes it a little kinder: less from every bite, another cure, more ammo
-function saveRun(){if(!P||P.dead)return;bankSm();const ck=run.f===TOP||cur.type==='shop',o=SV.st[SGI].c,same=o&&o.f===run.f;if(ck&&!same)run.mz=0;const r={},p={};for(const k in run)if(!RSKIP.has(k))r[k]=run[k];for(const k of PKEEP)p[k]=P[k];const s=JSON.stringify({f:run.f,seed:run.seed,plan:run.plan,r,p}),sv=SV.st[SGI];sv.r=JSON.parse(s);if(ck){sv.c=JSON.parse(s);sv.c.m=same?o.m|0:0}save()}
-function loadRun(si,q,again){mkRun(si);for(const f in q.plan)if(!EVN[q.plan[f]]&&!['start','normal'].includes(q.plan[f]))q.plan[f]='sup';const pl=run.plan;Object.assign(run,JSON.parse(JSON.stringify(q.r)));run.nz=run.hdC=0;run.deep=q.f;
- if(again){for(const f in pl)if(+f>=q.f)pl[f]=q.plan[f];run.plan=pl;run.objT=0;for(let f=2;f<=TOP;f++)if(objFloor(f))run.objT++;run.revived=false;run.lifeU=0;run.cnt=0;run.smS=run.smM=0;run.dn=(q.r.dn|0)+1;run.mz=q.m|0}else{run.plan=q.plan;run.seed=q.seed}
- P=mkP();Object.assign(P,JSON.parse(JSON.stringify(q.p)));if(again){P.hp=Math.max(P.hp,P.mhp*.8);if(run.mz){P.med=Math.max(P.med,Math.min(3,1+run.mz));for(const g in P.own)if(!GUNS[g].inf)P.own[g].r=Math.max(P.own[g].r,Math.round(GUNS[g].max*Math.min(.75,run.mz*.25)))}}run.kit=1;for(const g in P.own)P.own[g].m=magOf(g);enterFloor(q.f);ST={ph:1,s:80,fade:1};updStairs(0);snapCam();setState('stairs')}
-function contRun(i){initAudio();newMis();SV.last=i;loadRun(i,SV.st[i].r)}
 // ---- the end of an attempt, won or lost ----
-function endRun(won){const sv=SV.st[SGI];if(!run.cnt){run.cnt=1;SV.runs=(SV.runs|0)+1}SV.tut=1;if(won)run.sm=(run.sm|0)+(run.first?30:15)*(hotB()===SGI?2:1);bankSm();if(!won&&sv.c)sv.c.m=Math.min(4,(sv.c.m|0)+1);sv.r=won?null:sv.c||null;if(won)sv.c=null;save()}
+function endRun(won){const sv=SV.st[SGI];if(!run.cnt||won){if(!run.cnt)SV.runs=(SV.runs|0)+1;run.cnt=1;sv.m=won?0:Math.min(4,(sv.m|0)+1)}SV.tut=1;if(won)run.sm=(run.sm|0)+(run.first?30:15)*(hotB()===SGI?2:1);bankSm();save()}
+function quitRun(){bankSm();save();showTitle(SGI)}
 async function doubleSm(){if(run.x2)return;state='busy';const ok=await rewarded();setState('win');if(ok){run.x2=1;SV.sm+=run.smS|0;run.smS*=2;S.win();save()}}
 // a strip with every floor of the building: how far you came
 function drawTrack(x,y,w){const n=TOP,cw=Math.floor(w/n),x0=Math.round(x+(w-cw*n)/2);for(let i=0;i<n;i++){const f=TOP-i,here=f===run.f&&!run.won,done=f>run.f||run.won,sh=run.plan[f]==='shop';R(x0+i*cw,y,cw-1,9,'#000');R(x0+i*cw+1,y+1,cw-3,7,here?(Math.sin(T*7)>0?'#ff8a6a':'#c8362a'):done?SG.col:'#33363e');
@@ -90,7 +84,7 @@ const GICO={gift:['.rr.rr.','..rrr..','yyyryyy','YYYrYYY','YYYrYYY','YYYrYYY'],l
 function drawTitleSide(){const w=PORT?Math.floor((UW-16)/3)-2:62,h=24;smTag(6,PORT?2:5);let x=PORT?8:5,y=shortT()?44:PORT?Math.round(sT-h-4):(bigT()?36:27)+5;
  for(const [n,ic,f,d] of [['LAB',0,()=>openMeta('lab'),labCan()],['GIFT','gift',()=>openMeta('gift'),giftOK()],['TASKS','list',()=>openMeta('mis'),(SV.ms||[]).some(m=>m.done)]]){
   const hov=!touchUI&&inR(mouse,{x,y,w,h});btns.push({x,y,w,h,fn:f,dis:false});const hot=d&&ic==='gift';R(x,y,w,h,hot&&Math.sin(T*5)>0?GLD:'#000');R(x+1,y+1,w-2,h-2,hot?(hov?'#a87c1c':'#7a5912'):hov?'#343a46':'rgba(28,31,38,.94)');R(x+1,y+1,w-2,1,'rgba(255,255,255,.25)');if(ic)icon(bx,ic,x+5,y+(h>>1)-6,2);else pic('m_vial',x+12,y+(h>>1),1);T7(n,x+(w+20)/2+1,y+(h>>1)-3,WHT2,1);if(d)dotR(x+w-3,y+3);if(PORT)x+=w+3;else y+=h+3}}
-const fresh=()=>!SV.runs&&!SV.st.some(s=>s.r||s.best);
+const fresh=()=>!SV.runs&&!SV.st.some(s=>s.best);
 // the very first visit: one tap anywhere and you are in the building
 function drawFirst(){btns.push({x:0,y:0,w:UW,h:UH,fn:()=>play1(0),dis:false});const cx=UW/2,b=PORT?sB:(bigT()?36:27)+sB-sT,tg=UH-b>=54,y=PORT?Math.round(sB+(UH-sB)*.36):Math.round(b+(UH-b-(tg?49:36))/2)+(tg?0:1),k=1+(Math.sin(T*5)>0?1:0),w=PORT?160:150;R(cx-w/2-k,y-k,w+k*2,36+k*2,'#ff6a4a');btn(cx-w/2,y,w,36,'PLAY',()=>play1(0),{pri:1,k:3});if(tg)T7('GET DOWN TO THE STREET. ALIVE.',cx,PORT?y-26:y+42,'#c8c6be',1);if(kp.Enter||kp.Space)play1(0)}
 // ---- the first floor of a first-time player: one thing at a time, shown with pictures ----

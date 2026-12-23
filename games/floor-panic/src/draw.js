@@ -27,10 +27,12 @@ const lampLit=l=>l.a>.02;
 function panes(w){const x=PX(w.x),y=PX(w.y+TPM),W=w.w*RS,H=w.h*RS,cw=w.cu?Math.max(0,(Math.min(24,W*.36)|0)-9):0,mx=x+(W>>1),mh=H>50?(H*.45|0):0,o=[];for(const [a,b] of [[x+cw,mx-1],[mx+2,x+W-cw]])if(b>a){if(mh){o.push([a,y,b-a,mh]);o.push([a,y+mh+3,b-a,H-mh-3])}else o.push([a,y,b-a,H])}return o}
 function drawDoor(d,th){
  const X=sX(d.x)+(d.kn>0?Math.round(Math.sin(T*75)*1.6):0),Y=sY(DBY-d.h);if(X>GW||X+44<0)return;const L=doorLeaf(th),op=clamp(Math.max(d.op||0,d.nk?.72:0,d.rm?(d.vis?.55:.2):0,d.brk?.86:0),0,.88),lw=Math.max(5,Math.round(44*(1-op)));
+ if(d.axd){drawAxed(d,th,X,Y);return}
  ax.drawImage(L.cv,X,Y,lw,88);nx.drawImage(L.nv,X,Y,lw,88);if(op>0){aR(X+lw,Y,2,88,'#000',.6);aR(X,Y,lw,88,'#000',op*.35)}
  if(d.bd)for(let k=0;k<3;k++){const f=pf(k&1?'plank2':'plank');put(PAT,0,PID[k&1?'plank2':'plank'],X+22,Y+14+k*28,0)}
  if(op>0&&op<.8&&d.rm&&!d.vis&&Math.sin(T*.9+d.x)>.72){const ey=Y+34+(d.x%7);eR(X+lw+7,ey,2,2,'#ff5a2a',.8);eR(X+lw+12,ey,2,2,'#ff5a2a',.8)}
- if(d.pend&&d.op>.3){eR(X+lw+6,Y+36,2,2,'#ff4a22');eR(X+lw+12,Y+36,2,2,'#ff4a22')}}
+ if(d.pend&&d.op>.3){eR(X+lw+6,Y+36,2,2,'#ff4a22');eR(X+lw+12,Y+36,2,2,'#ff4a22')}
+ if(lockD(d)&&!d.brk&&op<=0){drawClue(d,X,Y);if(d.dmg)drawNotch(d,X,Y)}}
 function drawElev(fl){const x=sX(fl.elx),y=sY(DBY-49),o=clamp(fl.eo||0,0,1);if(x<-60||x>GW+60)return;const L=elevLeaf(),pw=Math.round(28*(1-o));
  if(o>0){aR(x-28,y,56,98,'#8a7a5e');nR(x-28,y,56,98,0);aR(x-28,y+74,56,3,'#c8c4b8');aR(x-28,y+90,56,8,'#4c4238');light(fl.elx,DBY-40,8,80,[1,.86,.62],1.5*o,{wr:.4});eR(x-12,y+2,24,2,'#ffe9c0',o)}
  if(pw>0){ax.drawImage(L.cv,28-pw,0,pw,98,x-28,y,pw,98);nx.drawImage(L.nv,28-pw,0,pw,98,x-28,y,pw,98);ax.drawImage(L.cv,0,0,pw,98,x+28-pw,y,pw,98);nx.drawImage(L.nv,0,0,pw,98,x+28-pw,y,pw,98);aR(x-28+pw-1,y,1,98,'#1c1d20',.8);aR(x+28-pw,y,1,98,'#d0d4d8',.3)}
@@ -90,15 +92,15 @@ function drawZ(z){
  if(z.st==='lurk'){if(z.bk<0){eR(X+z.face*4,Y-z.h*2+5,2,2,'#ff6a2a',.9);eR(X+z.face*4+5,Y-z.h*2+5,2,2,'#ff6a2a',.9)}return}
  const hang=z.st==='ceil',pd=hang&&z.g==='pupp'?28:0;
  if(!hang&&!z.pf&&z.type!=='heart'&&z.type!=='queen')shadow(z.type==='ghost'?z.x:z.x,z.t.w*1.9,z.type==='ghost'?.35:z.y<FY-2?.4:1,FY+(z.type==='ghost'?0:z.oy));
- const o={hit:z.flash>0?(z.t.boss?.26:.5):0,sk:z.ln||0};if(z.al!=null)o.al=z.al;if(z.type==='stalk'&&z.g==='brute')o.sx=o.sy=1.35;
+ const o={hit:z.flash>0?(z.t.boss?.26:.5):0,sk:z.ln||0};if(z.al!=null)o.al=z.al;if(z.type==='stalk'&&z.g==='brute')o.sx=o.sy=1.35;if(z.k)o.sx=o.sy=z.k;
  if(pd){const sw=Math.sin(T*1.3+z.x)*2;for(const a of [-7,-2,3,8])for(let i=0;i<pd+8;i++)aR(X+a+sw*i/pd*.5,sY(CEIL)+i,1,1,'#a89c84',.6)}
  const f=put(at,key,k,X,hang?sY(CEIL)+pd+Math.round(at.q.F[k].oy):Y,fl,o);
  if(z.type==='ghost'&&z.al>.1){light(z.x,z.y-16,12,40,[.55,.75,1],.9*z.al,{dk:0,wr:.3})}
  else if(z.type==='heart'){const b=z.st==='open'?1:.4;light(z.x,z.y-17,15,70,[.28,1,.88],(.7+2.4*(z.pu||0)*5)*b+.5,{dk:0,wr:.3})}
  else if(z.type==='queen'){light(z.x+8,z.y-18,18,96,[.34,1,.9],z.st==='open'||z.st==='spit'?2.4+.6*Math.sin(T*9):.7,{dk:0,wr:.25})}
  else if(z.type==='gold')light(z.x,z.y-12,12,36,[1,.8,.3],1.1,{dk:0,wr:.3});
- else if(z.st==='zzz')light(z.x+z.face*6,z.y-20,16,52,[1,.6,.3],1.6,{dk:0,wr:.3});if(!f||!f.e.length||z.st==='ceil')return;
- const c=z.slp||z.fk||z.st==='zzz'?null:EYEC[z.g];if(c&&z.st!=='down'&&z.al>.3){glowOn();for(let i=0;i<f.e.length;i+=2){const ex2=X+(fl?-f.e[i]-1:f.e[i]),ey=Y+f.e[i+1];eR(ex2,ey,2,2,c,z.g==='haz'?.35:.75)}glowOff();if(z.t.boss)light(z.x+z.face*8,z.y-z.h*.85,12,22,[1,.4,.2],.4)}
+ else if(z.st==='zzz')light(z.x+z.face*6,z.y-20,16,52,[1,.6,.3],1.6,{dk:0,wr:.3});if(z.hat)z.hat(z,X,Y,f,fl);if(!f||!f.e.length||z.st==='ceil')return;
+ const c=z.slp||z.fk||z.st==='zzz'?null:EYEC[z.g];if(c&&z.st!=='down'&&z.al>.3){glowOn();const zk=z.k||1;for(let i=0;i<f.e.length;i+=2){const ex2=X+Math.round((fl?-f.e[i]-1:f.e[i])*zk),ey=Y+Math.round(f.e[i+1]*zk);eR(ex2,ey,zk<.8?1:2,zk<.8?1:2,c,z.g==='haz'?.35:.75)}glowOff();if(z.t.boss)light(z.x+z.face*8,z.y-z.h*.85,12,22,[1,.4,.2],.4)}
  if(z.burn>0){light(z.x,z.y-z.h*.5,14,46,[1,.45,.12],1.4+Math.sin(T*31+z.x)*.3);glowOn();for(let i=0;i<7;i++){const q=(T*2.6+i*.37+z.x)%1;eR(X-10+((i*7+z.x*3)%20),Y-z.h*2*(.1+q*.95),3-q*2,5*(1-q)+1,q<.4?'#ffd060':'#ff6a1a',.8*(1-q))}glowOff()}}
 const aimI=()=>{const el=P.face>0?-P.a:P.a-Math.PI;return clamp(Math.round((72-el*180/Math.PI)/6),0,24)};
 const PSK=[['#c99773','#94664c'],['#b8a07a','#83714f'],['#a0a27c','#6a7350'],['#8aa074','#546a49']],PPAL=[],MEZ=()=>zp({1:'#8aa074',2:'#5a6e4e',3:'#33251d',4:'#6b6749',5:'#454331',6:'#5b4d3b',7:'#463427',8:'#26221f',10:'#ff5a3a'})[0];
@@ -113,6 +115,7 @@ function drawP(){
  if(P.dead){if(P.dt>1.15){drawTurned(X,Y,fl);return}const pd=atlas('pd',pal,pk2,FPL),tw=P.dt>.8?Math.round(Math.sin(T*70)*1.5):0;shadow(P.x,24,.8);put(pd,pk2,frIn('pd','die',P.dt/.75),X+tw,Y,fl);if(P.dt>.75)light(P.x,P.y-6,12,46,[.5,1,.3],(P.dt-.75)*3,{dk:0});return}
  if(!pitAt(P.x,3))shadow(P.x,P.onG?20:14,P.onG?1:.5);
  let k,o={hit:P.hf>0?.4:0};
+ if(P.cp){put(atlas('px',pal,pk2,FPL),pk2,GR.px.an.chop[0]+chopF(P.cp),X,Y,fl,o);return}
  if(P.tn>0&&P.onG)k=an.turn[0]+(P.tn>.06?1:0);
  else if(!P.onG)k=P.vy<30?an.jump[0]:an.fall[0];
  else if(P.ld>0&&!P.mv)k=an.land[0]+(P.ld>.07?0:1);

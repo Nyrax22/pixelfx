@@ -1,6 +1,6 @@
 // ================= input =================
 const keys={},kp={},mouse={x:0,y:0,down:false,in:false},ptr=new Map();
-let useMouse=false,ctrl={L:0,R:0,J:0,W:0,E:0,F:0,T:0,M:0},btns=[],TC=[],jPress=false;
+let useMouse=false,ctrl={L:0,R:0,J:0,W:0,E:0,F:0,T:0,M:0,Q:0},btns=[],TC=[],jPress=false;
 // stk: the fire pad (drag it to tilt the gun), tap: a finger held on the scene itself. Nothing is ever aimed for the player
 const stk={on:0,ox:0,oy:0,dx:0,dy:0},tap={on:0,x:0,y:0};
 const PREV=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','PageUp','PageDown','Home','End'];// the page around the game must not scroll
@@ -12,8 +12,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll
 const toB=e=>({x:e.clientX*DPR/US,y:e.clientY*DPR/US});
 const inR=(p,b)=>p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h;
 function setTouch(v){if(touchUI===v)return;touchUI=v;useMouse=!v;resize()}
-// the buttons are smaller than what they catch: 16 px around the four main ones, 9 px around the small ones; between two of them the nearer edge wins
-function ctrlAt(p){if(!touchUI||state!=='play')return null;const u=DPR/US;let b=null,bd=1e9;for(const c of TC){const cx=c.x+c.w/2,cy=c.y+c.h/2,q=Math.hypot(p.x-cx,p.y-cy),o='FJ'.includes(c.id)?Math.max(0,q-c.w/2):Math.hypot(Math.max(c.x-p.x,0,p.x-c.x-c.w),Math.max(c.y-p.y,0,p.y-c.y-c.h));if(o>('LRFJ'.includes(c.id)?16:9)*u)continue;const d=o+q*.001;if(d<bd){bd=d;b=c.id}}return b}
+// the buttons are smaller than what they catch: 16 px around the four main ones, 9 to 11 px around the small ones; between two of them the nearer edge wins
+function ctrlAt(p){if(!touchUI||state!=='play')return null;const u=DPR/US;let b=null,bd=1e9;for(const c of TC){const cx=c.x+c.w/2,cy=c.y+c.h/2,q=Math.hypot(p.x-cx,p.y-cy),o='FJQ'.includes(c.id)?Math.max(0,q-c.w/2):Math.hypot(Math.max(c.x-p.x,0,p.x-c.x-c.w),Math.max(c.y-p.y,0,p.y-c.y-c.h));if(o>('LRFJ'.includes(c.id)?16:'Q'===c.id?11:9)*u)continue;const d=o+q*.001;if(d<bd){bd=d;b=c.id}}return b}
 // a walking thumb never has to look: wherever it slides, the nearer arrow counts
 function walkAt(p,c){const l=TC.find(q=>q.id==='L'),r=TC.find(q=>q.id==='R');if(!l||!r)return c;const f=q=>Math.hypot(p.x-q.x-q.w/2,p.y-q.y-q.h/2),d=f(l)-f(r),m=5*DPR/US;return d<-m?'L':d>m?'R':c}
 cv.addEventListener('pointerdown',e=>{
@@ -26,7 +26,7 @@ cv.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch'&&state!=='play'&&state!=='pad'){let b=null,bd=7;for(const q of btns){const d=Math.hypot(Math.max(q.x-p.x,0,p.x-q.x-q.w),Math.max(q.y-p.y,0,p.y-q.y-q.h));if(d<bd&&!q.dis){bd=d;b=q}}if(b){press(b);return}}
  if(state==='pad'){padDown(p,e.pointerId);return}
  const c=ctrlAt(p);
- if(c){ptr.set(e.pointerId,c);ctrl[c]=1;vib(6);if(c==='F'){stk.on=1;stk.ox=p.x;stk.oy=p.y;stk.dx=stk.dy=0}else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();return}
+ if(c){ptr.set(e.pointerId,c);ctrl[c]=1;vib(6);if(c==='F'){stk.on=1;stk.ox=p.x;stk.oy=p.y;stk.dx=stk.dy=0}else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();else if(c==='Q')askReload();return}
  if(e.pointerType==='touch'&&state==='play'&&p.y>sT&&p.y<sB){ptr.set(e.pointerId,'A');tap.on=1;tap.x=p.x;tap.y=p.y;return}
  if(e.pointerType==='mouse'&&e.button===0)mouse.down=true;
  if(e.pointerType==='mouse'&&e.button===2)throwFlare();
@@ -197,13 +197,14 @@ function genFloor(f){
  }
  if(S4&&f===1)for(const [i,x] of [[0,CX0+150],[1,MID+4],[2,CX1-170]])fl.inter.push({x,k:'mbox',i,cd:0});
  if(S2&&f===1){fl.pw=0;for(const [i,x] of [[0,CX0+150],[1,MID+4],[2,CX1-170]])fl.inter.push({x,k:'brk',i,t:0,cd:0})}
+ axeCase(fl,Rr,spot);
  // some doors are left ajar: homes you can enter
  if(!safe&&!['boss','fire','chase'].includes(type)&&!NOOBJ.has(type)){// homes
   const cand=shuffle(fl.doors.filter(q=>!q.bd),Rr),n=clamp((S1||S4?2:1)+(Rr()<.45+u*.3?1:0)+(S1&&u>.5?1:0),1,Math.max(1,cand.length-1));
   for(const q of cand.slice(0,n)){q.rm=mkRoom(fl,q,Rr);fl.inter.push({x:q.x+11,k:'room',d:q})}
   if(S1&&n>0)cand[Rr()*n|0].rm.nb=1;
  }
- ruinGen(fl);
+ ruinGen(fl);secGen(fl,Rr);
  // things that jump you in the corridor
  if(!safe&&!['boss','fire','hunt','chase','wave','quiet'].includes(type)&&!NOOBJ.has(type)){
   const n=type==='start'?1:2+(Rr()<.3+u*.4?1:0)+(Rr()<u*.5?1:0),kinds=[],mix=SURM[SGI];
@@ -343,6 +344,7 @@ function bakeRoom(rm){
  for(const w of rm.wins){const q={...w,x:w.x-o/RS};windowFrame(p,q,th,R2);w.gl=q.gl;w.tq=q}
  {const x=PX(rm.dc)-o,y=PX(DBY-44);doorFrame(p,x-22,y,44,88,th);p.rect(x-22,y,44,88,[54,48,42],{z:-3,t:NC});p.gv(x-22,y,44,88,1.1,.5);p.rect(x-22,WB-20,44,20,[34,30,28],{z:-2})}
  for(const q of rm.art||[]){WALLART[q.k](p,PX(q.x)-o,th)}
+ if(rm.sx&&SEC[rm.sx].paint)SEC[rm.sx].paint(p,x=>PX(x)-o,rm,th,gl);
  if(rm.lamp)lampFix(p,{x:rm.lamp.x-o/RS,on:rm.lamp.on},th);
  if(rm.rug&&th.pt!=='tile'&&th.pt!=='vine'){const x=PX(rm.rug)-o,q=[[104,52,48],[56,72,96],[92,84,50],[84,60,88]][R2()*4|0];p.fn(x-60,WB+7,120,20,(X,Y,t,i,j)=>{const e=(j/20-.5)*8,m=(.8+.35*nn(NF,X,Y))*(i<4||i>115||j<2||j>17?.6:(Math.abs(i%24-12)+Math.abs(j-10)<8)?1.25:1);if(i<Math.abs(e)||i>120-Math.abs(e))return false;t[0]=q[0]*m;t[1]=q[1]*m;t[2]=q[2]*m;t[3]=2});p.rect(x-60,WB+7,120,20,[0,0,0],{a:0,f:FFL})}
  for(let i=0;i<9;i++){const x=a+R2()*(b-a),y=WB+5+R2()*24;p.rect(x,y,2+R2()*6,1+R2()*2,[[150,146,134],[92,80,60],[70,72,76]][R2()*3|0],{a:.8,f:FFL})}

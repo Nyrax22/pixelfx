@@ -83,6 +83,7 @@ const HEV=[
  ['eggs','loot','rw','tvg','gas','dealer','eggs','altar','safe','down','rats']];
 const NBN=['ANNA','JOE','MRS. LEE','TOMAS','RUBY','OMAR','OLD PETE','NINA'];
 function genRoom(rm){
+ if(rm.sx){genSecret(rm);return}
  const Rr=rng(rm.sd),fl=rm.fl,d=depth(fl.f),mul=1+d*.05,kit=RK[fl.th.room]||RK.HOME,pk=a=>a[Rr()*a.length|0],start=fl.type==='start';
  let k=rm.nb?'nb':bagPick(run.hbag,()=>[...HEV[SGI]],Rr);
  if(start&&!rm.nb&&!run.r1){k='loot';run.r1=1}
@@ -136,12 +137,13 @@ function genRoom(rm){
 }
 function enterRoom(it){
  const rm=it.d.rm;
- if(locked()||cur.hd||rushOn()||cur.type==='wave'&&cur.ev.st==='on'){S.deny();say(cur.hd||rushOn()?'NO TIME! THEY ARE COMING!':'THE DOOR IS JAMMED.');return}
+ if(locked()||cur.hd||rushOn()||cur.type==='wave'&&cur.ev.st==='on'||rm.sx&&noHome()){S.deny();say(cur.hd||rushOn()?'NO TIME! THEY ARE COMING!':'THE DOOR IS JAMMED.');return}
  if(!trans(()=>{
   cur.st={};stash(cur.st);clearFx();for(const d of cur.doors){d.ot=0;d.op=0;d.pend=null}run.hq.length=0;
   room=rm;setBounds();const first=!rm.gen;if(first)genRoom(rm);if(!rm.cv)bakeRoom(rm);if(first&&rm.tvG)for(const g of rm.glow)if(g.k==='tv')g.on=0;
   unstash(rm.st);rm.st=null;it.d.vis=1;
   if(first){for(const x of rm.lurk)lurker(x,rng(rm.sd+(x|0)),depth(cur.f));for(const [ty,x,m] of rm.mk){const z=mkZ(ty,x,false);z.wan=0;if(m===2){z.st='down';z.wr=20}}}
+  if(first&&rm.sx)secFirst(rm);
   P.x=rm.dc;P.y=FY;P.vx=P.kx=P.vy=0;P.onG=true;P.mv=0;near=null;rm.la=rm.lamp.on?1:0;snapCam();SUBS.length=0;subCur=null;if(BN&&!BN.small)BN=null;
   if(first){run.rooms++;mis('room');const m={lurk:['IT\'S PITCH BLACK IN HERE...',flareHint()],shades:['SOMETHING IS STANDING IN THE DARK.'],down:['THEY ARE LYING EVERYWHERE. ARE THEY... SLEEPING?'],nb:['HELLO? ANYONE ALIVE IN HERE?'],surv:['WHO IS THERE?'],dealer:['A SECRET SHOP?'],altar:['GLOWING SPORES... BREATHING THEM IN CHANGES YOU.'],gas:['GAS LEAK! GRAB WHAT YOU CAN AND GET OUT.'],safe:['A SAFE. CRACKING IT WILL BE LOUD.'],ceil:['DON\'T LOOK UP...'],bear:['JUST AN OLD TEDDY BEAR...'],tvg:['SOMEBODY LEFT IN A HURRY.'],crib:['THERE IS A TUNE COMING FROM THAT CRIB.'],jackr:['TOYS. OF COURSE THERE ARE TOYS.'],eggs:['EGGS. STAY AWAY FROM THEM.'],rats:['SOMETHING IS SCRATCHING IN THE WALLS.']}[rm.k];if(m)say(...m)}
  }))return;

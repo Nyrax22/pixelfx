@@ -1,48 +1,49 @@
 // ================= settings, and the phone buttons: where they sit, how they look, and the screen where you arrange them =================
 // SV.pad: v = version of the layout, o = how solid they are, lh = left-handed, l = sideways, p = upright, c = upright with little room (a short window, a tablet):
 // {s: size of all, ID: [dx, dy, size]}, dx and dy as a share of the screen
-const PADN={L:'LEFT',R:'RIGHT',F:'FIRE',J:'JUMP',T:'TORCH',M:'CURE',W:'NEXT GUN',E:'USE'},PADS={id:null,ox:0,oy:0,pid:null,back:'pause',spot:null,optB:'pause'};
+const PADN={L:'LEFT',R:'RIGHT',F:'FIRE',J:'JUMP',Q:'RELOAD',T:'TORCH',M:'CURE',W:'NEXT GUN',E:'USE'},PADS={id:null,ox:0,oy:0,pid:null,back:'pause',spot:null,optB:'pause'};
 // Sizes in CSS px, the same on every phone: one is 0.17 to 0.19 mm. Other action games use 11-15 mm for the attack button, 12-15 mm for the stick and 7-11 mm for the small buttons
-const KEYS={L:[62,58],R:[62,58],J:[60,60],F:[74,74],T:[48,48],M:[48,48],W:[76,42],E:[76,42]};
+const KEYS={L:[62,58],R:[62,58],J:[60,60],F:[74,74],Q:[52,52],T:[48,48],M:[48,48],W:[72,42],E:[76,42]};
 const newPad=()=>({v:2,o:.9,lh:0,l:{s:1},p:{s:1},c:{s:1}}),padK=()=>!PORT?'l':DH<DW*1.5?'c':'p';
 function padQ(){let q=SV.pad;if(!q||q.v!==2){SV.pad=newPad();if(q){SV.pad.o=q.o||.9;SV.pad.lh=q.lh?1:0}q=SV.pad}const k=padK();return q[k]||(q[k]={s:1})}
 // padMax: the largest size at which both rows still fit. padB: what 100% means here (a tablet is held further out, so a bit larger). padS: the size in use
-const hudH=()=>(PORT?77:26)*US/DPR,padMax=()=>{const W=DW/DPR,H=DH/DPR;return PORT?Math.min((W-52)/258,(H*.66-hudH()-22)/122):Math.min((W-102)/506,(H*.6-hudH()-14)/58)};
+const hudH=()=>(PORT?77:26)*US/DPR,padMax=()=>{const W=DW/DPR,H=DH/DPR;return PORT?Math.min((W-52)/258,(W-58)/296,(H*.66-hudH()-22)/126):Math.min((W-120)/554,(H*.6-hudH()-14)/58)};
 const padB=()=>Math.min(padMax(),Math.min(DW,DH)/DPR>=600?1.35:1),padS=()=>Math.min(padMax(),padB()*padQ().s);
 let PB=8,PTOP=0,EV=0,EL='';// px under the buttons, top edge of the upper row, how far the USE button has come up and its last word
 // where the corridor goes: under the numbers, above the buttons, as large as that allows. What is left over is shared out
-function padView(){const W=DW/DPR,H=DH/DPR,k=padS(),top=hudH(),fr=H-top-(PORT?(KEYS.F[1]+KEYS.T[1])*k+22:KEYS.L[1]*k+14),hs=Math.min(SH*W/(!PORT?280:W<600?170:200),fr),ex=fr-hs;
+function padView(){const W=DW/DPR,H=DH/DPR,k=padS(),top=hudH(),fr=H-top-(PORT?(KEYS.F[1]+KEYS.Q[1])*k+22:KEYS.L[1]*k+14),hs=Math.min(SH*W/(!PORT?280:W<600?170:200),fr),ex=fr-hs;
  PB=PORT?8+Math.min(64,ex*.28):10+Math.min(30,ex*.3);WS=hs/SH*DPR;STY=(top+ex*(PORT?.27:.35)+hs/2)*DPR}
 const padTop=()=>PORT?74:26;// the bar with the infection and the gun stays free
 const vib=ms=>{if(touchUI&&SV.vb!==0&&!adOn&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}};
 const gunsN=()=>GO.reduce((n,id)=>n+(P&&P.own&&P.own[id]?1:0),0);
 function touchLayout(){
  const q=padQ(),ed=state==='pad',k=padS(),u=DPR/US,W=DW/DPR,b=DH/DPR-PB,D={},m=PORT?12:14,w=id=>KEYS[id][0]*k,h=id=>KEYS[id][1]*k,put=(id,x,y)=>D[id]={id,x,y:y-h(id)/2,w:w(id),h:h(id)};// y: the middle of the button
- const xf=W-m-w('F'),xj=xf-10-w('J'),y1=b-h(PORT?'F':'L')/2,y2=PORT?b-h('F')-8-h('T')/2:y1,xw=PORT?W-m-w('W'):xj-12-w('W');
- put('F',xf,b-h('F')/2);put('J',xj,b-h('J')/2);put('L',m,y1);put('R',m+w('L')+8,y1);const xt=PORT?m:m+w('L')*2+22;put('T',xt,y2);put('M',xt+w('T')+8,y2);put('W',xw,y2);
- put('E',(!PORT&&!ed&&!q.E&&gunsN()<2?xj-12:xw-8)-w('E'),y2);// sideways, USE sits right beside JUMP until there is a second gun to change to
+ const xf=W-m-w('F'),xj=xf-10-w('J'),y1=b-h(PORT?'F':'L')/2,y2=PORT?b-h('F')-8-h('Q')/2:y1,xq=PORT?W-m-(w('F')+w('Q'))/2:xj-10-w('Q'),xw=xq-(PORT?8:12)-w('W');// RELOAD sits right above FIRE, or beside JUMP
+ put('F',xf,b-h('F')/2);put('J',xj,b-h('J')/2);put('L',m,y1);put('R',m+w('L')+8,y1);const xt=PORT?m:m+w('L')*2+22;put('T',xt,y2);put('M',xt+w('T')+8,y2);put('W',xw,y2);put('Q',xq,y2);
+ put('E',(!ed&&!q.E&&gunsN()<2?xq-(PORT?8:12):xw-8)-w('E'),y2);// USE sits right beside RELOAD until there is a second gun to change to
  if(SV.pad.lh){for(const i in D)D[i].x=W-D[i].x-D[i].w;const x=D.L.x;D.L.x=D.R.x;D.R.x=x}
  PTOP=Math.min(...Object.values(D).map(c=>c.y))*u;
  // only what is of use right now: no word for USE without something to use, no change of gun with one gun, and a first-time player sees just walk, jump and fire
- const first=tutOn()&&TUT.s<2,see={W:gunsN()>1?1:0,E:EV,T:first?0:1,M:first?0:1};
+ const first=tutOn()&&TUT.s<2,see={W:gunsN()>1?1:0,E:EV,T:first?0:1,M:first?0:1,Q:first&&P.own[P.g].m>0?0:1};
  TC=Object.values(D).filter(c=>ed||see[c.id]!==0).map(c=>{const o=q[c.id]||[0,0,1],ww=c.w*u*o[2],hh=c.h*u*o[2],x0=(c.x+c.w/2)*u,y0=(c.y+c.h/2)*u;
   return{id:c.id,v:ed||see[c.id]==null?1:see[c.id],x0,y0,x:Math.round(clamp(x0+o[0]*UW-ww/2,1,UW-ww-1)),y:Math.round(clamp(y0+o[1]*UH-hh/2,padTop(),UH-hh-1)),w:Math.round(ww),h:Math.round(hh)}})}
 const nextGun=()=>{const o=GO.filter(id=>P.own[id]);return o[(o.indexOf(P.g)+1)%o.length]};
-const LABT={altar:'PERK +35%',valve:'VALVE',rack:'TAKE GUN',mbox:'WIND UP',brk:'LIGHT',safe:'CRACK IT',sw:'POWER',bv:'SHUT IT',nook:'HIDE'};
+const LABT={altar:'PERK +35%',valve:'VALVE',rack:'TAKE GUN',mbox:'WIND UP',brk:'LIGHT',safe:'CRACK IT',sw:'POWER',bv:'SHUT IT',nook:'HIDE',axec:'SMASH'};
 // fill, fill while pressed, line
-const PADC={L:['rgba(34,38,46,.72)','rgba(255,190,80,.5)','rgba(236,233,224,.8)'],T:['rgba(104,46,12,.72)','rgba(255,150,60,.6)','#ff9a4a'],M:['rgba(18,68,44,.72)','rgba(110,230,140,.55)','#7fe09a'],W:['rgba(50,58,74,.78)','rgba(190,205,235,.55)','#aebbd2'],E:['rgba(128,88,12,.86)','rgba(255,205,90,.75)',GLD],E0:['rgba(24,26,32,.6)','rgba(60,62,70,.6)','rgba(130,134,142,.6)']};PADC.R=PADC.J=PADC.L;
+const PADC={L:['rgba(34,38,46,.72)','rgba(255,190,80,.5)','rgba(236,233,224,.8)'],T:['rgba(104,46,12,.72)','rgba(255,150,60,.6)','#ff9a4a'],M:['rgba(18,68,44,.72)','rgba(110,230,140,.55)','#7fe09a'],W:['rgba(50,58,74,.78)','rgba(190,205,235,.55)','#aebbd2'],E:['rgba(128,88,12,.86)','rgba(255,205,90,.75)',GLD],E0:['rgba(24,26,32,.6)','rgba(60,62,70,.6)','rgba(130,134,142,.6)']};PADC.R=PADC.J=PADC.L;PADC.Q=['rgba(64,52,22,.78)','rgba(255,214,110,.6)','#d8b860'];PADC.Q0=['rgba(150,30,18,.82)','rgba(255,214,110,.6)','#ffd0a0'];
 // the largest of the baked pictures that fits
 const fitP=(n,w,h)=>{let r=n+0;for(let i=1;i<4;i++){const f=pf(n+i);if(f.w<=w&&f.h<=h)r=n+i}return r};
 function drawTouch(ed){
- const hv=!ed&&near&&!P.dead;EV=hv?Math.min(1,EV+.2):Math.max(0,EV-.08);if(hv)EL=rushLab()||(near.k==='vend'?'BUY $'+vendP():LABT[near.k]||LAB[near.k]||'USE');
+ const hv=!ed&&near&&!P.dead;EV=hv?Math.min(1,EV+.2):Math.max(0,EV-.08);if(hv)EL=rushLab()||(near.k==='vend'?'BUY $'+vendP():near.k==='lock'?(near.d.brk?'LOOK IN':P.ax?'AXE X'+P.ax:'NO AXE'):near.lb?lbOf(near):LABT[near.k]||LAB[near.k]||'USE');
  touchLayout();const al=SV.pad.o;
- for(const c of TC){const on=!ed&&(ctrl[c.id]||(c.id==='L'||c.id==='R')&&grabOn(c.id==='L'?-1:1)),mx=c.x+(c.w>>1),my=c.y+(c.h>>1),col=on?'#ffe9a8':'#fff',rd=c.id==='F'||c.id==='J',r=c.w>>1;
+ for(const c of TC){const on=!ed&&(ctrl[c.id]||(c.id==='L'||c.id==='R')&&grabOn(c.id==='L'?-1:1)),mx=c.x+(c.w>>1),my=c.y+(c.h>>1),col=on?'#ffe9a8':'#fff',rd=c.id==='F'||c.id==='J'||c.id==='Q',r=c.w>>1;
   bx.globalAlpha=(on?1:al)*c.v;
   // pressed: a ring that shows around the thumb
   if(on){if(rd)pxC(mx,my,r+3,'rgba(255,200,90,.12)','rgba(255,224,150,.85)');else{const q='rgba(255,224,150,.85)';R(c.x,c.y-3,c.w,1,q);R(c.x,c.y+c.h+2,c.w,1,q);R(c.x-3,c.y,1,c.h,q);R(c.x+c.w+2,c.y,1,c.h,q)}}
   if(c.id==='F'){pxC(mx,my,r,on?'rgba(200,60,34,.62)':'rgba(140,26,20,.55)',on?'#ffd08a':'#ff7a66');const kx=mx+clamp(on?stk.dx*.6:0,-r*.45,r*.45),ky=my+clamp(on?stk.dy*.6:0,-r*.45,r*.45),big=r>=26,g=big?5:3,z=Math.max(3,Math.round(r*.18));
    pxC(kx,ky,Math.round(r*.52),on?'#e2503a':'rgba(214,62,44,.9)','#ffc0a8');const k=Math.round(kx),l=Math.round(ky)-(big?4:0);R(k-z-g+1,l,z,1,'#fff');R(k+g,l,z,1,'#fff');R(k,l-z-g+1,1,z,'#fff');R(k,l+g,1,z,'#fff');R(k-1,l,3,1,'#ffd08a');R(k,l-1,1,3,'#ffd08a');if(big)text(bx,'FIRE',k+1,Math.round(ky+r*.52)-8,'#fff',1,1,'#000');
    const n=big?4:3;for(const d of [-1,1])for(let i=0;i<n;i++)R(mx-n+1+i,my+d*(r-n-1)+(d<0?n-1-i:i-n+1),n*2-1-i*2,1,'rgba(255,220,200,.75)')}
+  else if(c.id==='Q')drawRel(c,mx,my,r,on,ed);
   else{const act=c.id!=='E'||near||ed,C=PADC[act?c.id:'E0'],hot=c.id==='M'&&!ed&&P.med>0&&infP()>=60,ln=on?'#ffe08a':(c.id==='E'&&near&&!ed||hot)&&Math.sin(T*7)>0?'#fff':C[2];if(rd)pxC(mx,my,r,on?C[1]:C[0],ln);else rbox(c.x,c.y,c.w,c.h,on?C[1]:C[0],ln);
    if(c.id==='L'||c.id==='R'){const d=c.id==='L'?-1:1,n=Math.round(Math.min(c.w,c.h)*.3);for(const [e,k] of [[1,'#000'],[0,col]])for(let i=0;i<n;i++)R(Math.round(mx+d*(n/2-i))+(d<0?0:-1)+e,my-i+e,1,i*2+1,k)}
    else if(c.id==='J'){const n=Math.round(r*.5),lab=r>=14,t=my-Math.round(n*.8)-(lab?Math.round(r*.22):0);for(const [e,k] of [[1,'#000'],[0,col]]){for(let i=0;i<n;i++)R(mx-i+e,t+i+e,i*2+1,1,k);R(mx-(n>>1)+1+e,t+n+e,(n>>1)*2-1,Math.round(n*.55),k)}if(lab)text(bx,'JUMP',mx+1,my+Math.round(r*.36),col,1,1,'#000')}
@@ -51,6 +52,16 @@ function drawTouch(ed){
    else{const s=ed?'USE':EL;tw7(s)<=c.w-3?T7(s,mx,my-3,'#fff',1):text(bx,s,mx,my-2,'#fff',1,1,'#000')}}
   if(ed&&PADS.id===c.id){const q=Math.sin(T*8)>0?'#fff':GLD;R(c.x-2,c.y-2,c.w+4,1,q);R(c.x-2,c.y+c.h+1,c.w+4,1,q);R(c.x-2,c.y-2,1,c.h+4,q);R(c.x+c.w+1,c.y-2,1,c.h+4,q)}}
  bx.globalAlpha=1}
+// RELOAD: the bullets of the gun in your hands, how many are in it, and a ring that empties with the magazine and runs round while he reloads
+function drawRel(c,mx,my,r,on,ed){
+ const o=P&&P.own[P.g],mg=o?magOf(P.g):1,rl=!ed&&P.rl>0,n=ed?mg:o.m,k=rl?1-P.rl/P.rlMax:n/mg,lo=ed||rl?0:lowMag(),fl=lo===2&&Math.sin(T*11)>0,C=lo===2?PADC.Q0:PADC.Q,g=relG(P&&P.g),N=Math.round(r*5.2);
+ if(lo===2&&!on){const q=(T*1.5)%1,a=bx.globalAlpha;bx.globalAlpha=a*(1-q);pxC(mx,my,r+1+Math.round(q*4),'rgba(0,0,0,0)','#ff7a5a');bx.globalAlpha=a}
+ pxC(mx,my,r,on?C[1]:C[0],on?'#ffe08a':fl?'#fff':'rgba(0,0,0,.6)');
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2-Math.PI/2;R(mx+Math.cos(a)*(r-1.6),my+Math.sin(a)*(r-1.6),1,1,i/N<k?(rl?'#fff':lo?'#ffab5a':'#f0c848'):'rgba(0,0,0,.55)')}
+ const big=r>=13;inBox(mx-r+2,my-r+1,r*2-3,r*2-1,()=>pic(fitP(g,r*2-9,r*2-(big?14:9)),mx,my-(big?4:0),1,0,rl?.5:1));
+ // two arrows chasing each other: the sign for reloading everywhere
+ if(big)text(bx,rl?'...':ed?'RELOAD':String(n),mx+1,my+r-9,lo===2?'#fff':on?'#fff':'#ffe9b0',1,1,'#000')}
+const relG=g=>'b_am_'+(g&&g!=='pistol'?g:'pistol');
 // ---- arrange the buttons: drag them, resize them, flip them ----
 function openPad(){PADS.id=null;PADS.spot=null;PADS.pid=null;PADS.back=state;setState('pad')}
 function closePad(){PADS.pid=null;save();setState(PADS.back)}
