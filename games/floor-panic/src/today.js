@@ -66,7 +66,7 @@ function drawTodayBtn(){const q=TDR[tdI()],s=tdS(),op=tdOpen(),w=PORT?UW-10:Math
  else{T7('TODAY',tx,y+5,GLD);text(bx,op?stampN()+'/7':'DONE',x+w-(op?10:5),y+6,op?'#c8ccd4':GRNC,1,2);text(bx,q.n,tx,y+18,q.c,1)}if(op)dotR(x+w-2,y+3)}
 // ---- its page: what is different today, the card with the seven stamps, and what comes tomorrow ----
 function drawStamps(x,y,w,h){const cw=Math.floor((w+3)/7)-3,x0=Math.round(x+(w-(cw+3)*7+3)/2),i0=tdI();TDR.forEach((q,i)=>{const X=x0+i*(cw+3),on=(SV.tc|0)>>i&1,now=i===i0;tray(X,y,cw,h,on?q.tr[0]:now?'#4a4430':'#2a2d34',on?q.tr[1]:'#15171b');picIn(q.ic,X,y,cw,h,2,0,on?1:now?.75:.36);
-  if(now){const c=Math.sin(T*5)>0?GLD:'#fff';R(X,y,cw,1,c);R(X,y+h-1,cw,1,c);R(X,y,1,h,c);R(X+cw-1,y,1,h,c)}if(on){R(X+cw-7,y+h-7,6,6,'#000');R(X+cw-6,y+h-4,1,2,GRNC);R(X+cw-5,y+h-3,1,2,GRNC);R(X+cw-4,y+h-5,1,3,GRNC);R(X+cw-3,y+h-6,1,3,GRNC)}})}
+  if(now&&HR>1)rimF(X,y,cw,h,GLD,.6+.3*Math.sin(T*5));else if(now){const c=Math.sin(T*5)>0?GLD:'#fff';R(X,y,cw,1,c);R(X,y+h-1,cw,1,c);R(X,y,1,h,c);R(X+cw-1,y,1,h,c)}if(on&&HR>1)lampF(X+cw-5,y+h-5,2);else if(on){R(X+cw-7,y+h-7,6,6,'#000');R(X+cw-6,y+h-4,1,2,GRNC);R(X+cw-5,y+h-3,1,2,GRNC);R(X+cw-4,y+h-5,1,3,GRNC);R(X+cw-3,y+h-6,1,3,GRNC)}})}
 function drawTodayUI(){
  dim(.88);const q=TDR[tdI()],b=STG[tdB()],s=tdS(),sm=UH<200,w=Math.min(UW-8,PORT?200:330),bb=Math.max(mH(21),25),x=Math.round((UW-w)/2),in2=w-16,L=wrap7(q.d,in2),ph=sm?38:62,sh=sm?20:25,h=25+ph+5+11+L.length*10+2+9+sh+4+9+bb+7,y=Math.max(1,Math.round((UH-h)/2));
  panel(x,y,w,h);T7('TODAY',x+9,y+7,GLD,0,2);text(bx,b.n,x+w-9,y+6,b.col,1,2);text(bx,b.fl+' FLOORS, THE SAME ALL DAY',x+w-9,y+14,'#9aa0aa',1,2);let Y=y+25;

@@ -56,7 +56,7 @@ function drawLab(){
  T7('LAB',8,6,'#9af06a',0,2);smTag(UW-8,5,1);const s='UPGRADES STAY FOR GOOD';if(PORT)T7(s,8,27,'#c0c4cc');else T7(s,52,10,'#c0c4cc');
  cardGrid(LABU,cw,ch,hd+Math.max(0,Math.round((av-rows*(ch+g))/2)),(u,x,y)=>{const l=lab(u.id),mx=l>=u.max,p=mx?0:labP(u),can=!mx&&(SV.sm|0)>=p,hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch}),f=LABF&&LABF.id===u.id&&T-LABF.t<.5,ph=ch>=92?40:ch>=78?31:ch>=68?24:19;
   btns.push({x,y,w:cw,h:ch,fn:()=>labBuy(u),dis:false,q:1});card(x,y,cw,ch,hov,'#9af06a');tray(x+3,y+3,cw-6,ph,f?'#8ad06a':mx?'#466050':'#5a6476',f?'#3a6a2a':mx?'#22342a':'#2a2f38');picIn(u.ic,x+3,y+3,cw-6,ph,ph<26?2:3);
-  for(let i=0;i<u.max;i++)R(Math.round(x+cw/2-u.max*4)+i*8+1,y+ph+4,6,3,i<l?'#9af06a':'#3a3d46');T7(u.n,x+cw/2,y+ph+9,WHT2,1);
+  for(let i=0;i<u.max;i++){const X=Math.round(x+cw/2-u.max*4)+i*8+1;HR>1?pipF(X,y+ph+3.5,6.5,4,'#7ade50',i<l):R(X,y+ph+4,6,3,i<l?'#9af06a':'#3a3d46')}T7(u.n,x+cw/2,y+ph+9,WHT2,1);
   wrap(u.d(Math.min(u.max,l+1)),Math.floor((cw-6)/4)).slice(0,Math.max(1,Math.floor((ch-ph-34)/7))).forEach((s,i)=>text(bx,s,x+cw/2,y+ph+19+i*7,'#c0c4cc',1,1));
   const lo=ch<62?2:0,yy=y+ch-15+lo;strip(x+3,yy,cw-6,13-lo,mx?'#1f3a24':can?(hov?'#3f8f42':'#2c6b30'):'#2a2023');if(mx)T7('MAX',x+cw/2,yy+3-(lo>>1),'#8ae0a0',1);else{const s=String(p),w=tw7(s)+11;vial(x+cw/2-w/2+4,yy+6-(lo>>1),1);T7(s,x+cw/2-w/2+11,yy+3-(lo>>1),can?'#fff':'#d89a90')}},cols,g);
  btn(UW/2-55,UH-bb-3,110,bb,'BACK',closeMeta,{pri:1});if(kp.Escape||kp.Enter)closeMeta()}
@@ -66,8 +66,8 @@ async function takeGift(x2){if(!giftOK())return;if(x2){state='busy';const ok=awa
 function drawGift(){
  dim(.86);const sm=UH<200,w=Math.min(UW-8,PORT?190:316),h=PORT?196:sm?132:140,x=Math.round((UW-w)/2),y=Math.max(4,Math.round((UH-h)/2)),ok=giftOK(),i=ok?giftI():(giftI()+6)%7;panel(x,y,w,h);T7('DAILY GIFT',UW/2,y+8,GLD,1,2);
  const cols=PORT?4:7,cw=Math.floor((w-16)/cols)-3,ch=48,y1=y+29;
- GIFT.forEach((n,k)=>{const r=k/cols|0,c=k%cols,m=Math.min(cols,7-r*cols),xx=Math.round(UW/2-(m*(cw+3)-3)/2+c*(cw+3)),yy=y1+r*(ch+4),now=k===i,got=ok?k<i:k<=i;tray(xx,yy,cw,ch,now?'#7a6828':got?'#24382a':'#343840',now?'#33290f':got?'#142018':'#1a1c21');if(now){const q=!ok||Math.sin(T*6)>0?'#fff':GLD;R(xx,yy,cw,1,q);R(xx,yy+ch-1,cw,1,q);R(xx,yy,1,ch,q);R(xx+cw-1,yy,1,ch,q)}
-  text(bx,'DAY '+(k+1),xx+cw/2,yy+4,now?GLD:'#a8aeb6',1,1);vial(xx+cw/2,yy+22,k===6?3:0,got&&!now?.45:1);T7(got&&!now?'OK':'+'+n,xx+cw/2,yy+ch-12,got&&!now?'#7fc08a':'#fff',1)});
+ GIFT.forEach((n,k)=>{const r=k/cols|0,c=k%cols,m=Math.min(cols,7-r*cols),xx=Math.round(UW/2-(m*(cw+3)-3)/2+c*(cw+3)),yy=y1+r*(ch+4),now=k===i,got=ok?k<i:k<=i;tray(xx,yy,cw,ch,now?'#7a6828':got?'#24382a':'#343840',now?'#33290f':got?'#142018':'#1a1c21');if(now&&HR>1)rimF(xx,yy,cw,ch,GLD,ok?.65+.35*Math.sin(T*6):.6);else if(now){const q=!ok||Math.sin(T*6)>0?'#fff':GLD;R(xx,yy,cw,1,q);R(xx,yy+ch-1,cw,1,q);R(xx,yy,1,ch,q);R(xx+cw-1,yy,1,ch,q)}
+  text(bx,'DAY '+(k+1),xx+cw/2,yy+4,now?GLD:'#a8aeb6',1,1);{const a=got&&!now?.45:1;if(k===6)for(const q of [-7,7])vial(xx+cw/2+q,yy+25,1,a);vial(xx+cw/2,yy+22.5,0,a)}T7(got&&!now?'OK':'+'+n,xx+cw/2,yy+ch-12,got&&!now?'#7fc08a':'#fff',1)});
  const by=y+h-28;if(ok){const b=(w-20)/2;btn(x+8,by,b,21,'TAKE IT',()=>takeGift(0),{pri:1});btn(x+12+b,by,b,21,PORT?'X2':'TAKE DOUBLE',()=>takeGift(1),{gold:1,ad:1})}
  else{if(GIFTF)T7('+'+GIFTF.n+' SAMPLES!',UW/2,by-13,'#9af06a',1);btn(UW/2-62,by,124,21,'SEE YOU TOMORROW',closeMeta,{pri:1})}
  if(kp.Escape||kp.Enter)ok?takeGift(0):closeMeta()}
@@ -77,9 +77,9 @@ function endRun(won){const sv=SV.st[SGI];if(!run.cnt||won){if(!run.cnt)SV.runs=(
 function quitRun(){bankSm();save();showTitle(SGI)}
 async function doubleSm(){if(run.x2)return;state='busy';const ok=await rewarded();setState('win');if(ok){run.x2=1;SV.sm+=run.smS|0;run.smS*=2;S.win();save()}}
 // a strip with every floor of the building: how far you came
-function drawTrack(x,y,w){const n=TOP,cw=Math.floor(w/n),x0=Math.round(x+(w-cw*n)/2);for(let i=0;i<n;i++){const f=TOP-i,here=f===run.f&&!run.won,done=f>run.f||run.won,sh=run.plan[f]==='shop';R(x0+i*cw,y,cw-1,9,'#000');R(x0+i*cw+1,y+1,cw-3,7,here?(Math.sin(T*7)>0?'#ff8a6a':'#c8362a'):done?SG.col:'#33363e');
+function drawTrack(x,y,w){const n=TOP,cw=Math.floor(w/n),x0=Math.round(x+(w-cw*n)/2);for(let i=0;i<n;i++){const f=TOP-i,here=f===run.f&&!run.won,done=f>run.f||run.won,sh=run.plan[f]==='shop';if(HR>1){slabP(x0+i*cw,y,cw-1,9,here?'#e04a34':done?SG.col:'#30343d',2);if(here)rimF(x0+i*cw,y,cw-1,9,'#ff6a50',.55+.4*Math.sin(T*7))}else{R(x0+i*cw,y,cw-1,9,'#000');R(x0+i*cw+1,y+1,cw-3,7,here?(Math.sin(T*7)>0?'#ff8a6a':'#c8362a'):done?SG.col:'#33363e')}
   if(n<11||f===1||sh||here||f===TOP)text(bx,f===1?'EXIT':sh?'$':String(f),x0+i*cw+(cw>>1),y+11,here?'#ff9a7a':sh?'#7ae08a':done?'#c8ccd4':'#7a7e88',1,1)}}
-function drawSamples(x,y,w,x2){const n=(run.smS|0)+(run.smM|0),bw=x2?Math.min(58,(w-52)>>1):Math.min(70,w-72);R(x,y,w,30,'#000');R(x+1,y+1,w-2,28,'#141a12');R(x+1,y+1,w-2,1,'#4a7a34');vial(x+11,y+15);T7('+'+n,x+20,y+6,'#c8f8a0');{const s='YOU HAVE '+(SV.sm|0);if(tw(s)<w-24-bw*(x2&&!run.x2?2:1)-8)text(bx,s,x+20,y+18,'#a8b8a0',1)}
+function drawSamples(x,y,w,x2){const n=(run.smS|0)+(run.smM|0),bw=x2?Math.min(58,(w-52)>>1):Math.min(70,w-72);if(HR>1){slabP(x,y,w,30,'#3a5a2c',1);rimF(x,y,w,30,'#7ac850',.3)}else{R(x,y,w,30,'#000');R(x+1,y+1,w-2,28,'#141a12');R(x+1,y+1,w-2,1,'#4a7a34')}vial(x+11,y+15);T7('+'+n,x+20,y+6,'#c8f8a0');{const s='YOU HAVE '+(SV.sm|0);if(tw(s)<w-24-bw*(x2&&!run.x2?2:1)-8)text(bx,s,x+20,y+18,'#a8b8a0',1)}
  let q=x+w-bw-4;const bb=mH(20),by=y+Math.round((30-bb)/2);btn(q,by,bw,bb,'LAB',()=>openMeta('lab'),{grn:1});if(labCan())dotR(q+bw-1,by);if(x2&&!run.x2){q-=bw+3;btn(q,by,bw,bb,'X2',doubleSm,{gold:1,ad:1})}}
 // ---- the title: doors to the lab, the gift and the missions, once there is something to spend ----
 function drawTitleSide(){const w=PORT?Math.floor((UW-16)/3)-2:62,h=24;smTag(6,PORT?2:5);let x=PORT?8:5,y=shortT()?44:PORT?Math.round(sT-h-4):(bigT()?36:27)+5;

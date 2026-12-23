@@ -96,7 +96,7 @@ function openOpt(){PADS.optB=state;setState('opt')}
 function closeOpt(){save();setState(PADS.optB)}
 function drawOpt(){
  dim(.82);const w=Math.min(PORT?UW-10:236,UW-10),x=Math.round((UW-w)/2),rh=touchUI?mH(19)+3:20,ty=(rh-10)>>1,pw=touchUI?22:20,bb=mH(18),n=touchUI?5:3,h=34+n*rh+bb,y0=Math.max(3,Math.round((UH-h)/2));panel(x,y0,w,h);T7('SETTINGS',UW/2,y0+8,GLD,1);let y=y0+22;
- const vol=(n,k,def)=>{const v=SV[k]==null?def:SV[k],set=q=>{SV[k]=clamp(q,0,5);SV.mute=0;setVol();save()};T7(n,x+8,y+ty,WHT2);btn(x+w-8-pw,y,pw,rh-3,'+',()=>set(v+1));btn(x+w-90,y,pw,rh-3,'-',()=>set(v-1));for(let i=0;i<5;i++)R(x+w-65+i*7,y+3,5,rh-9,!SV.mute&&v>i?GLD:'#33363e');y+=rh};
+ const vol=(n,k,def)=>{const v=SV[k]==null?def:SV[k],set=q=>{SV[k]=clamp(q,0,5);SV.mute=0;setVol();save()};T7(n,x+8,y+ty,WHT2);btn(x+w-8-pw,y,pw,rh-3,'+',()=>set(v+1));btn(x+w-90,y,pw,rh-3,'-',()=>set(v-1));for(let i=0;i<5;i++){const on=!SV.mute&&v>i;HR>1?pipF(x+w-65+i*7,y+3,5,rh-9,'#f0b83c',on):R(x+w-65+i*7,y+3,5,rh-9,on?GLD:'#33363e')}y+=rh};
  const tog=(n,k)=>{const on=SV[k]!==0;T7(n,x+8,y+ty,WHT2);btn(x+w-90,y,82,rh-3,on?'ON':'OFF',()=>{SV[k]=on?0:1;if(!on&&k==='vb')vib(40);save()},{grn:on});y+=rh};
  vol('SOUND','vs',5);vol('MUSIC','vm',4);tog('SCREEN SHAKE','sk');if(touchUI){tog('VIBRATION','vb');T7('BUTTONS',x+8,y+ty,WHT2);btn(x+w-90,y,82,rh-3,'ARRANGE',openPad,{gold:1});y+=rh}
  btn(UW/2-45,y0+h-bb-5,90,bb,'BACK',closeOpt,{pri:1});if(kp.Escape||kp.Enter)closeOpt()}
