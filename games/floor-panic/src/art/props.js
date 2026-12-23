@@ -109,13 +109,15 @@ def('plank2',({B})=>{B(0,0,-1,13.6,1.7,.6,wood('#64492f','#74563b','#503925'),.2
 require('./items.js')(def);
 // what the end of the world left in the corridors: see ruins.js
 require('./ruins.js')(def);
+// the secret homes behind the locked doors: see homes.js
+require('./homes.js')(def);
 for(const g of ['pistol','smg','magnum','shotgun','ar','rifle','flamer','lmg','launcher']){const k=g==='pistol'?1.42:1;PROPS['g_'+g]={gun:g,sc:2*k};PROPS['n_'+g]={gun:g,sc:1.56*k};PROPS['b_'+g]={gun:g,sc:4*k,w:230,h:120,oy:70}}// n_: a bit smaller, for the button on narrow phones. // b_: the big picture used in menus. The first gun is small, so its pictures are drawn closer
 // large versions of the pickups for the shop, the item buttons and the HUD
-for(const [n,s] of [['med',6],['ammo',6],['vest',5],['mod',6],['sil',6],['perk',6],['torch',4],['cash',5],['vial',5],['shield',5.4],['mag',5],['bag',5.4],['life',5.6]])PROPS['b_'+n]={...PROPS['i_'+n],sc:s,w:170,h:150,oy:130};PROPS.b_torch=null;
+for(const [n,s] of [['med',6],['ammo',6],['vest',5],['mod',6],['sil',6],['perk',6],['torch',4],['cash',5],['vial',5],['shield',5.4],['mag',5],['bag',5.4],['life',5.6],['axe',5]])PROPS['b_'+n]={...PROPS['i_'+n],sc:s,w:170,h:150,oy:130};PROPS.b_torch=null;
 // ---------------- the torch and the cure on the thumb buttons: a short torch that is nearly all flame, in the sizes the buttons have on different screens ----------------
 PROPS.b_torch={...PROPS.t_torch,sc:4.4,w:170,h:150,oy:130};
 [[1.05,1.9],[1.32,2.4],[1.64,3],[2.05,3.8]].forEach(([a,b],i)=>{PROPS['t_torch'+i]={...PROPS.t_torch,sc:a,w:120,h:110,oy:96};PROPS['t_med'+i]={...PROPS.i_med,sc:b,w:120,h:110,oy:96}});delete PROPS.t_torch;
-for(const [n,s] of [['med',4],['torch',2.6],['ammo',4],['vial',2.6]])PROPS['m_'+n]={...PROPS['i_'+n],sc:s,w:120,h:110,oy:96};
+for(const [n,s] of [['med',4],['torch',2.6],['ammo',4],['vial',2.6],['axe',2.6]])PROPS['m_'+n]={...PROPS['i_'+n],sc:s,w:120,h:110,oy:96};
 // menu pictures in many sizes (b_smg, b_smg1, b_smg2 ...): a menu takes the largest one that fits its frame, so nothing has to be shrunk, stretched or cut off
 for(const n of Object.keys(PROPS))if(/^[bk]_/.test(n)){const g=PROPS[n].gun;if(g){PROPS[n].sc*=1.6;PROPS[n].w=300;PROPS[n].ox=130;PROPS[n].oy=90;PROPS[n].h=150}
  (g?[.85,.72,.625,.56,.5,.45,.4,.36,.32,.28,.25,.228]:[.9,.81,.72,.64,.57,.51,.45,.4,.35,.3,.26,.21]).forEach((k,i)=>{PROPS[n+(i+1)]={...PROPS[n],sc:PROPS[n].sc*k}})}

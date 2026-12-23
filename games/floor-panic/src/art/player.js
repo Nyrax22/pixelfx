@@ -74,10 +74,22 @@ function upper(o,m=new Model(),base=null){
   const kk=v=>v.map(q=>q*g.k),hN=gr.at(...kk(g.h1||[0,-.6,0])),hF=o.hf?(o.hfg?gr.at(...kk(o.hf)):hip.at(...o.hf)):gr.at(...kk(g.h2));
   const a=reach(S1,hN,D.ua,D.fa,[-.25,-1,.55]),b=reach(S2,hF,D.ua,D.fa,[.1,-1,-.5]);arm(S1,a.E,a.H,1);arm(S2,b.E,b.H,-1);
   if(o.mag)m.box(new Fr(b.H,gr.m),[.3,-1.4,0],[.5,1.1,.4],.12,M.gun2)}
+ else if(o.axe){const q=o.axe,af=ch.sub(...q.p,RZ(q.r),RY(q.y||0));axe(m,af);const hN=af.at(0,q.n==null?.4:q.n,.5),hF=af.at(0,q.f==null?-3.4:q.f,-.4),a=reach(S1,hN,D.ua,D.fa,q.pn||[-.2,-1,.7]),b=reach(S2,hF,D.ua,D.fa,q.pf||[.1,-1,-.6]);arm(S1,a.E,a.H,1);arm(S2,b.E,b.H,-1)}
  else{const q=o.arms||[[12,8,22],[2,8,16]];[[S1,1],[S2,-1]].forEach(([S0,sd],i)=>{const a=new Fr(S0,ch.m).sub(0,0,0,RX(-sd*q[i][1]),RZ(q[i][0])),e=a.sub(0,-D.ua,0,RZ(q[i][2]));arm(S0,e.o,e.at(0,-D.fa,0),sd)})}
  return m;
 }
+// the fire axe: y runs along the handle, the blade looks forward
+function axe(m,f){m.group(.15);m.cap(f.at(-.1,-5.2,0),f.at(0,5,0),.56,.5,M.wood);m.ell(f,[-.25,-5.3,0],[.78,.6,.62],M.wood);m.group(0);m.cyl(f,[-.05,-3.6,0],.68,1.15,.2,M.black);m.group(.1);m.box(f,[.35,5.2,0],[1.5,1.0,.62],.25,M.red);m.box(f,[2.2,5.2,0],[.85,1.55,.42],.3,M.red);m.box(f,[2.75,5.2,0],[.4,2.0,.34],.2,M.red);m.group(0);m.box(f,[3.4,5.2,0],[.42,2.35,.26],.15,M.gun2);m.group(.1);m.cap(f.at(-1,5.2,0),f.at(-2.9,4.9,0),.62,.2,M.gun2);m.group(0);m.box(f,[0,6.2,0],[.5,.25,.5],.1,M.gun2)}
+// chopping at a door in the back wall: the body is turned away from the camera. 0 ready, 1 up, 2 far back, 3 coming down, 4 in the wood, 5 pulling it out
+const CHOP=[
+ [{n:[16,8,18,0],f:[-14,8,10,4]},{lean:4,nod:0,axe:{p:[3.4,2.2,.4],r:-14}}],
+ [{n:[14,8,14,0],f:[-15,8,12,6]},{lean:-2,nod:4,axe:{p:[2.0,6.6,.2],r:22,n:-1.6,pn:[.8,-.4,.8],pf:[.9,-.3,-.7]}}],
+ [{n:[12,8,12,0],f:[-18,8,10,8]},{lean:-9,nod:8,axe:{p:[-.6,8.6,.1],r:74,n:-2.6,f:-4.4,pn:[1,.1,.7],pf:[1,.2,-.6]}}],
+ [{n:[20,8,24,0],f:[-20,8,12,10]},{lean:10,nod:-2,axe:{p:[5.0,6.4,0],r:-28,n:-1.8,pn:[.5,-.7,.8],pf:[.5,-.6,-.7]}}],
+ [{n:[34,8,40,4],f:[-24,8,14,16]},{lean:22,nod:-6,axe:{p:[6.8,2.0,-.2],r:-71,n:-1.4}}],
+ [{n:[28,8,32,2],f:[-20,8,12,10]},{lean:14,nod:-4,axe:{p:[5.2,2.6,0],r:-60,n:-1.2}}]];
+const chop=(k,yaw=-34)=>full({...CHOP[k][0],yaw},{hyaw:-6,...CHOP[k][1]});
 // whole body in one piece: hurt, death, title poses
 function full(ps,uo){const m=new Model(),yaw=ps.yaw==null?18:ps.yaw,pf=new Fr([0,0,0],V).sub(0,0,0,RZ(ps.body||0),RY(-yaw),RZ(-(ps.tilt||0)));
  legs(m,pf,[leg(pf,1,D,ps.n),leg(pf,-1,D,ps.f)]);upper({yaw:0,...uo},m,pf);ground(m,ps.lift||0);return m}
-module.exports={lower,upper,full,cycle,CY,PAL,D,WAIST,G};
+module.exports={lower,upper,full,cycle,CY,PAL,D,WAIST,G,chop,CHOP,axe};

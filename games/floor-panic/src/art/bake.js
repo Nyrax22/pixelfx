@@ -4,7 +4,7 @@ const fs=require('fs'),zlib=require('zlib'),H=require('./human.js'),{render,crop
 const WT=require('worker_threads'),t0=Date.now(),W=4;let groups={},A=[],NN=[],total=0;
 const ONLY=WT.isMainThread?null:new Set(WT.workerData.only);const want=g=>ONLY&&ONLY.has(g);
 const path=require('path'),CD=path.join(require('os').tmpdir(),'floor-panic-art'),src=q=>fs.readFileSync(path.join(__dirname,q+'.js')),HS={};
-const keep=n=>{const k=n[0]==='p'&&(n==='pl'||n==='pd'||n.startsWith('pu_'))?'player guns kit tex':n.startsWith('props')?'props items ruins kit zed guns tex player':N.NPC[n]?'npc player zed guns kit tex':'zed types types2';if(!HS[k]){const h=require('crypto').createHash('sha1');for(const q of ['bake','sdf','human',...k.split(' ')])h.update(src(q));HS[k]=h.digest('hex').slice(0,16)}return path.join(CD,n+'-'+HS[k])};
+const keep=n=>{const k=n[0]==='p'&&(n==='pl'||n==='pd'||n==='px'||n.startsWith('pu_'))?'player guns kit tex':n.startsWith('props')?'props items ruins homes kit zed guns tex player':N.NPC[n]?'npc player zed guns kit tex':'zed types types2';if(!HS[k]){const h=require('crypto').createHash('sha1');for(const q of ['bake','sdf','human',...k.split(' ')])h.update(src(q));HS[k]=h.digest('hex').slice(0,16)}return path.join(CD,n+'-'+HS[k])};
 const ALL=[];// filled below: [name, cost, fn]
 const job=(n,cost,fn)=>ALL.push([n,cost,fn]);
 const add=(g,f,x={})=>{groups[g].fr.push([f.w,f.h,f.ox,f.oy,...(x.e||[])]);A.push(f.a);NN.push(x.flat?new Uint8Array(f.n.length):f.n);total+=f.w*f.h;return groups[g].fr.length-1};
@@ -32,9 +32,11 @@ job('pd',10,()=>{grp('pd');groups.pd.an.die=[0,7];const L=(a,b,t)=>a+(b-a)*t,mix
  const K=[[0,[12,4,22,4],[-14,4,14,8],2,[-16,[[62,22,40],[74,22,52]],-16,0]],[.3,[34,6,66,18],[4,6,58,6],16,[-12,[[84,34,40],[96,30,46]],-22,0]],[.62,[58,8,66,0],[34,8,56,0],54,[-6,[[104,44,30],[126,36,30]],-14,8]],[1,[12,9,20,-18],[2,10,28,-16],91,[-2,[[-4,50,14],[168,34,10]],-6,18]]];
  for(let i=0;i<7;i++){const t=i/6;let k=0;while(k<K.length-2&&t>K[k+1][0])k++;const a=K[k],b=K[k+1],u=Math.pow((t-a[0])/(b[0]-a[0]),1.3),[n,f,body,q]=mix(a.slice(1),b.slice(1),u);
   add('pd',shot(P.full({n,f,body},{lean:q[0],arms:q[1],nod:q[2],hyaw:q[3]}),{w:140,ox:70}))}});
+// breaking a door with the axe
+job('px',9,()=>{grp('px');groups.px.an.chop=[0,6];for(let i=0;i<6;i++)add('px',shot(P.chop(i),{w:150,ox:75,h:130,oy:106}))});
 // ---- the dead ----
 for(const id in T)job(id,Object.values(T[id].an).reduce((s,a)=>s+a[0],0)*(id==='queen'?5:id==='bteddy'?3:id==='rat'||id==='mouse'||id==='larva'||id==='egg'?.4:id==='boss'||id==='king'||id==='zero'?2.4:id==='brute'||id==='bloat'?1.5:1),()=>{grp(id);const an=T[id].an;for(const a in an){const n=an[a][0];groups[id].an[a]=[groups[id].fr.length,n];
- for(let i=0;i<n;i++){const m=build(id,a,i),f=shot(m,{w:240,h:230,ox:120,oy:a==='ceil'?80:185}),k=m.marks||{},e=[];for(const q of ['eye','eye2'])if(k[q])e.push(Math.round(k[q][0]*2),Math.round(-k[q][1]*2));add(id,f,{e})}}});
+ for(let i=0;i<n;i++){const m=build(id,a,i),sc=T[id].sc||2,f=shot(m,{w:240,h:230,ox:120,oy:a==='ceil'?80:185,sc}),k=m.marks||{},e=[];for(const q of ['eye','eye2'])if(k[q])e.push(Math.round(k[q][0]*sc),Math.round(-k[q][1]*sc));add(id,f,{e})}}});
 for(const id in N.NPC)job(id,8,()=>{grp(id,{pal:slim(N.NPC[id].pal)});const an=N.NPC[id].an;for(const a in an){const n=an[a][0];groups[id].an[a]=[groups[id].fr.length,n];for(let i=0;i<n;i++)add(id,shot(N.build(id,a,i),{w:120,ox:60}))}});
 // ---- props: one frame each, own palette ----
 // in four parts, so that every core has something to do; finish() joins them again
