@@ -16,7 +16,7 @@ const S={};for(const n in MIXT)S[n]=(q,o)=>snd(n,q,o);
 function sndMake(){
  if(AU.left>=0)return;const L=synthLib(),A='click st0 pistol door banner key pad bas kik rain hum groan hit head zdie fizz thk cash pick hurt empty rel reld wind chr thud glass ambush smash snarl swap jump land beat heal win toast shell horde open creak buy cock smg shotgun magnum hat snr str'.split(' '),J=[];
  for(const n of A)J.push([n,0]);for(const n of L.names)if(!A.includes(n))J.push([n,0]);for(const n of [...A,...L.names.filter(n=>!A.includes(n))])for(let i=1;i<L.count(n);i++)J.push([n,i]);
- AU.left=J.length;const got=(n,i,a)=>{(AU.b[n]||(AU.b[n]=[])).push(a);AU.left--};
+ AU.left=J.length;AU.b.far=AU.b.boom=[];const got=(n,i,a)=>{(AU.b[n]||(AU.b[n]=[])).push(a);AU.left--};
  const here=()=>{const t=performance.now();while(J.length&&performance.now()-t<5){const j=J.shift();try{got(j[0],j[1],L.make(j[0],j[1]))}catch(e){AU.left--}}if(J.length)setTimeout(here,24)};
  try{const w=new Worker(URL.createObjectURL(new Blob(['const L=('+synthLib+')();let J=[];const go=()=>{const j=J.shift();if(!j){close();return}try{const a=L.make(j[0],j[1]);postMessage([j[0],j[1],a],[a.buffer])}catch(e){postMessage([j[0],j[1]])}setTimeout(go,0)};onmessage=e=>{J=e.data;go()}'],{type:'text/javascript'})));
   let n=0;w.onmessage=e=>{n++;const [a,b,c]=e.data;if(c)got(a,b,c);else AU.left--;if(n>=J.length)w.terminate()};w.onerror=()=>{w.terminate();J.splice(0,n);here()};w.postMessage(J)}catch(e){here()}}

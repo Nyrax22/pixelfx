@@ -126,7 +126,7 @@ function farPane(x,y,w,h,sy){const C=CITY[SGI],q=FE.he;
   glowOff();ex.fillStyle='#08090c';ex.fillRect(X-8,Y-4,15,7);ex.fillRect(X-6,Y-5,10,9);ex.fillRect(d>0?X-24:X+6,Y-2-(cu>.3?2:0),18,2);ex.fillRect(d>0?X-26:X+23,Y-6-(cu>.3?4:0),3,6);ex.fillRect(X-5,Y+4,10,1);ex.globalAlpha=.6;ex.fillRect(X-19,Y-7,38,1);ex.globalAlpha=.3;ex.fillRect(X-22+(T*40|0)%8,Y-7,30,1);ex.globalAlpha=1;
   glowOn();eR(X-1,Y+4,3,2,'#f4f8ff');if(Math.sin(T*8)>.2)eR(d>0?X-26:X+24,Y-7,2,2,'#ff3a2a')}}
  ex.restore();glowOn()}
-function farBoom(e,pl,low){if(!AU.b.far)AU.b.far=AU.b.boom;snd('far',null,{lp:e.big?1100:rnd(240,420),v:e.big?1.3:low?.35:.8,r:e.big?.8:rnd(.55,.75),pan:clamp((skX(e.x)/GW-.5)*1.4,-.8,.8)});if(!pl||low)return;shake(e.big?5:1.5);if(e.big&&!evBusy())say('THAT WAS THE LAST HELICOPTER.');
+function farBoom(e,pl,low){snd('far',null,{lp:e.big?1100:rnd(240,420),v:e.big?1.3:low?.35:.8,r:e.big?.8:rnd(.55,.75),pan:clamp((skX(e.x)/GW-.5)*1.4,-.8,.8)});if(!pl||low)return;shake(e.big?5:1.5);if(e.big&&!evBusy())say('THAT WAS THE LAST HELICOPTER.');
  for(let i=0;i<8;i++)PT.push({x:P.x+rnd(-VW/2,VW/2),y:9,vx:rnd(-4,4),vy:rnd(6,26),g:120,life:rnd(.7,1.4),s:pick([1,1,2]),c:'#a89c8a',a:.6});if(!room)for(const l of cur.lamps)if(l.lit&&Math.random()<.4){l.lit=false;l.t=rnd(.04,.16)}}
 function updFar(dt){
  if(!cur||!P)return;const ti=onT(),pl=state==='play'&&!ti&&!P.dead,low=cur.type==='quiet'||cur.lul>0;FE.k=Math.max(0,FE.k-dt*1.7);
