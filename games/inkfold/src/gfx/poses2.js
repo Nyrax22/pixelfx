@@ -178,6 +178,8 @@ RIGS.many = {
 
 /* ---------- no legs ---------- */
 // The body is a row of bones b0 (behind the neck) to bn (tail), the neck n1 n2 n3 rises in front. o: len thickness of a joint, n: joints behind the first, up: how high it lifts its head
+// Bends one joint of a row by a while it lies at the slope q0 before and q1 behind (minus: down towards the tail).
+function turnIn(b, a, q0, q1) { const c = C(a), s = S(a), S0 = S(q0), C0 = C(q0), S1 = S(q1), C1 = C(q1); b.rx = Math.asin(clamp(C0 * S1 - S0 * c * C1, -1, 1)); b.ry = Math.atan2(s * C1, S0 * S1 + C0 * c * C1); b.rz = Math.atan2(-s * S0, C0 * C1 + S0 * c * S1); }
 RIGS.snake = {
   pose(c, s, u, t, dt) {
     const B = c.B, { n1, n2, n3, head, jaw } = B, o = c.o, N = o.n || 11, sp = hypot(c.vf, c.vs), e = c.seed, root = c.root, hot = c.hot ? 1 : 0, up = o.up ?? 1, T = []; for (let i = 0; i < N; i++) T.push(B['b' + i]); const J = o.len || 0.3;
@@ -188,6 +190,7 @@ RIGS.snake = {
     if (s === 'idle' && !o.long) coil(0.85); if (s === 'guard') coil(1);
     if (s === 'windup' || s === 'sweepup') { const k = smooth(0, 0.65, u), sh = S(t * 42) * 0.03 * smooth(0.5, 1, u); if (!o.long) coil(k); n1.rx = -1.25 * k * up; n2.rx = -0.75 * k * up; n3.rx = 1.15 * k * up; head.rx = 0.8 * k * up; n1.tz = -0.6 * J * k; head.ry = sh; jaw.rx = 0.35 * k; if (c.act === 'sweep') T.forEach((b, i) => { b.ry = -0.22 * k; void i; }); }
     if (s === 'attack' || s === 'sweep') { const k = smooth(0, 0.18, u), b = 1 - smooth(0.5, 1, u); if (s === 'sweep' || c.act === 'sweep') { const q = lerp(-0.22, 0.34, smooth(0, 0.5, u)) * b; T.forEach((x) => { x.ry = q; }); } if (c.act === 'shoot' || c.act === 'lob') { n1.rx = -0.9 * b; n3.rx = lerp(1.1, 0.4, k) * b; head.rx = lerp(0.8, 0.1, k) * b; jaw.rx = 0.95 * b; } else { n1.rx = lerp(-1.25, -0.3, k) * b * up; n2.rx = lerp(-0.75, 0.05, k) * b * up; n3.rx = lerp(1.15, 0.12, k) * b * up; head.rx = lerp(0.8, 0.05, k) * b * up; for (const q of [n1, n2, n3]) q.sz = 1 + 0.16 * k * b; head.sz = 1 / (1 + 0.16 * k * b) ** 3; n1.tz = 0.9 * J * k * b; jaw.rx = u < 0.26 ? 1.05 : 0.15 * b; } }
+    if (s === 'coil') { const w = 0.125, N1 = 8; T.forEach((b, i) => { turnIn(b, i < N1 ? 0.76 : 0.52, i ? (i <= N1 ? -w : 0) : 0, i < N1 ? -w : 0); }); root.ty = N1 * J * w * 0.98; root.tx = 1.25 * J; root.tz = -0.6 * J; n1.rx = -1.3 * up; n2.rx = -0.4 * up; n3.rx = 0.85 * up; head.rx = 0.62; n1.ry = n2.ry = n3.ry = head.ry = 0; jaw.rx = 0.9; } // round itself, head up: on its pedestal
     if (s === 'hit') { const k = 1 - u; n1.rx -= 0.4 * k; head.rx = -0.5 * k; head.rz = 0.4 * k; jaw.rx = 0.5 * k; n2.ry = 0.5 * k; }
     if (s === 'stun' || s === 'down') { n1.rx = n2.rx = 0; n3.rx = 0.05; head.rx = -0.02; n2.ry = S(t * 1.8) * 0.3; head.rz = S(t * 2.3) * 0.2; jaw.rx = 0.4; if (B.tng) B.tng.sz = 1; }
     if (s === 'die') { const k = smooth(0, 0.7, u); lift(0.4 * (1 - k)); T.forEach((b, i) => { b.ry += S(i * 1.7 + e) * 0.4 * bump(u, 0, 1); b.rz = 0.24 * k; }); head.rz = 1.2 * k; n3.rz = 0.6 * k; n2.ry = 0.4 * k; jaw.rx = 0.6 * k; }

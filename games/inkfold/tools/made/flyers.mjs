@@ -84,3 +84,4 @@ export default {
   b_bat: () => bat(BAT).done({ '': {} }, { hide: 0.8 }),
 };
 void plain; void min;
+export { bird, feather, FALCON };

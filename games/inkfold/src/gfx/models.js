@@ -10,11 +10,12 @@ export async function loadModels(arrayBuffer) {
   const hl = dv.getUint32(4, true); lib.head = JSON.parse(new TextDecoder().decode(new Uint8Array(arrayBuffer, 8, hl))); lib.buf = arrayBuffer; lib.base = 8 + hl;
   for (const [n, c] of Object.entries(lib.head.clips)) lib.clips[n] = { name: n, dur: c.d, frames: c.f, loop: !!c.l, rb: c.rb, pb: c.pb, rot: new Int16Array(arrayBuffer, lib.base + c.r, c.f * c.rb.length * 4), pos: new Int16Array(arrayBuffer, lib.base + c.p, c.f * c.pb.length * 3), crot: new Int16Array(arrayBuffer, lib.base + c.c, BONES * 4) };
 }
-export const has = (name) => !!lib.head.meshes[name];
-export const meta = (name) => { const m = lib.head.meshes[name]; if (!m) throw new Error('no model ' + name); return m; };
+export const lazy = new Map(); // models made at run time, when somebody asks for them for the first time (statue.js)
+export const has = (name) => !!lib.head.meshes[name] || lazy.has(name);
+export const meta = (name) => { let m = lib.head.meshes[name]; if (!m && lazy.has(name)) { geometry(name); m = lib.head.meshes[name]; } if (!m) throw new Error('no model ' + name); return m; };
 
 export function geometry(name) {
-  let g = lib.geo.get(name); if (g) return g;
+  let g = lib.geo.get(name); if (g) return g; if (lazy.has(name)) { g = lazy.get(name)(); lib.geo.set(name, g); const q = g.boundingBox; lib.head.meshes[name] = { min: q.min.toArray(), max: q.max.toArray(), proc: 1 }; return g; }
   const m = meta(name), b = lib.buf, o = lib.base; g = new THREE.BufferGeometry();
   const q = new Uint16Array(b, o + m.p, m.v * 3), pos = new Float32Array(m.v * 3), k = m.s / 65535;
   for (let i = 0; i < pos.length; i += 3) { pos[i] = q[i] * k + m.min[0]; pos[i + 1] = q[i + 1] * k + m.min[1]; pos[i + 2] = q[i + 2] * k + m.min[2]; }

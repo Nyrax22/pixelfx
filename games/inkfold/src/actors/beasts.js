@@ -62,7 +62,7 @@ export function* climb(e, o) {
     const T1 = (o.top - y0 + 0.3) / 6.5; for (let t = 0; t < T1; t += g.dt) { hold(x0, z0, y0 + (o.top - y0 + 0.3) * (t / T1), -1.35); yield; }
     const d = Math.hypot(o.x - x0, o.z - z0), T2 = d / 6; for (let t = 0; t < T2; t += g.dt) { const u = t / T2; hold(lerp(x0, o.x, u), lerp(z0, o.z, u), o.top + 0.3, 0); yield; }
     const y1 = Math.max(0, L.height(o.x, o.z)), T3 = (o.top + 0.3 - y1) / 9; for (let t = 0; t < T3; t += g.dt) { hold(o.x, o.z, lerp(o.top + 0.3, y1, t / T3), 1.35); yield; }
-  } finally { e.anchorKeep = false; e.anchor = false; e.crawl = 0; e.lean = 0; e.air = 0; }
+  } finally { e.anchorKeep = false; e.anchor = false; e.crawl = 0; e.lean = 0; e.vair = 0; e.up_ = e.air > 0.1; }
   yield* e.think();
 }
 
@@ -70,7 +70,7 @@ export function* climb(e, o) {
 // Slips in, puts a paw in the bag and is off. Whoever catches it gets everything back and more (isle.js pays it out).
 export function* prowl(e) {
   const g = e.g, h = e.tgt, I = g.isle, d = e.distTo(h); if (e.sack || !I?.robbed || h !== g.hero) { yield* e.fleeing(); return; } if (d > 1.75 || e.cool > 0) { e.approach(); yield; return; }
-  e.wx = e.wz = 0; e.aimAt(); e.m.act = 'bite'; e.pose('windup', 0.25); yield 0.25; e.pose('attack', 0.3); yield 0.08; if (e.distTo(h) < 2.5 && h.inv <= 0 && !(h.state === 'dodge')) { e.sack = I.robbed(e); g.sfx('rustle', e); g.sfx('drag', e, 0.7); e.call(1); e.life = 0; } e.cool = 1.1; yield 0.16;
+  e.wx = e.wz = 0; e.aimAt(); e.m.act = 'bite'; e.pose('windup', 0.25); yield 0.25; e.pose('attack', 0.3); yield 0.08; if (e.distTo(h) < 2.5 && h.inv <= 0 && !(h.state === 'dodge')) { e.sack = I.robbed(e); g.hint?.('thief'); g.sfx('rustle', e); g.sfx('drag', e, 0.7); e.call(1); e.life = 0; } e.cool = 1.1; yield 0.16;
 }
 
 /* ---------- wild game ---------- */
@@ -79,7 +79,7 @@ export function* graze(e) {
   const g = e.g, d = e.d; let next = R() * 3; e.pose('idle'); while (true) {
     if (e.aggro) return; const h = g.hero, q = e.distTo(h), slow = Math.hypot(h.vx, h.vz) < 3.6, s = d.sight * (slow ? 0.55 : 1) * (g.isle?.sky_ === 'fog' ? 0.7 : 1); if (h.state !== 'dead' && !g.locked && q < s && (q < 3 || g.level.los(e.x, e.z, h.x, h.z, e.gy))) e.spook(h);
     if (e.scare > 0) { yield* bolt(e); next = 0.6 + R(); continue; }
-    e.wary = q < s * 1.6 ? 1 : 0; next -= g.dt; if (e.wary) { e.wx = e.wz = 0; e.face(h.x, h.z); e.pose('idle'); yield; continue; } // looks up and listens
+    e.wary = q < s * 1.6 ? 1 : 0; if (e.wary && !g.hinted) { g.hinted = 1; g.hint?.('game'); } next -= g.dt; if (e.wary) { e.wx = e.wz = 0; e.face(h.x, h.z); e.pose('idle'); yield; continue; } // looks up and listens
     if (next < 0) { next = 2 + R() * 4; const far = Math.hypot(e.x - e.home.x, e.z - e.home.z) > 6; if (far || R() < 0.45) { const a = far ? Math.atan2(e.home.x - e.x, e.home.z - e.z) : R() * TAU, k = 0.2; e.wx = Math.sin(a) * k; e.wz = Math.cos(a) * k; e.yawTo = a; e.pose('move'); next *= 0.6; } else { e.wx = e.wz = 0; e.pose(R() < 0.75 ? 'eat' : 'idle', 1); } }
     if (e.hitWall && (e.wx || e.wz)) { e.wx = e.wz = 0; e.pose('eat', 1); } yield;
   }
