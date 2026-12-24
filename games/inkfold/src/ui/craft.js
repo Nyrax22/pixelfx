@@ -1,7 +1,7 @@
 // The page of things to make: what can be made right now comes first, then everything by kind. Recipes whose material was never found stay dark.
 import { UI } from './ui.js';
 import { h, fmt } from './dom.js';
-import { I } from './emblem.js';
+import { I, sk } from './emblem.js';
 import { t, josa } from '../core/i18n.js';
 import { HEROES } from '../data/heroes.js';
 import { BASES } from '../data/items.js';
@@ -23,6 +23,7 @@ const HEAD = {
 };
 const headOf = (cat, r) => (cat === 'furn' ? r.cc : cat === 'house' ? (r.set ? 'set' : r.lay === 'edge' ? r.sty : r.lay) : cat === 'use' ? (!r.use ? 'print' : USE[r.use].drink ? 'drink' : USE[r.use].to) : '');
 
+const DRAW = { furn: 'dawn', house: 'dawn', def: 'tower', food: 'camp', use: 'satchel', press: 'verse' }; // the pen drawing under what a thing costs
 Object.assign(UI.prototype, {
   openCraft(cat, id, th) { if (this.g.mode !== 'play' || this.g.lock) return; this.stnT = th || null; if (cat) this.ccat = cat; if (id) this.rid = id; this.g.isle.eye(); this.openMenu('craft'); },
   // Opened at a station: that station can be taken down from here as well.
@@ -51,7 +52,7 @@ Object.assign(UI.prototype, {
     const kits = r.b ? N.kits(r.id) : 0, up = r.b ? N.count(r.id) : 0, own = r.b ? 0 : r.food ? N.amount(r.food) : r.use ? N.amount(r.use) : 0, st = STATION[r.at], many = (r.food || r.use || (r.b && !r.set)) && !r.max && ok && N.can(mult(c, 5)), made = (o) => { if (!o) return; this.flash_(r); if (r.id === 'verse') { this.popAll(); return; } re(); if (o !== true && o.b) this.item(o); };
     add(R, h('div.rowb', { style: 'flex-wrap:nowrap' }, h('div.pic', this.rpic(r, 160)), h('div', h('div.tn', t(r.n), r.k > 1 ? ` ×${r.k}` : ''), own ? h('div.sub', t([`가진 수 ${own}`, `You have ${own}`])) : null, kits || up ? h('div.sub', [up ? t([`세운 수 ${up}`, `${up} standing`]) : '', kits ? t([`가방에 ${kits}`, `${kits} in bag`]) : ''].filter(Boolean).join(' · ')) : null, r.set?.w ? h('div.sub', t([`크기 ${r.set.w}×${r.set.d}칸`, `${r.set.w}×${r.set.d} squares`])) : null, r.at ? h('div.sub' + (here ? '.up' : '.dn'), I(here ? 'check' : 'close'), ' ', t([`${st[0]} 곁에서`, `Beside a ${st[1].toLowerCase()}`])) : null)));
     add(R, h('div.txt', t(r.d || ''), r.cz ? h('div.sub.cz', I('heart'), ' ', t([`아늑함 +${r.cz}`, `Cosiness +${r.cz}`])) : null, F && (F.f || F.h) ? h('div.sub', { style: 'margin-top:.4em' }, `${t(['허기', 'Hunger'])} +${F.f} · ${t(['체력', 'Health'])} +${Math.round(F.h * 100)}%${F.b ? ` · ${t(BUFFS[F.b[0]].n)} ${clock(F.b[1])}` : ''}`) : null));
-    add(R, h('div.scr.costs', Object.keys(c).map((id) => { const v = N.amount(id); return h('div.cost' + (v >= c[id] ? '' : '.miss'), P(thingOf(id).m), h('span', t(thingOf(id).n)), h('b', `${fmt(v)} / ${c[id]}`)); }))); const E = h('div.rowb.end'); add(R, E);
+    add(R, h('div.scr.costs', Object.keys(c).map((id) => { const v = N.amount(id); return h('div.cost' + (v >= c[id] ? '' : '.miss'), P(thingOf(id).m), h('span', t(thingOf(id).n)), h('b', `${fmt(v)} / ${c[id]}`)); })), sk(DRAW[r.tab] || 'forge')); const E = h('div.rowb.end'); add(R, E);
     const no = done ? t(['이미 있습니다', 'You have it']) : full ? t(['더 세울 수 없음', 'Limit reached']) : !here ? t([`${josa(st[0], '이', '가')} 필요합니다`, `Needs a ${st[1].toLowerCase()}`]) : null;
     if (r.b) { const go = ok || kits > 0; add(E, h('div.btn.first.grow' + (go ? '' : '.off'), { onclick: () => { this.popAll(); N.startPlan(r.id); } }, I('home'), kits || !no ? t(kits ? ['가방에서 꺼내 놓기', 'Place from bag'] : r.set ? ['여기 짓기', 'Build it here'] : ['바로 놓기', 'Place it']) : no), r.set ? null : h('div.btn.b2' + (ok ? '' : '.off'), { onclick: () => { if (N.kitUp(r.id)) { this.flash_(r); re(); } } }, I('bag'), t(['가방에 넣기', 'Into the bag'])), many ? h('div.btn.b2', { onclick: () => { if (N.kitUp(r.id, 5)) { this.flash_(r); re(); } } }, '×5') : null); return; }
     add(E, h('div.btn.first.grow' + (ok ? '' : '.off'), { onclick: () => made(N.craft(r)) }, I('hammer'), no || t(r.food ? ['요리하기', 'Cook'] : ['만들기', 'Make'])), many ? h('div.btn.b2', { onclick: () => { let o = null; for (let i = 0; i < 5 && N.can(c); i++) o = N.craft(r) || o; made(o); } }, '×5') : null, X && own ? h('div.btn.b2', { onclick: () => { N.sv.qk = r.use; this.last.qk = null; g.sfx('ui'); this.toast(t([`${josa(r.n[0], '을', '를')} 빠른 버튼에 올렸습니다.`, `${r.n[1]} is on the quick button now.`]), 'pin'); } }, I('pin')) : null);

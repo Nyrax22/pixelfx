@@ -2,7 +2,7 @@
 import { UI, itPic } from './ui.js';
 import { TITANS } from '../actors/titans.js';
 import { h, fmt } from './dom.js';
-import { I } from './emblem.js';
+import { I, sk } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { ENEMIES } from '../data/enemies.js';
 import { BOSSES } from '../actors/boss.js';
@@ -17,6 +17,7 @@ const DATA = { fish: FISH, bug: BUGS, relic: RELICS, res: RES, food: FOOD };
 const size = (cm) => (cm >= 100 ? (cm / 100).toFixed(1) + 'm' : cm + 'cm');
 const img = (kind, k, s) => (kind === 'foe' ? h('i', { style: `background-image:url(${pic.face(k)})` }) : h('i', { style: url(MODEL[kind](k), s) }));
 
+const PEN = { fish: 'carp', bug: 'moth', relic: 'fossil', foe: 'howl', res: 'forge', food: 'camp' }; // the pen drawing below the pictures of a page
 Object.assign(UI.prototype, {
   /* ---- a card slides in for every fish, insect and relic ---- */
   entry(kind, id, o = {}) { const Q = (this.entQ ||= []); Q.push([kind, id, o]); if (Q.length > 3) Q.shift(); if (!this.entOn) this.entNext(); },
@@ -35,7 +36,7 @@ Object.assign(UI.prototype, {
   },
   plates(L, R, cur, P) {
     const g = this.g, N = g.isle, l = P.l, got = (k) => N.get_(cur, k), sel = l.includes(this.bsel) ? this.bsel : l.find(got) || l[0]; let fresh = false;
-    L.append(h('div.scr', h('div.grid.plates', l.map((k) => { const e = got(k), nw = e && !e[2]; if (nw && k === sel) { e[2] = 1; fresh = true; } return h('div.btn.cell' + (k === sel ? '.sel' : '') + (e ? (DATA[cur]?.[k].r ? '.r' + [0, 2, 4, 5][DATA[cur][k].r] : '') : '.dk'), { onclick: () => { this.bsel = k; g.sfx('uiMove'); this.page('beast'); } }, img(cur, k, 128), nw ? h('span.new', 'N') : null); })))); if (fresh) g.keepMeta?.();
+    L.append(h('div.scr', h('div.grid.plates', l.map((k) => { const e = got(k), nw = e && !e[2]; if (nw && k === sel) { e[2] = 1; fresh = true; } return h('div.btn.cell' + (k === sel ? '.sel' : '') + (e ? (DATA[cur]?.[k].r ? '.r' + [0, 2, 4, 5][DATA[cur][k].r] : '') : '.dk'), { onclick: () => { this.bsel = k; g.sfx('uiMove'); this.page('beast'); } }, img(cur, k, 128), nw ? h('span.new', 'N') : null); })), PEN[cur] ? sk(PEN[cur]) : null)); if (fresh) g.keepMeta?.();
     const e = got(sel); if (cur === 'foe') { this.foePlate(R, sel, e); return; } const K = DATA[cur][sel], pill = (ic, s, c) => h('span.pill', c ? { style: `background:${c}` } : null, ic ? I(ic) : null, s), tags = [];
     if (cur === 'fish') { for (const w of K.w) tags.push(pill('drop', t(WATERS[w]), '#2f86b8')); } else if (cur === 'bug') tags.push(pill('leaf', t(HAUNT[K.h]), '#5a8a3a')); if (cur === 'fish' || cur === 'bug') { tags.push(pill(K.t === 'n' ? 'moon' : K.t ? 'sun' : 'clock', t(K.t === 'n' ? ['밤', 'Night'] : K.t ? ['낮', 'Day'] : ['언제나', 'Any time']), K.t === 'n' ? '#4a4a9a' : '#c8842a')); for (const b of K.b || []) tags.push(pill('map', t(LAND[b]))); }
     const rec = cur === 'food' && RECIPES.find((q) => q.food === sel), sub = K.r !== undefined ? h('small', { style: `color:${RAR[K.r].c}` }, '★'.repeat(K.r + 1) + ' ' + t(RAR[K.r].n)) : cur === 'relic' ? h('small', t(SETS[K.g])) : null;

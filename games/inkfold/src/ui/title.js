@@ -1,7 +1,7 @@
 // The title and the credits.
 import { UI } from './ui.js';
 import { h } from './dom.js';
-import { I } from './emblem.js';
+import { I, sk } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { loadSlot, settings } from '../core/save.js';
 import { fill, isHand } from '../core/view.js';
@@ -37,6 +37,6 @@ Object.assign(UI.prototype, {
   },
   tail_() { if (this.ttl) { this.titleOff(); this.title(); this.layers.splice(this.layers.indexOf(this.ttl), 1); this.layers.unshift(this.ttl); this.el.layer.prepend(this.ttl); } },
   titleSet() { const go = () => { const m = this.bookEl([['set', 'gear', ['설정', 'Settings']]], 'set', () => {}, true); this.tab = 'set'; m.p1.append(h('div.scr', this.settings_(go))); this.redo(m); }; go(); },
-  credits() { const m = this.bookEl([['c', 'heart', ['만든 사람들', 'Credits']]], 'c', () => {}, true); this.tab = 'c'; m.p1.append(h('div.scr', h('div.cred', CREDITS))); this.redo(m); },
+  credits() { const m = this.bookEl([['c', 'heart', ['만든 사람들', 'Credits']]], 'c', () => {}, true); this.tab = 'c'; m.p1.append(h('div.scr', h('div.cred', CREDITS), sk('four'))); this.redo(m); },
 });
 addEventListener('inkfold-install', () => window.G?.ui?.tail_?.());

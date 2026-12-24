@@ -1,7 +1,7 @@
 // The nights on screen: what dusk foretells, how the night went, the page that looks ahead, gear that is put on with one tap, and the shelf of one-of-a-kind pieces.
 import { UI, itPic } from './ui.js';
 import { h, fmt } from './dom.js';
-import { I } from './emblem.js';
+import { I, sk } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { HEROES } from '../data/heroes.js';
 import { ENEMIES } from '../data/enemies.js';
@@ -48,7 +48,7 @@ Object.assign(UI.prototype, {
     if (C) put(B, h('div.fr.bad', face(C[0], '.big'), h('div', h('b', t(C[1])), h('span', t(sv.chiefDay === d ? ['오늘 밤 이미 쓰러뜨렸습니다.', 'Already beaten tonight.'] : ['우두머리가 옵니다. 반쯤 쓰러뜨리면 분노해 부하를 부릅니다.', 'A chief is coming. At half health it rages and calls for help.'])))));
     if (ev) put(B, h('div.fr', { style: `--ec:${ev.c}` }, h('i.ei.' + ev.ic, I(ev.ic)), h('div', h('b', t(ev.n)), h('span', t(ev.d)), h('span.wn', I('gold'), t([`전리품: ${ev.w[0]}`, `Spoils: ${ev.w[1]}`]))))); if (!C && !ev) put(B, h('div.fr', h('i.ei', I('moon')), h('div', h('b', t(['여느 밤', 'A plain night'])), h('span', t(['특별한 일은 없습니다. 몬스터는 어제보다 강합니다.', 'Nothing out of the ordinary, but the foes are stronger than last night.'])))));
     if (news.length) put(B, h('div.fr', h('div.nfs', news.map((k) => face(k))), h('div', h('b', t(['처음 나타나는 적', 'New tonight'])), h('span', news.map((k) => t(ENEMIES[k].name)).join(', ')))));
-    put(B, h('div.sub.nh', t(['새벽 전리품은 얼마나 싸웠는지로 정해집니다', 'Beat more of them for better spoils'])), h('div.grs', GR.map((k) => h('div', h('i.stampg.sm.g' + k, k), h('span', t(NEED[k])), h('em', t(PRIZE[k]))))));
+    put(B, h('div.sub.nh', t(['새벽 전리품은 얼마나 싸웠는지로 정해집니다', 'Beat more of them for better spoils'])), h('div.grs', GR.map((k) => h('div', h('i.stampg.sm.g' + k, k), h('span', t(NEED[k])), h('em', t(PRIZE[k]))))), sk('howl'));
     const T = h('div.scr'); put(R, h('div.h', I('hour'), t(['앞으로의 밤', 'The nights ahead'])), T); for (let i = 1; i < 8; i++) { const q = d + i, e = EVENTS[N.eventOf(q)], c = N.bossOn(q) && N.chiefOf(q), n = N.news(q), up = N.stage(q) > N.stage(q - 1); put(T, h('div.nr' + (c ? '.bad' : ''), h('b', t([`${q}일`, `${q}`])), c ? face(c[0]) : h('i.ei' + (e ? (i < 3 ? '.' + e.ic : '') : '.no'), { style: e && i < 3 ? `--ec:${e.c}` : '' }, I(e ? (i < 3 ? e.ic : 'star') : 'moon')), h('span', c ? t(c[1]) : e ? t(i < 3 ? e.n : ['특별한 밤', 'A special night']) : n.length ? t([`새 몬스터: ${ENEMIES[n[0]].name[0]}${n.length > 1 ? ` 외 ${n.length - 1}` : ''}`, `New: ${ENEMIES[n[0]].name[1]}${n.length > 1 ? ` +${n.length - 1}` : ''}`]) : t(['여느 밤', 'A plain night']), up ? h('small', { style: `color:${hex(STAGES[N.stage(q)].c)}` }, I('up'), t([`${STAGES[N.stage(q)].n[0]} 몬스터`, `${STAGES[N.stage(q)].n[1]} foes`])) : null), h('em', times(N.threat(q))))); }
     put(R, h('div.stg', STAGES.map((q, i) => h('span' + (i === s ? '.on' : i < s ? '.was' : ''), { style: `--ec:${q.c ? hex(q.c) : '#a08c6c'}` }, t(q.n)))), h('div.sub', t(STAGES[s].d)));
   },
