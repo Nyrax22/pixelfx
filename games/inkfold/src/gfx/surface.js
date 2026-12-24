@@ -3,6 +3,10 @@
 export const LAYERS = ['plain', 'wood', 'plank', 'bark', 'rock', 'masonry', 'stone', 'metal', 'cloth', 'leather', 'leaves', 'needles', 'straw', 'paper', 'scales', 'fur', 'dirt', 'skin', 'tiles', 'leaf'];
 export const CARDS = ['bunch_a', 'bunch_b', 'bunch_c', 'twig', 'tuft'], CARD = 20; // from here on leaves cut out of nothing, with corners instead of a place on the model
 export const LAY = Object.fromEntries([...LAYERS.map((n, i) => [n, i]), ...CARDS.map((n, i) => [n, CARD + i])]);
+// Painted pictures in full colour (assets/img/plates.webp, painted by tools/plates.mjs): wings and the sides of fish. Eight in a row.
+export const PLATES = ['w_white', 'w_yellow', 'w_tiger', 'w_swallow', 'w_morpho', 'w_moth', 'w_darter', 'w_emperor', 'w_cicada', 'w_snowfly', 'w_beetle', 'w_firefly', 'w_ladybird', 'w_hopper', 'w_cricket', 'w_spare', 'x_carp', 'x_minnow', 'x_trout', 'x_koi', 'x_catfish', 'x_smelt', 'x_gold', 'x_mackerel', 'x_flounder', 'x_puffer', 'x_flying', 'x_seahorse', 'x_squid', 'x_jelly', 'x_sail', 'x_cray'], PLATE = 25, ACROSS = 8, DOWN = Math.ceil(PLATES.length / ACROSS);
+// Surface number of a picture: the numbers from 25 to 31, seven for each direction of the grain, which pictures do not need.
+export const plateLay = (name) => { const i = PLATES.indexOf(name); if (i < 0) throw new Error('no plate ' + name); return PLATE + (i % 7) + 32 * Math.floor(i / 7); };
 const GRAIN = new Set([LAY.wood, LAY.plank, LAY.bark, LAY.straw, LAY.fur, LAY.needles]); // these run along a direction
 
 export const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx / 255]; };

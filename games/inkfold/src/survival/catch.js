@@ -17,7 +17,7 @@ const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), hyp = M
 const LEN = [0.44, 0.68, 1.02, 2.3]; // half the length of a shadow, by size
 const RARE = [10, 4.5, 1.3, 0.4], WIN = [1.15, 1, 0.9, 0.85]; // how often a fish turns up, and how long it holds on to the bait, by rarity
 const PAY = [4, 10, 28, 110], BIG = [1, 1.35, 1.8, 3.4], ZOOM = 0.76; // gold for a catch, how large it is held up, and how near the camera comes to look
-const SPAN = { ladybird: 0.8, stag: 1.08, rhino: 1.12, cicada: 0.98, firefly: 0.8, hopper: 1, cricket: 0.92, darter: 1.2, emperor: 1.32, rainbow: 1.35, snowfly: 0.9 };
+const SPAN = { ladybird: 0.52, stag: 0.84, rhino: 0.88, cicada: 0.78, firefly: 0.56, hopper: 0.8, cricket: 0.72, darter: 1.02, emperor: 1.18, rainbow: 1.2, moth: 1.12, snowfly: 0.66 };
 const TILT = { ladybird: 0.9, darter: 0.9, emperor: 0.9, firefly: 0.95, stag: 1.32, rhino: 1.32, cicada: 1.32 };
 const TALL = /ptree|puff_[abc]|oak|fir|pine|tree_|maple_[lm]|dead_tree/;
 const AX = { x: 0, y: 0, z: 0 };
@@ -98,7 +98,7 @@ Object.assign(Isle.prototype, {
     for (let i = 0; i < 14; i++) { const a = R() * TAU, d = 7 + R() * 6, x = K.h === 'w' && i < 5 ? wet.x : h.x + Math.cos(a) * d, z = K.h === 'w' && i < 5 ? wet.z : h.z + Math.sin(a) * d * 0.85; if (!L.dryAt(x, z, 0.5) || (K.h === 'g' && !this.clear(x, z))) continue; return this.hatch(id, x, L.height(x, z), z); } return null;
   },
   hatch(id, x, y, z, n) {
-    const g = this.g, K = BUGS[id], q = meta('bug_' + id), m = g.mesh('bug_' + id), b = { id, K, m, n, x, z, y: y + (K.go === 'flutter' || K.go === 'dart' ? 1.2 : 0), gy: y, hx: x, hz: z, tx: x, tz: z, yaw: R() * TAU, t: R() * 9, tt: R(), mode: 'live', s: (SPAN[id] || 1.12) / Math.max(q.max[0] - q.min[0], q.max[1] - q.min[1]), a: 0, vx: 0, vz: 0, hop: 0 }; (this.bugs ||= []).push(b); if (!this.told2) { this.told2 = 1; g.hint(this.sv.made.net ? 'net' : 'buggy'); } return b;
+    const g = this.g, K = BUGS[id], q = meta('bug_' + id), m = g.mesh('bug_' + id), b = { id, K, m, n, x, z, y: y + (K.go === 'flutter' || K.go === 'dart' ? 1.2 : 0), gy: y, hx: x, hz: z, tx: x, tz: z, yaw: R() * TAU, t: R() * 9, tt: R(), mode: 'live', s: (SPAN[id] || 0.98) / Math.max(q.max[0] - q.min[0], q.max[1] - q.min[1]), a: 0, vx: 0, vz: 0, hop: 0 }; (this.bugs ||= []).push(b); if (!this.told2) { this.told2 = 1; g.hint(this.sv.made.net ? 'net' : 'buggy'); } return b;
   },
   spook(b) { if (b.mode === 'flee') return; const h = this.g.hero, a = Math.atan2(b.x - h.x, b.z - h.z) + (R() - 0.5) * 0.7; b.mode = 'flee'; b.ft = 0; b.vx = Math.sin(a) * 6.5; b.vz = Math.cos(a) * 6.5; b.yaw = a; this.g.sfx('rustle', b, 0.3); },
   flit(b, dt) {

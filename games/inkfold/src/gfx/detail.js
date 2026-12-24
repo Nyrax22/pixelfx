@@ -7,6 +7,12 @@ const grey = (n, w, h) => { const d = new Uint8Array(w * h * n * 4).fill(128); f
 const read = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: g.getImageData(0, 0, im.width, im.height).data }; };
 const set = (t, ani) => { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = ani; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
 
+// The pictures of wings and fish.
+export async function loadPlates(url) {
+  let t; try { const r = await fetch(url); if (!r.ok) throw new Error(url); t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); } catch (e) { if (DEV) console.warn('plates', e); t = new THREE.DataTexture(grey(1, 2, 2), 2, 2); }
+  t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; U.uPlate.value = t;
+}
+
 export async function loadDetail(url, ground) {
   const S = ART.s, W = ART.w, N = Math.max(...Object.values(ART.n)) + 1; let d, g, gs = 512;
   try { const p = await read(url); d = new Uint8Array(S * S * N * 4); for (let n = 0; n < N; n++) for (let y = 0; y < S; y++) { const o = ((((n / W) | 0) * S + y) * p.w + (n % W) * S) * 4; d.set(p.d.subarray(o, o + S * 4), (n * S * S + (S - 1 - y) * S) * 4); }

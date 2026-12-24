@@ -1,6 +1,6 @@
 // A small workshop for models: soft-edged boxes, turned shapes, tubes, balls, cut-outs and sheets, each with one of the
 // painted surfaces of the game. Everything made here goes into assets/made.bin (tools/made.mjs).
-import { LAY, grain } from '../src/gfx/surface.js';
+import { LAY, grain, plateLay } from '../src/gfx/surface.js';
 import { occlusion } from './ao.mjs';
 
 const { sin, cos, sqrt, abs, min, max, PI, floor, hypot, sign, round } = Math; export const TAU = PI * 2;
@@ -10,6 +10,7 @@ export const noise = (x, y, z, s = 0) => { const i = floor(x), j = floor(y), k =
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = (a) => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const mul = (a, b) => { const o = new Array(12); for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) o[c * 3 + r] = a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2] + (c === 3 ? a[9 + r] : 0); return o; };
 const mv = (m, p) => [m[0] * p[0] + m[3] * p[1] + m[6] * p[2] + m[9], m[1] * p[0] + m[4] * p[1] + m[7] * p[2] + m[10], m[2] * p[0] + m[5] * p[1] + m[8] * p[2] + m[11]];
+const spot = (u, v) => round(max(0, min(1, u)) * 255) + 256 * round(max(0, min(1, v)) * 255); // a place on a painted picture, as one number
 const mat = (t = [0, 0, 0], r = [0, 0, 0], s = 1) => { const [a, b, c] = r, S = Array.isArray(s) ? s : [s, s, s], ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b), cc = cos(c), sc = sin(c); // turns x, then z, then y
   const X = [1, 0, 0, 0, ca, sa, 0, -sa, ca, 0, 0, 0], Z = [cc, sc, 0, -sc, cc, 0, 0, 0, 1, 0, 0, 0], Y = [cb, 0, -sb, 0, 1, 0, sb, 0, cb, ...t], M = mul(Y, mul(Z, X)); for (let i = 0; i < 9; i++) M[i] *= S[floor(i / 3)]; return M; };
 
@@ -41,7 +42,7 @@ export class Kit {
     if (Array.isArray(N)) { const m = this.m, c0 = cross([m[3], m[4], m[5]], [m[6], m[7], m[8]]), c1 = cross([m[6], m[7], m[8]], [m[0], m[1], m[2]]), c2 = cross([m[0], m[1], m[2]], [m[3], m[4], m[5]]), dt = dot([m[0], m[1], m[2]], c0) < 0 ? -1 : 1; D = N.map((n) => norm([(c0[0] * n[0] + c1[0] * n[1] + c2[0] * n[2]) * dt, (c0[1] * n[0] + c1[1] * n[1] + c2[1] * n[2]) * dt, (c0[2] * n[0] + c1[2] * n[1] + c2[2] * n[2]) * dt])); if (this.bends.length) D = D.map((d, i) => J(Q[i], d)); }
     for (const [f] of this.bends) Q = Q.map((q) => f(q)); T = T.filter(([a, b, c]) => { const n = cross(sub(Q[b], Q[a]), sub(Q[c], Q[a])); return hypot(...n) > 1e-9; });
     if (!D) { const r = crease(Q, T, N); P0 = r.from.map((i) => P[i]); Q = r.Q; T = r.T; D = r.D; } else { const m = this.m, det = dot([m[0], m[1], m[2]], cross([m[3], m[4], m[5]], [m[6], m[7], m[8]])); void det; T = T.map(([a, b, c]) => { const n = cross(sub(Q[b], Q[a]), sub(Q[c], Q[a])), d = add(add(D[a], D[b]), D[c]); return dot(n, d) < 0 ? [a, c, b] : [a, b, c]; }); }
-    const base = this.p.length, k = (1 + this.q.s(o.vary ?? this.vary)) * (o.k ?? 1); Q.forEach((p, i) => { const f = k * (o.shade ? o.shade(p, D[i], i) : 1) * (this.tint ? this.tint(p, D[i]) : 1); this.p.push(p); this.n.push(D[i]); this.c.push([...((this.paint && this.paint(P0[i], D[i])) || this.rgb).map((v) => min(255, max(0, v * f))), this.flag]); this.k.push(0); }); for (const t of T) { if (this.way !== undefined) (this.ways ||= [])[this.i.length] = this.way; this.i.push(t.map((v) => v + base)); this.l.push(this.lay); } return this;
+    const base = this.p.length, W = this.wrap, k = (1 + this.q.s(o.vary ?? this.vary)) * (o.k ?? 1); Q.forEach((p, i) => { const f = k * (o.shade ? o.shade(p, D[i], i) : 1) * (this.tint ? this.tint(p, D[i]) : 1); this.p.push(p); this.n.push(D[i]); this.c.push([...((this.paint && this.paint(P0[i], D[i])) || this.rgb).map((v) => min(255, max(0, v * f))), this.flag]); this.k.push(W ? spot(...W.f(P0[i], D[i])) : 0); }); for (const t of T) { if (this.way !== undefined) (this.ways ||= [])[this.i.length] = this.way; this.i.push(t.map((v) => v + base)); this.l.push(W ? W.lay : this.lay); } return this;
   }
   // Forces the direction of the grain inside fn: 0 up, 1 along x, 2 along z.
   grain(way, fn) { const o = this.way; this.way = way; fn(this); this.way = o; return this; }
@@ -78,11 +79,18 @@ export class Kit {
 
   /* ---------- done ---------- */
   // grad: brightness at the foot and at the top. ground: the model stands on the floor. hide: how strong the shade is.
+  // A painted picture (tools/plates.mjs) on a curved sheet, seen from both sides. f(u, v) -> place; u to the right, v down, both from 0 to 1. part: how much of the picture.
+  plate(name, f, { nu = 4, nv = 4, part = [0, 0, 1, 1], k = 1 } = {}) {
+    const l = plateLay(name), e = 1e-3, G = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = lerp(part[0], part[2], i / nu), v = lerp(part[1], part[3], j / nv), at = (a, b) => { let p = mv(this.m, f(a, b)); for (const [g] of this.bends) p = g(p); return p; }, p = at(u, v), n = norm(cross(sub(at(u, v - e), at(u, v + e)), sub(at(u - e, v), at(u + e, v)))); G.push([p, n, spot(u, v)]); }
+    for (const s of [1, -1]) { const b = this.p.length, id = (i, j) => b + j * (nu + 1) + i; for (const [p, n, q] of G) { this.p.push(p); this.n.push(n.map((v) => v * s)); this.c.push([...this.rgb.map((v) => min(255, v * k)), this.flag]); this.k.push(q); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = [id(i, j), id(i, j + 1), id(i + 1, j + 1), id(i + 1, j)]; if (s < 0) q.reverse(); this.i.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]); this.l.push(l, l); } } return this; }
+  // Everything made in fn wears a picture: f(p, n) -> [u, v].
+  dress(name, f, fn) { const old = this.wrap; this.wrap = { lay: plateLay(name), f }; fn(); this.wrap = old; return this; }
+
   build({ grad = [0.94, 1.05], ground = true, hide = 1, reach, rays = 40 } = {}) {
     const V = this.p.length; if (!V) throw new Error('empty model'); let lo = 1e9, hi = -1e9; for (const p of this.p) { lo = min(lo, p[1]); hi = max(hi, p[1]); } const pos = this.p.flat(), nor = this.n.flat(), col = [], idx = this.i.flat(), G = grain(pos, idx, this.l), o = { pos: [], nor: [], col: [], jnt: [], wgt: [], idx: [], lay: [] }, map = new Map(); this.ways?.forEach((w, t) => { G[t] = (G[t] & 31) | (w << 5); });
     this.c.forEach((c, i) => { const t = (this.p[i][1] - lo) / (hi - lo || 1), g = c[3] > 140 ? 1 : grad[0] + (grad[1] - grad[0]) * t; col.push(...c.slice(0, 3).map((v) => round(min(255, v * g))), c[3]); });
     for (let t = 0; t < idx.length / 3; t++) for (let k = 0; k < 3; k++) { const i = idx[t * 3 + k], key = i * 256 + G[t]; let j = map.get(key); if (j === undefined) { j = o.pos.length / 3; map.set(key, j); o.pos.push(...this.p[i]); o.nor.push(...this.n[i]); o.col.push(...col.slice(i * 4, i * 4 + 4)); o.lay.push(G[t], 0, this.k[i]); } o.idx.push(j); }
-    const A = occlusion(o.pos, o.nor, o.idx, { ground: ground ? min(0, lo) : null, reach, rays, keep: (t) => (o.lay[o.idx[t * 3] * 3] & 31) < 20 }); for (let i = 0; i < A.length; i++) o.lay[i * 3 + 1] = (o.lay[i * 3] & 31) >= 20 ? 0 : round(min(1, A[i] * hide) * 255); void nor; return o;
+    const A = occlusion(o.pos, o.nor, o.idx, { ground: ground ? min(0, lo) : null, reach, rays, keep: (t) => (o.lay[o.idx[t * 3] * 3] & 31) < 20 }); for (let i = 0; i < A.length; i++) { const L = o.lay[i * 3] & 31, q = o.lay[i * 3 + 2]; if (L >= 25) { o.lay[i * 3 + 1] = q >> 8; o.lay[i * 3 + 2] = q & 255; } else o.lay[i * 3 + 1] = L >= 20 ? 0 : round(min(1, A[i] * hide) * 255); } void nor; return o;
   }
 }
 

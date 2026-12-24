@@ -1,5 +1,7 @@
 // World shaders. One vertex/fragment pair, specialised with #defines, so every object takes light the same way
 // and stands up out of the page together when the island opens.
+import { ACROSS, DOWN } from './surface.js';
+
 export const FOLD = /* glsl */`
 uniform float uTime, uFold, uFoldDir; uniform vec4 uWave; uniform vec4 uHero;
 // How flat the page still is at a point. A ring runs outward and the world stands up behind it.
@@ -18,6 +20,8 @@ uniform mat4 uShadowMat;
 attribute vec4 acol;
 #ifndef TERRAIN
 #define SURF
+#define PLATE_X ${ACROSS.toFixed(1)}
+#define PLATE_Y ${DOWN.toFixed(1)}
 attribute vec4 aloc; varying vec4 vL; flat varying vec3 vD; // place on the model and how hidden it is; surface, direction of its grain, strength
 #endif
 #ifdef SKIN
@@ -102,7 +106,11 @@ void main(){
   vS = uShadowMat * vec4(wp + normalize(wn) * 0.07, 1.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 #ifdef SURF
-  if (vD.x > 19.5) { float k = floor(aloc.x + 0.5); vL.xy = vec2(mod(k, 2.0), floor(mod(k, 4.0) * 0.5)) * 0.96 + 0.02; // a leaf card: which corner this is
+  if (vD.x > 24.5) { float k = vD.x - 25.0 + 7.0 * vD.y; vL = vec4((vec2(mod(k, PLATE_X), floor(k / PLATE_X)) + (vec2(aloc.x, aloc.z) * 0.98 + 2.55) / 255.0) / vec2(PLATE_X, PLATE_Y), 0.0, 0.0); // a painted picture: which one, and the place on it
+#ifdef DEPTH
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+#endif
+  } else if (vD.x > 19.5) { float k = floor(aloc.x + 0.5); vL.xy = vec2(mod(k, 2.0), floor(mod(k, 4.0) * 0.5)) * 0.96 + 0.02; // a leaf card: which corner this is
 #ifdef DEPTH
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // the crown behind the leaves throws the shadow
 #endif
@@ -113,7 +121,14 @@ void main(){
 // The painted surface of a model, laid on from the side it faces most. 1 = colour stays as it is.
 export const SURFACE = /* glsl */`
 precision highp sampler2DArray; uniform sampler2DArray uDetail; varying vec4 vL; flat varying vec3 vD;
-vec4 surface(){ // the factors keep faces that lean by exactly 45 degrees from flickering between two sides
+#ifdef ACTOR
+uniform sampler2D uPlate;
+#endif
+vec4 surface(){
+#ifdef ACTOR
+  if (vD.x > 24.5) return texture(uPlate, vL.xy);
+#endif
+  // the factors keep faces that lean by exactly 45 degrees from flickering between two sides
   vec3 q = vL.xyz * 0.5, g = abs(cross(dFdx(vL.xyz), dFdy(vL.xyz))) * vec3(1.0, 1.09, 0.95); if (vD.y > 1.5) { q = q.xzy; g = g.xzy; } else if (vD.y > 0.5) { q = q.yxz; g = g.yxz; }
   vec2 uv = vD.x > 19.5 ? vL.xy : g.x > max(g.y, g.z) ? q.zy : g.y > g.z ? q.xz : q.xy; vec4 t = texture(uDetail, vec3(uv, vD.x)); vec3 f = t.rgb * 2.0; return vec4(mix(vec3(1.0), f * f, vD.z), t.a); }
 `;
@@ -194,7 +209,7 @@ uniform vec3 uPaint;
 void main(){
   vec3 N = normalize(vN); float glow = 0.0, ao = 1.0, flag = vC.a; vec3 c = vC.rgb;
 #ifdef SURF
-  vec4 sf = surface(); if (vD.x > 19.5) { if (sf.a < 0.42) discard; } else if (!gl_FrontFacing) N = -N; float hid = vL.w;
+  vec4 sf = surface(); float hid = vL.w; if (vD.x > 24.5) { if (sf.a < 0.1 + 0.62 * bayer(gl_FragCoord.xy)) discard; if (!gl_FrontFacing) N = -N; } else if (vD.x > 19.5) { if (sf.a < 0.42) discard; } else if (!gl_FrontFacing) N = -N;
 #else
   if (!gl_FrontFacing) N = -N;
 #endif
@@ -235,6 +250,11 @@ void main(){
   vec3 l = lightAt(N, vW, ao);
   vec3 V = normalize(uCam - vW); float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0) * (0.4 + 0.6 * N.y) * (1.0 - vF);
   vec3 o = c * l + uRim * max(rim, 0.0) * (0.35 + c);
+#ifdef ACTOR
+  if (flag > 0.1 && flag < 0.22) { // wet or polished: the sky above and one bright window in it
+    float g = clamp(flag * 8.5 - 0.8333, 0.0, 1.0); vec3 R = reflect(-V, N); float a = dot(R, vec3(-0.42, 0.78, 0.46)), lit = dot(l, vec3(0.3, 0.5, 0.2));
+    o += g * lit * (smoothstep(0.93, 0.975, a) * vec3(0.95, 0.97, 1.0) + smoothstep(0.35, 1.0, a) * 0.2 * (0.35 * uSky + c) + pow(1.0 - max(0.0, dot(N, V)), 2.5) * smoothstep(-0.3, 0.8, R.y) * 0.32 * (0.5 * uSky + c)); }
+#endif
   if (flag > 0.9) { float fl = 0.85 + 0.15 * sin(uTime * 9.0 + vW.x * 3.0 + vW.z * 5.0); o = c * 1.9 * fl; glow = 0.85; }
 #ifdef ACTOR
   o = mix(o, uFlash.rgb, uFlash.a);

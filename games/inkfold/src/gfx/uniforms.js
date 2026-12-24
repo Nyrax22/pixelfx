@@ -25,7 +25,7 @@ export const U = {
   uFoePx: { value: [0, 1, 2].map(() => new THREE.Vector3(-9999, -9999, 1)) },
   uNoise: { value: null },
   uLightMap: { value: null },
-  uDetail: { value: null }, uTurf: { value: null }, // painted surfaces of things and of the ground
+  uDetail: { value: null }, uTurf: { value: null }, uPlate: { value: null }, // painted surfaces of things and of the ground
   uLightAmt: { value: 0 },
   uMapSize: { value: new THREE.Vector4(1, 1, 0, 0) }, // size and origin of the map textures in world units
   uShadowMap: { value: null },
