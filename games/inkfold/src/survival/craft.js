@@ -15,7 +15,7 @@ export const ALL = [...RECIPES, ...Object.keys(BUILD).map((k) => ({ id: k, b: 1,
 export const ALLBY = Object.fromEntries(ALL.map((r) => [r.id, r]));
 // Takes out of the lists whatever has no model or no use yet. Called once the models are loaded.
 const JOB = /^(set|snap|dmg|shot)$/, LATER = /^(burn|bait|trap|keg|pad|chill|lob|zap|aura|heal|bell|gate)$/, GROWN = new Set([...SEEDS, 'egg']); // only a garden gives these
-export function prune() { for (let i = ALL.length - 1; i >= 0; i--) { const r = ALL[i], B = r.b && BUILD[r.id]; if ((!r.set && r.m && !has(r.m)) || (!FN.plot && Object.keys(r.c).some((k) => GROWN.has(k))) || (r.top && !has(r.top)) || (r.use && !Isle.prototype.useGood) || (B && ((B.fn && !B.slots && !FN[B.fn]) || (B.cat === 'def' && Object.keys(B).some((k) => LATER.test(k)) && !Isle.prototype.defend) || (B.set && !Isle.prototype.putSet) || B.lay))) { ALL.splice(i, 1); delete ALLBY[r.id]; } } }
+export function prune() { for (let i = ALL.length - 1; i >= 0; i--) { const r = ALL[i], B = r.b && BUILD[r.id]; if (r.won || (!r.set && r.m && !has(r.m)) || (!FN.plot && Object.keys(r.c).some((k) => GROWN.has(k))) || (r.top && !has(r.top)) || (r.use && !Isle.prototype.useGood) || (B && ((B.fn && !B.slots && !FN[B.fn]) || (B.cat === 'def' && Object.keys(B).some((k) => LATER.test(k)) && !Isle.prototype.defend) || (B.set && !Isle.prototype.putSet) || B.lay))) { ALL.splice(i, 1); delete ALLBY[r.id]; } } }
 void JOB;
 // What a material goes into.
 export const usesOf = (id) => ALL.filter((r) => id in r.c);

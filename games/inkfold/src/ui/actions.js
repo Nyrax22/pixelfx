@@ -11,7 +11,7 @@ import * as pic from '../gfx/portrait.js';
 
 const HANDS = { sword: 'g_sword', bow: 'g_crossbow2', staff: 'g_staff', axe: 'g_axe2' };
 const WORDS = { attack: ['공격', 'Attack'], hit: ['치기', 'Hit'], chop: ['나무 베기', 'Chop'], mine: ['캐기', 'Mine'], pluck: ['뜯기', 'Pick'], put: ['여기 놓기', 'Place'], counter: ['반격!', 'Counter!'], slam: ['내려찍기!', 'Slam!'], ult: ['필살기', 'Ultimate'], potion: ['물약', 'Potion'], eat: ['먹기', 'Eat'], nofood: ['음식 없음', 'No food'], net: ['잡기', 'Catch'], rod: ['낚시', 'Fish'], wait: ['기다리기', 'Wait'], bite: ['당기기!', 'Pull!'], pull: ['연타!', 'Tap fast!'], craft: ['만들기', 'Craft'], turn: ['돌리기', 'Turn'], stop: ['그만', 'Cancel'] };
-const JUMP = { jump: ['점프', 'Jump'], up: ['오르기', 'Climb'], out: ['물 밖으로', 'Get out'], glide: ['날개 펴기', 'Glide'] };
+const JUMP = { jump: ['점프', 'Jump'], up: ['오르기', 'Climb'], out: ['물 밖으로', 'Get out'], glide: ['날개 펴기', 'Glide'], again: ['한 번 더', 'Again'] };
 
 Object.assign(UI.prototype, {
   word(b, w) { const s = t(w); if (b.w_ === s) return; b.w_ = s; (b.lb ||= b.appendChild(h('span.lb'))).textContent = s; },
@@ -34,7 +34,7 @@ Object.assign(UI.prototype, {
   },
   // The jump: over a step, out of the water, or on paper wings.
   actJump() {
-    const g = this.g, o = g.hero, b = this.el.b.jump; if (o.wet && o.air < 0.05) this.jk = o.deep === undefined ? 'out' : 'jump'; else if (o.air > 0.05) this.jk = g.isle?.wings && !o.glide ? 'glide' : 'jump'; else if ((this.jt = (this.jt || 0) - 1) < 0) { this.jt = 5; this.jk = g.level.ledge(o, Math.sin(o.yaw), Math.cos(o.yaw)) !== null ? 'up' : 'jump'; }
+    const g = this.g, o = g.hero, b = this.el.b.jump; if (o.wet && o.air < 0.05) this.jk = o.deep === undefined ? 'out' : 'jump'; else if (o.air > 0.05) this.jk = !o.glide && !o.sky && g.stats(o.id).pow.sky ? 'again' : g.isle?.wings && !o.glide ? 'glide' : 'jump'; else if ((this.jt = (this.jt || 0) - 1) < 0) { this.jt = 5; this.jk = g.level.ledge(o, Math.sin(o.yaw), Math.cos(o.yaw)) !== null ? 'up' : 'jump'; }
     this.set('jw', this.jk || 'jump', (v) => { this.word(b, JUMP[v]); this.face_(b, v === 'glide' ? 'wing' : 'jump'); b.classList.toggle('near', v !== 'jump'); }); this.set('swim', !!o.swim, (v) => this.root.classList.toggle('swim', v));
   },
   actNames() { const B = this.el.b; for (const k in B) B[k].w_ = null; this.root.classList.toggle('nolab', settings.names === 0); this.last.jw = null; if (this.g.hero) this.actFaces(this.g.hero.id); },

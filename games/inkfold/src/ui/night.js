@@ -6,6 +6,7 @@ import { t } from '../core/i18n.js';
 import { HEROES } from '../data/heroes.js';
 import { ENEMIES } from '../data/enemies.js';
 import { BOSSES } from '../actors/boss.js';
+import { TITANS } from '../actors/titans.js';
 import { RARITY, BASES, POWERS, UNIQ, STATS, itemName, itemPower } from '../data/items.js';
 import { canWear } from '../rpg/state.js';
 import { CHIEFS, DAY } from '../survival/data.js';
@@ -64,7 +65,7 @@ Object.assign(UI.prototype, {
   wearNow() { const l = [...this.el.items.children].reverse().filter((q) => q.on_), e = l.find((q) => q.classList.contains('uniq')) || l[0]; if (e) e.on_(); return !!e; },
 
   /* ---------- the shelf of one-of-a-kind pieces ---------- */
-  bearer(id) { const b = UNIQ[id].by, C = CHIEFS.find((c) => c[0] === b); return C ? { n: C[1], k: b, s: ['우두머리의 밤에 나타납니다', 'Comes on a chief’s night'] } : { n: BOSSES[b].name, k: b, s: b === 'king' ? ['왕좌에서 기다립니다', 'Waits on the throne'] : this.g.isle ? ['섬의 제단을 지킵니다', 'Guards an altar on the island'] : ['이야기 속 우두머리입니다', 'A boss of the story'] }; },
+  bearer(id) { const b = UNIQ[id].by, C = CHIEFS.find((c) => c[0] === b); return C ? { n: C[1], k: b, s: ['우두머리의 밤에 나타납니다', 'Comes on a chief’s night'] } : { n: BOSSES[b].name, k: b, s: b === 'king' ? ['왕좌에서 기다립니다', 'Waits on the throne'] : TITANS.includes(b) ? ['섬의 커다란 석상에 잠들어 있습니다', 'Asleep in a great statue on the island'] : this.g.isle ? ['섬의 제단을 지킵니다', 'Guards an altar on the island'] : ['이야기 속 우두머리입니다', 'A boss of the story'] }; },
   uniqs(L, R) {
     const g = this.g, S = g.S, M = g.meta?.uq || {}, seen = (k) => (S.uq?.[k] || 0) + (M[k] || 0), l = Object.keys(UNIQ), cur = l.includes(this.usel) ? this.usel : l.find(seen) || l[0], n = l.filter(seen).length, own = [...S.inv, ...S.party.flatMap((i) => Object.values(S.heroes[i].eq))].filter(Boolean), as = (k) => { const b = UNIQ[k].b; return { b: typeof b === 'string' ? b : b[HEROES[S.hero].weapon], r: 5, q: k, g: k, l: 1, a: [] }; };
     L.append(h('div.scr', h('div.grid', l.map((k) => { const on = seen(k); return h('div.btn.cell' + (k === cur ? '.sel' : '') + (on ? '' : '.dk'), { style: `--rc:${on ? RARITY[5].c : '#8a7a6a'}`, onclick: () => { this.usel = k; g.sfx('uiMove'); this.page('beast'); } }, itPic(as(k)), own.some((q) => q.q === k) ? h('span.new', '✓') : null); })))); L.append(h('div.sub', t(['세상에 하나뿐인 장비', 'One-of-a-kind gear']), ` ${n} / ${l.length}`));

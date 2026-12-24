@@ -44,14 +44,20 @@ export class Particles {
 const WHITE = [1, 1, 1]; const mod = (a, n) => ((a % n) + n) % n;
 
 // Decal kinds understood by the shader
-export const D = { shadow: 0, ring: 1, circle: 2, cone: 3, rect: 4, magic: 5, pool: 6, crack: 7, glow: 8, arrow: 9 };
+export const D = { shadow: 0, ring: 1, circle: 2, cone: 3, rect: 4, magic: 5, pool: 6, crack: 7, glow: 8, arrow: 9, web: 10 };
 export class Decals {
   constructor(scene) {
     const g = quadGeo(); this.aP = inst(g, 'ip', MAXD, 4); this.aS = inst(g, 'is2', MAXD, 4); this.aC = inst(g, 'ic', MAXD, 4); this.list = []; this.n = 0;
     const m = new THREE.ShaderMaterial({ ...PREMUL, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6, uniforms: { ...U },
       vertexShader: `${FOLD} attribute vec4 ip, is2, ic; varying vec2 vP; varying vec4 vC; varying vec4 vS; void main(){ float c = cos(ip.w), s = sin(ip.w), vF = foldAt(ip.xz); float k = floor(is2.z + 0.5); vec2 h = k == 3.0 ? vec2(is2.x) : is2.xy; vP = position.xy * 2.0; vec2 q = vP * h; if (k == 4.0) q.x += h.x; vec2 w = ip.xz + vec2(q.x * s + q.y * c, q.x * c - q.y * s); vC = ic; vS = is2; float y = ip.y * (1.0 - vF) + 0.05; vec4 v = viewMatrix * vec4(w.x, y, w.y, 1.0); gl_Position = projectionMatrix * v; }`,
       // local x runs forward, y sideways; vP is -1..1
-      fragmentShader: `precision highp float; uniform float uTime; uniform sampler2D uNoise; varying vec2 vP; varying vec4 vC; varying vec4 vS;
+      fragmentShader: `precision highp float; uniform float uTime; uniform sampler2D uNoise; varying vec2 vP; varying vec4 vC; varying vec4 vS; float h1(float x) { return fract(sin(x * 12.9898) * 4375.85); }
+        // Broken ground: jagged cracks run outwards from the middle, fork, and thin out before the rim.
+        float split(vec2 p, float r, float t, float sd) {
+          vec2 q = vec2(t * 8.0, log(r + 0.07) * 1.7 + sd) + (texture(uNoise, p * 0.21 + sd * 0.13).rg - 0.5) * vec2(0.9, 0.5), c = floor(q); float f1 = 9.0, f2 = 9.0;
+          for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 n = c + vec2(float(i), float(j)), m = vec2(mod(n.x, 8.0), n.y); vec2 h = fract(sin(vec2(dot(m, vec2(12.71, 31.17)), dot(m, vec2(26.95, 18.33))) + sd) * 4375.85); float d = length(q - n - 0.12 - 0.76 * h); if (d < f1) { f2 = f1; f1 = d; } else f2 = min(f2, d); }
+          float w = 0.17 * (1.0 - smoothstep(0.1, 0.9, r + (h1(sd + floor(t * 8.0)) - 0.5) * 0.3)); return max((1.0 - smoothstep(w * 0.4, w + 0.001, f2 - f1)) * step(0.012, w), (1.0 - smoothstep(0.0, 0.5, r)) * 0.3);
+        }
         void main(){ int k = int(vS.z + 0.5); float r = length(vP), g = vS.w, a = 0.0, add = 0.0; vec3 c = vC.rgb; float px = fwidth(r) * 1.2; float an = atan(vP.y, vP.x);
           if (k == 0) { a = smoothstep(1.0, 0.35, r) * vC.a; }
           else if (k == 1) { float e = 1.0 - smoothstep(0.05, 0.05 + px, abs(r - 0.88)); a = e * step(0.35, fract(an * 1.2732 + uTime * 0.35)) * vC.a; }
@@ -60,8 +66,9 @@ export class Decals {
           else if (k == 4) { float x = vP.x * 0.5 + 0.5; vec2 m = vec2((1.0 - abs(vP.x)) * vS.x, (1.0 - abs(vP.y)) * vS.y); float edge = step(min(m.x, m.y), 0.12); float fl = 0.2 + 0.1 * step(0.5, fract(x * vS.x * 0.7 - uTime * 0.9 + abs(vP.y) * 0.4)); float gr = step(x, g) * (0.3 + 0.35 * x); a = max(edge, max(fl, gr)) * vC.a; }
           else if (k == 5) { float t = uTime * 0.8; float e = 1.0 - smoothstep(0.02, 0.02 + px, min(abs(r - 0.94), abs(r - 0.7))); float tk = step(0.72, r) * step(r, 0.92) * step(0.6, fract((an + t) * 2.8648)) * step(0.4, fract(r * 9.0)); float t2 = -t * 1.3; float tri = 1e9; for (int i = 0; i < 3; i++) { float q = t2 + float(i) * 2.0944; tri = min(tri, 0.35 - dot(vP, vec2(cos(q), sin(q)))); } float t3 = 1.0 - smoothstep(0.018, 0.018 + px, abs(tri)); a = clamp(e + tk * 0.8 + t3 * step(r, 0.71) + 0.16 * step(r, 0.94), 0.0, 1.0) * vC.a; add = 0.7; }
           else if (k == 6) { float n = texture(uNoise, vP * 0.12 + vec2(vS.w)).r; float e = 0.72 + (n - 0.5) * 0.55; a = (1.0 - smoothstep(e - 0.03, e, r)) * vC.a; c = mix(c, c * 2.2 + 0.05, smoothstep(e - 0.16, e - 0.03, r) * 0.7); }
-          else if (k == 7) { float n = texture(uNoise, vec2(an * 0.32 + vS.w * 3.0, r * 0.1)).b; float cr = 1.0 - smoothstep(0.02, 0.05, abs(n - 0.5) * (0.4 + r)); a = max(cr * step(r, 0.96), (1.0 - smoothstep(0.1, 0.5, r)) * 0.6) * (1.0 - smoothstep(0.6, 1.0, r)) * vC.a; }
+          else if (k == 7) { a = split(vP, r, an / 6.28318 + 0.5, floor(vS.w * 61.0)) * vC.a; }
           else if (k == 8) { a = pow(max(0.0, 1.0 - r), 1.6) * vC.a; add = 1.0; }
+          else if (k == 10) { float n = 11.0, sd = floor(vS.w * 61.0), u = (an / 6.28318 + 0.5) * n, i = floor(u); float s0 = i + h1(mod(i, n) + sd) * 0.6, s1; if (u < s0) { i -= 1.0; s0 = i + h1(mod(i + n, n) + sd) * 0.6; } s1 = i + 1.0 + h1(mod(i + 1.0 + n, n) + sd) * 0.6; float t = (u - s0) / (s1 - s0), q = min(u - s0, s1 - u) * 0.5712 * r, id = mod(i + n, n); float sp = (1.0 - smoothstep(0.007, 0.007 + px, q)) * step(r, 0.82 + 0.18 * h1(id * 3.1 + sd)); float rr = r / (1.0 - 0.62 * t * (1.0 - t)), m = rr * 6.6 + h1(id * 1.7 + sd) * 0.22, f = abs(fract(m) - 0.5) / 6.6; float th = (1.0 - smoothstep(0.005, 0.005 + px, f)) * step(rr, 0.96) * step(0.1, h1(id * 7.3 + floor(m) * 2.9 + sd)); a = max(max(sp, th * 0.82), 0.13 * (1.0 - r)) * vC.a; }
           else { float x = vP.x * 0.5 + 0.5; float w = fract(x * 3.0 - uTime * 1.4); float ch = step(abs(w - 0.5 + abs(vP.y) * 0.35), 0.14); a = ch * vC.a * smoothstep(0.0, 0.2, x) * smoothstep(1.0, 0.8, x); }
           if (a < 0.01) discard; gl_FragColor = vec4(c * a, a * (1.0 - add)); }` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; scene.add(this.mesh);

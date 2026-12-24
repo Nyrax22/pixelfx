@@ -29,6 +29,7 @@ import { ENEMIES } from './data/enemies.js';
 import { HEROES } from './data/heroes.js';
 import { BOSSES } from './actors/boss.js';
 import './survival/run.js';
+import './survival/titans.js';
 import { START_W } from './ui/isle.js';
 import './ui/jobs.js';
 import './ui/night.js';

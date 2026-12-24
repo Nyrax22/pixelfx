@@ -22,7 +22,7 @@ import { TAU, clamp, hashStr, rng, smooth, weighted, wrapA } from '../core/math.
 
 const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pause = () => new Promise((r) => setTimeout(r, 0));
 const CHIP = { tree: [0xc79561, 0xd8ab76, 0x8a5a3a], rock: [0xb9b3c4, 0x8b8696, 0xdad5e2], ore: [0xb9b3c4, 0x77717f, 0xffe0a0], type: [0x5a5670, 0x8a86a0, 0xf5c244], bush: [0x8fae48, 0xb8c878, 0x6f9440] };
-const QUIET = { start: 12, village: 8, mark: 7, spring: 5, trader: 6, shrine: 4, statue: 4 }; // tiles round a place where nothing wild lives
+const QUIET = { start: 12, village: 8, mark: 7, spring: 5, trader: 6, shrine: 4, statue: 4, sleeper: 8 }; // tiles round a place where nothing wild lives
 export const ORES = ['copper', 'coal', 'iron', 'silver', 'ink', 'crystal', 'star'];
 
 export function newRun(slot, { diff = 1, hero = 'rian', seed, meta: M } = {}) {

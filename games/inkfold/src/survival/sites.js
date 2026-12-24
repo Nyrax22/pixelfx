@@ -4,7 +4,7 @@ import { Isle } from './isle.js';
 import { VERSES, VR, rollVerses } from './verses.js';
 import { BUFFS, RES, FOOD, RECIPES, WILD } from './data.js';
 import { Thing, Arena, addKinds } from '../world/things.js';
-import { Boss } from '../actors/boss.js';
+import { Boss, BOSSES } from '../actors/boss.js';
 import { CharModel } from '../gfx/models.js';
 import { ENEMIES } from '../data/enemies.js';
 import { HEROES, ORDER } from '../data/heroes.js';
@@ -86,7 +86,7 @@ class Altar extends Arena {
   lvl() { const I = this.g.isle; return Math.round((this.p?.lv ?? 5) + 1 + (I.sv.day - 1) * 0.3 + I.tough + (this.beaten ? 4 : 0)); }
   reset() { if (!this.fightOn) return; this.fightOn = false; this.end = 0; this.k = 0; this.down = 0; if (this.c) this.c.off = false; this.unseal(); if (this.b && !this.b.gone) { this.b.remove(); this.b.dead = true; } this.b = null; this.g.boss = null; this.g.ui.boss(null); }
   *fight() {
-    const g = this.g, I = g.isle, G = this.G, lv = this.lvl(), first = !this.beaten; g.save(); this.down = 1; if (this.c) this.c.off = true; g.audio?.music(null, 0.8); this.seal(); this.end = 0; g.run.taken = 0; const b = (this.b = new Boss(g, G.boss, { level: lv, center: { x: this.x, z: this.z }, radius: this.R - 1, x: this.x, z: this.z - 5, atkMul: 2.1, hpMul: g.diff.hp * 2.1 * (1 + 0.4 * I.squad.length) })); this.gather(); b.yaw = b.yawTo = 0; g.enemies.push(b); let k = 0; g.combat.ring(b.x, b.dy, b.z, 9, 0xff8ab0, 0.9); g.e.addShake(0.9); g.flash(0.5); g.ui.region(G.n, ['수호자', 'Guardian']); g.sfx('bossRoar', b); while (k < 1) { k = Math.min(1, k + g.dt * 2.5); this.k = k; yield; } g.audio?.music(G.music, 0.3);
+    const g = this.g, I = g.isle, G = this.G, lv = this.lvl(), first = !this.beaten; g.save(); this.down = 1; if (this.c) this.c.off = true; g.audio?.music(null, 0.8); this.seal(); this.end = 0; g.run.taken = 0; const b = (this.b = new Boss(g, G.boss, { level: lv, center: { x: this.x, z: this.z }, radius: this.R - 1, x: this.x, z: this.z - 5, atkMul: 2.1, hpMul: g.diff.hp * 2.1 * (1 + 0.4 * I.squad.length) })); this.gather(); b.yaw = b.yawTo = 0; g.enemies.push(b); let k = 0; g.combat.ring(b.x, b.dy, b.z, 9, 0xff8ab0, 0.9); g.e.addShake(0.9); g.flash(0.5); g.ui.region(BOSSES[G.boss].name, BOSSES[G.boss].sub, 1); g.sfx('bossRoar', b); while (k < 1) { k = Math.min(1, k + g.dt * 2.5); this.k = k; yield; } g.audio?.music(G.music, 0.3);
     b.loot = () => { const S = g.S; S.beast[G.boss] = (S.beast[G.boss] || 0) + 1; if (!g.run.taken) S.st.nohit = 1; g.drop(b.x, b.z, { item: rollItem(lv + 1, { r: first ? 3 : 2, cls: g.classes() }) }); g.relic(G.boss, b.x, b.z, lv + 1); g.drop(b.x, b.z, { gem: 5 + ((lv / 4) | 0) }); g.coins(b.x, b.dy + 1, b.z, 60 + lv * 9); g.run_(this.won(first)); }; b.begin(); while (!b.dead) yield;
   }
   *won(first) {
@@ -104,7 +104,7 @@ class Throne extends Arena {
   lvl() { const I = this.g.isle; return Math.round(17 + (I.sv.day - 1) * 0.25 + I.tough); }
   reset() { Altar.prototype.reset.call(this); }
   *fight() {
-    const g = this.g, lv = this.lvl(); g.save(); this.down = 1; if (this.c) this.c.off = true; g.audio?.music(null, 0.8); this.seal(); this.end = 0; const b = (this.b = new Boss(g, 'king', { level: lv, center: { x: this.x, z: this.z }, radius: this.R - 1, x: this.x, z: this.z - 6, atkMul: 2, hpMul: g.diff.hp * 1.25 * (1 + 0.4 * g.isle.squad.length) })); this.gather(); b.yaw = b.yawTo = 0; g.enemies.push(b); g.flash(0.7); g.e.addShake(1); g.ui.region(['먹빛 왕', 'The Ink King'], ['모든 페이지의 주인', 'Lord of every page']); g.sfx('bossRoar', b); let k = 0; while (k < 1) { k = Math.min(1, k + g.dt * 2); this.k = k; yield; } g.audio?.music('boss_king', 0.3);
+    const g = this.g, lv = this.lvl(); g.save(); this.down = 1; if (this.c) this.c.off = true; g.audio?.music(null, 0.8); this.seal(); this.end = 0; const b = (this.b = new Boss(g, 'king', { level: lv, center: { x: this.x, z: this.z }, radius: this.R - 1, x: this.x, z: this.z - 6, atkMul: 2, hpMul: g.diff.hp * 1.25 * (1 + 0.4 * g.isle.squad.length) })); this.gather(); b.yaw = b.yawTo = 0; g.enemies.push(b); g.flash(0.7); g.e.addShake(1); g.ui.region(['먹빛 왕', 'The Ink King'], ['모든 페이지의 주인', 'Lord of every page'], 1); g.sfx('bossRoar', b); let k = 0; while (k < 1) { k = Math.min(1, k + g.dt * 2); this.k = k; yield; } g.audio?.music('boss_king', 0.3);
     b.loot = () => { g.S.beast.king = (g.S.beast.king || 0) + 1; g.drop(b.x, b.z, { item: rollItem(lv + 2, { r: 4, cls: g.classes() }) }); g.relic('king', b.x, b.z, lv + 2, 1); g.drop(b.x, b.z, { gem: 20 }); g.coins(b.x, b.dy + 1, b.z, 600); g.run_(this.won()); }; b.begin(); while (!b.dead) yield;
   }
   *won() { const g = this.g, I = g.isle; this.fightOn = false; yield 1.8; this.end = 1; this.down = 0; if (this.c) this.c.off = false; yield 0.6; this.unseal(); I.sv.won = 1; I.sv.wonDay = I.sv.day; g.found?.('win', I.sv.vol); g.audio?.music('title', 2); g.save(); yield 2.2; g.after(() => g.ui.volumeEnd(I)); }

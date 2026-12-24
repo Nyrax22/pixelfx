@@ -6,6 +6,7 @@ import { saveMeta } from './meta.js';
 import { FISH, BUGS, RELICS, SETS } from '../data/species.js';
 import { ENEMIES } from '../data/enemies.js';
 import { UNIQ } from '../data/items.js';
+import { TITANS } from '../actors/titans.js';
 
 const up = (k, v) => (s, q) => { s[k] = (s[k] || 0) + v * q; };
 // n: name, l: what is on it, p: what a full page gives (half of it from the middle on), v: its number in per cent.
@@ -15,7 +16,7 @@ export const PAGES = [
   { id: 'relic', ic: 'bones', n: ['유물', 'Relics'], l: Object.keys(RELICS), v: 20, p: ['금화 획득 +{v}%', 'Gold +{v}%'], f: up('gold', 0.2) },
   { id: 'res', ic: 'pick', n: ['재료', 'Goods'], l: Object.keys(RES), v: 20, p: ['채집 힘 +{v}%', 'Gathering +{v}%'], f: up('work', 0.2) },
   { id: 'food', ic: 'meat', n: ['음식', 'Food'], l: Object.keys(FOOD), v: 20, p: ['음식 효과 +{v}%', 'Food works +{v}%'], f: up('cook', 0.2) },
-  { id: 'foe', ic: 'skull', n: ['괴물', 'Foes'], l: [...Object.keys(ENEMIES).filter((k) => !ENEMIES[k].hide), 'craneQueen', 'librarian', 'mountain', 'emberBloom', 'frogKing', 'king'], v: 8, p: ['공격력 +{v}%', 'Attack +{v}%'], f: (s, q) => { s.atk *= 1 + 0.08 * q; } },
+  { id: 'foe', ic: 'skull', n: ['괴물', 'Foes'], l: [...Object.keys(ENEMIES).filter((k) => !ENEMIES[k].hide), ...TITANS, 'craneQueen', 'librarian', 'mountain', 'emberBloom', 'frogKing', 'king'], v: 8, p: ['공격력 +{v}%', 'Attack +{v}%'], f: (s, q) => { s.atk *= 1 + 0.08 * q; } },
   { id: 'uniq', ic: 'crown', n: ['보물', 'Treasures'], l: Object.keys(UNIQ), v: 20, p: ['치명타 피해 +{v}%', 'Crit damage +{v}%'], f: up('critDmg', 0.2) },
 ];
 export const PAGE = Object.fromEntries(PAGES.map((p) => [p.id, p]));

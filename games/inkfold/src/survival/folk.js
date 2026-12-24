@@ -14,6 +14,7 @@ const TALES = [
   ['솥에 끓인 음식은 배만 채우지 않습니다. 싸우기 전에 한 그릇 드세요.', 'A meal from the cauldron does more than fill you. Eat before a fight.'],
   ['날이 갈수록 적이 강해집니다. 오래 머물수록 상자값도 오르고요.', 'Foes grow stronger every day. Chests grow dearer too.'],
   ['수호자는 다섯입니다. 지도의 붉은 표식을 따라가 보세요.', 'There are five guardians. Follow the red marks on your map.'],
+  ['커다란 석상을 보셨나요? 만지면 돌이 갈라지고 괴물이 깨어납니다. 이긴 사람은 집에 작은 조각상을 세워 두더군요.', 'Have you seen the great statues? Touch one, the stone cracks and a beast wakes. Those who beat it keep a small figure of it at home.'],
   ['책갈피는 직접 만들어 세울 수도 있습니다. 집으로 돌아오기 편하지요.', 'You can build a bookmark of your own. It makes going home easy.'],
   ['하얀 여백에는 은박이, 활자의 폐허에는 별쇠가 많습니다.', 'Silver leaf is common in the White Margin, star metal in the Ruins of Type.'],
   ['나무를 베면 종이도 함께 나옵니다. 인쇄기에 쓸모가 많지요.', 'Trees give paper along with the wood. A press eats plenty of it.'],

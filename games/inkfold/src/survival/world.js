@@ -13,7 +13,7 @@ export const PLACES = {
   village: { r: 15, n: 4 }, mark: { r: 5, n: 12 }, altar: { r: 13, n: 5 }, throne: { r: 19, n: 1 }, cage: { r: 8, n: 3 }, dock: { r: 7, n: 1 },
   ruin: { r: 5, n: 38 }, chest1: { r: 4, n: 30 }, chest2: { r: 5, n: 24, d: [0.16, 9] }, chest3: { r: 6, n: 15, d: [0.3, 9] }, totem: { r: 9, n: 24, d: [0.07, 9] }, camp: { r: 9, n: 20, d: [0.1, 9] },
   quarry: { r: 8, n: 16 }, farm: { r: 9, n: 9, b: [0, 1, 4] }, spring: { r: 5, n: 8 }, statue: { r: 6, n: 10 }, shrine: { r: 8, n: 12 }, ring: { r: 5, n: 12 }, perch: { r: 6, n: 12 }, giant: { r: 6, n: 7, b: [0, 1, 2, 4] },
-  meteor: { r: 7, n: 7, d: [0.25, 9] }, library: { r: 8, n: 8 }, nest: { r: 7, n: 9 }, trader: { r: 5, n: 9 }, graves: { r: 8, n: 7, b: [2, 4] }, tree: { r: 5, n: 6, b: [0, 1] },
+  sleeper: { r: 9, n: 0 }, meteor: { r: 7, n: 7, d: [0.25, 9] }, library: { r: 8, n: 8 }, nest: { r: 7, n: 9 }, trader: { r: 5, n: 9 }, graves: { r: 8, n: 7, b: [2, 4] }, tree: { r: 5, n: 6, b: [0, 1] },
 };
 
 export class World {
@@ -24,7 +24,7 @@ export class World {
   build() { for (const p of this.make()) void p; return this; }
 
   *make() {
-    this.coast(); yield 0.2; this.regions(); yield 0.35; this.waters(); yield 0.5; this.settle(); yield 0.65; yield* this.roads(); this.calmMap(); this.extras(); yield 0.95; this.index(); return this;
+    this.coast(); yield 0.2; this.regions(); yield 0.35; this.waters(); yield 0.5; this.settle(); yield 0.65; yield* this.roads(); this.calmMap(); this.extras(); yield 0.93; this.sleepers(); yield 0.95; this.index(); return this;
   }
 
   /* --- the shape of the land --- */
@@ -131,6 +131,21 @@ export class World {
     { const s = this.start; let b = null, bv = 1e9; for (let t = 0; t < 300; t++) { const a = R() * TAU, d = R.range(17, 30), x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d; if (!on(x, z) || this.at(this.D, x, z) < 7 || this.at(this.RD, x, z) < 5 || this.at(C, x, z) < 3.5) continue; const v = Math.abs(this.at(C, x, z) - 5) + Math.abs(d - 21) * 0.3; if (v < bv) { bv = v; b = [x, z]; } } if (b) { const p = { id: 'nk' + nook.length, t: 'nook', k: 'leaf', x: Math.round(b[0]), z: Math.round(b[1]), r: 3, b: this.biome(...b), seed: R.int(1, 1e6) }; p.lv = this.zone(p.x, p.z); nook.push(p); } }
     for (const I of this.byT.islet || []) { let b = null, bd = 1e9; for (let t = 0; t < 72; t++) { const a = (t / 72) * TAU; for (let d = I.r + 9; d < 62; d += 1.5) { const x = I.x + Math.cos(a) * d, z = I.z + Math.sin(a) * d, D = this.at(this.D, x, z); if (!on(x, z) || D < 4.5) continue; if (D > 10 || d >= bd) break; if (this.at(this.RD, x, z) < 6 || this.at(C, x, z) < 4 || nook.some((p) => Math.hypot(p.x - x, p.z - z) < 8)) continue; bd = d; b = [x, z]; break; } } if (!b) continue; const x = Math.round(b[0]), z = Math.round(b[1]), p = { id: 'cn' + gun.length, t: 'cannon', x, z, r: 4, b: this.biome(x, z), seed: R.int(1, 1e6), to: [(I.x - I.r * 0.25) * 2, (I.z + I.r * 0.15) * 2] }; p.lv = this.zone(x, z); I.can = [x * 2, z * 2 + 5]; gun.push(p); }
     P.push(...nook, ...gun); this.byT.nook = nook; this.byT.cannon = gun;
+  }
+
+  /* --- the great ones asleep in stone: every one of them stands twice, in the land it belongs to --- */
+  // Off the road but in sight of it, on open ground. The first boar is a short walk from the start.
+  sleepers() {
+    const R = rng(this.seed + 57), P = this.pois, S = this.size, n = this.n, C = this.C, st = this.start, r = PLACES.sleeper.r, out = [], far = (x, z) => Math.hypot(x - st.x, z - st.z);
+    const land = [[], [], [], [], [], [], []]; for (let k = 0; k < n * n; k++) if (this.main[k]) { const x = ((k % n) + 0.5) * GS, z = (((k / n) | 0) + 0.5) * GS, D = this.D[k]; if (x < 44 || z < 44 || x > S - 44 || z > S - 44 || D < r + 5 || this.RD[k] < r + 4) continue; land[this.biome(x, z)].push([x, z]); if (D < 24) land[6].push([x, z]); }
+    const room = (x, z) => { for (const p of P) if (p.t !== 'islet' && Math.hypot(p.x - x, p.z - z) - p.r - r < (p.t === 'nook' ? 1 : 7)) return false; return true; };
+    // who, in which lands (6: by the sea), how many tiles from the start
+    const L = [['irontusk', [0], 55, 120], ['inkstag', [0, 1], 150, 330], ['warden', [1]], ['widow', [2]], ['titan', [6], 90, 420], ['whitewolf', [3]], ['serpentFire', [4]], ['general', [5]], ['storm', [3, 5]], ['irontusk', [0], 200], ['inkstag', [1]], ['warden', [1]], ['widow', [2]], ['titan', [6], 300], ['whitewolf', [3]], ['serpentFire', [4]], ['general', [5]], ['storm', [0, 5, 4], 260]];
+    L.forEach(([k, bs, lo = 0, hi = 1e9], i) => {
+      for (const loose of [0, 1]) { let b = null, bv = 0; const pool = bs.filter((q) => land[q].length); if (!pool.length) return; for (let t = 0; t < 420; t++) { const q = pool[t % pool.length], [x0, z0] = land[q][(R() * land[q].length) | 0], x = Math.round(x0 + R.range(-1.5, 1.5)), z = Math.round(z0 + R.range(-1.5, 1.5)), f = far(x, z); if (!loose && (f < lo || f > hi)) continue; const c = this.at(C, x, z); if (c < 11 || !room(x, z)) continue; let m = 1e9, own = 1e9; for (const p of out) { const d = Math.hypot(p.x - x, p.z - z); if (d < m) m = d; if (p.k === k && d < own) own = d; } if (m < 45 || own < 90) continue; const v = 0.4 + Math.min(m, 170) / 170 + Math.min(own, 400) / 500 + (1 - Math.min(1, Math.abs(c - 15) / 26)) * 0.7 + (q < 6 ? this.at(this.W, x, z, q, 8) / 510 : 0); if (v > bv) { bv = v; b = [x, z, q]; } }
+        if (!b) continue; const p = { id: 'sl' + i, t: 'sleeper', k, x: b[0], z: b[1], r, b: this.biome(b[0], b[1]), sea: b[2] === 6 ? 1 : 0, seed: R.int(1, 1e6) }; p.lv = this.zone(p.x, p.z); out.push(p); P.push(p); break; }
+    });
+    for (const p of out) this.splat(C, p.x, p.z, r + 3, 22); this.byT.sleeper = out;
   }
 
   /* --- which lines and places touch which chunk --- */

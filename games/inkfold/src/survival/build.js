@@ -65,7 +65,7 @@ Object.assign(Isle.prototype, {
   roomFor(k, x, z, r) {
     const L = this.level, h = this.g.hero, [bx, bz] = box(k), sn = Math.sin(r * TAU * 0.25), cs = Math.cos(r * TAU * 0.25), hx = Math.max(0.3, bx * 0.82), hz = Math.max(0.12, bz * 0.82), y = L.map.heightAt(x, z), nx = Math.max(1, Math.ceil(hx / 0.7)), nz = Math.max(1, Math.ceil(hz / 0.7)); if (!L.map.loaded(x, z)) return false;
     for (let j = -nz; j <= nz; j++) for (let i = -nx; i <= nx; i++) { const u = (i / nx) * hx, v = (j / nz) * hz, px = x + u * cs + v * sn, pz = z - u * sn + v * cs; if (!L.dryAt(px, pz, 0.06) || Math.abs(L.map.heightAt(px, pz) - y) > 0.5) return false; } const dx = h.x - x, dz = h.z - z, u = Math.abs(dx * cs - dz * sn), v = Math.abs(dx * sn + dz * cs); if (u < bx + 0.35 && v < bz + 0.35 && k !== 'gate') return false;
-    for (const e of this.g.enemies) if (!e.dead && Math.hypot(e.x - x, e.z - z) < e.r + Math.max(bx, bz) * 0.8) return false; const c = this.W.near[Math.floor(z / CU) * this.W.nc + Math.floor(x / CU)]; for (const p of c?.poi || []) if (/altar|throne/.test(p.t) && Math.hypot(p.x * 2 - x, p.z * 2 - z) < p.r * 2 + 1) return false; return true;
+    for (const e of this.g.enemies) if (!e.dead && Math.hypot(e.x - x, e.z - z) < e.r + Math.max(bx, bz) * 0.8) return false; const c = this.W.near[Math.floor(z / CU) * this.W.nc + Math.floor(x / CU)]; for (const p of c?.poi || []) if (/altar|throne|sleeper/.test(p.t) && Math.hypot(p.x * 2 - x, p.z * 2 - z) < p.r * 2 + 1) return false; return true;
   },
   // Draws the piece that would be set down.
   ghost(dt) {

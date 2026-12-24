@@ -42,7 +42,7 @@ export const MOVES = {
 export const status = (a) => (a.slow || a.poison ? { ...(a.slow && { slow: a.slow }), ...(a.poison && { poison: a.poison }) } : undefined);
 
 // It ran into something. Trees lose wood, walls lose more, and the head aches.
-function* crash(e, g, s, c) {
+export function* crash(e, g, s, c) {
   const I = g.isle, C = e.hitC, b = C?.build || (e.hitB && I?.brick?.(e.hitB)), x = e.x + s * e.r, z = e.z + c * e.r, near = g.hero.distTo(e) < 16; e.pt = 0; e.kx -= s * 5; e.kz -= c * 5; e.sq = 0.24; g.sfx('slam', e, 0.8); g.sfx('thud', e); g.combat.dust(x, e.dy, z, 10, 1.3); g.combat.spark(x, e.dy + 0.9, z, 0xfff0d0, 7); if (near) g.e.addShake(0.5);
   if (b?.hurt) b.hurt(e.atk * 2.6, e); else if (I && C) for (const n of g.level.nodesNear(C.x ?? x, C.z ?? z, 1)) if (n.col === C) { const N = NODES[n.name]; g.level.shake(n, 2); if (N?.kind === 'tree') { for (let i = 0; i < 8; i++) I.leaf(n); I.pop('wood', 2, x, n.y, z); } else if (N && N.kind !== 'bush') I.pop('stone', 2, x, n.y, z); break; }
   g.over.pop(g.t(['쿵!', 'THUD!']), e.x, e.y + e.h + 0.3, e.z, { color: 0xffe2a8, size: 24, split: false }); g.track('crash'); yield* dizzy(e, b ? 1 : 2.4);

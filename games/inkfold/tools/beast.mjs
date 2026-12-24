@@ -74,7 +74,7 @@ export class Beast extends Kit {
 }
 
 // The surface where f is zero, as a net of even squares.
-function nets(f, lo, hi, h) {
+export function nets(f, lo, hi, h) {
   const N = [0, 1, 2].map((i) => ceil((hi[i] - lo[i]) / h) + 1), [nx, ny, nz] = N, V = new Float32Array(nx * ny * nz).fill(1e3), Q = 4, id = (x, y, z) => (z * ny + y) * nx + x;
   for (let z = 0; z < nz; z += Q) for (let y = 0; y < ny; y += Q) for (let x = 0; x < nx; x += Q) { const c = f(lo[0] + (x + Q / 2) * h, lo[1] + (y + Q / 2) * h, lo[2] + (z + Q / 2) * h), full = abs(c) < h * Q * 1.35; for (let c2 = z; c2 < min(nz, z + Q); c2++) for (let b = y; b < min(ny, y + Q); b++) for (let a = x; a < min(nx, x + Q); a++) V[id(a, b, c2)] = full ? f(lo[0] + a * h, lo[1] + b * h, lo[2] + c2 * h) : c; }
   const P = [], I = [], at = new Int32Array(nx * ny * nz).fill(-1), E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];

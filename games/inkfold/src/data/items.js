@@ -35,6 +35,15 @@ export const POWERS = {
   ember: { u: 1, n: ['불타는 쪽수', 'Burning Pages'], d: ['회피한 길에 불길이 3초 동안 남아 적을 태웁니다.', 'Your dodge leaves a trail of fire for 3 s.'] },
   pull: { u: 1, n: ['끌어당기는 혀', 'The Long Tongue'], d: ['마지막 콤보 공격이 둘레의 적을 끌어모읍니다.', 'The last blow of a combo drags everyone near towards you.'] },
   crown: { u: 1, n: ['왕을 꺾은 자', 'Kingbreaker'], d: ['정예와 우두머리, 수호자에게 주는 피해가 40% 늘고, 쓰러뜨리면 필살 게이지가 가득 찹니다.', 'Deal 40% more to elites, chiefs and guardians. Felling one fills your finisher.'] },
+  tusk: { u: 1, n: ['들이받기', 'Ramming Run'], d: ['1초 넘게 달리다가 때리면 첫 공격이 80% 세지고 적을 날려 버립니다. 벽이나 나무에 부딪힌 적은 기절합니다.', 'Run for a second and your first blow is 80% stronger and sends foes flying. Whoever hits a wall or a tree is stunned.'] },
+  shade: { u: 1, n: ['그림자 사슴', 'Shadow Stag'], d: ['회피하면 그림자 사슴이 적에게 달려듭니다(공격력 160%, 4초마다).', 'A dodge sends a shadow stag at your foes (160% attack, every 4 s).'] },
+  bark: { u: 1, n: ['숲의 껍질', 'Bark of the Grove'], d: ['체력이 35% 아래로 떨어지면 나무껍질이 몸을 감싸 5초 동안 체력 30%를 되돌리고 피해를 30% 막습니다(40초마다).', 'Below 35% health bark closes round you: 30% health back over 5 s and 30% less damage (every 40 s).'] },
+  tide: { u: 1, n: ['밀물', 'High Tide'], d: ['내려찍으면 파도가 퍼져 나가 적을 밀어냅니다(공격력 90%).', 'A slam sends out a wave that pushes foes away (90% attack).'] },
+  silk: { u: 1, n: ['거미줄 묶기', 'Binding Silk'], d: ['마지막 콤보 공격이 적을 거미줄로 2초 동안 묶습니다. 커다란 보스는 느려집니다(적마다 5초).', 'The last blow of a combo binds foes in silk for 2 s. Great bosses are only slowed (every 5 s per foe).'] },
+  pack: { u: 1, n: ['눈늑대 부름', 'Call of the Pack'], d: ['기술을 쓰면 눈늑대 둘이 달려 나가 적을 뭅니다(각 공격력 110%).', 'A skill sends two snow wolves at your foes (110% attack each).'] },
+  sky: { u: 1, n: ['번개 발판', 'Step of Lightning'], d: ['공중에서 한 번 더 뛰고, 그 발밑에 번개가 떨어집니다(공격력 150%).', 'Jump once more in the air: lightning strikes below your feet (150% attack).'] },
+  molt: { u: 1, n: ['허물벗기', 'Shed Skin'], d: ['쓰러질 피해를 입으면 허물만 남기고 체력 40%로 버팁니다(하루에 한 번).', 'A blow that would fell you only takes your old skin: you stand with 40% health (once a day).'] },
+  rain: { u: 1, n: ['화살비 호령', 'Order of Arrows'], d: ['여덟 번 맞힐 때마다 적 위로 화살비가 쏟아집니다(공격력 40%씩 여덟 발).', 'Every eighth hit calls down a rain of arrows (eight of 40% attack).'] },
 };
 const RN = [['낡은', 'Worn'], ['반듯한', 'Neat'], ['공들인', 'Fine-press'], ['장인의', "Master's"], ['전설의', 'Legendary']];
 export const itemName = (it) => { if (it.q) { const q = UNIQ[it.q], e = it.p ? ` +${it.p}` : ''; return [q.n[0] + e, q.n[1] + e]; } const b = BASES[it.b], r = RN[it.r], e = it.p ? ` +${it.p}` : ''; const g = it.g ? POWERS[it.g].n : null; return g ? [`${g[0]}의 ${b.n[0]}${e}`, `${b.n[1]} of ${g[1]}${e}`] : [`${r[0]} ${b.n[0]}${e}`, `${r[1]} ${b.n[1]}${e}`]; };
@@ -69,8 +78,18 @@ export const UNIQ = {
   ember: { by: 'emberBloom', b: each(4), tint: 0xffa050, n: ['불타는 입의 가시', 'Thorn of the Burning Maw'], a: ['atk', 'critDmg', 'leech'] },
   pull: { by: 'frogKing', b: 'rule', ic: 'grab', c: '#3f8a5a', n: ['천 년 두꺼비의 혀', "The Thousand-Year Toad's Tongue"], a: ['atk', 'hp', 'gold'] },
   crown: { by: 'king', b: 'stamp', ic: 'crown', c: '#d79a1a', n: ['먹빛 왕의 왕관', "The Ink King's Crown"], a: ['slam', 'crit', 'ultRe'] },
+  // What the beasts in the stone statues leave. or: a chief that may have it too.
+  tusk: { by: 'irontusk', b: each(2), tint: 0xe2d2b0, n: ['쇠엄니의 부러진 엄니', "Irontusk's Broken Tusk"], a: ['atk', 'slam', 'giant'] },
+  shade: { by: 'inkstag', b: 'hour', ic: 'antler', c: '#4a3f78', n: ['먹뿔 사슴의 뿔', 'Antler of the Ink Stag'], a: ['spd', 'crit', 'cdr'] },
+  bark: { by: 'warden', or: 'bear', b: 'coat3', ic: 'coat', c: '#5f6b34', n: ['숲지기의 나무껍질 갑옷', "The Warden's Bark Mail"], a: ['hp', 'tough', 'def'] },
+  tide: { by: 'titan', b: 'stamp', ic: 'drop', c: '#2f7f8a', n: ['갯바위 게의 진주', 'Pearl of the Tide Crab'], a: ['slam', 'hp', 'gold'] },
+  silk: { by: 'widow', or: 'spider', b: each(3), tint: 0xf0e4ee, n: ['과부 거미의 명주실', "The Widow's Silk"], a: ['critDmg', 'crit', 'leech'] },
+  pack: { by: 'whitewolf', b: 'clip', ic: 'fang', c: '#5f8fb0', n: ['흰 늑대의 이빨', "The White Wolf's Fang"], a: ['cdr', 'atk', 'ultRe'] },
+  sky: { by: 'storm', b: 'wing', ic: 'bolt', c: '#3f6f9a', n: ['폭풍 송골매의 깃', "The Storm Falcon's Plume"], a: ['spd', 'slam', 'critDmg'] },
+  molt: { by: 'serpentFire', b: 'coat5', ic: 'coat', c: '#a8442a', n: ['불 구렁이의 허물', 'Skin of the Fire Serpent'], a: ['def', 'hp', 'spd'] },
+  rain: { by: 'general', b: each(4), tint: 0xd09a70, n: ['녹슨 장군의 호령', "The Rusted General's Command"], a: ['atk', 'giant', 'cdr'] },
 };
-export const uniqOf = (by) => Object.keys(UNIQ).find((k) => UNIQ[k].by === by);
+export const uniqOf = (by) => Object.keys(UNIQ).find((k) => UNIQ[k].by === by || UNIQ[k].or === by);
 // cls: weapon classes that may be asked for, the first one counts.
 export function rollUniq(id, l, cls = ['sword']) {
   const U = UNIQ[id], b = typeof U.b === 'string' ? U.b : U.b[cls[0]] || U.b.sword; return { u: (uid++).toString(36), b, r: 5, l, p: 0, a: U.a.map((s) => [s, +((STATS[s].b + STATS[s].g * l) * (1.15 + Math.random() * 0.2)).toFixed(1)]), g: id, q: id, lock: true };
