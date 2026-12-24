@@ -62,5 +62,5 @@ const sort = (c) => () => {
 
 export default {
   shot_g: sort('g'), shot_n: sort('n'), shot_m: sort('m'), shot_d: sort('d'),
-  bedroll: make(1, bedroll), tent_b: make(2, (k) => tent(k, 0xcdbd96, 0x9a8256, 4)), tent_c: make(3, (k) => tent(k, 0x8a9a6c, 0x66734c, 9)), bookmark: make(4, ribbon), box: make(5, crate),
+  bedroll: make(1, bedroll), tent_b: make(2, (k) => tent(k, 0xcdbd96, 0x9a8256, 4)), tent_c: make(3, (k) => tent(k, 0x8a9a6c, 0x66734c, 9)), tent: make(6, (k) => tent(k, 0xa88f72, 0x6f5742, 7)), bookmark: make(4, ribbon), box: make(5, crate),
 };

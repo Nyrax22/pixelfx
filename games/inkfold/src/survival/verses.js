@@ -29,7 +29,7 @@ export const VERSES = {
   popup: V(1, 'quake', ['튀어나오는 그림', 'Pop-up Picture'], ['내려찍은 자리가 한 번 더 크게 터집니다.', 'Where you slam down, a second blast goes off.'], { max: 1, f: (s) => { s.pow.boom = 1; } }),
   crease: V(1, 'jump', ['깊은 발자국', 'Deep Footprint'], ['뛰었다 내려설 때마다 주위에 공격력의 70% 피해', 'Every landing from a jump deals 70% of attack around you'], { f: (s, n) => { s.crease = 0.7 * n; } }),
   shade: V(1, 'cloak', ['줄 사이의 그림자', 'Shadow Between the Lines'], ['나를 못 본 적을 치는 기습이 60% 더 아픕니다.', 'Ambushes on foes that have not noticed you hurt 60% more.'], { f: (s, n) => { s.ambush = (s.ambush || 0) + 0.6 * n; } }),
-  doll: V(1, 'burst', ['폭죽 인형', 'Firecracker Doll'], ['회피한 자리에 종이 인형이 남아 잠시 뒤 크게 터집니다.', 'Every dodge leaves a paper doll behind that soon blows up.'], { max: 4, f: (s, n) => { s.doll = 1.3 + 0.7 * (Math.min(4, n) - 1); } }),
+  doll: V(1, 'burst', ['폭죽 인형', 'Firecracker Doll'], ['회피한 자리에 짚 인형이 남아 잠시 뒤 크게 터집니다.', 'Every dodge leaves a straw doll behind that soon blows up.'], { max: 4, f: (s, n) => { s.doll = 1.3 + 0.7 * (Math.min(4, n) - 1); } }),
   twice: V(1, 'bag', ['두 번 적은 목록', 'A List Written Twice'], ['재료를 20% 확률로 두 배로 얻습니다.', '20% chance to gather double.'], { max: 4, f: (s, n) => { s.twice = 1 - 0.8 ** Math.min(4, n); } }),
   mason: V(1, 'anvil', ['벽돌공의 메모', "Mason's Note"], ['세운 시설이 두 배 튼튼하고, 쇠뇌탑이 35% 강해집니다.', 'What you build is twice as tough, and posts hit 35% harder.'], { f: (s, n) => { s.mason = (s.mason || 0) + n; } }),
   stop: V(1, 'check', ['마침표', 'Full Stop'], ['적을 쓰러뜨리면 체력을 3% 되찾습니다.', 'Every kill restores 3% health.'], { max: 4, f: (s, n) => { s.mend = 0.03 * Math.min(4, n); } }),

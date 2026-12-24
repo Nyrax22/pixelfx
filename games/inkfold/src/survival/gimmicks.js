@@ -11,7 +11,7 @@ const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), hyp = M
 const LAD = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]; // a row of successes climbs a pentatonic scale
 export const ting = (g, i, v = 0.9) => g.audio?.sfx('ting', v, 0, 2 ** (LAD[Math.min(9, i)] / 12));
 export const shout = (g, txt, o, dy = 1.8, color = 0xfff0a0, size = 24) => g.over.pop(t(txt), o.x, (o.dy ?? o.y) + dy, o.z, { color, size, split: false, life: 1.3, big: 0.6, dx: 0 });
-const PARTY = [0xffd23a, 0xf0584a, 0x4aa8f0, 0x6cc05a, 0xfff6dc, 0xa06af0];
+const PARTY = [0xe6c06a, 0xc4664f, 0x6a97bd, 0x8aa85e, 0xf6ead0, 0x9c88b8];
 export const confetti = (g, x, y, z, n = 22, cols = PARTY, k = 1) => g.parts.burst(n, { x, y, z, life: 1.2, grav: 8, drag: 1.4 }, (q, i) => { const a = R() * TAU, v = (2 + R() * 5) * k; q.vx = Math.cos(a) * v; q.vz = Math.sin(a) * v; q.vy = (4 + R() * 5) * k; q.f = i & 1 ? F.scrap : F.scrapT; q.vr = (R() - 0.5) * 16; q.color = cols[i % cols.length]; q.size = 0.2 + R() * 0.22; q.floor = y - 2; });
 // An arrow or an orb of the player's side passing within r of a point.
 export const shotAt = (g, x, y, z, r, up = 2.6) => g.combat.shots.find((s) => !s.gone && s.team === 'hero' && hyp(s.x - x, s.z - z) < r + s.r && Math.abs(s.y - y) < up);
@@ -92,7 +92,7 @@ class Bees extends Toy {
 }
 
 /* ---------- a present under a balloon: jump at it, or shoot it down ---------- */
-const AIR = [0xffd23a, 0x4aa8f0, 0x6cc05a, 0xf0584a, 0xa06af0];
+const AIR = [0xe4c993, 0x9ab6cf, 0xa5c284, 0xcf917f, 0xb6a8d0]; // the cloths of tools/made/toys.mjs, a little lighter
 class Gift extends Toy {
   constructor(g, o) { super(g, o); this.y = Math.max(this.y, -0.55); this.ba = this.add('balloon_' + o.k); this.bx = this.add('present_' + o.k, { s: 0.92 }); this.hb = 2.6; this.v = 0; this.q = 0; g.sfx('chimes', this); }
   pop_() { const g = this.g, y = this.y + this.hb + 2.6; if (this.fell) return; this.fell = true; g.unmesh(this.ba); this.parts.shift(); this.v = 1.5; g.sfx('burst', this); g.haptic?.(14); g.stop(0.04); confetti(g, this.x, y, this.z, 20, [AIR[this.k], 0xfffaf0]); g.parts.add({ x: this.x, y, z: this.z, life: 0.25, size: 0.8, size1: 3, f: F.ring, color: AIR[this.k], add: 1 }); g.track('gift'); }
@@ -113,7 +113,7 @@ class Gift extends Toy {
   draw(dt, sc) { if (this.gone) return; const g = this.g, w = Math.sin(this.t * 1.7) * 0.1; this.bx.off[1] = this.hb; if (!this.fell) { this.ba.off[1] = this.hb + 2.62; this.ba.off[0] = w * 1.6; } this.place(); this.bx.rotation.z = this.fell ? 0 : w * 0.8; if (this.wait > 0) { const q = Math.sin(this.t * 50) * 0.06; this.bx.rotation.z = q; } this.shade(0.7, 0.4); if (!this.fell) { const p = 1.15 + Math.sin(this.t * 4) * 0.08; g.decals.put(D.ring, this.x, this.y, this.z, 0, p, p, 0, AIR[this.k], 0.85); void sc; } }
 }
 
-/* ---------- balls of paper and snow: push them, they grow; hit them, they fly ---------- */
+/* ---------- balls of straw and snow: push them, they grow; hit them, they fly ---------- */
 const QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), AX = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 // Turns q the way something round of radius r turns when it rolls by (dx, dz).
 const rollBy = (q, dx, dz, r) => { const l = hyp(dx, dz); if (l < 1e-5) return; AX.set(dz / l, 0, -dx / l); q.premultiply(QA.setFromAxisAngle(AX, l / r)); };
@@ -128,7 +128,7 @@ class Ball extends Toy {
     super.update(dt); const g = this.g, a = this.a, L = g.level; if (!L.map.loaded(a.x, a.z)) return; if (!this.moved) this.tip('ball', 6.5); this.go = Math.max(0, this.go - dt);
     for (const p of g.friends()) { const dx = a.x - p.x, dz = a.z - p.z, d = hyp(dx, dz) || 0.01; if (d > this.R + p.r + 0.16 || Math.abs(p.gy + p.air - a.gy) > 1.1) continue; const v = (p.vx * dx + p.vz * dz) / d, w = (this.vx * dx + this.vz * dz) / d; if (v > 1 && w < v * 1.05) { this.vx += (dx / d) * (v * 1.05 - w); this.vz += (dz / d) * (v * 1.05 - w); } }
     let sp = hyp(this.vx, this.vz); if (sp < 0.12) { this.vx = this.vz = 0; sp = 0; } const k = Math.exp(-(this.go > 0 ? 0.32 : 1.7) * dt); this.vx *= k; this.vz *= k; if (!sp && a.air <= 0) { this.merge(); return; }
-    a.vx = this.vx; a.vz = this.vz; const ox = a.x, oz = a.z; a.physics(dt); const mx = a.x - ox, mz = a.z - oz, m = hyp(mx, mz); this.x = a.x; this.z = a.z; this.y = a.gy + a.air; rollBy(this.q, mx, mz, this.R); if (a.wet) { g.sfx('splash', this); g.toast(this.snow ? ['눈덩이가 물에 녹았습니다.', 'The snowball melted in the water.'] : ['종이 공이 물에 풀렸습니다.', 'The paper ball came apart in the water.'], 'drop'); this.spent(); this.remove(); return; }
+    a.vx = this.vx; a.vz = this.vz; const ox = a.x, oz = a.z; a.physics(dt); const mx = a.x - ox, mz = a.z - oz, m = hyp(mx, mz); this.x = a.x; this.z = a.z; this.y = a.gy + a.air; rollBy(this.q, mx, mz, this.R); if (a.wet) { g.sfx('splash', this); g.toast(this.snow ? ['눈덩이가 물에 녹았습니다.', 'The snowball melted in the water.'] : ['짚 공이 물에 풀렸습니다.', 'The straw ball came apart in the water.'], 'drop'); this.spent(); this.remove(); return; }
     if (a.hitWall && a.hitN) { const [nx, nz] = a.hitN, d = this.vx * nx + this.vz * nz; if (d < 0) { const e = this.go > 0 ? 1.55 : 1; this.vx -= e * d * nx; this.vz -= e * d * nz; if (d < -3) { g.sfx('bowl', this, 0.6); g.combat.dust(this.x, this.y, this.z, 4); } } }
     if (m > 0.001) { this.rolled += m; if (this.rolled > 3 && !this.moved) { this.moved = true; this.spent(); this.ck = L.chunkAt(this.x, this.z)?.key ?? this.ck; } if (this.R < 1.5) this.R = Math.min(1.5, this.R + m * (this.go > 0 ? 0.02 : 0.05)); a.r = this.rad = this.R; if ((this.foot = (this.foot || 0) - m) < 0) { this.foot = 1.7; g.sfx('roll', this, 0.5); g.combat.dust(this.x - mx, this.y, this.z - mz, 1, 0.8, this.snow ? 0xffffff : 0xe9dcc0); } }
     Object.assign(this.c, { x: this.x, z: this.z, r: this.R, y: this.y, h: Math.max(1.2, this.R * 1.9) });
@@ -145,9 +145,9 @@ class Pal extends Toy {
   use() { const g = this.g; g.sfx('yip', this); g.sfx('heart', this, 0.6); this.sq = 0.3; g.parts.burst(8, { x: this.x, y: this.dy + 2.6, z: this.z, life: 1, size: 0.45, size1: 0.1, f: F.heart, color: 0xff8ab0, add: 0.5 }, (q) => { q.vx = (R() - 0.5) * 3; q.vz = (R() - 0.5) * 2; q.vy = 1.5 + R() * 2; }); if (this.pat === g.isle.sv.day) return; this.pat = g.isle.sv.day; g.heal(g.hero, g.stats(g.hero.id).hp * 0.15); }
   update(dt) {
     super.update(dt); const g = this.g; this.sq = damp(this.sq, 0, 6, dt); if ((this.cd -= dt) > 0) return; let b = null, bd = 13; for (const e of g.enemies) { if (e.dead || e.untouchable || e.asleep || !(e.aggro || e.raid)) continue; const d = hyp(e.x - this.x, e.z - this.z); if (d < bd) { this.c.off = true; if (g.level.los(this.x, this.z, e.x, e.z, this.y + 1.2)) { bd = d; b = e; } this.c.off = false; } } if (!b) { this.cd = 0.3; return; } this.cd = 1.05; this.yaw = Math.atan2(b.x - this.x, b.z - this.z); this.sq = 0.28; if (bd < 2.6) { g.sfx('bowl', this, 0.7); g.combat.hit(g.hero, b, { m: 0.9, kb: 8, heavy: 1, kx: b.x - this.x, kz: b.z - this.z, multi: 1, sub: 1 }); return; } g.sfx('throw', this, 0.7); const y = this.y + 1.9, T = Math.max(0.05, (bd - 1) / 20);
-    g.combat.shoot(g.hero, { x: this.x + Math.sin(this.yaw) * 1, z: this.z + Math.cos(this.yaw) * 1, y, yaw: this.yaw, speed: 20, life: 0.85, r: 0.5, m: 0.75, kb: 5, multi: 1, sub: 1, model: this.snow ? 'snow_ball' : 'paper_ball', scale: 0.3, spin: 9, color: 0xffffff, status: this.snow ? { slow: 1.6 } : undefined, vy: (b.y + b.h * 0.5 - y) / T, grav: 0.001, tr: { f: F.puff, size: 0.24, life: 0.25, every: 0.03, a: 0.6, add: 0, color: this.snow ? 0xf0fbff : 0xf6ead0 } });
+    g.combat.shoot(g.hero, { x: this.x + Math.sin(this.yaw) * 1, z: this.z + Math.cos(this.yaw) * 1, y, yaw: this.yaw, speed: 20, life: 0.85, r: 0.5, m: 0.75, kb: 5, multi: 1, sub: 1, model: this.snow ? 'snow_ball' : 'paper_ball', scale: 0.3, spin: 9, color: 0xffffff, status: this.snow ? { slow: 1.6 } : undefined, vy: (b.y + b.h * 0.5 - y) / T, grav: 0.001, tr: { f: F.puff, size: 0.24, life: 0.25, every: 0.03, a: 0.6, add: 0, color: this.snow ? 0xf0fbff : 0xe6cf95 } });
   }
-  melt() { const g = this.g; if (this.gone) return; g.sfx(this.snow ? 'ice' : 'unfold', this); confetti(g, this.x, this.y + 1.6, this.z, 30, this.snow ? [0xffffff, 0xd9eef8] : [0xfdf4dd, 0xe9dab8]); g.isle.pop(this.snow ? 'crystal' : 'paper', this.snow ? 2 : ri(6, 10), this.x, this.y, this.z); this.remove(); }
+  melt() { const g = this.g; if (this.gone) return; g.sfx(this.snow ? 'ice' : 'unfold', this); confetti(g, this.x, this.y + 1.6, this.z, 30, this.snow ? [0xffffff, 0xd9eef8] : [0xe3c57c, 0xc9a55c]); g.isle.pop(this.snow ? 'crystal' : 'fiber', this.snow ? 2 : ri(6, 10), this.x, this.y, this.z); this.remove(); }
   draw() { this.place(); const m = this.m, q = this.sq, k = 1 + Math.sin(this.t * 2.2) * 0.015; m.rotation.y = this.yaw = this.yaw * (1 - 0) ; m.scale.set(1 + q * 0.5, (1 - q) * k, 1 + q * 0.5); this.shade(1.1); }
 }
 

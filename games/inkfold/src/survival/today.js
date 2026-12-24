@@ -1,4 +1,5 @@
 // What kind of day it is: the weather, which always gives something to do, and three small notes that fit into one day.
+import { bowMesh } from '../gfx/bow.js';
 import { Isle } from './isle.js';
 import { CU } from './mesh.js';
 import { D, F } from '../gfx/fx.js';
@@ -44,7 +45,7 @@ export const NOTES = {
   lift: N(2, 'wing', 'lift', [1, 1], ['바람 기둥 타고 솟아오르기', 'Ride a column of rising wind'], { want: 'lift' }),
   giant: N(2, 'burst', 'giant', [1, 1], ['거인 열매 먹기', 'Eat a giant berry'], { want: 'growberry' }),
   wish: N(2, 'star', 'wish', [2, 2], ['별똥별에 소원 {n}번 빌기', 'Make {n} wishes on falling stars'], { ok: (I) => I.sky_ === 'star' }),
-  sprite: N(2, 'eye', 'sprite', [1, 1], ['숨은 종이 요정 찾기', 'Find a hidden paper sprite'], { from: 2 }),
+  sprite: N(2, 'eye', 'sprite', [1, 1], ['숨은 쪽요정 찾기', 'Find a hidden sprite'], { from: 2 }),
   bow: N(2, 'bows', 'bow', [1, 1], ['무지개 끝에 가 보기', 'Reach the end of the rainbow'], { ok: (I) => I.sky_ === 'bow' && I.sv.bow }),
 };
 const NEAR = ['1,0', '0,-1', '-1,0', '0,1', '1,-1', '-1,-1', '1,1', '-1,1']; // where the wanted things go, in pieces of land around the hero
@@ -98,13 +99,14 @@ Object.assign(Isle.prototype, {
 });
 
 class Rainbow extends Toy {
-  constructor(g, o) { super(g, o); this.arch = this.add('rainbow', { s: 1 }); this.pot = this.add('gold_pot', { s: 1 }); this.useR = 2.4; this.verb = ['항아리 열기', 'Open the pot']; this.rise = 0; this.lum = [1, 0.8, 0.4, 7]; }
+  constructor(g, o) { super(g, o); this.arch = bowMesh(); g.e.scene.add(this.arch); this.pot = this.add('gold_pot', { s: 1 }); this.useR = 2.4; this.verb = ['항아리 열기', 'Open the pot']; this.rise = 0; this.lum = [1, 0.8, 0.4, 7]; }
   canUse() { return !this.done && super.canUse(); }
   use() {
     const g = this.g, I = g.isle, sv = I.sv, { x, y, z } = this; this.done = 1; if (sv.bow) sv.bow.got = 1; if (I.pin && hyp(I.pin.x - this.x, I.pin.z - this.z) < 4) I.pin = null; g.sfx('chest', this); g.sfx('rare', this); g.haptic?.(30); const n = 70 + 28 * sv.day; g.run_((function* (o) { for (let i = 0; i < 5; i++) { g.coins(x, y + 1.2, z, Math.round(n / 5)); g.sfx('coin', o, 0.7); yield 0.18; } })(this)); g.drop(x + 0.5, z + 1, { gem: 4, from: this }); confetti(g, x, y + 1.4, z, 40); shout(g, ['금화 항아리!', 'POT OF GOLD!'], { x, dy: y, z }, 3, 0xffd23a, 32); g.track('bow'); g.save?.();
     for (let i = 0; i < 2; i++) { const a = R() * TAU, X = x + Math.cos(a) * 3.4, Z = z + 1 + Math.sin(a) * 2.2; if (I.level.dryAt(X, Z, 0.5)) I.hatch?.('rainbow', X, I.level.height(X, Z), Z); }
   }
-  update(dt) { super.update(dt); const g = this.g; if (this.rise < 1 && this.near(22)) { if (!this.rise) g.sfx('popbook', this); this.rise = Math.min(1, this.rise + dt / 0.9); } if (!this.done && R() < dt * 7) g.parts.add({ x: this.x + (R() - 0.5) * 1.2, y: this.y + 0.9 + R() * 0.6, z: this.z + (R() - 0.5) * 0.6, vy: 0.9, life: 0.9, size: 0.5, size1: 0.05, f: F.spark6, color: 0xffe07a, add: 1, vr: 3 }); }
-  draw() { this.place(); const u = this.rise, k = u < 1 ? 1 - Math.cos(u * 4.6) * Math.exp(-u * 4) : 1; this.arch.scale.set(1, Math.max(0.01, k), 1); this.arch.position.set(this.x - 3.9, this.y, this.z - 0.9); this.pot.position.set(this.x, this.y, this.z); this.pot.scale.setScalar(this.done ? 0.9 : 1 + 0.02 * Math.sin(this.t * 3)); const g = this.g; g.decals.put(D.shadow, this.x, this.y, this.z, 0, 1, 0.8, 0, 0x1c1230, 0.4); if (!this.done) g.decals.put(D.glow, this.x, this.y, this.z, 0, 2, 1.7, 0, 0xffe07a, 0.8); }
+  remove() { super.remove(); this.g.e.scene.remove(this.arch); this.arch.material.dispose(); }
+  update(dt) { super.update(dt); const g = this.g; if (this.rise < 1 && this.near(22)) { if (!this.rise) g.sfx('popbook', this); this.rise = Math.min(1, this.rise + dt / 1.8); } if (!this.done && R() < dt * 7) g.parts.add({ x: this.x + (R() - 0.5) * 1.2, y: this.y + 0.9 + R() * 0.6, z: this.z + (R() - 0.5) * 0.6, vy: 0.9, life: 0.9, size: 0.5, size1: 0.05, f: F.spark6, color: 0xffe07a, add: 1, vr: 3 }); }
+  draw() { this.place(); const u = this.arch.material.uniforms; u.uRise.value = this.rise; u.uA.value = 0.92 + 0.08 * Math.sin(this.t * 0.9); this.arch.position.set(this.x - 4.1, this.y, this.z - 0.7); this.pot.position.set(this.x, this.y, this.z); this.pot.scale.setScalar(this.done ? 0.9 : 1 + 0.02 * Math.sin(this.t * 3)); const g = this.g; g.decals.put(D.shadow, this.x, this.y, this.z, 0, 1, 0.8, 0, 0x1c1230, 0.4); if (!this.done) g.decals.put(D.glow, this.x, this.y, this.z, 0, 2, 1.7, 0, 0xffe07a, 0.8); }
 }
 addKinds({ rainbow: Rainbow });

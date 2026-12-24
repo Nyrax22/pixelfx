@@ -14,17 +14,21 @@ export const lazy = new Map(); // models made at run time, when somebody asks fo
 export const has = (name) => !!lib.head.meshes[name] || lazy.has(name);
 export const meta = (name) => { let m = lib.head.meshes[name]; if (!m && lazy.has(name)) { geometry(name); m = lib.head.meshes[name]; } if (!m) throw new Error('no model ' + name); return m; };
 
+// The arrays come as differences, byte by byte (tools/pack.mjs): put them back together.
+const un8 = (b, o, n, k) => { const s = new Uint8Array(b, o, n * k), a = new Uint8Array(n * k); for (let c = 0; c < k; c++) for (let i = 0, j = c, r = c * n, q = 0; i < n; i++, j += k) a[j] = q = (q + s[r + i]) & 255; return a; };
+const un16 = (b, o, n) => { const s = new Uint8Array(b, o, n * 6), a = new Uint16Array(n * 3); for (let c = 0; c < 3; c++) for (let i = 0, j = c, lo = c * 2 * n, q = 0; i < n; i++, j += 3) { const d = s[lo + i] | (s[lo + n + i] << 8); a[j] = q += d & 1 ? -((d + 1) >> 1) : d >> 1; } return a; };
+const unTri = (b, o, n) => { const s = new Uint8Array(b, o, n * 2), a = new Uint16Array(n); let hi = 0; for (let i = 0; i < n; i++) { const v = (hi - (s[i] | (s[n + i] << 8))) & 65535; if (v === hi) hi++; a[i] = v; } return a; };
 export function geometry(name) {
   let g = lib.geo.get(name); if (g) return g; if (lazy.has(name)) { g = lazy.get(name)(); lib.geo.set(name, g); const q = g.boundingBox; lib.head.meshes[name] = { min: q.min.toArray(), max: q.max.toArray(), proc: 1 }; return g; }
   const m = meta(name), b = lib.buf, o = lib.base; g = new THREE.BufferGeometry();
-  const q = new Uint16Array(b, o + m.p, m.v * 3), pos = new Float32Array(m.v * 3), k = m.s / 65535;
+  const z = lib.head.z, q = z ? un16(b, o + m.p, m.v) : new Uint16Array(b, o + m.p, m.v * 3), pos = new Float32Array(m.v * 3), k = m.s / (z ? 16383 : 65535);
   for (let i = 0; i < pos.length; i += 3) { pos[i] = q[i] * k + m.min[0]; pos[i + 1] = q[i + 1] * k + m.min[1]; pos[i + 2] = q[i + 2] * k + m.min[2]; }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, o + m.n, m.v * 3), 3, true));
+  g.setAttribute('normal', new THREE.BufferAttribute(z ? new Int8Array(un8(b, o + m.n, m.v, 3).buffer) : new Int8Array(b, o + m.n, m.v * 3), 3, true));
   g.setAttribute('acol', new THREE.BufferAttribute(new Uint8Array(b, o + m.c, m.v * 4), 4, true));
-  if (m.l !== undefined) { const L = new Uint8Array(b, o + m.l, m.v * 3), a = new Uint8Array(m.v * 4); for (let i = 0; i < m.v; i++) { a[i * 4] = L[i * 3 + 2]; a[i * 4 + 1] = L[i * 3]; a[i * 4 + 2] = L[i * 3 + 1]; a[i * 4 + 3] = m.d ?? 255; } g.setAttribute('aloc', new THREE.BufferAttribute(a, 4, false)); } // corner of a leaf card, surface, how hidden, strength
+  if (m.l !== undefined) { const L = z ? un8(b, o + m.l, m.v, 3) : new Uint8Array(b, o + m.l, m.v * 3), a = new Uint8Array(m.v * 4); for (let i = 0; i < m.v; i++) { a[i * 4] = L[i * 3 + 2]; a[i * 4 + 1] = L[i * 3]; a[i * 4 + 2] = L[i * 3 + 1]; a[i * 4 + 3] = m.d ?? 255; } g.setAttribute('aloc', new THREE.BufferAttribute(a, 4, false)); } // corner of a leaf card, surface, how hidden, strength
   if (m.j !== undefined) { g.setAttribute('sidx', new THREE.BufferAttribute(new Uint8Array(b, o + m.j, m.v * 4), 4, false)); g.setAttribute('swgt', new THREE.BufferAttribute(new Uint8Array(b, o + m.w, m.v * 4), 4, true)); }
-  g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + m.x, m.i), 1));
+  g.setIndex(new THREE.BufferAttribute(z ? unTri(b, o + m.x, m.i) : new Uint16Array(b, o + m.x, m.i), 1));
   g.boundingBox = new THREE.Box3(new THREE.Vector3(...m.min), new THREE.Vector3(...m.max)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
   lib.geo.set(name, g); return g;
 }
