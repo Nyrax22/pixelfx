@@ -1,8 +1,8 @@
 // The action buttons. Each one shows a picture and a word for what it would do at this very moment:
 // the big one holds the weapon, or the axe beside a tree, and becomes the slam in the air; the jump says when it would climb or glide.
 import { UI } from './ui.js';
-import { h, svg } from './dom.js';
-import { icon } from './icons.js';
+import { h } from './dom.js';
+import { sign } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { settings } from '../core/save.js';
 import { HEROES } from '../data/heroes.js';
@@ -15,7 +15,7 @@ const JUMP = { jump: ['점프', 'Jump'], up: ['오르기', 'Climb'], out: ['물 
 
 Object.assign(UI.prototype, {
   word(b, w) { const s = t(w); if (b.w_ === s) return; b.w_ = s; (b.lb ||= b.appendChild(h('span.lb'))).textContent = s; },
-  face_(b, ic, p) { const k = ic + (p || ''); if (b.f_ === k) return; b.f_ = k; b.querySelector('svg').replaceWith(svg(icon(ic))); b.classList.toggle('wpic', !!p); b.style.setProperty('--wp', p ? `url(${p})` : 'none'); },
+  face_(b, ic, p) { const k = ic + (p || ''); if (b.f_ === k) return; b.f_ = k; b.querySelector('.sg').replaceWith(sign(ic)); b.classList.toggle('wpic', !!p); b.style.setProperty('--wp', p ? `url(${p})` : 'none'); },
   // New hero, new weapon or another language: name everything again.
   actFaces(id) {
     const B = this.el.b, d = HEROES[id]; for (const k of ['s1', 's2', 'ult']) this.face_(B[k], d.skills[k].icon); for (const k of ['s1', 's2']) this.word(B[k], d.skills[k].lab); this.word(B.ult, WORDS.ult); const T = TRAITS[id].roll; this.face_(B.dodge, T.ic); this.word(B.dodge, T.lab); this.actMain();

@@ -1,7 +1,7 @@
 // Head-up display, dialogue, notices and the page-turn between maps. Menus live in menu.js.
 import { h, svg, fmt } from './dom.js';
 import { icon } from './icons.js';
-import { makeSkin } from './skin.js';
+import { emb, sign } from './emblem.js';
 import { input } from '../core/input.js';
 import { t, lang } from '../core/i18n.js';
 import { settings, saveSettings } from '../core/save.js';
@@ -18,11 +18,11 @@ import * as pic from '../gfx/portrait.js';
 
 const KEY = { attack: ['J', 'X'], jump: ['Space', 'A'], dodge: ['Shift', 'B'], s1: ['U', 'Y'], s2: ['I', 'RB'], ult: ['O', 'RT'], potion: ['H', 'LT'], use: ['E', 'A'], swap: ['Q', 'LB'], pause: ['Esc', '≡'], craft: ['G', '+'] };
 // Picture of a piece of gear. One-of-a-kind pieces have a look of their own.
-export const itPic = (it) => { const b = BASES[it.b], q = it.q && UNIQ[it.q]; if (b.k === 'w') return h('i' + (q ? '.uq' : ''), { style: `background-image:url(${pic.thing(b.m)})` + (q ? `;--uc:#${q.tint.toString(16).padStart(6, '0')}` : '') }); const s = svg(icon(q?.ic || b.ic)); s.style.color = q?.c || b.c; return s; };
+export const itPic = (it) => { const b = BASES[it.b], q = it.q && UNIQ[it.q]; if (b.k === 'w') return h('i' + (q ? '.uq' : ''), { style: `background-image:url(${pic.thing(b.m)})` + (q ? `;--uc:#${q.tint.toString(16).padStart(6, '0')}` : '') }); return emb(q ? 'u_' + it.q : it.b === 'wing' ? 'plume' : it.b); };
 const wait = (ms) => new Promise((r) => setTimeout(r, DEV && window.FAST ? 1 : ms));
 export class UI {
   constructor(g) {
-    this.g = g; g.ui = this; makeSkin(); this.root = document.getElementById('ui'); this.last = {}; this.layers = []; this.toasts = []; this.navT = 0; this.mmT = 0; this.hintQ = []; pic.setPortraitEngine(g.e); this.build();
+    this.g = g; g.ui = this; this.root = document.getElementById('ui'); this.last = {}; this.layers = []; this.toasts = []; this.navT = 0; this.mmT = 0; this.hintQ = []; pic.setPortraitEngine(g.e); this.build();
     // The finger that opened a page (or was down when one opened by itself) must not also press what now lies under it.
     this.pushT = 0; let down = 0; addEventListener('pointerdown', () => { down = performance.now(); }, true); addEventListener('click', (e) => { if (e.isTrusted && this.pushT > down) { e.stopPropagation(); e.preventDefault(); } }, true);
     this.resize(); input.hook = (k, c) => this.hook(k, c); input.onDevice = (d) => this.device(d); this.device(input.device); onFit(() => this.resize());
@@ -32,7 +32,7 @@ export class UI {
 
   /* ---- HUD ---- */
   build() {
-    const g = this.g, act = (a, cls, ic) => { const b = h('div.act.' + cls, { 'data-act': a }, svg(icon(ic))); b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } if (a === 'pause') { this.openMenu(); return; } input.press(a); }); const up = () => { b.classList.remove('on'); input.release(a); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); return b; };
+    const g = this.g, act = (a, cls, ic) => { const b = h('div.act.' + cls, { 'data-act': a }, h('i.kn'), sign(ic)); b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } if (a === 'pause') { this.openMenu(); return; } input.press(a); }); const up = () => { b.classList.remove('on'); input.release(a); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); return b; };
     const E = (this.el = {}); E.party = h('div.party'); E.hp = h('i'); E.hpl = h('i.lag'); E.hpt = h('span'); E.xp = h('i'); E.lv = h('b'); E.face = h('div.face'); E.name = h('span.nm'); E.buffs = h('div.buffs'); E.quest = h('div.quest', { onclick: () => (this.g.isle?.night ? this.openNight() : this.openMap(this.g.quests.target?.())) }); E.gold = h('span'); E.gem = h('span'); E.mm = h('canvas'); E.mm.width = E.mm.height = 160; E.dist = h('div.dist');
     E.boss = h('div.boss', E.bn = h('div.bn'), h('div.bbar', E.bl = h('i.lag'), E.bh = h('i')), h('div.brk', E.bk = h('i')), E.bb = h('div.bbr', h('i'))); E.toasts = h('div.toasts'); E.items = h('div.items'); E.combo = h('div.combo', E.cn = h('b'), h('span', 'HIT')); E.use = h('div.use', { 'data-act': 'use', onpointerdown: (e) => { e.preventDefault(); g.useNow(); } }, E.ut = h('span'));
     E.b = { attack: act('attack', 'atk', 'sword'), dodge: act('dodge', 'dg', 'dodge'), jump: act('jump', 'jmp', 'jump'), s1: act('s1', 's1', 'whirl'), s2: act('s2', 's2', 'shield'), ult: act('ult', 'ult', 'rage'), potion: act('potion', 'pot', 'potion'), pause: act('pause', 'pz', 'pause') }; E.pn = h('em'); E.b.potion.append(E.pn); for (const k of ['s1', 's2', 'ult']) { E.b[k].prepend(h('u')); E.b[k].append(h('em')); }

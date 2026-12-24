@@ -2,6 +2,7 @@
 import { UI } from './ui.js';
 import { h, svg, fmt } from './dom.js';
 import { icon } from './icons.js';
+import { sign } from './emblem.js';
 import { t, josa } from '../core/i18n.js';
 import { HEROES, ORDER } from '../data/heroes.js';
 import { RES, FOOD } from '../survival/data.js';
@@ -18,7 +19,7 @@ const party0 = UI.prototype.party;
 Object.assign(UI.prototype, {
   // The faces under the health bar. On the island each shows its work, and a flag opens the page of orders.
   party() {
-    party0.call(this); const g = this.g, N = g.isle, E = this.el; if (!N) return; for (const c of E.party.children) c.append(h('em.jb')); E.party.append(h('div.pc.flag', { onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); this.openJobs(); } }, h('u'), I('flag'), h('span.lb', t(['일 맡기기', 'Orders'])))); E.wp = h('div.pc.flag.wpb', { onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); this.openWarp(); } }, h('u'), I('warp'), h('span.lb', t(['순간이동', 'Teleport'])), h('kbd', 'P')); E.party.append(E.wp); this.last.wp = null; this.last.jobs = null; this.jobs();
+    party0.call(this); const g = this.g, N = g.isle, E = this.el; if (!N) return; for (const c of E.party.children) c.append(h('em.jb')); E.party.append(h('div.pc.flag', { onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); this.openJobs(); } }, h('u'), sign('flag'), h('span.lb', t(['일 맡기기', 'Orders'])))); E.wp = h('div.pc.flag.wpb', { onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); this.openWarp(); } }, h('u'), sign('warp'), h('span.lb', t(['순간이동', 'Teleport'])), h('kbd', 'P')); E.party.append(E.wp); this.last.wp = null; this.last.jobs = null; this.jobs();
   },
   // Badges: what each one is doing. Called when something changes and once a second.
   jobs() {
