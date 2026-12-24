@@ -1,0 +1,22 @@
+// the words of video 1
+module.exports = {
+  arrow: [['v', 'n', 22]],
+  f8: [['8F', 'n', 8]], f7: [['7F', 'n', 8]], f6: [['6F', 'n', 8]], f5: [['5F', 'n', 8]], f4: [['4F', 'n', 8]], f3: [['3F', 'n', 8]], f2: [['2F', 'n', 8]], f1: [['1F', 'n', 8]],
+  here: [['YOU ARE', 's', 17], ['HERE', 'n', 17]],
+  exit: [['THE EXIT', 's', 17], ['IS HERE', 'n', 17]],
+  how: [['HOW TO', 's', 17], ['GET OUT:', 's', 17]],
+  shoot: [['SHOOT.', 's', 22]],
+  breakin: [['BREAK IN.', 's', 17]],
+  wrong: [['WRONG', 'n', 18], ['DOOR.', 'n', 18]],
+  run: [['RUN.', 'n', 27]],
+  dog: [['GET A DOG.', 's', 16]],
+  toys: [["DON'T WAKE", 's', 16], ['THE TOYS.', 's', 16]],
+  light: [['TURN ON', 's', 18], ['THE LIGHT.', 's', 16]],
+  off: [['TURN IT', 'n', 17], ['OFF!', 'n', 19]],
+  gun: [['BRING A', 's', 17], ['BIGGER GUN.', 's', 14.5]],
+  boss: [['BEAT', 's', 17], ['THE BOSS.', 's', 17]],
+  and1: [['AND HIM.', 's', 18]], and2: [['AND HIM.', 's', 18]], and3: [['AND HIM.', 's', 18]], and4: [['AND...', 's', 16], ['THAT.', 'n', 20]],
+  easy: [['EASY,', 's', 18], ['RIGHT?', 's', 18]],
+  logo: [['FLOOR', 's', 30], ['PANIC', 'n', 31]],
+  free: [['PLAY FREE', 's', 15], ['IN YOUR BROWSER', 's', 10]],
+};

@@ -1,0 +1,54 @@
+// the sound workshop of the game at 48 kHz, plus a mixing desk: voices are laid on buses, clips from the game under them, a limiter at the end
+const fs = require('fs'), SRC = __dirname + '/../src/synth.js';
+const src = fs.readFileSync(SRC, 'utf8').replace('const SR=32000', 'const SR=48000').replace('return{SR,names,', 'return{R,rr,B,glide,path,noise,pink,brown,lp,bp,hp,env,amp,osc,add,gain,drv,peak,unit,modes,verb,bn,thump,voice,grains,seed:v=>{sd=v},SR,names,');
+const S = new Function(src + ';return synthLib()')(); const { SR, B, osc, add, gain, drv, env, amp, lp, bp, hp, noise, modes, verb, glide, thump, unit, bn, rr, R } = S;
+const mt = n => 440 * Math.pow(2, (n - 69) / 12); // midi note to Hz
+const st = (s, g = 1) => gain(unit(s), g);
+S.seed(77);
+const I = {
+  kick: st(drv(add(add(B(.34), thump(185, 47, .27, .2), 0, 1), env(bp(noise(.012), 3400, 1), .0002, .006), 0, .5), 2.4)),
+  clap: (() => { const o = B(.5); for (const [t, g] of [[0, .7], [.011, .8], [.022, 1]]) add(o, env(bp(noise(.2), 1750, 1.1), .0005, t === .022 ? .15 : .02), t, g); add(o, env(osc(.14, glide(250, 165, .06), 3), .001, .08), .02, .8); return st(verb(drv(o, 1.7), .22, .45, 1.1, 4200)) })(),
+  hat: st(env(hp(noise(.06), 7800), .0004, .034)), open: st(env(hp(noise(.3), 6900), .0006, .19)), shk: st(env(bp(noise(.09), 5600, 1.4), .012, .05)),
+  tick: st(modes(.12, [[2350, .03, .7], [3720, .02, .5], [1180, .05, .4]])), rim: st(modes(.1, [[1720, .03, 1], [2540, .02, .5], [810, .03, .4]])),
+  crash: st(hp(env(add(noise(2.2), modes(2.2, Array.from({ length: 40 }, () => [rr(2400, 11000), rr(.6, 2), rr(.1, .5)])), 0, .35), .001, 1.5), 2600)),
+  tom: st(drv(add(thump(170, 72, .3, .3), env(bp(noise(.04), 900, 1), .0005, .02), 0, .3), 1.5)),
+  hbeat: (() => { const o = B(.6); add(o, thump(72, 38, .2, .4), 0, 1); add(o, thump(62, 34, .2, .3), .19, .75); return st(drv(o, 1.6)) })(),
+};
+// a snarling bass note: two saws and a square through a filter that shuts quickly
+const bass = (n, d, o = {}) => { const f = mt(n), s = osc(d, f * 1.004, 1); add(s, osc(d, f * .996, 1, .3), 0, 1); add(s, osc(d, f, 2, .1), 0, .6); const c = o.c || 2300; lp(s, t => 240 + c * Math.exp(-t * (o.k || 13)), 1.6); env(s, .003, d * .8, d * .25); return st(hp(drv(s, 3), 42)) };
+const saws = (N, d, det = 1.006) => { const o = B(d); for (const n of N) for (const k of [1, det, 1 / det]) add(o, osc(d, mt(n) * k, 1, R()), 0, .4); return o };
+const stab = (N, d = .3, c = 3200) => { const o = saws(N, d); lp(o, t => 500 + c * Math.exp(-t * 9), 1.1); env(o, .002, d * .7); return st(verb(hp(drv(o, 1.8), 160), .22, .7, 1.2, 5200)) };
+const braam = (n, d = 1.7) => { const f = mt(n), dr = t => f * (1 + .012 * Math.exp(-t * 6) - .02 * Math.max(0, t - d * .55)), o = B(d); for (const [m, g] of [[1, 1], [1.007, .8], [.993, .8], [2, .7], [2.01, .6], [3, .45], [4.02, .3]]) add(o, osc(d, t => dr(t) * m, 1, R()), 0, g * .4); lp(o, t => 180 + 2600 * Math.min(1, t / .09) * Math.exp(-t * 1.5), 1); drv(o, 3.4); add(o, thump(110, 34, .5, .5), 0, 1.2); env(o, .006, d * .75, d * .2); return st(verb(hp(o, 38), .3, 1.6, 1.8, 3000)) };
+const boom = (d = 1.5) => { const o = B(d); add(o, env(drv(osc(d, glide(120, 27, .5)), 2), .002, d * .75), 0, 1); add(o, env(lp(noise(d), glide(5200, 160, d * .7), .6), .0008, d * .4), 0, .9); add(o, modes(d, [[164, 1.1, .5], [247, .9, .4], [391, .8, .35], [623, .6, .3], [988, .4, .2], [1571, .3, .15]]), 0, .4); return st(verb(drv(o, 1.6), .32, 1.7, 1.7, 3400)) };
+const slam = () => { const o = B(.5); add(o, thump(140, 40, .26, .5), 0, 1); add(o, env(lp(noise(.3), 2100), .0006, .1), 0, .6); add(o, modes(.45, [[213, .3, .5], [367, .24, .4], [655, .2, .3], [1130, .12, .2]]), 0, .45); return st(verb(drv(o, 1.8), .22, .8, 1.4, 3000)) };
+// air: from f0 over f1 to f2, loudest at p of its length
+const whoosh = (d, f0, f1, f2, p = .6, q = 1.3) => { const o = bp(noise(d), t => t < d * p ? f0 * Math.pow(f1 / f0, t / d / p) : f1 * Math.pow(f2 / f1, (t / d - p) / (1 - p)), q); return st(amp(o, t => { const u = t / d; return u < p ? Math.pow(u / p, 2.4) : Math.pow((1 - u) / (1 - p), 1.6) })) };
+const riser = (d, n0, n1) => { const o = B(d), g = t => mt(n0 + (n1 - n0) * Math.pow(t / d, 1.5)); add(o, osc(d, g, 1), 0, .3); add(o, osc(d, t => g(t) * 1.01, 1, .4), 0, .3); add(o, osc(d, t => g(t) * 2.005, 1, .2), 0, .2); lp(o, t => 300 + 5200 * t / d, 1); add(o, bp(noise(d), t => 500 * Math.pow(18, t / d), 1.2), 0, .8); return st(amp(o, t => Math.pow(t / d, 1.7))) };
+const pluck = (n, d = .5, c = 3400) => { const f = mt(n), o = osc(d, f, 2, .1); add(o, osc(d, f * 1.005, 1, .4), 0, .7); lp(o, t => f * 1.2 + c * Math.exp(-t * 14), 1.5); env(o, .002, d * .7); return st(verb(o, .24, .9, 1.4, 5000)) };
+const epiano = (n, d = 1.1) => { const f = mt(n), o = B(d), w = 6.2831853 / SR; for (let i = 0; i < o.length; i++) { const t = i / SR, m = Math.sin(w * f * i) * (1.3 * Math.exp(-t * 4)) + .35 * Math.sin(w * f * 14 * i) * Math.exp(-t * 22); o[i] = Math.sin(w * f * i + m) * Math.exp(-t * 2.4) } env(o, .003, d * .9); return st(o) };
+const flute = (n, d = .4) => { const f = mt(n), o = osc(d, t => f * (1 + .006 * Math.sin(t * 34) * Math.min(1, t * 5)), 3); add(o, osc(d, f * 2, 0), 0, .25); add(o, bp(noise(d), f * 2, 4), 0, .16); amp(o, t => Math.min(1, t / .03) * Math.min(1, (d - t) / .06)); return st(verb(o, .3, 1, 1.4, 4200)) };
+const box = n => { const f = mt(n); return st(verb(modes(1.6, [[f, 1.5, 1], [f * 2.01, .7, .35], [f * 3.02, .4, .3], [f * 5.4, .12, .25]], 0), .35, 1.6, 1.5, 5200)) };
+class Desk {
+  constructor(sec) { this.n = Math.ceil(sec * SR); this.b = {}; this.k = [] }
+  bus(n) { return this.b[n] || (this.b[n] = [new Float32Array(this.n), new Float32Array(this.n)]) }
+  put(bus, s, t, g = 1, pan = 0, rate = 1) { const [L, R2] = this.bus(bus), k = Math.round(t * SR), a = g * Math.cos((pan + 1) * Math.PI / 4) * 1.19, b = g * Math.sin((pan + 1) * Math.PI / 4) * 1.19, n = Math.floor((s.length - 1) / rate); for (let i = Math.max(0, -k); i < n && i + k < this.n; i++) { const p = i * rate, j = p | 0, v = s[j] + (s[j + 1] - s[j]) * (p - j); L[i + k] += v * a; R2[i + k] += v * b } }
+  // a clip of the game: from second c0 of it, laid at t0..t1, with soft ends
+  clip(bus, name, t0, t1, c0, g = 1, fi = .04, fo = .12) { const d = fs.readFileSync(__dirname + '/clip/' + name + '.wav'); let o = 12; while (d.toString('ascii', o, o + 4) !== 'data') o += 8 + d.readUInt32LE(o + 4); const len = Math.min(d.readUInt32LE(o + 4), d.length - o - 8), f = new Float32Array(d.buffer.slice(d.byteOffset + o + 8, d.byteOffset + o + 8 + (len & ~7))), [L, R2] = this.bus(bus), a = Math.round(t0 * SR), z = Math.round((t1 + fo) * SR), c = Math.round(c0 * SR); for (let i = Math.max(0, a); i < z && i < this.n; i++) { const j = i - a + c; if (j < 0 || j * 2 + 1 >= f.length) continue; const t = i / SR, k = g * Math.min(1, (t - t0) / fi) * Math.min(1, (t1 + fo - t) / fo); L[i] += f[j * 2] * k; R2[i] += f[j * 2 + 1] * k } }
+  kick(t, g = 1) { this.put('drum', I.kick, t, g); this.k.push(t) }
+  // everything on this bus makes room for the kick
+  pump(bus, depth = .5, rel = .13) { const [L, R2] = this.bus(bus), e = new Float32Array(this.n).fill(1); for (const t of this.k) { const k = Math.round(t * SR); for (let i = 0; i < rel * 5 * SR && i + k < this.n; i++) { const v = 1 - depth * Math.exp(-i / SR / rel) * Math.min(1, i / 96); if (v < e[i + k]) e[i + k] = v } } for (let i = 0; i < this.n; i++) { L[i] *= e[i]; R2[i] *= e[i] } }
+  // the louder bus a gets, the quieter bus b
+  duck(b, a, thr = .12, amt = .5) { const [A, C] = this.bus(a), [L, R2] = this.bus(b); let v = 0; for (let i = 0; i < this.n; i++) { const x = Math.max(Math.abs(A[i]), Math.abs(C[i])); v += (x - v) * (x > v ? .004 : .00012); const g = 1 - amt * Math.min(1, Math.max(0, v - thr) / .25); L[i] *= g; R2[i] *= g } }
+  fx(bus, f) { this.b[bus] = this.bus(bus).map((s, c) => f(s, c)) }
+  auto(bus, f) { const [L, R2] = this.bus(bus); for (let i = 0; i < this.n; i++) { const g = f(i / SR); L[i] *= g; R2[i] *= g } }
+  mix(levels, out, target = -14) {
+    const L = new Float32Array(this.n), R2 = new Float32Array(this.n); for (const n in this.b) { const g = levels[n] == null ? 1 : levels[n], [a, b] = this.b[n]; for (let i = 0; i < this.n; i++) { L[i] += a[i] * g; R2[i] += b[i] * g } }
+    // loudness as the platforms measure it (K-weighted, gated), then a limiter that sees peaks coming
+    const kw = x => { const y = x.slice(); const bi = (b0, b1, b2, a1, a2) => { let p = 0, q = 0, r = 0, s = 0; for (let i = 0; i < y.length; i++) { const v = y[i], w = b0 * v + b1 * p + b2 * q - a1 * r - a2 * s; q = p; p = v; s = r; r = w; y[i] = w } }; bi(1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, .73248077421585); bi(1, -2, 1, -1.99004745483398, .99007225036621); return y };
+    const loud = (l, r) => { const a = kw(l), b = kw(r), P = [], n = Math.round(.4 * SR), h = n >> 2; for (let i = 0; i + n <= a.length; i += h) { let s = 0; for (let j = i; j < i + n; j++) s += a[j] * a[j] + b[j] * b[j]; P.push(s / n) } const db = v => -.691 + 10 * Math.log10(v + 1e-12), av = q => q.reduce((x, y) => x + y, 0) / Math.max(1, q.length), g1 = P.filter(p => db(p) > -70), g2 = g1.filter(p => db(p) > db(av(g1)) - 10); return db(av(g2)) };
+    const limit = (gn, ceil = .84) => { const l = new Float32Array(this.n), r = new Float32Array(this.n), la = Math.round(.004 * SR), rel = Math.exp(-1 / (.09 * SR)); const need = new Float32Array(this.n); for (let i = 0; i < this.n; i++) { const p = Math.max(Math.abs(L[i]), Math.abs(R2[i])) * gn; need[i] = p > ceil ? ceil / p : 1 } let g = 1; const q = []; let hd = 0; for (let i = 0; i < this.n; i++) { const e = i + la; if (e < this.n) { while (q.length > hd && need[q[q.length - 1]] >= need[e]) q.pop(); q.push(e) } while (q[hd] < i) hd++; const m = q.length > hd ? need[q[hd]] : 1; g = m < g ? g + (m - g) * (4 / la) : m + (g - m) * rel; if (g > need[i]) g = need[i]; l[i] = L[i] * gn * g; r[i] = R2[i] * gn * g } return [l, r] };
+    let gn = Math.pow(10, (target - loud(L, R2)) / 20), res; for (let k = 0; k < 4; k++) { res = limit(gn); const e = target - loud(...res); if (Math.abs(e) < .1) break; gn *= Math.pow(10, e / 20) }
+    const [l, r] = res, d = Buffer.alloc(44 + this.n * 8); d.write('RIFF', 0); d.writeUInt32LE(36 + this.n * 8, 4); d.write('WAVEfmt ', 8); d.writeUInt32LE(16, 16); d.writeUInt16LE(3, 20); d.writeUInt16LE(2, 22); d.writeUInt32LE(SR, 24); d.writeUInt32LE(SR * 8, 28); d.writeUInt16LE(8, 32); d.writeUInt16LE(32, 34); d.write('data', 36); d.writeUInt32LE(this.n * 8, 40); for (let i = 0; i < this.n; i++) { d.writeFloatLE(l[i], 44 + i * 8); d.writeFloatLE(r[i], 48 + i * 8) } fs.writeFileSync(out, d); console.log(out, 'loudness', loud(l, r).toFixed(1), 'gain', (20 * Math.log10(gn)).toFixed(1), 'dB')
+  }
+}
+module.exports = { S, SR, I, bass, stab, braam, boom, slam, whoosh, riser, pluck, epiano, flute, box, saws, Desk, mt, st };

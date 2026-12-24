@@ -1,0 +1,6 @@
+clip/
+cap/
+game.html
+*.wav
+*.mp4
+__pycache__/
