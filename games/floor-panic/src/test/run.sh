@@ -1,6 +1,6 @@
 #!/bin/bash
 # run.sh [touch|ui|floors|homes|thrill|dog|today|bots|spray|hold ...]   nothing = everything. Four browsers at a time; a group takes about a minute.
-# touch: real fingers on five screens.  ui: names, sound, mouse, every button on 24 screen shapes, keyboard, Poki SDK order, context loss, what is kept between runs and what is not, no WebGL, the installable copy (icon, offline, update).  floors: what the generator makes, holes in the walls, far fires and the helicopter
+# touch: real fingers on five screens.  ui: names, sound, mouse, every button and word on 29 screen shapes, menus that a sliding finger must not press, keyboard, Poki SDK order, context loss, what is kept between runs and what is not, no WebGL, the installable copy (icon, offline, update).  floors: what the generator makes, holes in the walls, far fires and the helicopter
 # homes: the axe, every locked door in every building, what waits behind it and the way out again
 # thrill: waves, the horde on your heels, the last stand, the falling floor, the lift, the boiler, the stampede, hands through doors; gear: what is carried into the next building makes it harder, no dummy or door may keep an exit shut
 # bots: a first-time player who starts every run from the top must be able to finish every building.  spray: holding the trigger and walking on must not, and hold: neither must a good player who never lets go of the trigger. The noise calls more of them than anybody can shoot
@@ -12,7 +12,7 @@ C=$(mktemp -d); mkdir -p "$C/src"; cp ../../index.html "$C/"; cp -r ../*.js ../*
 J=(); j() { J+=("$*"); }
 for g in $G; do case $g in
  touch) for q in 844x390 390x844 390x664 667x375 1024x768; do j touch_$q touch.js $q; done;;
- ui) j lint lint.js; j perks perks.js; j shapes_a shapes.js 0 2; j shapes_b shapes.js 1 2; j meta meta.js; j shop_a shop.js 1181x647 1; j shop_b shop.js 360x660 1; j shop_c shop.js 1031x580 0; j sounds sounds.js; j sounds_w sounds.js w; j input_a input.js a; j input_b input.js b; j input_c input.js c; j keyboard keyboard.js; j sdk sdk.js; j context context.js; j pwa pwa.js; j nogl_a NOGL=1 input.js a;;
+ ui) j lint lint.js; j perks perks.js; j shapes_a shapes.js 0 2; j shapes_b shapes.js 1 2; j meta meta.js; j shop_a shop.js 1181x647 1; j shop_b shop.js 360x660 1; j shop_c shop.js 1031x580 0; j slide_a slide.js 1280x768 trader; j slide_b slide.js 390x844 trader; j slide_c slide.js 844x390 menus 0 2; j slide_d slide.js 844x390 menus 1 2; j sounds sounds.js; j sounds_w sounds.js w; j input_a input.js a; j input_b input.js b; j input_c input.js c; j keyboard keyboard.js; j sdk sdk.js; j context context.js; j pwa pwa.js; j nogl_a NOGL=1 input.js a;;
  floors) for b in 0 1 2 3 4; do j floors_$b floors.js $b; j ruins_$b ruins.js $b; done;;
  homes) for b in 0 1 2 3 4; do j homes_$b.a homes.js $b 0; j homes_$b.b homes.js $b 1; done;;
  thrill) for b in 0 1 2 3 4; do j thrill_$b thrill.js $b; done; j gear gear.js;;

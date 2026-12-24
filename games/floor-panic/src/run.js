@@ -2,7 +2,7 @@
 let BN=null,SUBS=[],subCur=null,near=null,ST=null,uiP=null,SUPD=null,pState='play',deadT=0,slowT=0,lightT=8,thunderT=0,beatT=0,alarmT=0,fireT=0,shopT=0,shopK='shop',shopTab=0,selS=0;
 function say(...l){if(P&&P.dead||onT())return;for(const s of l)if(SUBS.length<5)SUBS.push(s)}
 function banner(big,sub='',col='#e8e6df',small=0){if(onT())return;BN={t:0,big,sub,col,small};S.banner()}
-function setState(s){state=s;gp(s==='play'||s==='stairs')}
+function setState(s){if(s!==state)stAt=performance.now();state=s;gp(s==='play'||s==='stairs')}
 function setStage(i){SGI=i;SG=STG[i];TOP=SG.fl}
 const PERKS=[
  {id:'dmg',n:'HOLLOW POINTS',d:'+25% DAMAGE',ic:'k_dmg',max:4},
@@ -209,6 +209,8 @@ function doInteract(){if(!near||state!=='play'||TRN)return;const it=near;
   case 'lock':useLock(it);break;case 'axec':takeAxe(it);break;default:if(it.fn)it.fn(it)}
  near=null}
 const TABS=['WEAPONS','AMMO','SUPPLIES'];
+// a finger that slides over the trader's page turns it, like scrolling on: up or left for the next one
+function shopPg(d){const n=shopK==='dealer'?shopTab:clamp(shopTab+d,0,2);if(n!==shopTab){shopTab=n;S.click()}}
 // one box of bullets for one gun. lk: you do not have that gun yet
 const ammoI=g=>{const q=GUNS[g],o=P.own[g],pk=Math.ceil(q.max*.5);return{id:'am',g,am:g,pk:o?Math.min(pk,Math.max(1,q.max-o.r)):pk,n:q.n,p:q.ap,lk:!o,dis:!!o&&(infG(g)||o.r>=q.max)}};
 let hiG='',hiT=-9;// the gun that blinks in the shop after a tap on its bullets
@@ -223,7 +225,7 @@ function shopItems(){
   {id:'flare',n:'TORCH X2',d:'LIGHTS AND BURNS',ic:'b_torch',cnt:P.fl+' / 6',p:30,dis:P.fl>=6},
   {id:'vest',n:'VEST',d:'BITES HURT LESS',ic:'b_vest',cnt:'LV '+P.vest,p:90+P.vest*45},
   {id:'mod',n:'GUN MOD',d:'+15% DAMAGE',ic:'b_mod',cnt:'LV '+P.dmgUp,p:80+P.dmgUp*55},
-  {id:'axe',n:'FIRE AXE X2',d:'OPENS LOCKED HOMES',ic:'b_axe',cnt:P.ax+' / '+AXMAX,p:35,dis:P.ax>=AXMAX},
+  {id:'axe',n:'FIRE AXE X2',sn:'AXE X2',d:'OPENS LOCKED HOMES',sd:'BREAKS DOORS',ic:'b_axe',cnt:P.ax+' / '+AXMAX,p:35,dis:P.ax>=AXMAX},
   {id:'sil',n:'SILENCER',d:'SHOTS 35% QUIETER',ic:'b_sil',p:110,dis:P.sil>0}];
 }
 let near2={};

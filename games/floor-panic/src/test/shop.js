@@ -3,7 +3,7 @@ const { open, sleep } = require('./lib.js');
 const [, , sz = '1181x647', t = '1'] = process.argv, [w, h] = sz.split('x').map(Number), touch = t === '1';
 (async () => {
   const { p, ev, ok, end } = await open({ w, h, touch, dsf: 1 }), T = sz + (touch ? ' touch ' : ' mouse ');
-  await ev(touch => { touchUI = touch; newRun(0); ST = null; setState('play'); run.plan[6] = 'shop'; FLR.delete(6); enterFloor(6); TRN = null; BN = null; run.cash = 2000; openShop('shop'); resize() }, touch); await sleep(150);
+  await ev(touch => { touchUI = touch; newRun(0); ST = null; setState('play'); run.plan[6] = 'shop'; FLR.delete(6); enterFloor(6); TRN = null; BN = null; run.cash = 2000; openShop('shop'); resize() }, touch); await sleep(450);
   // the n-th card of the page, or a tab by its name
   const at = async f => { const q = await ev(f); if (!q) return false; const x = q[0], y = q[1]; if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await sleep(110); return true };
   const card = i => ev(i => { const L = btns.filter(b => !b.lb && b.w < UW / 1.5 && b.h > 30), b = L[i]; return b ? [(b.x + b.w / 2) * US / DPR, (b.y + b.h / 2) * US / DPR] : null }, i), press = async q => { if (!q) return false; if (touch) await p.touchscreen.tap(...q); else await p.mouse.click(...q); await sleep(110); return true };

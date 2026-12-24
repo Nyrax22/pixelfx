@@ -12,7 +12,7 @@ function padOff(){if(!stk.on)return;stk.on=0;if(stk.t>.25)stk.k=stk.l;stk.off=T}
 const PREV=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab','PageUp','PageDown','Home','End'];// the page around the game must not scroll
 addEventListener('keydown',e=>{if(PREV.includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;kp[e.code]=true;initAudio()});
 addEventListener('keyup',e=>{keys[e.code]=false});
-function releaseAll(){for(const k in keys)keys[k]=false;mouse.down=false;for(const k in ctrl)ctrl[k]=0;stk.on=tap.on=0;ptr.clear()}
+function releaseAll(){for(const k in keys)keys[k]=false;mouse.down=false;for(const k in ctrl)ctrl[k]=0;stk.on=tap.on=0;ptr.clear();HLD=null}
 addEventListener('blur',()=>{releaseAll();if(state==='play'||state==='stairs')pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(state==='play'||state==='stairs')pause()}});
 const toB=e=>({x:e.clientX*DPR/US,y:e.clientY*DPR/US});
@@ -22,14 +22,26 @@ function setTouch(v){if(touchUI===v)return;touchUI=v;useMouse=!v;resize()}
 function ctrlAt(p){if(!touchUI||state!=='play')return null;const u=DPR/US;let b=null,bd=1e9;for(const c of TC){const cx=c.x+c.w/2,cy=c.y+c.h/2,q=Math.hypot(p.x-cx,p.y-cy),o='FJQ'.includes(c.id)?Math.max(0,q-c.w/2):Math.hypot(Math.max(c.x-p.x,0,p.x-c.x-c.w),Math.max(c.y-p.y,0,p.y-c.y-c.h));if(o>('LRFJ'.includes(c.id)?16:'Q'===c.id?11:9)*u)continue;const d=o+q*.001;if(d<bd){bd=d;b=c.id}}return b}
 // a walking thumb never has to look: wherever it slides, the nearer arrow counts
 function walkAt(p,c){const l=TC.find(q=>q.id==='L'),r=TC.find(q=>q.id==='R');if(!l||!r)return c;const f=q=>Math.hypot(p.x-q.x-q.w/2,p.y-q.y-q.h/2),d=f(l)-f(r),m=5*DPR/US;return d<-m?'L':d>m?'R':c}
+// ---- menus answer when the finger is lifted, not when it lands, and not at all if it slid: whoever drags a finger over the trader's cards wants to look, not to buy ----
+// HLD: the finger or mouse button that is down in a menu (cx, cy: where it landed, b: the button there, us: the size and kind of the layout, mv: it slid away, fl: it turned a page). In play the bag and the pause sign still answer at once
+let HLD=null,stAt=0,stLs='';const SLIP=14,TURN=40,SETTLE=350,SUDN=new Set(['shop','perk','sup','dead','win']);// CSS px, CSS px, ms after such a page opened by itself: thumbs that were still firing choose nothing
+// a thumb is not a mouse: in the menus a near miss goes to the nearest button
+const hitB=(p,tch)=>{for(let i=btns.length-1;i>=0;i--)if(inR(p,btns[i]))return btns[i];if(!tch)return null;let b=null,bd=7;for(const q of btns){const d=Math.hypot(Math.max(q.x-p.x,0,p.x-q.x-q.w),Math.max(q.y-p.y,0,p.y-q.y-q.h));if(d<bd&&!q.dis){bd=d;b=q}}return b};
+const pressB=b=>{if(!b.dis){if(!b.q)S.click();b.fn()}},sameB=(a,b)=>a.lb===b.lb&&Math.abs(a.x-b.x)<=b.w/2&&Math.abs(a.y-b.y)<=b.h/2;
+// lit: under the mouse, or under a finger that would press it if it were lifted now
+const litB=r=>touchUI?!!HLD&&!HLD.mv&&!!HLD.b&&HLD.b.x===r.x&&HLD.b.y===r.y&&HLD.b.w===r.w&&HLD.b.h===r.h:inR(mouse,r);
+function holdMv(e){const h=HLD;if(!h||h.id!==e.pointerId||!h.tch)return;const x=e.clientX-h.cx,y=e.clientY-h.cy,ax=Math.abs(x),ay=Math.abs(y);if(Math.hypot(x,y)>SLIP)h.mv=1;
+ if(!h.fl&&Math.max(ax,ay)>TURN){h.fl=1;if(state==='shop'&&h.st===state)shopPg(ay>=ax?-sgn(y):-sgn(x))}}
+function holdUp(e){const h=HLD;if(!h||h.id!==e.pointerId)return;HLD=null;if(e.type!=='pointerup'||!h.b||h.mv||h.st!==state)return;
+ // the page is drawn anew all the time: press what is there now. If the first touch changed the size of everything, what was there counts
+ const b=h.us===US+(touchUI?.5:0)?hitB(h.tch?{x:h.cx*DPR/US,y:h.cy*DPR/US}:toB(e),h.tch&&state!=='pad'):h.b;if(b&&sameB(b,h.b))pressB(b)}
 cv.addEventListener('pointerdown',e=>{
  e.preventDefault();initAudio();try{cv.focus()}catch(_){}
- const p=toB(e);if(P&&P.dead&&state==='play')skipD=1;
+ const p=toB(e),us=US+(touchUI?.5:0);if(P&&P.dead&&state==='play')skipD=1;
  if(e.pointerType==='touch')setTouch(true);
  else if(e.pointerType==='mouse'){mouse.x=p.x;mouse.y=p.y;mouse.in=true;setTouch(false);useMouse=true}
- const press=b=>{if(!b.dis){if(!b.q)S.click();b.fn()}};for(let i=btns.length-1;i>=0;i--)if(inR(p,btns[i])){press(btns[i]);return}
- // a thumb is not a mouse: in the menus a near miss goes to the nearest button
- if(e.pointerType==='touch'&&state!=='play'&&state!=='pad'){let b=null,bd=7;for(const q of btns){const d=Math.hypot(Math.max(q.x-p.x,0,p.x-q.x-q.w),Math.max(q.y-p.y,0,p.y-q.y-q.h));if(d<bd&&!q.dis){bd=d;b=q}}if(b){press(b);return}}
+ if(!PLAYS.has(state)){const tch=e.pointerType!=='mouse',pad=state==='pad',b=hitB(p,tch&&!pad);if(!pad||b){if((!HLD||e.isPrimary)&&(tch||!e.button))HLD={id:e.pointerId,tch,st:state,cx:e.clientX,cy:e.clientY,us,b:SUDN.has(state)&&performance.now()-stAt<SETTLE?null:b,mv:0,fl:0};return}}
+ else for(let i=btns.length-1;i>=0;i--)if(inR(p,btns[i])){pressB(btns[i]);return}
  if(state==='pad'){padDown(p,e.pointerId);return}
  const c=ctrlAt(p);
  if(c){ptr.set(e.pointerId,c);ctrl[c]=1;vib(6);if(c==='F')padOn(p);else if(c==='J')jPress=true;else if(c==='W')swapGun(1);else if(c==='E')doInteract();else if(c==='T')throwFlare();else if(c==='M')useMed();else if(c==='Q')askReload();return}
@@ -38,11 +50,12 @@ cv.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'&&e.button===2)throwFlare();
 });
 cv.addEventListener('pointermove',e=>{const p=toB(e);if(e.pointerType==='mouse'){if(!touchUI&&mouse.sn&&Math.hypot(p.x-mouse.x,p.y-mouse.y)>.7)useMouse=true;mouse.sn=1;mouse.x=p.x;mouse.y=p.y;mouse.in=true}
+ holdMv(e);
  if(state==='pad'){if(PADS.pid===e.pointerId)padMove(p);return}
  const c=ptr.get(e.pointerId);if(c==='A'){tap.x=p.x;tap.y=p.y}
  if(c==='F'){let x=p.x-stk.ox,y=p.y-stk.oy;const l=Math.hypot(x,y);const m=56*DPR/US;if(l>m){x*=m/l;y*=m/l;stk.ox=p.x-x;stk.oy=p.y-y}stk.dx=x;stk.dy=y}
  if(c==='L'||c==='R'){const n=walkAt(p,c);if(n!==c){ctrl[c]=0;ctrl[n]=1;ptr.set(e.pointerId,n)}}});
-function pUp(e){if(PADS.pid===e.pointerId){PADS.pid=null;PADS.mv=0;save()}const c=ptr.get(e.pointerId);if(c){if(c==='F')padOff();if(c==='A')tap.on=0;else ctrl[c]=0;ptr.delete(e.pointerId)}if(e.pointerType==='mouse'&&e.button===0)mouse.down=false}
+function pUp(e){holdUp(e);if(PADS.pid===e.pointerId){PADS.pid=null;PADS.mv=0;save()}const c=ptr.get(e.pointerId);if(c){if(c==='F')padOff();if(c==='A')tap.on=0;else ctrl[c]=0;ptr.delete(e.pointerId)}if(e.pointerType==='mouse'&&e.button===0)mouse.down=false}
 addEventListener('pointerup',pUp);addEventListener('pointercancel',pUp);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')mouse.in=false});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(state==='play')swapGun(e.deltaY>0?1:-1)},{passive:false});

@@ -9,7 +9,7 @@ const GUNS={
  ar:{n:'ASSAULT RIFLE',ds:'ALL-ROUNDER',tr:['GOOD AT EVERYTHING','STEADY IN BURSTS'],nz:.034,lv:3,hr:320,dr:.036,bl:.085,bw:.11,mz:19.1,dmg:2.3,rate:8.5,mag:30,rel:1.5,spr:.04,rng:340,kb:24,pel:1,pr:0,max:210,snd:'ar',price:220,ap:28,sh:.9,fl:1},
  rifle:{n:'HUNTING RIFLE',ds:'PIERCES 3',tr:['GOES THROUGH 3','LONGEST RANGE'],nz:.15,lv:4,hr:470,dr:.24,bl:.3,bw:.05,mz:20.4,dmg:7,rate:1.7,mag:8,rel:1.5,spr:.004,rng:460,kb:90,pel:1,pr:2,max:56,snd:'rifle',price:230,ap:30,sh:2,fl:1.2,th:3,hv:2},
  flamer:{n:'FLAMER',ds:'BURNS CROWDS',tr:['SETS THEM ON FIRE','NEARLY SILENT'],nz:.002,lv:0,hr:120,bl:0,bw:0,ty:'flame',mz:17.6,dmg:.4,rate:22,mag:120,rel:2,spr:.13,rng:100,kb:5,pel:1,pr:0,max:480,snd:'flame',price:260,ap:30,sh:.15},
- lmg:{n:'MACHINE GUN',ds:'90 ROUND BELT',tr:['90 ROUND BELT','HEAVY: YOU WALK SLOWER'],nz:.032,lv:5,hr:520,dr:.042,bl:.055,bw:.14,mz:20.5,dmg:2,rate:13,mag:90,rel:3,spr:.075,rng:320,kb:20,pel:1,pr:1,max:360,snd:'lmg',price:330,ap:36,sh:1.1,slow:.74,fl:1.2},
+ lmg:{n:'MACHINE GUN',ds:'90 ROUND BELT',tr:['90 ROUND BELT','HEAVY: YOU WALK SLOW'],nz:.032,lv:5,hr:520,dr:.042,bl:.055,bw:.14,mz:20.5,dmg:2,rate:13,mag:90,rel:3,spr:.075,rng:320,kb:20,pel:1,pr:1,max:360,snd:'lmg',price:330,ap:36,sh:1.1,slow:.74,fl:1.2},
  launcher:{n:'LAUNCHER',ds:'EXPLODES',tr:['EXPLODES ON IMPACT','CLEARS A WHOLE CROWD'],nz:.34,lv:5,hr:900,dr:.5,bl:0,bw:0,ty:'gl',mz:17,dmg:16,rate:1.1,mag:4,rel:2.2,spr:.02,rng:0,kb:130,pel:1,pr:0,max:24,snd:'gl',price:360,ap:40,sh:2.5,th:3,fl:.8,hv:9},
 };
 const GO=['pistol','smg','magnum','shotgun','ar','rifle','flamer','lmg','launcher'];

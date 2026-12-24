@@ -7,6 +7,9 @@ const TY = { html: 'text/html; charset=utf-8', json: 'application/json', js: 'ap
   // unpack the zip itself: what is checked is what gets uploaded
   const site = path.join(dir, 'site'); fs.mkdirSync(site); execFileSync('unzip', ['-q', path.join(dir, 'floor-panic-netlify.zip'), '-d', site]); const F = fs.readdirSync(site).sort();
   ok('the page is at the top of the zip', F.includes('index.html') && F.length === 7 && !F.some(f => fs.statSync(path.join(site, f)).isDirectory()), F);
+  // the other zip, for Poki
+  { const d = path.join(dir, 'poki'); fs.mkdirSync(d); execFileSync('unzip', ['-q', path.join(dir, 'floor-panic-poki.zip'), '-d', d]); const L = fs.readdirSync(d), s = fs.readFileSync(path.join(d, 'index.html'), 'utf8'), net = [...s.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map(m => m[1]);
+    ok('the zip for Poki: one page with their script, nothing of the installable copy, below 8 MB', L.join() === 'index.html' && net.length === 1 && net[0].startsWith('https://game-cdn.poki.com/') && !/serviceWorker|manifest\.json/.test(s) && s.length < 8e6, [L, net, s.length]) }
   let late = 0, asked = []; const srv = http.createServer(async (q, r) => { const u = q.url.split('?')[0], f = path.join(site, u === '/' ? 'index.html' : u); asked.push(u); if (late) await sleep(late); if (!f.startsWith(site) || !fs.existsSync(f)) { r.writeHead(404); return r.end('no') } r.writeHead(200, { 'content-type': TY[f.split('.').pop()], 'cache-control': 'public, max-age=0, must-revalidate' }); fs.createReadStream(f).pipe(r) });
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const U = `http://localhost:${srv.address().port}/`;
   const b = await chromium.launch(process.env.CH ? { channel: process.env.CH } : {}), ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), p = await ctx.newPage(), errs = [], out = [];

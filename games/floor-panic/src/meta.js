@@ -10,7 +10,7 @@ const LABU=[
  {id:'axe',n:'SHARP AXE',d:l=>'CHOPS '+l*10+'% FASTER',ic:'b_axe',max:5},
  {id:'loot',n:'SCAVENGER',d:l=>'+'+l*8+'% MORE CASH',ic:'b_bag',max:5},
  {id:'fire',n:'FIRE KIT',d:l=>'+'+l+' TORCH'+(l>1?'ES':''),ic:'b_torch',max:3},
- {id:'life',n:'SECOND CHANCE',d:()=>'ONE LIFE A RUN',ic:'b_shock',max:1},
+ {id:'life',n:'SECOND CHANCE',sn:'2ND CHANCE',d:()=>'ONE LIFE A RUN',ic:'b_shock',max:1},
 ];
 const lab=k=>(SV.lab&&SV.lab[k])|0,labP=u=>u.id==='life'?200:Math.round([12,25,45,75,120][lab(u.id)]*(u.id==='fire'?1.4:1)),labCan=()=>LABU.some(u=>lab(u.id)<u.max&&(SV.sm|0)>=labP(u));
 let LABF=null,GIFTF=null;const META={back:'title'};
@@ -54,9 +54,9 @@ const dotR=(x,y)=>{const k=Math.sin(T*6)>0?1:0;if(HR>1)return lampF(x,y,k);R(x-3
 function drawLab(){
  dim(.9);const hd=PORT?44:27,bb=mH(17),ft=bb+6,g=PORT?5:4,cols=PORT?2:4,rows=8/cols,av=UH-hd-ft,cw=Math.min(116,Math.floor((UW-8)/cols)-g),ch=Math.min(100,Math.floor(av/rows)-g);
  T7('LAB',8,6,'#9af06a',0,2);smTag(UW-8,5,1);const s='UPGRADES STAY FOR GOOD';if(PORT)T7(s,8,27,'#c0c4cc');else T7(s,52,10,'#c0c4cc');
- cardGrid(LABU,cw,ch,hd+Math.max(0,Math.round((av-rows*(ch+g))/2)),(u,x,y)=>{const l=lab(u.id),mx=l>=u.max,p=mx?0:labP(u),can=!mx&&(SV.sm|0)>=p,hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch}),f=LABF&&LABF.id===u.id&&T-LABF.t<.5,ph=ch>=92?40:ch>=78?31:ch>=68?24:19;
+ cardGrid(LABU,cw,ch,hd+Math.max(0,Math.round((av-rows*(ch+g))/2)),(u,x,y)=>{const l=lab(u.id),mx=l>=u.max,p=mx?0:labP(u),can=!mx&&(SV.sm|0)>=p,hov=litB({x,y,w:cw,h:ch}),f=LABF&&LABF.id===u.id&&T-LABF.t<.5,ph=ch>=92?40:ch>=78?31:ch>=68?24:19;
   btns.push({x,y,w:cw,h:ch,fn:()=>labBuy(u),dis:false,q:1});card(x,y,cw,ch,hov,'#9af06a');tray(x+3,y+3,cw-6,ph,f?'#8ad06a':mx?'#466050':'#5a6476',f?'#3a6a2a':mx?'#22342a':'#2a2f38');picIn(u.ic,x+3,y+3,cw-6,ph,ph<26?2:3);
-  for(let i=0;i<u.max;i++){const X=Math.round(x+cw/2-u.max*4)+i*8+1;HR>1?pipF(X,y+ph+3.5,6.5,4,'#7ade50',i<l):R(X,y+ph+4,6,3,i<l?'#9af06a':'#3a3d46')}T7(u.n,x+cw/2,y+ph+9,WHT2,1);
+  for(let i=0;i<u.max;i++){const X=Math.round(x+cw/2-u.max*4)+i*8+1;HR>1?pipF(X,y+ph+3.5,6.5,4,'#7ade50',i<l):R(X,y+ph+4,6,3,i<l?'#9af06a':'#3a3d46')}T7(u.sn&&tw7(u.n)>cw-6?u.sn:u.n,x+cw/2,y+ph+9,WHT2,1);
   wrap(u.d(Math.min(u.max,l+1)),Math.floor((cw-6)/4)).slice(0,Math.max(1,Math.floor((ch-ph-34)/7))).forEach((s,i)=>text(bx,s,x+cw/2,y+ph+19+i*7,'#c0c4cc',1,1));
   const lo=ch<62?2:0,yy=y+ch-15+lo;strip(x+3,yy,cw-6,13-lo,mx?'#1f3a24':can?(hov?'#3f8f42':'#2c6b30'):'#2a2023');if(mx)T7('MAX',x+cw/2,yy+3-(lo>>1),'#8ae0a0',1);else{const s=String(p),w=tw7(s)+11;vial(x+cw/2-w/2+4,yy+6-(lo>>1),1);T7(s,x+cw/2-w/2+11,yy+3-(lo>>1),can?'#fff':'#d89a90')}},cols,g);
  btn(UW/2-55,UH-bb-3,110,bb,'BACK',closeMeta,{pri:1});if(kp.Escape||kp.Enter)closeMeta()}
@@ -84,7 +84,7 @@ function drawSamples(x,y,w,x2){const n=(run.smS|0)+(run.smM|0),bw=x2?Math.min(58
 // ---- the title: doors to the lab, the gift and the missions, once there is something to spend ----
 function drawTitleSide(){const w=PORT?Math.floor((UW-16)/3)-2:62,h=24;smTag(6,PORT?2:5);let x=PORT?8:5,y=shortT()?44:PORT?Math.round(sT-h-4):(bigT()?36:27)+5;
  for(const [n,ic,f,d] of [['LAB','b_vial',()=>openMeta('lab'),labCan()],['GIFT','b_gift',()=>openMeta('gift'),giftOK()],['TASKS','b_list',()=>openMeta('mis'),(SV.ms||[]).some(m=>m.done)]]){
-  const hov=!touchUI&&inR(mouse,{x,y,w,h}),hot=d&&n==='GIFT';btns.push({x,y,w,h,fn:f,dis:false});slabP(x,y,w,h,hot?(hov?'#b98a22':'#8a6516'):hov?'#4c5563':'#343b46',0);if(hot)rimF(x,y,w,h,GLD,.35+.3*Math.sin(T*5));
+  const hov=litB({x,y,w,h}),hot=d&&n==='GIFT';btns.push({x,y,w,h,fn:f,dis:false});slabP(x,y,w,h,hot?(hov?'#b98a22':'#8a6516'):hov?'#4c5563':'#343b46',0);if(hot)rimF(x,y,w,h,GLD,.35+.3*Math.sin(T*5));
   tray(x+3,y+3,21,h-6,hot?'#6a5228':'#4a515d',hot?'#2e2210':'#20242b');picIn(ic,x+3,y+3,21,h-6,1);T7(n,x+(w+23)/2,y+(h>>1)-3,WHT2,1);if(d)dotR(x+w-3,y+3);if(PORT)x+=w+3;else y+=h+3}}
 const fresh=()=>!SV.runs&&!SV.st.some(s=>s.best);
 // the very first visit: one tap anywhere and you are in the building

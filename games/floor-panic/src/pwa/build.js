@@ -1,5 +1,6 @@
 // The version for a site of one's own (Netlify): the same game without the Poki script, with an app icon, a manifest and an offline copy, so that it can be installed.
 //   node pwa/build.js <folder>     -> <folder>/floor-panic/ with everything in it, and <folder>/floor-panic-netlify.zip (index.html at its top) to drop on Netlify
+// Next to it <folder>/floor-panic-poki.zip: the game as build.sh made it, with Poki's own script in it and nothing of the installable copy
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), dir = path.resolve(process.argv[2] || 'dist'), out = path.join(dir, 'floor-panic');
 let s = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
 const rep = (re, to) => { const n = (s.match(new RegExp(re.source, re.flags + 'g')) || []).length; if (n !== 1) throw new Error(re + ' found ' + n + ' times'); s = s.replace(re, () => to) };
@@ -25,3 +26,5 @@ const h = require('crypto').createHash('sha256'); for (const f of fs.readdirSync
 fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8').replace('VERSION', h.digest('hex').slice(0, 10)));
 const zip = path.join(dir, 'floor-panic-netlify.zip'); fs.rmSync(zip, { force: true }); execFileSync('zip', ['-9', '-q', '-X', zip, ...fs.readdirSync(out)], { cwd: out });
 console.log(zip, fs.statSync(zip).size, 'bytes:', fs.readdirSync(out).join(' '));
+const pz = path.join(dir, 'floor-panic-poki.zip'); fs.rmSync(pz, { force: true }); execFileSync('zip', ['-9', '-q', '-X', '-j', pz, path.join(__dirname, '../../index.html')]);
+console.log(pz, fs.statSync(pz).size, 'bytes: index.html');
