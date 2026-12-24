@@ -4,6 +4,7 @@ import { loadModels, meta, has } from './gfx/models.js';
 import { registerProc } from './gfx/proc.js';
 import { loadBlocks, BU } from './gfx/blocks.js';
 import { loadDetail } from './gfx/detail.js';
+import './gfx/statue.js';
 import * as BLK from './data/blocks.js';
 import * as VOX from './survival/voxel.js';
 
