@@ -1,0 +1,26 @@
+// Scenes for the ink drawings in the empty corners of the journal: node tools/ui/sketch.mjs <folder> [names,comma] renders them with the game's own models
+// (colour and direction of the surfaces); then: python tools/ui/sketch.py <folder> [names] turns them into pen drawings, assets/img/ui/sk_*.webp.
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { survive } from '../survive.mjs';
+const [dir, only] = process.argv.slice(2), out = dir + '/sk'; mkdirSync(out, { recursive: true });
+// name, x, y, z, turn, size, kind, state, how far
+const S = {
+  camp: [[['tent', -1.5, 0, -1.3, 0.62, 1.05], ['campfire', 1.6, 0, 0.7, 0.4, 1.1], ['stump', 3.3, 0, -0.5, 0.3, 0.9], ['log', 0.2, 0, 2.0, 1.45, 0.85], ['pine', -4.4, 0, -3.4, 0, 1], ['pine', 3.9, 0, -4.4, 1, 0.85], ['barrel_small', 3.6, 0, 1.0, 0.2, 1]], { from: [2.4, 4.4, 15], at: [-0.1, 1.55, 0] }],
+  forge: [[['st_anvil', 0, 0, 0, -0.5, 1.15], ['stump', -2.45, 0, 0.1, 0.4, 0.75], ['g_sword2', -2.4, 1.75, 0.15, [0, 0.45, 3.02], 1.2], ['crate_open', 2.6, 0, -0.9, 0.35, 1], ['g_shield_badge', 1.95, 0.72, 0.55, [-0.35, 0.2, 0.1], 1.2], ['res_iron', -1.1, 0.1, 1.7, 0.6, 0.85]], { from: [0.6, 3.6, 11], at: [0.1, 1.15, 0] }],
+  satchel: [[['g_bag3', 0, 0, 0, 0.42, 1.55], ['f_mush', 1.9, 0, 1.0, 0.4, 1.2], ['f_carrot', 2.5, 0.12, 0.1, 1.1, 1.2], ['res_feather', -1.75, 0.1, 1.0, 0.9, 1.1], ['bottle_a', -1.8, 0, -0.1, 0, 1.2]], { from: [0, 3.2, 11], at: [0.3, 1.15, 0] }],
+  verse: [[['g_book_open', 0, 0.2, 0.4, [-1.05, 0, 0], 3.0], ['candle', 2.15, 0, 0.1, 0, 1.5], ['s_feather', -2.0, 0.35, 0.7, [0, 0.4, 1.1], 2.2], ['bottle_b', -2.05, 0, 0.0, 0, 1.2]], { from: [0, 4.6, 9.4], at: [0.05, 0.75, 0] }],
+  tower: [[['tower_a', 0.4, 0, -3, 0.5, 0.52], ['pine', -4.2, 0, -1.6, 0, 1.15], ['pine', -2.7, 0, 1.0, 1.2, 0.8], ['maple_m', 4.6, 0, -1.0, 0.5, 1], ['rock_b', 2.7, 0, 1.8, 0.4, 0.9], ['signpost', -0.6, 0, 2.4, 0.35, 1.2], ['fence_wood', 4.4, 0, 2.2, 0.1, 1]], { from: [1.2, 7.0, 27], at: [0.3, 4.1, 0] }],
+  carp: [[['fish_koi', -0.2, 1.75, 0, -0.2, 1.65], ['fish_minnow', 2.7, 0.75, 0.4, -0.3, 1.1], ['fish_minnow', 2.0, 2.85, -0.6, -0.15, 0.95], ['reed_a', -3.4, 0, -0.5, 0, 1.15], ['reed_b', -2.7, 0, -1.1, 0.7, 0.95], ['lily_a', 3.4, 0.05, -0.9, 0, 1.2]], { from: [0, 2.3, 12], at: [0.1, 1.55, 0] }],
+  moth: [[['bug_swallow', 0.6, 2.35, 0.2, [0.95, 0.35, 0.18], 1.5], ['rose', -1.8, 0, 0.2, 0.2, 1.5], ['flower_p', -0.5, 0, 0.7, 0.9, 1.4], ['flower_y', 2.0, 0, -0.2, 0.4, 1.5], ['fern', 3.0, 0, 0.3, 0.2, 1.0], ['fern', -3.2, 0, -0.3, 1.2, 1.0]], { from: [0, 2.8, 12], at: [0, 1.6, 0] }],
+  fossil: [[['r_skull', -1.9, 0, 0.7, -0.3, 1.35], ['r_ribs', 0.35, -0.1, -0.3, 0.35, 1.5], ['r_tail', 2.6, 0, 0.5, 0.45, 1.15], ['rubble', 0.7, 0, 1.6, 0.3, 0.7], ['g_tpick2', 3.0, 0.75, -0.9, [-0.25, 0.4, 0.3], 1.1]], { from: [0, 4.2, 12], at: [0.3, 0.75, 0] }],
+  howl: [[['rock_a', 0.3, 0.0, 0, 0.4, 2.1], ['wolfGrey', 0.5, 0.95, 0.1, 1.15, 1.35, 'beast', 'howl', 0.5], ['dead_tree_l', -3.6, 0, -1.3, 0.4, 1.0], ['dead_tree_s', 3.9, 0, -0.8, 1.6, 1]], { from: [0.4, 3.0, 14.5], at: [0.1, 2.05, 0] }],
+  dawn: [[['windmill', 0.6, 0, -2.4, 0.35, 0.62], ['windmill.fan', 1.45, 4.55, 0.0, [0, 0.35, 0.35], 0.62], ['home_a', -4.4, 0, -0.9, 0.5, 0.62], ['maple_m', 4.9, 0, -0.8, 0, 1.05], ['fence_wood', 3.2, 0, 1.9, 0.05, 1], ['wheelbarrow', -1.3, 0, 2.2, 0.8, 0.8], ['wheat', 5.6, 0, 1.6, 0, 1]], { from: [0.8, 6.0, 24], at: [0.3, 3.0, 0] }],
+  four: [[['rian', -1.0, 0, 0.6, 0.28, 1, 'hero', 'Idle_Combat', 0.3], ['sera', 1.15, 0, 0.75, -0.2, 1, 'hero', '2H_Ranged_Aiming', 0.3], ['mori', -2.75, 0, -0.35, 0.42, 1, 'hero', 'Idle', 0.2], ['bram', 2.95, 0, -0.35, -0.42, 1, 'hero', 'Idle_Combat', 0.4]], { from: [0, 2.5, 11.5], at: [0, 1.36, 0] }],
+  chest: [[['chest_gold', 0, 0, 0, 0.35, 1.35], ['chest_gold.lid', 0, 0.86, -0.5, [-0.95, 0.35, 0], 1.35], ['coins_l', 0.05, 0.52, 0.1, 0.4, 0.9], ['barrel_small', -2.6, 0, -0.5, 0.3, 1.25], ['coins', 1.9, 0, 0.9, 0.2, 0.9], ['key', -1.3, 0.1, 1.5, [-1.2, 0, 0.7], 1.0]], { from: [0, 3.6, 11.4], at: [-0.1, 1.15, 0] }],
+  statue: [[['plinth_0', 0, 0, 0, 0.3, 1], ['statue_warden_0', 0, 0.85, 0, 0.3, 1.25], ['ruin_a_0', -3.6, 0, -0.6, 0.3, 1.1], ['maple_s', 3.9, 0, -0.8, 0, 1.1]], { from: [0.8, 4.6, 17], at: [0, 2.15, 0] }],
+  ship: [[['wreck', -0.4, -0.3, -1.6, 0.9, 0.52], ['rock_c', -4.4, -0.2, 1.0, 0, 1.2], ['palm_a', 5.4, 0, -1.4, 0.3, 0.62], ['barrel', 3.4, 0, 1.4, 0.3, 0.9]], { from: [0.6, 5.0, 24], at: [0.4, 2.9, 0] }],
+};
+const l = only ? only.split(',') : Object.keys(S), d = await survive({ w: 400, h: 220, dpr: 1, touch: true }, { diff: 1, hero: 'rian', lang: 'ko' }), errs = []; d.page.on('pageerror', (e) => errs.push(String(e.stack || e).slice(0, 400)));
+await d.ev(() => { G.paused = true; });
+for (const k of l) for (const bare of [false, true]) { const u = await d.ev(([l, o, b]) => { try { return PIC.still(l, { w: 1380, h: 930, ...o, from: o.from.map((v, i) => o.at[i] + (v - o.at[i]) * 1.22) }, b); } catch (e) { return 'ERR ' + e.message; } }, [...S[k], bare]); if (u.startsWith('ERR')) { errs.push(k + ' ' + u); break; } writeFileSync(`${out}/${k}${bare ? '_n' : ''}.png`, Buffer.from(u.split(',')[1], 'base64')); }
+console.log(errs.length ? errs.join('\n') : 'ok', l.length); await d.done();
