@@ -338,7 +338,7 @@ function drawPause(){
 if(PORT){drawMis(UW/2-86,y+12,172);if(UH-y>90)pkList(Math.round(UW/2-86),y+70,172,UH-y-76)}else if(UW>=400){drawMis(10,Math.round(UH/2-26),Math.min(150,UW/2-82));const w=Math.min(150,UW/2-82);pkList(UW-10-w,Math.max(26,Math.round(UH/2-62)),w,UH-Math.max(26,Math.round(UH/2-62))-(touchUI?6:26))}else if(touchUI&&UH-y>=22)perkRow(UW/2,UH-20,UW-20);
  if(!touchUI){text(bx,'A/D MOVE   W JUMP   MOUSE AIM AND SHOOT   R RELOAD   E USE',UW/2,UH-21,'#9aa0aa',1,1,'#000');text(bx,'B GUN BAG   Q NEXT GUN   F THROW TORCH   C CURE',UW/2,UH-12,'#9aa0aa',1,1,'#000')}if(kp.Escape||kp.KeyP||kp.Enter)resume()}
 // ---- title: pick a building ----
-const lock=(x,y)=>{if(HR>1)return picF('b_lock',x-7,y-4,17,19,0,0,1);R(x+1,y,5,1,'#c8ccd4');R(x,y+1,1,4,'#c8ccd4');R(x+6,y+1,1,4,'#c8ccd4');R(x-1,y+4,9,7,'#d8a83e');R(x+3,y+6,1,3,'#3a2a10')};
+const lock=(x,y,w=17,h=19)=>{if(HR>1)return picF('b_lock',x+3-w/2+(w>16?-1.5:.5),y+(h>16?-4:0),w,h,0,0,1);R(x+1,y,5,1,'#c8ccd4');R(x,y+1,1,4,'#c8ccd4');R(x+6,y+1,1,4,'#c8ccd4');R(x-1,y+4,9,7,'#d8a83e');R(x+3,y+6,1,3,'#3a2a10')};
 function play1(i){initAudio();newMis();SV.last=i;save();newRun(i)}
 // settings and sound: two small plates in the corner
 const topIcons=()=>{[['b_gear',openOpt,UW-48,23],[SV.mute?'b_mute':'b_spk',toggleMute,UW-25,25]].forEach(([n,f,x,w])=>{const hov=!touchUI&&inR(mouse,{x,y:0,w,h:22});btns.push({x,y:0,w,h:22,fn:f,dis:false});slabP(x+3,3,19,17,hov?'#4c5563':'#2f3641',0);picIn(n,x+3,3,19,17,2)})};
@@ -351,7 +351,7 @@ function drawTitle(){
  const s=STG[selS],op=selS<SV.un,sv=SV.st[selS],pw=PORT?UW-10:Math.min(190,Math.round(UW*.45)),tw1=PORT?UW-10:UW-14-pw,cw=Math.min(54,Math.floor((tw1+4)/NBLD)-4),bh=UH-Math.round((bigT()?36:27)+SH*WS/US)-6,ch=sh?54:PORT?60:Math.max(54,Math.min(60,bh)),y0=sh?UH-125:PORT?Math.round(sB+12):UH-ch-5,tx=PORT?Math.round(cx-(NBLD*(cw+4)-4)/2):5;
  STG.forEach((q,i)=>{const x=tx+i*(cw+4),y=y0,o=i<SV.un,on=i===selS,hov=!touchUI&&inR(mouse,{x,y,w:cw,h:ch}),st=SV.st[i];btns.push({x,y,w:cw,h:ch,fn:()=>{if(on){if(o)play1(i);else S.deny()}else showTitle(i)},dis:false});
   slabP(x,y,cw,ch,on?'#4a525f':'#343a44',1);houseF(i,x,y,cw,ch,o?hov&&!on?2:0:1);if(on)rimF(x,y,cw,ch,q.col,.95);else if(hov)rimF(x,y,cw,ch,'#c8ccd4',.5);
-  if(!o){lock(Math.round(x+cw/2)-3,y+Math.round(ch/2)-9);T7(String(i+1),x+cw/2,y+ch-11,on?'#d2d6de':'#8a909a',1)}else for(let z=0;z<3;z++)star(x+cw/2-10.4+z*7.6,y+ch-9.6,(st.star|0)>>z&1,.8);
+  if(!o)lock(Math.round(x+cw/2)-3,y+ch-18,14,15);else for(let z=0;z<3;z++)star(x+cw/2-10.4+z*7.6,y+ch-9.6,(st.star|0)>>z&1,.8);
   if(o&&i===hotB()){slabP(x+cw-24,y+2,22,12,'#2f5a24',0);text(bx,'X2',x+cw-20,y+5.5,'#d4ffb0',1);vial(x+cw-7.5,y+8,2)}});
  // the chosen building
  const px=PORT?5:UW-5-pw,py=PORT?y0+ch+5:y0,ph=P2?100:sh?62:ch;slabP(px,py,pw,ph,'#2e343e',1,1);rimF(px,py,pw,ph,s.col,.6);

@@ -1,11 +1,11 @@
 // ================= the fine canvas of the menus: letters and plates =================
 // While you play, one HUD pixel is US screen pixels. The title and every menu get a canvas HR times as fine, so that letters, plates and pictures are as fine as the world behind them.
 // All positions stay in HUD units. HQ = canvas pixels per painted dot of plates and pictures, about the size of a dot of the world.
-let HQ=1;
+let HQ=1,HRC=0;// HRC: the size the painted letters and plates are kept for, also while you play
 const menuUp=()=>!PLAYS.has(state)&&state!=='pad';
 function hudRes(){
  const d=US<6?1:US%2===0?2:US%3===0?3:US>10?US/Math.round(US/3):1,n=menuUp()?Math.round(US/d):1;if(n===HR&&cv.width===UW*n&&cv.height===UH*n)return;
- if(n!==HR){TCF.clear();PLC.clear()}HR=n;HQ=n>1?clamp(Math.round(WS*.43*HR/US),1,3):1;cv.width=UW*HR;cv.height=UH*HR;bx.setTransform(HR,0,0,HR,0,0);bx.imageSmoothingEnabled=false;if(n>1)for(let i=0;i<5;i++)housePic(i)}
+ HR=n;HQ=n>1?clamp(Math.round(WS*.43*HR/US),1,3):1;if(n>1&&n*10+HQ!==HRC){for(const c of [TCF,PLC,LMC,STF,LGC,TRY,FTC])c.clear();HRC=n*10+HQ}cv.width=UW*HR;cv.height=UH*HR;bx.setTransform(HR,0,0,HR,0,0);bx.imageSmoothingEnabled=false;if(n>1)for(let i=0;i<5;i++)housePic(i)}
 // ---- letters: lines on a grid of 5 x 7 points, so one drawing serves every size. Numbers are x,y pairs, | lifts the pen, z closes the line, a single point is a dot ----
 const GLY={A:'06 01 10 30 41 46|03 43',B:'00 30 41 42 33 44 45 36 06 z|03 33',C:'41 30 10 01 05 16 36 45',D:'00 30 41 45 36 06 z',E:'40 00 06 46|03 33',F:'40 00 06|03 33',G:'41 30 10 01 05 16 36 45 43 23',H:'00 06|40 46|03 43',I:'10 16|00 20|06 26',J:'40 45 36 16 05',K:'00 06|40 41 13 45 46|03 13',L:'00 06 46',M:'06 00|00 23 40|40 46',N:'06 00|01 45|46 40',O:'10 30 41 45 36 16 05 01 z',P:'06 00 30 41 42 33 03',Q:'10 30 41 45 36 16 05 01 z|24 46',R:'06 00 30 41 42 33 03|23 45 46',S:'41 30 10 01 02 13 33 44 45 36 16 05',T:'00 40|20 26',U:'00 05 16 36 45 40',V:'00 03 26 43 40',W:'00 06|06 23 46|46 40',X:'00 01 45 46|40 41 05 06',Y:'00 01 23 41 40|23 26',Z:'00 40 41 05 06 46',
  '0':'10 30 41 45 36 16 05 01 z','1':'01 10 16|06 26','2':'01 10 30 41 42 05 06 46','3':'01 10 30 41 42 33 44 45 36 16 05|23 33','4':'36 30|30 04 44','5':'40 00 02 32 43 45 36 16 05','6':'40 20 02 05 16 36 45 44 33 03','7':'00 40 41 24 26','8':'10 30 41 42 33 44 45 36 16 05 04 13 02 01 z|13 33','9':'06 26 44 41 30 10 01 02 13 43',
@@ -39,33 +39,37 @@ let WEC=null;
 function wearC(){if(WEC)return WEC;const n=256,c=mk(1024,96),g=c.getContext('2d'),im=g.createImageData(1024,96),D=im.data;for(let y=0;y<96;y++)for(let x=0;x<1024;x++){const a=nn(NC,x*2+7,y*2),b=nn(NF,x+31,y+9),h=nn(NHH,x*2+y,y*3+40);const v=(a>.6&&b>.42?1:0)+(h>.86?.7:0);const i=(y*1024+x)*4;D[i]=20;D[i+1]=14;D[i+2]=18;D[i+3]=Math.min(255,v*230)}g.putImageData(im,0,0);return WEC=c}
 // ---- plates: heights and colours of every dot become light and shade under a lamp that hangs above them ----
 const PLC=new Map(),DPU=()=>HR/HQ;// painted plates, dots per HUD unit
-function relief(W,H,D,Z,C,o={}){const q=mk(W,H),g=q.getContext('2d'),im=g.createImageData(W,H),d=im.data,sp=o.sp==null?.3:o.sp,la=o.la==null?1:o.la;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,j=i*4,a=C[j+3];if(!a)continue;const z=Z[i],zl=x&&C[j-1]?Z[i-1]:z,zr=x<W-1&&C[j+7]?Z[i+1]:z,zu=y&&C[j-W*4+3]?Z[i-W]:z,zd=y<H-1&&C[j+W*4+3]?Z[i+W]:z,gx=(zr-zl)*D*.5,gy=(zd-zu)*D*.5,l=1/Math.sqrt(gx*gx+gy*gy+1),
-   df=Math.max(0,(gx*.34+gy*.74+.58)*l),hv=Math.max(0,(gx*.19+gy*.42+.89)*l),u=(x+.5)/W*2-1,v=(y+.5)/H,t=1+la*(clamp(1.2-Math.sqrt(u*u*.55+v*v*.85)*.72,.5,1.2)-1),h2=hv*hv,h8=h2*h2*h2*h2,s=h8*h8*h8*sp*255*t,k=(.4+.95*df)*t;
-  d[j]=C[j]*k*(.95+.08*t)+s;d[j+1]=C[j+1]*k+s*.97;d[j+2]=C[j+2]*k*(1.14-.17*t)+s*.9;d[j+3]=a}
+function relief(W,H,D,Z,C,o={}){const q=mk(W,H),g=q.getContext('2d'),im=g.createImageData(W,H),d=im.data,sp=(o.sp==null?.3:o.sp)*255,la=o.la==null?1:o.la,D2=D*.5,W4=W*4;
+ for(let y=0,i=0,j=0;y<H;y++){const v=(y+.5)/H,vv=v*v*.85;let t=1;for(let x=0;x<W;x++,i++,j+=4){if(!(x&3)&&la){const u=(x+2)/W*2-1,p=1.2-Math.sqrt(u*u*.55+vv)*.72;t=1+la*((p<.5?.5:p>1.2?1.2:p)-1)}const a=C[j+3];if(!a)continue;
+   const z=Z[i],zl=x&&C[j-1]?Z[i-1]:z,zr=x<W-1&&C[j+7]?Z[i+1]:z,zu=y&&C[j-W4+3]?Z[i-W]:z,zd=y<H-1&&C[j+W4+3]?Z[i+W]:z,gx=(zr-zl)*D2,gy=(zd-zu)*D2,l=1/Math.sqrt(gx*gx+gy*gy+1);
+   let f=(gx*.34+gy*.74+.58)*l,h=(gx*.19+gy*.42+.89)*l;if(f<0)f=0;if(h<0)h=0;h*=h;h*=h;h*=h;const s=h*h*h*sp*t,k=(.4+.95*f)*t;
+   d[j]=C[j]*k*(.95+.08*t)+s;d[j+1]=C[j+1]*k+s*.97;d[j+2]=C[j+2]*k*(1.14-.17*t)+s*.9;d[j+3]=a}}
  g.putImageData(im,0,0);return q}
 // k: 0 a raised plate (buttons), 1 a frame with a dark floor (panels, cards), 2 a small strip
-function plateC(w,h,c,k,rv){const D=DPU(),W=Math.max(1,Math.round(w*D)),H=Math.max(1,Math.round(h*D)),n=W*H,Z=new Float32Array(n),C=new Float32Array(n*4),A=hex(c),sd=(w*7+h*13+k*31)|0,bv=k===2?1.1:k?1.3:1.5,rs=rv?[[3.7,3.7],[w-3.7,3.7],[3.7,h-3.7],[w-3.7,h-3.7]]:[],lum=(A[0]+A[1]+A[2])/3,dk=lum<40?1:0;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,j=i*4,X=(x+.5)/D,Y=(y+.5)/D,e=Math.min(X,Y,w-X,h-Y);C[j+3]=255;if(e<.5){C[j]=5;C[j+1]=5;C[j+2]=7;C[j+3]=235;continue}
-  const a=nn(NC,x*3/D+sd,y*3/D),b=nn(NF,x+sd,y+sd*3),s=nn(NHH,x*2/D+y*.5,y*4/D+sd);let z=Math.min(1,(e-.5)/bv)*bv*.72,m=.9+(a-.5)*.34+(b-.5)*.16,r=A[0],g=A[1],B=A[2];
-  if(k===1){const f=e-.5-bv;if(f>1.1){const q=Math.min(1,(f-1.1)/.9);z-=q*1.1;const l=clamp((f-1.1)/7,0,1);m*=.5-.16*l+(dk?.1:0)}}
-  z+=(b-.5)*.12+(a-.5)*.3;if(s>.84&&k!==1){z-=.16;m*=.86}
+// two buffers for all of them, so that opening a menu leaves no litter behind
+let ZBF=new Float32Array(0),CBF=ZBF;
+function bufZ(n){if(ZBF.length<n){ZBF=new Float32Array(n*1.3|0);CBF=new Float32Array(ZBF.length*4)}else{ZBF.fill(0,0,n);CBF.fill(0,0,n*4)}}
+function plateC(w,h,c,k,rv){const D=DPU(),W=Math.max(1,Math.round(w*D)),H=Math.max(1,Math.round(h*D)),A=hex(c),A0=A[0],A1=A[1],A2=A[2],sd=(w*7+h*13+k*31)|0,bv=k===2?1.1:k?1.3:1.5,dk=A0+A1+A2<120?.1:0,d3=3/D,d2=2/D,d4=4/D,far=k===1?bv+8.6:99999;bufZ(W*H);const Z=ZBF,C=CBF;
+ for(let y=0;y<H;y++){const Y=(y+.5)/D,ey=Math.min(Y,h-Y);for(let x=0;x<W;x++){const i=y*W+x,j=i*4,X=(x+.5)/D,ex=X<w-X?X:w-X,e=ex<ey?ex:ey;if(e<.5){C[j]=5;C[j+1]=5;C[j+2]=7;C[j+3]=235;continue}
+  const a=nn(NC,x*d3+sd,y*d3),b=nn(NF,x+sd,y+sd*3);let m=.9+(a-.5)*.34+(b-.5)*.16,r=A0,g=A1,B=A2,z=(b-.5)*.12+(a-.5)*.3;
+  if(e>far){m*=.34+dk;z+=bv*.72-1.1}// the dark floor of a panel, away from its frame
+  else{z+=Math.min(1,(e-.5)/bv)*bv*.72;if(k===1){const f=e-1.6-bv;if(f>0){z-=Math.min(1,f/.9)*1.1;m*=.5-.16*Math.min(1,f/7)+dk}}else if(nn(NHH,x*d2+y*.5,y*d4+sd)>.84){z-=.16;m*=.86}}
   // paint is gone along the edges and where many hands were, rust creeps in there
-  if(k<2){const wr=b*.62+a*.55+(e<2.2?.3:e<3.4?.12:0)-(k?.12:0);if(wr>.93){const q=wr>1.02?1:.55;z-=.22*q;r+=((q===1?150:92)-r)*.62*q;g+=((q===1?154:58)-g)*.62*q;B+=((q===1?160:38)-B)*.62*q}}
-  for(const [p,t] of rs){const q=Math.hypot(X-p,Y-t);if(q<1.25){z+=Math.sqrt(1-q*q/1.5625)*.95;r=r*.5+66;g=g*.5+68;B=B*.5+72;m=1}else if(q<1.95)m*=.62}
-  Z[i]=z;C[j]=r*m;C[j+1]=g*m;C[j+2]=B*m}
+  if(k<2){const wr=b*.62+a*.55+(e<2.2?.3:e<3.4?.12:0)-(k?.12:0);if(wr>.93){const q=wr>1.02?1:.55,l=.62*q;z-=.22*q;if(q===1){r+=(150-r)*l;g+=(154-g)*l;B+=(160-B)*l}else{r+=(92-r)*l;g+=(58-g)*l;B+=(38-B)*l}}}
+  Z[i]=z;C[j]=r*m;C[j+1]=g*m;C[j+2]=B*m;C[j+3]=255}}
+ if(rv){const u=k===1?1.1:.55;for(const X of [3.7,w-3.7])for(const Y of [3.7,h-3.7])for(let y=Math.max(0,Math.floor((Y-2)*D));y<Math.min(H,(Y+2)*D);y++)for(let x=Math.max(0,Math.floor((X-2)*D));x<Math.min(W,(X+2)*D);x++){const q=Math.hypot((x+.5)/D-X,(y+.5)/D-Y),i=y*W+x,j=i*4;if(q<1.25){Z[i]+=Math.sqrt(1-q*q/1.5625)*.95;C[j]=C[j]*u+66;C[j+1]=C[j+1]*u+68;C[j+2]=C[j+2]*u+72}else if(q<1.95){C[j]*=.62;C[j+1]*=.62;C[j+2]*=.62}}}
  return relief(W,H,D,Z,C,{sp:k===1?.14:.3,la:k===2?.7:1})}
 function slabP(x,y,w,h,c,k=0,rv=0){x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);const q=w+'|'+h+c+k+rv;let p=PLC.get(q);if(!p){if(PLC.size>140)PLC.clear();PLC.set(q,p=plateC(w,h,c,k,rv))}bx.drawImage(p,x,y,w,h)}
 // a tray for a picture: sunk in, with a lamp over it. Scratched tin, planks for the brown ones, sacking for the green ones
-function trayF(w,h,c,d){const D=DPU(),W=Math.round(w*D),H=Math.round(h*D),n=W*H,Z=new Float32Array(n),C=new Float32Array(n*4),A=hex(c),B=hex(d),wood=A[0]>A[2]+16,sack=!wood&&A[1]>A[0]+10,ph=h>44?11:h>26?9:7,sd=w*7+h*13;
+function trayF(w,h,c,d){const D=DPU(),W=Math.round(w*D),H=Math.round(h*D);bufZ(W*H);const Z=ZBF,C=CBF,A=hex(c),B=hex(d),wood=A[0]>A[2]+16,sack=!wood&&A[1]>A[0]+10,ph=h>44?11:h>26?9:7,sd=w*7+h*13;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,j=i*4,X=(x+.5)/D,Y=(y+.5)/D,e=Math.min(X,Y,w-X,h-Y);C[j+3]=255;if(e<.5){C[j]=5;C[j+1]=5;C[j+2]=7;continue}
   const u=(X-w/2)/(w*.6),v=(Y+h*.1)/(h*1.12),t=clamp(1.06-Math.sqrt(u*u*.8+v*v),0,1),a=nn(NC,X*4+sd,Y*4),b=nn(NF,x+sd,y);let m=1,z=0;
-  if(wood){const p=Math.floor((Y+3)/ph),r=(Y+3)%ph,gr=nn(NHH,X*1.6+p*61+sd,(Y+p*29)*4);m=.8+gr*.4+(b-.5)*.1;z=gr*.5;if(r<.55){z-=.9;m*=.5}else if(r<1.1)z-=.2;const s=(p*47+sd)%(w-8)+4,q=Math.hypot(X-s,r-ph/2);if(q<.7){m*=.5;z-=.4}if(Math.abs(X-((p*83+sd)%(w-10)+5))<.32&&r>.5){m*=.5;z-=.6}}
+  if(wood){const p=Math.floor((Y+3)/ph),r=(Y+3)%ph,gr=nn(NHH,X*1.6+p*61+sd,(Y+p*29)*4);m=.8+gr*.4+(b-.5)*.1;z=gr*.5;if(r<.55){z-=.9;m*=.5}else if(r<1.1)z-=.2;const s=(p*47+sd)%(w-8)+4,dx=X-s,dy=r-ph/2;if(dx*dx+dy*dy<.49){m*=.5;z-=.4}if(Math.abs(X-((p*83+sd)%(w-10)+5))<.32&&r>.5){m*=.5;z-=.6}}
   else if(sack){const f=Math.sin(X*4.2)*Math.sin(Y*4.2);m=.86+f*.07+(a-.5)*.4;z=f*.24+(a-.5)*.6}
   else{const s=nn(NVV,(X*2+Y*3+sd)&255,Y*2);m=.86+(nn(NHH,X*2+sd,Y*5)-.5)*.26+(a-.5)*.3+(b-.5)*.1;z=(a-.5)*.4+(b-.5)*.1;if(s>.9){m*=1.14;z-=.16}if(a>.74&&b>.5)m*=.84}
   // the shade of the frame falls in from above
   m*=Y<2.4?.42+.24*(Y-.5):X<1.6?.7+.27*(X-.5):1;if(h-Y<1.1)m*=1.5;
-  const f=.36+1.02*t;for(let k=0;k<3;k++)C[j+k]=(B[k]+(A[k]-B[k])*Math.min(1,t*1.5))*m*f*[1.1,1.0,.86][k];Z[i]=z}
+  const f=(.36+1.02*t)*m,q=Math.min(1,t*1.5);C[j]=(B[0]+(A[0]-B[0])*q)*f*1.1;C[j+1]=(B[1]+(A[1]-B[1])*q)*f;C[j+2]=(B[2]+(A[2]-B[2])*q)*f*.86;Z[i]=z}
  if(!wood&&!sack&&w>30&&h>17)for(const [X,Y] of [[3.6,3.6],[w-3.6,3.6],[3.6,h-3.6],[w-3.6,h-3.6]])for(let y=Math.floor((Y-2)*D);y<(Y+2)*D;y++)for(let x=Math.floor((X-2)*D);x<(X+2)*D;x++){const q=Math.hypot((x+.5)/D-X,(y+.5)/D-Y),i=y*W+x;if(q<1){Z[i]+=Math.sqrt(1-q*q)*.9;for(let k=0;k<3;k++)C[i*4+k]=C[i*4+k]*.7+26}else if(q<1.6)for(let k=0;k<3;k++)C[i*4+k]*=.6}
  return relief(W,H,D,Z,C,{sp:.1,la:0})}
 // ---- small things: lamps, stars, bars ----
@@ -77,7 +81,7 @@ function lampF(x,y,k){const key=HR+'|'+k;let q=LMC.get(key);if(!q){const D=DPU()
    else if(l<r+.95){const s=.6-Y*.12;d[p]=60*s;d[p+1]=56*s;d[p+2]=58*s;d[p+3]=255}else{const a=Math.max(0,1-(l-r)/(R0-r));d[p]=k===2?90:255;d[p+1]=k===2?230:70;d[p+2]=k===2?110:36;d[p+3]=a*a*a*(k?k===2?130:210:105)}}
   g.putImageData(im,0,0);LMC.set(key,q)}bx.drawImage(q,x+.5-9,y+.5-9,18,18)}
 const STF=new Map();
-function starF(x,y,on,k){const s=7*k,key=HR+'|'+k+(on?1:0);let q=STF.get(key);if(!q){const D=DPU()*(HQ>1&&k<2?HQ:1),W=Math.round((s+2)*D),n=W*W,Z=new Float32Array(n),C=new Float32Array(n*4),r=s*.56,c0=(s+2)/2,A=on?[240,184,56]:[58,61,70],pt=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,l=i&1?r*.46:r;pt.push([Math.cos(a)*l,Math.sin(a)*l+r*.06])}
+function starF(x,y,on,k){const s=7*k,key=HR+'|'+k+(on?1:0);let q=STF.get(key);if(!q){const D=DPU()*(HQ>1&&k<2?HQ:1),W=Math.round((s+2)*D);bufZ(W*W);const Z=ZBF,C=CBF,r=s*.56,c0=(s+2)/2,A=on?[240,184,56]:[58,61,70],pt=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,l=i&1?r*.46:r;pt.push([Math.cos(a)*l,Math.sin(a)*l+r*.06])}
   const inP=(X,Y)=>{let c=0;for(let i=0,j=9;i<10;j=i++){const [a,b]=pt[i],[e,f]=pt[j];if((b>Y)!==(f>Y)&&X<(e-a)*(Y-b)/(f-b)+a)c=!c}return c},dE=(X,Y)=>{let m=9e9;for(let i=0,j=9;i<10;j=i++){const [a,b]=pt[i],[e,f]=pt[j],u=e-a,v=f-b,t=clamp(((X-a)*u+(Y-b)*v)/(u*u+v*v),0,1);m=Math.min(m,Math.hypot(X-a-u*t,Y-b-v*t))}return m};
   for(let j=0;j<W;j++)for(let i=0;i<W;i++){const X=(i+.5)/D-c0,Y=(j+.5)/D-c0,p=(j*W+i),e=dE(X,Y),I=inP(X,Y);if(!I&&e>.7)continue;const o=p*4;if(!I){C[o]=C[o+1]=C[o+2]=6;C[o+3]=e<.35?255:170;continue}const f=Math.min(e,r*.3),m=.88+nn(NC,i*5/D,j*5/D)*.24;Z[p]=(on?f:-f)*1.05;C[o]=A[0]*m;C[o+1]=A[1]*m;C[o+2]=A[2]*m;C[o+3]=255}
   STF.set(key,q=relief(W,W,D,Z,C,{sp:on?.6:.1,la:.6}))}bx.drawImage(q,x-1,y-1,s+2,s+2)}
@@ -101,7 +105,7 @@ const HIM=new Map(),HCX=[0,-.7,0,2.7,0],HDT=()=>HR===3?3:HR>4?2.5:2;
 function housePic(i){const k=i+'_'+HDT()*10;let m=HIM.get(k);if(!m){m=new Image();m.src='data:image/png;base64,'+HOUSE[k];HIM.set(k,m)}return m.complete&&m.naturalWidth?m:null}
 // m: 0 open, 1 locked, 2 the mouse is over it
 function houseF(i,x,y,w,h,m){const b=Math.round(2.5*HR)/HR,im=housePic(i),X=x+b,Y=y+b,W=w-b*2,H=h-b*2;bx.save();bx.beginPath();bx.rect(X,Y,W,H);bx.clip();if(im)bx.drawImage(im,snapU(X+W/2-25-(W<46?HCX[i]*Math.min(1,(46-W)/14):0)),snapU(Y-(56-H)*.62),50,56);
- if(m===1){bx.globalAlpha=.52;Rf(X,Y,W,H,'#07080c')}else if(m===2){bx.globalAlpha=.07;Rf(X,Y,W,H,'#fff')}
+ if(m===1){bx.globalAlpha=.4;Rf(X,Y,W,H,'#07080c')}else if(m===2){bx.globalAlpha=.07;Rf(X,Y,W,H,'#fff')}
  for(let k=0;k<6;k++){bx.globalAlpha=.15;Rf(X,Y+H-10+k*1.5,W,10-k*1.5,'#04050a')}
  // the frame throws a shade on it
  for(const [t,a] of [[.5,.6],[1.2,.3],[2.4,.2]]){bx.globalAlpha=a;Rf(X,Y,W,t,'#000');Rf(X,Y+t,t*.7,H-t,'#000');Rf(X+W-t*.5,Y+t,t*.5,H-t,'#000')}bx.restore()}
