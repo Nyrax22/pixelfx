@@ -11,7 +11,8 @@ import { F } from '../gfx/fx.js';
 import { josa } from '../core/i18n.js';
 import { TAU } from '../core/math.js';
 
-const R = Math.random, SOUND = { nature: 'dig', wood: 'place', stone: 'thud', brick: 'thud', roof: 'thud', cloth: 'page', light: 'ting', metal: 'clank' }, BREAK = { nature: 'crumble', stone: 'crumble', brick: 'crumble', roof: 'crumble', metal: 'clank', light: 'shatter' };
+import { laid, broke, struck } from './sounds.js';
+const R = Math.random;
 const lampKey = (x, z) => (z >> 1) * 4096 + (x >> 1), hexOf = (g) => { const m = Math.max(g[0], g[1], g[2]), q = (v) => Math.round((v / m) * 255); return (q(g[0]) << 16) | (q(g[1]) << 8) | q(g[2]); };
 
 Object.assign(Isle.prototype, {
@@ -56,7 +57,7 @@ Object.assign(Isle.prototype, {
   brickOn(x, y, z, c, quiet) {
     const g = this.g, V = this.V, M = matOf(c), s = shapeOf(c); V.put(x, y, z, c); this.level.bv.pop(x, y, z); if (y === Math.max(0, V.base(x, z))) for (const n of [...this.level.nodesNear(x * 2 + 1, z * 2 + 1, 1.6)]) if (!n.off && n.id !== undefined && (!n.col || n.name === 'puff_bush') && Math.abs(n.x - x * 2 - 1) < 1.1 && Math.abs(n.z - z * 2 - 1) < 1.1) { (this.sv.cut[n.c.cx + ',' + n.c.cz] ||= {})[n.id] = 99999; this.level.hide(n); }
     if (s !== SH.floor && s !== SH.roof && s !== SH.door) for (const h of [g.hero, ...g.mates]) if (h.state !== 'dead' && this.inCell(h, x, y, z)) { const t = V.top(x, y, z, c, h.x - x * 2, h.z - z * 2); if (t <= -9) continue; const to = y * 2 + t; h.dip += h.y - to; h.dip = Math.max(-2, h.dip); h.gy = to; h.air = h.vair = 0; h.wet = false; }
-    if (!quiet) { const X = x * 2 + 1, Y = y * 2, Z = z * 2 + 1; g.sfx(SOUND[M.g], { x: X, z: Z }, 0.6); g.haptic(8); for (let i = 0; i < 5; i++) { const a = R() * TAU; g.parts.add({ x: X + Math.cos(a), y: Y + 0.2, z: Z + Math.sin(a), vx: Math.cos(a) * 1.6, vz: Math.sin(a) * 1.6, vy: 0.8, life: 0.35, size: 0.3, size1: 0.6, f: F.puff, color: 0xf3ead8, a: 0.5 }); } }
+    if (!quiet) { const X = x * 2 + 1, Y = y * 2, Z = z * 2 + 1; g.sfx(laid(M), { x: X, z: Z }, 0.8); g.haptic(8); for (let i = 0; i < 5; i++) { const a = R() * TAU; g.parts.add({ x: X + Math.cos(a), y: Y + 0.2, z: Z + Math.sin(a), vx: Math.cos(a) * 1.6, vz: Math.sin(a) * 1.6, vy: 0.8, life: 0.35, size: 0.3, size1: 0.6, f: F.puff, color: 0xf3ead8, a: 0.5 }); } }
   },
   // Lifts a block off again. Returns what it was.
   brickOff(x, y, z, quiet) { const V = this.V, c = V.at(x, y, z); if (!c) return 0; V.put(x, y, z, 0); if (!quiet) this.chips(x, y, z, matOf(c), 7); return c; },
@@ -67,11 +68,11 @@ Object.assign(Isle.prototype, {
   // A block as something that can be struck, for whoever tears at it.
   brick(k) { const V = this.V, c = V.m.get(k); return c ? { gone: false, hurt: (d, e) => this.hurtBlock(k, d * (e?.boss ? 5 : 1), e) } : null; },
   hurtBlock(k, d, src) {
-    const g = this.g, V = this.V, c = V.m.get(k); if (!c) return; const M = matOf(c), x = xOf(k), y = yOf(k), z = zOf(k), max = this.brickMax(M), was = V.hp.get(k) ?? M.hp, hp = was - (d / max) * M.hp, at = { x: x * 2 + 1, z: z * 2 + 1 }; this.chips(x, y, z, M, 5); if (hp > 0) { V.hp.set(k, hp); const st = (v) => (v < M.hp * 0.34 ? 3 : v < M.hp * 0.67 ? 2 : v < M.hp ? 1 : 0); if (st(hp) !== st(was)) this.level.bv.touch(x, z, 0); g.sfx(/stone|brick|metal|roof/.test(M.g) ? 'mine' : 'chop', at, 0.5); if (src && src !== g.hero && (this.wallT || 0) < g.S.time) { this.wallT = g.S.time + 20; g.toast(['몬스터가 집을 부수고 있습니다!', 'Monsters are tearing at your building!'], 'home'); } return; }
+    const g = this.g, V = this.V, c = V.m.get(k); if (!c) return; const M = matOf(c), x = xOf(k), y = yOf(k), z = zOf(k), max = this.brickMax(M), was = V.hp.get(k) ?? M.hp, hp = was - (d / max) * M.hp, at = { x: x * 2 + 1, z: z * 2 + 1 }; this.chips(x, y, z, M, 5); if (hp > 0) { V.hp.set(k, hp); const st = (v) => (v < M.hp * 0.34 ? 3 : v < M.hp * 0.67 ? 2 : v < M.hp ? 1 : 0); if (st(hp) !== st(was)) this.level.bv.touch(x, z, 0); g.sfx(struck(M), at, 0.5); if (src && src !== g.hero && (this.wallT || 0) < g.S.time) { this.wallT = g.S.time + 20; g.toast(['몬스터가 집을 부수고 있습니다!', 'Monsters are tearing at your building!'], 'home'); } return; }
     this.smash(k, src !== g.hero);
   },
   // A block breaks. What foes break stands again at dawn.
-  smash(k, foe) { const g = this.g, V = this.V, c = V.m.get(k); if (!c) return; const M = matOf(c), x = xOf(k), y = yOf(k), z = zOf(k), at = { x: x * 2 + 1, z: z * 2 + 1 }; V.put(x, y, z, 0); this.chips(x, y, z, M, 14); g.sfx(BREAK[M.g] || 'crash', at, 0.8); g.combat.dust(at.x, Math.max(0, y * 2), at.z, 5, 1.1); if (foe) { const l = this.sv.brk; if (l.length < 600) l.push(k, c); } },
+  smash(k, foe) { const g = this.g, V = this.V, c = V.m.get(k); if (!c) return; const M = matOf(c), x = xOf(k), y = yOf(k), z = zOf(k), at = { x: x * 2 + 1, z: z * 2 + 1 }; V.put(x, y, z, 0); this.chips(x, y, z, M, 14); g.sfx(broke(M), at, 0.9); g.combat.dust(at.x, Math.max(0, y * 2), at.z, 5, 1.1); if (foe) { const l = this.sv.brk; if (l.length < 600) l.push(k, c); } },
   mendBlocks() { const V = this.V, l = this.sv.brk; if (!V) return; for (const k of V.hp.keys()) this.level.bv.touch(xOf(k), zOf(k), 0); V.hp.clear(); let n = 0; for (let i = 0; i < l.length; i += 2) { const x = xOf(l[i]), y = yOf(l[i]), z = zOf(l[i]); if (V.at(x, y, z) || (this.level.map.loaded(x * 2 + 1, z * 2 + 1) && this.blockBad(x, y, z, shapeOf(l[i + 1]), true))) continue; V.put(x, y, z, l[i + 1]); n++; } this.sv.brk = []; if (n) this.g.toast([`부서진 블록 ${n}개가 밤새 다시 붙었습니다.`, `${n} broken blocks have mended themselves overnight.`], 'home'); },
   // Shots that end on a block.
   shotBlock(s) { if (s.team === 'hero' || !s.src) return; this.hurtBlock(s.hitB, (s.src.atk || 8) * 0.5, s.src); },

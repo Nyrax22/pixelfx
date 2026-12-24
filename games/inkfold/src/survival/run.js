@@ -12,6 +12,7 @@ import './bag.js';
 import './build.js';
 import './blocks.js';
 import './mason.js';
+import './sounds.js';
 import './warp.js';
 import './sites.js';
 import './jobs.js';

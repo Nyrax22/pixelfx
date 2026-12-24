@@ -10,7 +10,7 @@ import { WATER_Y } from '../world/map.js';
 import { addKinds } from '../world/things.js';
 import { input } from '../core/input.js';
 import { TAU, clamp, damp, easeOutBack, hashStr, lerp, rng, weighted, wrapA } from '../core/math.js';
-import { Toy, confetti, shout, ting } from './gimmicks.js';
+import { Toy, confetti, shout } from './gimmicks.js';
 import { dig, soil } from './finds.js';
 
 const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), hyp = Math.hypot;
@@ -100,7 +100,7 @@ Object.assign(Isle.prototype, {
   hatch(id, x, y, z, n) {
     const g = this.g, K = BUGS[id], q = meta('bug_' + id), m = g.mesh('bug_' + id), b = { id, K, m, n, x, z, y: y + (K.go === 'flutter' || K.go === 'dart' ? 1.2 : 0), gy: y, hx: x, hz: z, tx: x, tz: z, yaw: R() * TAU, t: R() * 9, tt: R(), mode: 'live', s: (SPAN[id] || 0.98) / Math.max(q.max[0] - q.min[0], q.max[1] - q.min[1]), a: 0, vx: 0, vz: 0, hop: 0 }; (this.bugs ||= []).push(b); if (!this.told2) { this.told2 = 1; g.hint(this.sv.made.net ? 'net' : 'buggy'); } return b;
   },
-  spook(b) { if (b.mode === 'flee') return; const h = this.g.hero, a = Math.atan2(b.x - h.x, b.z - h.z) + (R() - 0.5) * 0.7; b.mode = 'flee'; b.ft = 0; b.vx = Math.sin(a) * 6.5; b.vz = Math.cos(a) * 6.5; b.yaw = a; this.g.sfx('rustle', b, 0.3); },
+  spook(b) { if (b.mode === 'flee') return; const h = this.g.hero, a = Math.atan2(b.x - h.x, b.z - h.z) + (R() - 0.5) * 0.7; b.mode = 'flee'; b.ft = 0; b.vx = Math.sin(a) * 6.5; b.vz = Math.cos(a) * 6.5; b.yaw = a; this.g.sfx(b.id === 'stag' || b.id === 'rhino' ? 'i_beetle' : b.K.go === 'dart' ? 'i_wing' : 'rustle', b, b.K.go === 'crawl' || b.K.go === 'dart' ? 1 : 0.3); },
   flit(b, dt) {
     const g = this.g, h = g.hero, L = this.level, K = b.K, d = hyp(b.x - h.x, b.z - h.z), v = hyp(h.vx, h.vz); b.t += dt; b.a = damp(b.a, b.gone ? 0 : 1, b.gone ? 3 : 4, dt); if (b.mode === 'held') return;
     if (b.mode === 'flee') { b.ft += dt; b.x += b.vx * dt; b.z += b.vz * dt; b.y += dt * (2.2 + b.ft * 3); if (b.ft > 0.75) b.gone = true; return; }
@@ -108,10 +108,10 @@ Object.assign(Isle.prototype, {
     const o = (r) => { for (let i = 0; i < 6; i++) { const a = R() * TAU, q = r * (0.4 + R() * 0.6), x = b.hx + Math.cos(a) * q, z = b.hz + Math.sin(a) * q; if (L.dryAt(x, z, 0.3) || (K.h === 'w' && this.depth(x, z) > -9)) { b.tx = x; b.tz = z; return; } } b.tx = b.hx; b.tz = b.hz; }, gy = b.n ? b.gy : Math.max(L.height(b.x, b.z), WATER_Y);
     if (K.go === 'flutter') {
       if (b.rest > 0) { b.rest -= dt; b.y = damp(b.y, gy + 0.3, 5, dt); b.vx = b.vz = 0; } else { if ((b.tt -= dt) < 0) { b.tt = 0.9 + R() * 1.6; o(3.4); if (R() < 0.2 && b.t > 4) b.rest = 1.8 + R() * 1.8; } const dx = b.tx - b.x, dz = b.tz - b.z, l = hyp(dx, dz) || 1, s = Math.min(1.7, l * 1.4); b.vx = damp(b.vx, (dx / l) * s, 3, dt); b.vz = damp(b.vz, (dz / l) * s, 3, dt); b.y = damp(b.y, gy + 1.15 + Math.sin(b.t * 2.3) * 0.32, 5, dt); if (l > 0.4) b.yaw += wrapA(Math.atan2(b.vx, b.vz) - b.yaw) * Math.min(1, dt * 4); } b.x += b.vx * dt; b.z += b.vz * dt;
-    } else if (K.go === 'dart') { if ((b.tt -= dt) < 0) { b.tt = 1 + R() * 1.3; o(4.4); b.ox = b.x; b.oz = b.z; b.dq = 0; b.yaw = Math.atan2(b.tx - b.x, b.tz - b.z); } if (b.dq < 1) { b.dq = Math.min(1, b.dq + dt / 0.36); const u = 1 - (1 - b.dq) ** 3; b.x = lerp(b.ox, b.tx, u); b.z = lerp(b.oz, b.tz, u); } b.y = damp(b.y, gy + 1.15 + Math.sin(b.t * 9) * 0.03, 5, dt); }
-    else if (K.go === 'hop') { if (b.hop > 0) { b.hop = Math.max(0, b.hop - dt / 0.42); const u = 1 - b.hop; b.x = lerp(b.ox, b.tx, u); b.z = lerp(b.oz, b.tz, u); b.y = gy + Math.sin(u * Math.PI) * 1; } else { b.y = gy; if ((b.tt -= dt) < 0) { b.tt = 1.6 + R() * 2.4; o(2.2); b.ox = b.x; b.oz = b.z; b.hop = 1; b.yaw = Math.atan2(b.tx - b.x, b.tz - b.z); if (b.id === 'cricket') { g.run_((function* () { for (let i = 0; i < 3; i++) { ting(g, 6 + (i % 2), 0.16); yield 0.16; } })()); } } } }
+    } else if (K.go === 'dart') { if ((b.tt -= dt) < 0) { b.tt = 1 + R() * 1.3; o(4.4); b.ox = b.x; b.oz = b.z; b.dq = 0; b.yaw = Math.atan2(b.tx - b.x, b.tz - b.z); if (d < 9) g.sfx('i_wing', b, 0.6); } if (b.dq < 1) { b.dq = Math.min(1, b.dq + dt / 0.36); const u = 1 - (1 - b.dq) ** 3; b.x = lerp(b.ox, b.tx, u); b.z = lerp(b.oz, b.tz, u); } b.y = damp(b.y, gy + 1.15 + Math.sin(b.t * 9) * 0.03, 5, dt); }
+    else if (K.go === 'hop') { if (b.hop > 0) { b.hop = Math.max(0, b.hop - dt / 0.42); const u = 1 - b.hop; b.x = lerp(b.ox, b.tx, u); b.z = lerp(b.oz, b.tz, u); b.y = gy + Math.sin(u * Math.PI) * 1; } else { b.y = gy; if ((b.tt -= dt) < 0) { b.tt = 1.6 + R() * 2.4; o(2.2); b.ox = b.x; b.oz = b.z; b.hop = 1; b.yaw = Math.atan2(b.tx - b.x, b.tz - b.z);  } } }
     else if (K.go === 'crawl') { if ((b.tt -= dt) < 0) { b.tt = 1.4 + R() * 2; o(1.6); } const dx = b.tx - b.x, dz = b.tz - b.z, l = hyp(dx, dz); if (l > 0.1) { b.x += (dx / l) * 0.32 * dt; b.z += (dz / l) * 0.32 * dt; b.yaw += wrapA(Math.atan2(dx, dz) - b.yaw) * Math.min(1, dt * 3); } b.y = gy + 0.08; }
-    else if (b.id === 'cicada' && (b.tt -= dt) < 0) { b.tt = 3 + R() * 2; if (d < 12) g.sfx('sizzle', b, 0.22); }
+    this.sing(b, dt);
   },
   // The nearest insect the net could reach.
   bugNear(h, r) { if (!this.sv.made.net) return null; let b = null, bd = r; for (const q of this.bugs || []) { if (q.gone || q.mode !== 'live' || q.a < 0.4) continue; const d = hyp(q.x - h.x, q.z - h.z); if (d < bd && Math.abs(q.y - h.dy - 0.8) < 2.4) { bd = d; b = q; } } return b; },

@@ -12,7 +12,7 @@ export const MOVES = {
     e.pose('windup', a.wind); e.call(0.9); const t = e.tele(D.rect, { sx: a.len / 2, sy: e.r + 0.3, life: a.wind }); for (let q = 0; q < a.wind * 0.74; q += g.dt) { e.aimAt(0.1); t.rot = e.yaw; t.x = e.x; t.z = e.z; if (R() < g.dt * 9) g.combat.dust(e.x - Math.sin(e.yaw) * e.r, e.dy, e.z - Math.cos(e.yaw) * e.r, 1, 0.9); yield; }
     e.yawTo = e.yaw; yield a.wind * 0.26; const V = a.sp || 15, T = a.len / V, s = Math.sin(e.yaw), c = Math.cos(e.yaw), met = new Set(); e.pose('attack', T); g.sfx('dash', e, 0.9); e.push(s * V, c * V, T); let foot = 0;
     for (let q = 0; q < T; ) {
-      foot -= g.dt; if (foot < 0) { foot = 0.07; g.combat.dust(e.x - s * e.r, e.dy, e.z - c * e.r, 1, 1); g.sfx('step2', e, 0.5); } e.wade = 0.12;
+      foot -= g.dt; if (foot < 0) { foot = 0.07; g.combat.dust(e.x - s * e.r, e.dy, e.z - c * e.r, 1, 1); g.sfx('stomp', e, 0.34, clamp(1.5 - e.r * 0.5, 0.8, 1.5)); } e.wade = 0.12;
       for (const h of g.combat.arc(e, { range: 0.5 })) if (!met.has(h)) { met.add(h); g.combat.hit(e, h, { m: a.m, kb: 15, kx: s, kz: c, heavy: 1 }); }
       for (const o of g.enemies) if (o !== e && !o.dead && !o.boss && !o.untouchable && !o.fly && !met.has(o) && o.type !== e.type && Math.abs(o.gy - e.gy) < 1.5 && o.distTo(e) < o.r + e.r + 0.15) { met.add(o); o.knock(o.x - e.x + s * 0.6, o.z - e.z + c * 0.6, 9 * (o.kbMul ?? 1)); g.combat.impact(o.x, o.y + 1, o.z, s, c, 0xfff0d0, 1, o); g.sfx('hitBig', o, 0.7); o.lose(e.atk * 1.5); } // whoever stands in the way is bowled over, friend or not
       const ox = e.x, oz = e.z, d = g.dt; yield; q += d; if (e.pt <= 0) break; if (e.hitWall && q > 0.05 && (e.x - ox) * s + (e.z - oz) * c < V * d * 0.42) { yield* crash(e, g, s, c); return; }
@@ -22,7 +22,7 @@ export const MOVES = {
   // Down, past, and up again.
   *swoop(e, a, g) {
     e.pose('windup', a.wind); e.diving = true; if (!e.d.hush) e.call(0.5); const t = e.tele(D.rect, { sx: a.len / 2, sy: e.r + 0.25, life: a.wind, a: 0.75 }); for (let q = 0; q < a.wind * 0.7; q += g.dt) { e.aimAt(0.12); e.air = damp(e.air, e.alt + 0.5, 6, g.dt); t.rot = e.yaw; t.x = e.x; t.z = e.z; yield; } e.yawTo = e.yaw; yield a.wind * 0.3;
-    const V = a.sp || 14, T = a.len / V, s = Math.sin(e.yaw), c = Math.cos(e.yaw), y0 = e.air, met = new Set(); e.pose('attack', T); g.sfx('swing', e, 0.6); e.push(s * V, c * V, T);
+    const V = a.sp || 14, T = a.len / V, s = Math.sin(e.yaw), c = Math.cos(e.yaw), y0 = e.air, met = new Set(); e.pose('attack', T); g.sfx('wing', e, 1, clamp(1.35 - e.r * 0.45, 0.7, 1.3)); e.push(s * V, c * V, T);
     for (let q = 0; q < T; q += g.dt) { const u = q / T; e.air = lerp(y0, 0.55, Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.8) ** 0.8); for (const h of g.combat.arc(e, { range: 0.35, up: 2.4 })) if (!met.has(h)) { met.add(h); const d = g.combat.hit(e, h, { m: a.m, kb: 5, kx: s, kz: c, status: status(a) }); if (d && a.leech && e.hp < e.maxHp) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * a.leech); e.barT = 3; g.over.pop('+', e.x, e.y + e.h + 0.2, e.z, { color: 0xff7a8a, size: 20, split: false }); } } if (e.hitWall && q > 0.08) break; yield; }
     e.pt = 0; e.diving = false; e.pose('move'); yield 0.55;
   },
@@ -30,7 +30,7 @@ export const MOVES = {
   *swipe(e, a, g) {
     for (let i = 0; i < a.n; i++) {
       const w = i ? a.wind * 0.7 : a.wind, k = i & 1 ? -1 : 1; e.m.act = i & 1 ? 'sweep2' : 'sweep'; e.pose('windup', w); const t = e.tele(D.cone, { sx: a.R + e.r * 0.4, sy: a.arc / 2, life: w }); for (let q = 0; q < w * 0.62; q += g.dt) { e.aimAt(); t.rot = e.yaw; t.x = e.x; t.z = e.z; yield; } yield w * 0.38;
-      e.pose('attack', 0.42); e.push(Math.sin(e.yaw) * 7, Math.cos(e.yaw) * 7, 0.12); g.sfx('swingBig', e, 0.8); g.slashes.add({ x: e.x, y: e.dy + e.h * 0.45, z: e.z, yaw: e.yaw, from: (-a.arc / 2) * k, to: (a.arc / 2) * k, r0: 1, r1: a.R + e.r * 0.4, life: 0.24, color: 0xffe8d0, color2: 0xc05a3a, a: 0.85 }); yield 0.08; e.strike({ range: a.R + e.r * 0.4, arc: a.arc, m: a.m, kb: 9 }); yield i === a.n - 1 ? 0.75 : 0.2;
+      e.pose('attack', 0.42); e.push(Math.sin(e.yaw) * 7, Math.cos(e.yaw) * 7, 0.12); g.sfx('claw', e, 1, clamp(1.2 - e.r * 0.25, 0.72, 1.15)); g.slashes.add({ x: e.x, y: e.dy + e.h * 0.45, z: e.z, yaw: e.yaw, from: (-a.arc / 2) * k, to: (a.arc / 2) * k, r0: 1, r1: a.R + e.r * 0.4, life: 0.24, color: 0xffe8d0, color2: 0xc05a3a, a: 0.85 }); yield 0.08; e.strike({ range: a.R + e.r * 0.4, arc: a.arc, m: a.m, kb: 9 }); yield i === a.n - 1 ? 0.75 : 0.2;
     }
   },
   // The tail comes down on the spot where somebody stood.

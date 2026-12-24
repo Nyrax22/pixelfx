@@ -6,6 +6,7 @@ import { DRAFTS, draw } from '../data/drafts.js';
 import { NODES, thingOf } from './data.js';
 import { TOPY, keyOf, xOf, yOf, zOf, codeOf, matOf, shapeOf } from './voxel.js';
 import { Ghost } from './blockpic.js';
+import { laid, broke } from './sounds.js';
 import { D as D_ } from '../gfx/fx.js';
 import { input } from '../core/input.js';
 import { view } from '../core/view.js';
@@ -116,12 +117,12 @@ Object.assign(Isle.prototype, {
   // A tree or rock that stands where something is to be built goes. It gives nothing: that is what axe and pick are for.
   clearNode(n) { const g = this.g; (this.sv.cut[n.c.cx + ',' + n.c.cz] ||= {})[n.id] = 99999; g.sfx(NODES[n.name]?.tool === 'axe' ? 'timber' : 'crumble', n, 0.6); g.combat.dust(n.x, n.y, n.z, 7, 1.2); if (NODES[n.name]?.kind === 'tree') for (let i = 0; i < 8; i++) this.leaf(n); this.level.hide(n); },
   // The next few of a long row.
-  layNext() { const B = this.bm, g = this.g; if (!B?.q.length) return; for (let i = 0; i < B.qs && B.q.length; i++) { const [k, c] = B.q.shift(); if (this.V.m.get(k) === c) continue; const x = xOf(k), y = yOf(k), z = zOf(k); this.brickOn(x, y, z, c, true); if (!i && B.qn++ % 2 === 0) { g.sfx(SOUNDS[matOf(c).g] || 'place', { x: x * 2 + 1, z: z * 2 + 1 }, 0.5, 0.9 + Math.min(0.5, B.qn * 0.012)); g.combat.dust(x * 2 + 1, Math.max(0, y * 2), z * 2 + 1, 2, 0.8); } } if (!B.q.length) { g.sfx('place'); g.haptic(14); g.save(); } },
+  layNext() { const B = this.bm, g = this.g; if (!B?.q.length) return; for (let i = 0; i < B.qs && B.q.length; i++) { const [k, c] = B.q.shift(); if (this.V.m.get(k) === c) continue; const x = xOf(k), y = yOf(k), z = zOf(k); this.brickOn(x, y, z, c, true); if (!i && B.qn++ % 2 === 0) { g.sfx(laid(matOf(c)), { x: x * 2 + 1, z: z * 2 + 1 }, 0.5, 0.9 + Math.min(0.5, B.qn * 0.012)); g.combat.dust(x * 2 + 1, Math.max(0, y * 2), z * 2 + 1, 2, 0.8); } } if (!B.q.length) { g.sfx('place'); g.haptic(14); g.save(); } },
   flushBricks() { const B = this.bm; if (!B) return; while (B.q.length) { const [k, c] = B.q.shift(); if (this.V.m.get(k) !== c) this.brickOn(xOf(k), yOf(k), zOf(k), c, true); } },
   // Takes away what lies between two corners. Every block comes back whole.
   takeOff(a, b) {
     const g = this.g, B = this.bm, V = this.V, h = g.hero; this.flushBricks(); const l = this.takeCells(a, b); if (!l.length) { if (a.th && !a.th.gone) { this.takeDown(a.th); return true; } this.no_(['치울 블록이 없습니다.', 'There is no block to take away.']); return false; } if (Math.hypot(xOf(l[0]) * 2 + 1 - h.x, zOf(l[0]) * 2 + 1 - h.z) > REACH_ + 5) { this.no_(['너무 멉니다. 가까이 다가가세요.', 'Too far away. Step closer.']); return false; }
-    const act = []; let n = 0; for (const k of l) { const c = V.m.get(k), quiet = n++ > 14; if (!c) continue; act.push([k, c, 0]); this.brickOff(xOf(k), yOf(k), zOf(k), quiet); this.gotBrick(matOf(c).id); } B.undo.push(act); if (B.undo.length > UNDO) B.undo.shift(); const M = matOf(act[0][1]); g.sfx(BREAKS[M.g] || 'crumble', { x: a.x * 2 + 1, z: a.z * 2 + 1 }, 0.6); g.haptic(10); B.key = ''; g.ui.last.bmS = null; if (h.state === 'free' && !input.x && !input.z) h.play('1H_Melee_Attack_Chop', { speed: 2.2, from: 0.25, fade: 0.04, loop: false }); return true;
+    const act = []; let n = 0; for (const k of l) { const c = V.m.get(k), quiet = n++ > 14; if (!c) continue; act.push([k, c, 0]); this.brickOff(xOf(k), yOf(k), zOf(k), quiet); this.gotBrick(matOf(c).id); } B.undo.push(act); if (B.undo.length > UNDO) B.undo.shift(); const M = matOf(act[0][1]); g.sfx(broke(M), { x: a.x * 2 + 1, z: a.z * 2 + 1 }, 0.6); g.haptic(10); B.key = ''; g.ui.last.bmS = null; if (h.state === 'free' && !input.x && !input.z) h.play('1H_Melee_Attack_Chop', { speed: 2.2, from: 0.25, fade: 0.04, loop: false }); return true;
   },
   takeCells(a, b) {
     const V = this.V, br = BRUSH[this.bm.brush].id, out = [], add = (x, y, z) => { if (V.at(x, y, z)) out.push(keyOf(x, y, z)); }, K = a.k > 0 ? { x: xOf(a.k), y: yOf(a.k), z: zOf(a.k) } : a; if (br === 'one') { add(K.x, K.y, K.z); return out; } const e = b.k > 0 ? { x: xOf(b.k), z: zOf(b.k) } : b, X = Math.min(23, Math.abs(e.x - K.x)), Z = Math.min(23, Math.abs(e.z - K.z)), sx = Math.sign(e.x - K.x) || 1, sz = Math.sign(e.z - K.z) || 1, H = br === 'wall' ? 2 : br === 'room' ? TOPY : 1;
@@ -162,4 +163,4 @@ Object.assign(Isle.prototype, {
     if (input.held.attack && !B.finger && !B.brush && !B.draft && B.shown && !(input.device === 'key' && B.hovT > 0)) { const k = keyOf(B.shown.x, B.shown.y, B.shown.z); if (B.fk && k !== B.fk && B.mode === 0 && (input.x || input.z) && !(xOf(B.fk) === B.shown.x && zOf(B.fk) === B.shown.z)) { B.fk = k; this.masonPlan(B.shown, B.shown); this.layPlan(); } } else B.fk = 0;
   },
 });
-const SIX = [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]], SOUNDS = { nature: 'dig', wood: 'place', stone: 'thud', brick: 'thud', roof: 'thud', cloth: 'page', light: 'ting', metal: 'clank' }, BREAKS = { nature: 'crumble', wood: 'crate', stone: 'crumble', brick: 'crumble', roof: 'crumble', cloth: 'page', metal: 'clank', light: 'ting' };
+const SIX = [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
