@@ -5,6 +5,7 @@ import { CU } from './mesh.js';
 import { Thing, addKinds, makeThing } from '../world/things.js';
 import { WATER_Y } from '../world/map.js';
 import { D, F } from '../gfx/fx.js';
+import { blockId } from '../data/blocks.js';
 import { t } from '../core/i18n.js';
 import { TAU } from '../core/math.js';
 
@@ -29,6 +30,7 @@ Object.assign(Isle.prototype, {
   pay(c) { for (const id in c) { const s = this.shelf(id), k = Math.min(c[id], s[id] || 0); let n = c[id] - k; if (k > 0 && (s[id] -= k) <= 0) delete s[id]; for (const b of this.chests || []) { if (n <= 0) break; n -= this.chestTake(b, id, n); } } this.g.ui.last.res = null; },
   // Something new is in hand. What the bag cannot hold goes into a chest close by, or into a bundle on the ground.
   take(id, n, food, quiet) {
+    const bl = blockId(id); if (bl) { this.gotBrick(bl, n); if (!quiet) this.g.ui.got?.(id, n, this.sv.odd[bl], false); return; }
     const sv = this.sv, s = this.shelf(id), k = Math.min(n, this.fits(id)), fresh = !sv.got[id], kind = kindOf(id); let left = n - k; if (k > 0) s[id] = (s[id] || 0) + k; sv.got[id] = (sv.got[id] || 0) + n; const nw = kind !== 'made' && this.note?.(kind, id);
     if (left > 0) { for (const b of this.chests || []) if ((left -= this.chestPut(b, id, left)) <= 0) break; if (left > 0) this.spill({ [id]: left }); this.fullSay(left > 0); } if (fresh) this.learnt?.(id); this.g.ui.last.res = null; if (!quiet) this.g.ui.got?.(id, n, this.amount(id), food, nw);
   },

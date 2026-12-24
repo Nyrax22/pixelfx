@@ -2,7 +2,7 @@
 // Large pieces become files of their own in assets/img/ui, the small pictures one sheet (em.webp) with a table (assets/img/em.json).
 import { mkdirSync, readdirSync, writeFileSync, statSync, rmSync } from 'node:fs';
 import sharp from 'sharp';
-const src = process.argv[2], out = 'assets/img/ui'; rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+const src = process.argv[2], out = 'assets/img/ui'; mkdirSync(out, { recursive: true }); for (const f of readdirSync(out)) if (!f.startsWith('sk_')) rmSync(out + '/' + f, { recursive: true, force: true }); // the pen drawings come from sketch.py
 // name: [picture units across, pixels per unit in the game, quality]
 const BIG = { table: [220, 8, 80], board: [56, 8, 84], note: [48, 8, 84], btn: [42, 8, 86], btn2: [42, 8, 86], btnr: [42, 8, 86], btnb: [42, 8, 86], btng: [42, 8, 86], row: [38, 8, 84], rowon: [38, 8, 84], r0: [16, 9, 86], r1: [16, 9, 86], r2: [16, 9, 86], r3: [16, 9, 86], r4: [16, 9, 86], r5: [16, 9, 86], rk: [16, 9, 86], rv: [16, 9, 86], ron: [16, 9, 86], card0: [52, 9, 86], card1: [52, 9, 86], card2: [52, 9, 86], ribbon: [98, 8, 86], plank: [56, 8, 84], tag: [38, 8, 84], tagn: [38, 8, 84], tagd: [38, 8, 84], trough: [40, 9, 88], t_craft: [30, 8, 86], t_jobs: [30, 8, 86], t_party: [30, 8, 86], t_bag: [30, 8, 86], t_gear: [30, 8, 86], t_verse: [30, 8, 86], t_map: [30, 8, 86], t_beast: [30, 8, 86], t_set: [30, 8, 86], k0: [24, 9, 88], kg: [24, 9, 88], ko: [24, 9, 88], kr: [24, 9, 88], kb: [24, 9, 88], kv: [24, 9, 88], kt: [24, 9, 88], kd: [24, 9, 88], compass: [32, 10, 88], pring: [20, 10, 88], seal: [14, 10, 88] };
 // The renderer's soft shadow is a little too heavy on small pieces: where there is only shadow it is thinned.

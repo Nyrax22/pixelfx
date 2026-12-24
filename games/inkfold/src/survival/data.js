@@ -2,6 +2,7 @@
 // Text is [Korean, English].
 import { USE, USES, TOOLS, MOREFOOD, DISHES, MOREBUFFS } from './goods.js';
 import { HOUSE, SETS, FURNITURE, FARM, DEFENCES } from './homes.js';
+import { MAT, blockId } from '../data/blocks.js';
 
 export { USE, CROPS, SEEDS } from './goods.js';
 export const REACH = 16; // how near a chest must be for crafting to use what is in it
@@ -93,7 +94,7 @@ for (const k in BUILD) BUILD[k].cat ||= /^(fence|gate|wall|spikes|turret)/.test(
 const KITS = {};
 export const kitOf = (id) => (id.startsWith('k_') && BUILD[id.slice(2)] ? id.slice(2) : null);
 // Name, picture and all the rest of anything that can be carried.
-export function thingOf(id) { const q = RES[id] || FOOD[id] || USE[id]; if (q) return q; const k = kitOf(id); return k ? (KITS[id] ||= { n: BUILD[k].n, m: BUILD[k].m, d: BUILD[k].d, kit: k }) : null; }
+export function thingOf(id) { const q = RES[id] || FOOD[id] || USE[id]; if (q) return q; const b = blockId(id); if (b) return (KITS[id] ||= { n: MAT[b].n, m: 'blk:' + b, blk: b }); const k = kitOf(id); return k ? (KITS[id] ||= { n: BUILD[k].n, m: BUILD[k].m, d: BUILD[k].d, kit: k }) : null; }
 // How many share one slot.
 export function stackOf(id) { if (RES[id]) return 50; if (FOOD[id]) return 20; if (USE[id]) return USE[id].st; const B = BUILD[kitOf(id)]; return !B ? 10 : B.cat === 'house' || B.snap || B.lay === 'edge' ? 20 : B.cat === 'furn' ? 5 : 3; }
 export const kindOf = (id) => (RES[id] ? 'res' : FOOD[id] ? 'food' : 'made');

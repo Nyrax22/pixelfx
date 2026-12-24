@@ -1,5 +1,6 @@
 // One-time tips. {action} becomes the button name or key.
 export const HINTS = {
+  mason: { ic: 'hammer', b: 'attack', n: ['블록 쌓기', 'Building with Blocks'], t: ['땅이나 블록을 누르면 놓입니다. 붓을 바꿔 끌면 벽, 바닥, 방이 한 번에 섭니다.', 'Tap the ground or a block to place yours. Change the brush and drag for walls, floors or a whole room.'], k: ['마우스 왼쪽으로 놓고 오른쪽으로 부숩니다. 1~7 블록, T 모양, B 붓, R 돌리기, Z 되돌리기, V 설계도.', 'Left button places, right button breaks. 1-7 block, T shape, B brush, R turn, Z undo, V plans.'], p: ['X로 놓고 B로 부숩니다. Y 모양, RT 붓, LB와 RB로 블록을 고릅니다.', 'X places, B breaks. Y changes the shape, RT the brush, LB and RB the block.'] },
   chop: { ic: 'axe', b: 'attack', n: ['나무 베기', 'Cutting Wood'], t: ['나무에 다가가 {attack}을 누르고 있으면 계속 벱니다. 나무, 돌, 풀숲 모두 캘 수 있습니다.', 'Walk up to a tree and hold {attack} to keep chopping. Trees, rocks and bushes all give something.'] },
   build: { ic: 'hammer', b: 'craft', n: ['시설 세우기', 'Building'], t: ['{craft}을 누르고 작업대를 골라 세우세요. 작업대 곁에서 도구를 만들 수 있습니다.', 'Press {craft}, pick the workbench and place it. Tools are made beside it.'] },
   craft: { ic: 'pick', b: 'craft', n: ['도구 만들기', 'Making Tools'], t: ['바위를 쳐서 돌을 모은 뒤, 작업대 곁에서 {craft}을 누르세요.', 'Break rocks for stone, then press {craft} beside the workbench.'] },

@@ -6,10 +6,12 @@ import { Isle, newRun } from './isle.js';
 import { prune } from './craft.js';
 import { loadMeta, saveMeta, kit, val } from './meta.js';
 import { BUILD } from './data.js';
+import { matOf } from './voxel.js';
 import './bag.js';
 
 import './build.js';
 import './blocks.js';
+import './mason.js';
 import './warp.js';
 import './sites.js';
 import './jobs.js';
@@ -38,5 +40,5 @@ Object.assign(Game.prototype, {
   runOver() { const S = this.S, sv = S.sv, M = this.meta; M.best.day = Math.max(M.best.day, sv.day); M.best.kills = Math.max(M.best.kills, sv.kills); M.last.unshift({ day: sv.day, vol: sv.vol, kills: sv.kills, hero: S.hero, lvl: S.lvl }); M.last.length = Math.min(M.last.length, 8); saveMeta(M); this.noSave = true; dropSlot(S.slot); },
   // The king has fallen and the next volume opens: a new island, harder, with everything the hero carries.
   // What stood on the old island, and what lay in its chests, comes along folded up in one big bundle.
-  async nextVolume() { const S = this.S, sv = S.sv, k = Math.round((sv.seed * 48271) % 2147483647) || 7; this.isle.stamp(); const keep = { ...sv, seed: k, vol: sv.vol + 1, t: 8, cut: {}, open: {}, fell: {}, blk: {}, brk: [], molt: 0, builds: [], sacks: [], warp: null, cozy: 0, jobs: {}, guard: {}, dead: {}, bio: {}, sold: {}, fog: '', at: null, pack: null, spoil: null, tally: null, treat: null, spri: {}, xmap: null, pals: [], plants: [], stars: [], wishn: 0, slips: null, bow: null, chiefDay: 0, won: 0, gen: 3, gid: 'guard1', hunger: Math.max(80, sv.hunger), lives: sv.lives + 1 }; const it = {}, gear = [], all = (o) => { for (const id in o || {}) if (o[id] > 0) it[id] = (it[id] || 0) + o[id]; }; for (const b of sv.builds) { if (BUILD[b.k]) all({ ['k_' + b.k]: 1 }); all(b.it); gear.push(...(b.gear || [])); } for (const q of sv.sacks || []) { all(q.it); gear.push(...(q.gear || [])); } keep.moving = Object.keys(it).length || gear.length ? { it, gear } : null; S.sv = keep; for (const id in S.heroes) S.heroes[id].hp = 0; S.marks = []; S.mark = null; S.flags = {}; return this.isleBegin(S, false); },
+  async nextVolume() { const S = this.S, sv = S.sv, k = Math.round((sv.seed * 48271) % 2147483647) || 7; this.isle.stamp(); const keep = { ...sv, seed: k, vol: sv.vol + 1, t: 8, cut: {}, open: {}, fell: {}, blk: {}, brk: [], molt: 0, builds: [], sacks: [], warp: null, cozy: 0, jobs: {}, guard: {}, dead: {}, bio: {}, sold: {}, fog: '', at: null, pack: null, spoil: null, tally: null, treat: null, spri: {}, xmap: null, pals: [], plants: [], stars: [], wishn: 0, slips: null, bow: null, chiefDay: 0, won: 0, gen: 3, gid: 'guard1', hunger: Math.max(80, sv.hunger), lives: sv.lives + 1 }; keep.odd = { ...(sv.odd || {}) }; for (const c of this.isle.V.m.values()) { const id = matOf(c).id; keep.odd[id] = (keep.odd[id] || 0) + 1; } const it = {}, gear = [], all = (o) => { for (const id in o || {}) if (o[id] > 0) it[id] = (it[id] || 0) + o[id]; }; for (const b of sv.builds) { if (BUILD[b.k]) all({ ['k_' + b.k]: 1 }); all(b.it); gear.push(...(b.gear || [])); } for (const q of sv.sacks || []) { all(q.it); gear.push(...(q.gear || [])); } keep.moving = Object.keys(it).length || gear.length ? { it, gear } : null; S.sv = keep; for (const id in S.heroes) S.heroes[id].hp = 0; S.marks = []; S.mark = null; S.flags = {}; return this.isleBegin(S, false); },
 });

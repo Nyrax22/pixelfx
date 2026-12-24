@@ -1,7 +1,7 @@
 // Blocks turned into meshes, one for every 8 x 8 squares, doors that swing, and houses that open up when the hero is inside.
 import * as THREE from 'three';
 import { SH, MATS } from '../data/blocks.js';
-import { blockMat, blockDepth, BU, CUT } from '../gfx/blocks.js';
+import { blockMat, blockDepth, capMat, TINT, BU, CUT } from '../gfx/blocks.js';
 import { TOPY, SN, FLOOR_H, DX, DZ, keyOf, matOf, shapeOf, turnOf } from './voxel.js';
 import { BUF, E, Wt, T, B, S, N, DIR, LIFT, DOOR_H, ROUND, PAIRS, POST, STICK, boxesOf, leafBoxes, softOf, roughOf, soft, rounds, turned, pillar, panel, roofField, roofTile } from './blockgeo.js';
 import { clamp, damp } from '../core/math.js';
@@ -42,11 +42,11 @@ function part(X, Y, Z, x0, y0, z0, x1, y1, z1, M, from) {
 
 /* ---------- one stretch of 8 x 8 squares ---------- */
 const COVER = new Set([CUBE, SLAB, STAIR, WALL, WINDOW, DOOR, FLOOR, ROOF]), LONG = new Set([WALL, WINDOW]), FLAT = new Uint8Array(36), ROOFS = [];
-// Fills BUF and returns the doors, which are meshes of their own.
-export function meshBlocks(V, ox, oz) {
+// Fills BUF and returns the doors, which are meshes of their own. only: just these of them (key -> code).
+export function meshBlocks(V, ox, oz, only) {
   const doors = []; BUF.reset(); survey(V, ox, oz); ROOFS.length = 0;
   for (let z = oz; z < oz + 8; z++) for (let x = ox; x < ox + 8; x++) for (let y = -1; y <= TOPY; y++) {
-    const c = V.at(x, y, z); if (!c) continue; const M = matOf(c), s = shapeOf(c), X = x * 2, Y = y * 2, Z = z * 2, hp = V.hp.get(keyOf(x, y, z)), hurt = hp === undefined ? 0 : hp < M.hp * 0.34 ? 3 : hp < M.hp * 0.67 ? 2 : 1, h = ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0, up = V.at(x, y + 1, z), dn = V.at(x, y - 1, z), lift = dn && shapeOf(dn) === DOOR ? LIFT : 0;
+    const c = only ? only.get(keyOf(x, y, z)) : V.at(x, y, z); if (!c) continue; const M = matOf(c), s = shapeOf(c), X = x * 2, Y = y * 2, Z = z * 2, hp = V.hp.get(keyOf(x, y, z)), hurt = hp === undefined ? 0 : hp < M.hp * 0.34 ? 3 : hp < M.hp * 0.67 ? 2 : 1, h = ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0, up = V.at(x, y + 1, z), dn = V.at(x, y - 1, z), lift = dn && shapeOf(dn) === DOOR ? LIFT : 0;
     PART.face = M.side; PART.top = M.top; PART.bot = M.bot; PART.kind = KIND[M.i] + hurt * 8; PART.tone = M.g === 'nature' ? 225 + (h % 5) : 221 + (h % 13) - (M.g === 'stone' ? (h >> 5) % 9 : 0); PART.rough = ROUGH[M.i]; PART.fine = RAD[M.i] > 0.3; BUF.at(X, Y, Z);
     if (s === ROOF) { ROOFS.push([y, x, z, M, PART.tone, hurt]); continue; }
     if (s === CUBE) { part(X, Y, Z, 0, 0, 0, 2, 2, 2, M, lift); continue; }
@@ -73,7 +73,7 @@ function under(V, x, y, z, X, Y, Z, m) {
   for (const [i, j, x0, z0] of [[-1, -1, 0, 0], [1, -1, 1, 0], [-1, 1, 0, 1], [1, 1, 1, 1]]) { const a = m & (i < 0 ? 8 : 2), b = m & (j < 0 ? 1 : 4); let M = null; if (!a) M = fl(0, j); if (!M && !b) M = fl(i, 0); if (!M) M = fl(i, j); put(M, x0, z0, x0 + 1, z0 + 1); }
 }
 const LEAF = new Map();
-const leafGeo = (M) => { let g = LEAF.get(M.id); if (!g) { BUF.reset(); const F63 = rounds(new Uint8Array(36), 63); let n = 0; for (const b of leafBoxes(M)) { const v0 = BUF.v; soft(b, 0, 0, 0, 63, F63, 0.05, { face: b[7], top: b[8], kind: b[9], tone: 228 }); if (!n++ && (M.g === 'wood' || M.see)) for (let i = v0; i < BUF.v; i++) if (Math.abs(BUF.n[i * 4 + 2]) > 60) { const u = BUF.p[i * 3] / 1.56; BUF.u[i * 2] = BUF.n[i * 4 + 2] < 0 ? 1 - u : u; BUF.u[i * 2 + 1] = BUF.p[i * 3 + 1] / (DOOR_H - 0.24); } } LEAF.set(M.id, (g = BUF.geo())); } return g; };
+export const leafGeo = (M) => { let g = LEAF.get(M.id); if (!g) { BUF.reset(); const F63 = rounds(new Uint8Array(36), 63); let n = 0; for (const b of leafBoxes(M)) { const v0 = BUF.v; soft(b, 0, 0, 0, 63, F63, 0.05, { face: b[7], top: b[8], kind: b[9], tone: 228 }); if (!n++ && (M.g === 'wood' || M.see)) for (let i = v0; i < BUF.v; i++) if (Math.abs(BUF.n[i * 4 + 2]) > 60) { const u = BUF.p[i * 3] / 1.56; BUF.u[i * 2] = BUF.n[i * 4 + 2] < 0 ? 1 - u : u; BUF.u[i * 2 + 1] = BUF.p[i * 3 + 1] / (DOOR_H - 0.24); } } LEAF.set(M.id, (g = BUF.geo())); } return g; };
 
 export class BlockView {
   constructor(level, V) {
@@ -116,19 +116,24 @@ export class BlockView {
   inside(h, dt) {
     const V = this.V, C = BU.uCut.value; let x = h.x >> 1, z = h.z >> 1; const l = Math.floor((h.gy + 0.7) / 2), key = x + ',' + z + ',' + l + ',' + this.stamp;
     if (key !== this.at_) { this.at_ = key; let r = null; if (V.some(h.x, h.z)) { r = this.hall(x, l, z); if (!r && V.at(x, l, z)) { const u = h.x - x * 2, v = h.z - z * 2; if (Math.min(u, 2 - u) < Math.min(v, 2 - v)) x += u < 1 ? -1 : 1; else z += v < 1 ? -1 : 1; r = this.hall(x, l, z); } } if (r) { this.paint(r, l); this.room = r; this.roomL = l; } else this.room = null; }
-    this.open = clamp(this.open + (this.room ? dt : -dt) * 6); C.w = this.open * 1.05;
+    this.open = clamp(this.open + (this.room ? dt : -dt) * 6); C.w = this.open * 1.05; if (this.capM) this.capM.visible = this.open > 0;
     // is the hero hidden behind a house?
     let hid = 0; if (!this.room && V.total) for (let i = 1; i < 26; i++) { const d = i * 0.45; if (V.solid(h.x, h.y + 1.25 + d, h.z + d, 1)) { hid = 1; break; } } BU.uHid.value = clamp(BU.uHid.value + (hid ? dt : -dt) * 5);
   }
   // Decide how high everything around the room may stand.
   paint(r, l) {
     const V = this.V, D = this.cutD, C = BU.uCut.value; let mx = 0, mz = 0; for (const k of r.keys()) { mx += k % 4096; mz += (k / 4096) | 0; } const ox = Math.round(mx / r.size) - CUT / 2, oz = Math.round(mz / r.size) - CUT / 2; D.fill(255); const q = (y) => clamp(Math.round((y + 2) * 8), 0, 254), at = (x, z) => (z - oz) * CUT + x - ox, ok = (x, z) => x >= ox && z >= oz && x < ox + CUT && z < oz + CUT, low = (x, z, v) => { if (ok(x, z)) { const i = at(x, z); if (v < D[i]) D[i] = v; } }, F = Math.max(l, 0) * 2;
-    for (const [k, y] of r) { const x = k % 4096, z = (k / 4096) | 0, v = q(y * 2); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = x + i, b = z + j, n = b * 4096 + a; if (r.has(n)) continue; if (Math.max(Math.abs(i), Math.abs(j)) === 2) { let c = 0; for (let e = y; e <= Math.min(TOPY, y + 1); e++) c ||= V.at(a, e, b); if (c && shapeOf(c) !== ROOF) continue; } low(a, b, V.at(a, y - 1, b) ? v : q(y * 2 - 0.5)); } low(x, z, v); }
+    for (const [k, y] of r) { const x = k % 4096, z = (k / 4096) | 0, v = q(y * 2); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = x + i, b = z + j, n = b * 4096 + a; if (r.has(n)) continue; if (Math.max(Math.abs(i), Math.abs(j)) === 2) { let c = 0; for (let e = y; e <= Math.min(TOPY, y + 1); e++) c ||= V.at(a, e, b); if (c && shapeOf(c) !== ROOF) continue; } low(a, b, V.at(a, y - 1, b) ? v : q(y * 2 - 1)); } low(x, z, v); }
     // what stands south of a room would hide its floor
     for (const k of r.keys()) { const x = k % 4096, z = (k / 4096) | 0; for (let j = 1; j < 7; j++) { if (r.has((z + j) * 4096 + x)) break; if (j === 1 && !(V.at(x, l, z + 1) && V.at(x, l + 1, z + 1))) { continue; } low(x, z + j, q(F + 0.35 + (j - 1) * 2)); if (j === 1) for (const i of [-1, 1]) if (!r.has((z + 1) * 4096 + x + i) && !r.has(z * 4096 + x + i)) low(x + i, z + 1, q(F + 0.35)); } }
-    C.x = ox; C.y = oz; this.cutT.needsUpdate = true;
+    C.x = ox; C.y = oz; this.cutT.needsUpdate = true; this.caps(ox, oz);
+  }
+  // Closes what is cut open, so one looks at a sawn-off wall and not into a hollow one.
+  caps(ox, oz) {
+    const V = this.V, D = this.cutD, P = [], T = [], c3 = new THREE.Color(); for (let j = 0; j < CUT; j++) for (let i = 0; i < CUT; i++) { const v = D[j * CUT + i]; if (v === 255) continue; const h = v / 8 - 2, y = Math.floor(h / 2), f = h - y * 2, x = ox + i, z = oz + j, c = f > 0.1 && y >= -1 && y <= TOPY ? V.at(x, y, z) : 0; if (!c) continue; const s = shapeOf(c); if (s === ROOF || s === FLOOR || s === DOOR) continue; const M = matOf(c); if (M.see) continue; c3.setHex(TINT[M.side] ?? 0x8a7a60).multiplyScalar(M.g === 'wood' ? 1.05 : 0.85); for (const b of V.boxes(x, y, z, c)) { if (b[4] >= f || b[5] <= f) continue; const e = 0.025, x0 = x * 2 + b[0] + e, z0 = z * 2 + b[1] + e, x1 = x * 2 + b[2] - e, z1 = z * 2 + b[3] - e, Y = h - 0.012; P.push(x0, Y, z0, x0, Y, z1, x1, Y, z1, x0, Y, z0, x1, Y, z1, x1, Y, z0); for (let q = 0; q < 6; q++) T.push(c3.r, c3.g, c3.b, 1); } }
+    if (this.capM) { this.group.remove(this.capM); this.capM.geometry.dispose(); this.capM = null; } if (!P.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(T, 4)); const m = (this.capM = new THREE.Mesh(g, (this.capT ||= capMat()))); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = false; this.group.add(m);
   }
   // Would something at this height be hidden because the hero is on a lower floor of the same house?
   hides(x, y, z) { if (!this.room || this.open < 0.5) return false; const y0 = this.room.get((z >> 1) * 4096 + (x >> 1)); return !!y0 && y > y0 * 2 - 0.3; }
-  dispose() { for (const k of [...this.sec.keys()]) this.drop(k); this.L.e.scene.remove(this.group); this.mat.dispose(); this.dep.dispose(); this.cutT.dispose(); BU.uCut.value.w = 0; BU.uHid.value = 0; for (const q of BU.uPop.value) q.x = 1e6; }
+  dispose() { for (const k of [...this.sec.keys()]) this.drop(k); this.L.e.scene.remove(this.group); this.mat.dispose(); this.dep.dispose(); this.cutT.dispose(); this.capM?.geometry.dispose(); this.capT?.dispose(); BU.uCut.value.w = 0; BU.uHid.value = 0; for (const q of BU.uPop.value) q.x = 1e6; }
 }

@@ -1,14 +1,12 @@
-// How building blocks look: all their painted faces in one stack of pictures, the material that draws them, and small
-// pictures of them for the menus.
+// How building blocks look: all their painted faces in one stack of pictures, and the material that draws them.
 import * as THREE from 'three';
 import { U } from './uniforms.js';
-import { FOLD, FRAG_PARS, DEPTH_FRAG, BIO, GROUND_COL } from './shaders.js';
+import { FOLD, FRAG_PARS, BIO, GROUND_COL } from './shaders.js';
 import ART from '../../assets/img/blocks.json';
 
 const S = ART.s, W = ART.w, PAD = ART.p, STEP = S + 2 * PAD, at = (n) => [(n % W) * STEP + PAD, ((n / W) | 0) * STEP + PAD]; // where a face lies in the picture
 export const FACE = ART.n;
 export const TINT = {}; // the average colour of each face, for what flies off it
-let sheet = null; // canvas with every face, for the menus
 export const CUT = 64; // the map of what is cut away covers so many squares each way
 export const BU = {
   uTiles: { value: null }, uCrack: { value: FACE.crack }, uHid: { value: 0 },
@@ -16,7 +14,7 @@ export const BU = {
   uPop: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, 1)) }, // blocks just laid: square, layer, square, size
 };
 export async function loadBlocks(url) {
-  const N = Object.keys(FACE).length; let d = null; try { const r = await fetch(url); if (!r.ok) throw new Error(url); const im = await createImageBitmap(await r.blob()); sheet = document.createElement('canvas'); sheet.width = im.width; sheet.height = im.height; const g = sheet.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const s = new Uint32Array(g.getImageData(0, 0, im.width, im.height).data.buffer); d = new Uint32Array(S * S * N); for (let n = 0; n < N; n++) for (let y = 0; y < S; y++) { const [ax, ay] = at(n), o = (ay + y) * im.width + ax; d.set(s.subarray(o, o + S), n * S * S + (S - 1 - y) * S); } const names = Object.keys(FACE); for (let n = 0; n < N; n++) { let r = 0, gr = 0, b = 0, c = 0; for (let i = n * S * S; i < (n + 1) * S * S; i += 7) { const v = d[i]; if (v >>> 24 < 128) continue; r += v & 255; gr += (v >> 8) & 255; b += (v >> 16) & 255; c++; } c ||= 1; TINT[names[n]] = (Math.round(r / c) << 16) | (Math.round(gr / c) << 8) | Math.round(b / c); } for (let i = 0; i < d.length; i++) if (d[i] >>> 24 < 8) d[i] = ((i / S / S) | 0) === FACE.crack ? 0x2a1d3a : 0xf4e6cc; } catch (e) { if (DEV) console.warn('blocks', e); d = new Uint32Array(S * S * N).fill(0xffb0c8d8); }
+  const N = Object.keys(FACE).length; let d = null; try { const r = await fetch(url); if (!r.ok) throw new Error(url); const im = await createImageBitmap(await r.blob()), sheet = document.createElement('canvas'); sheet.width = im.width; sheet.height = im.height; const g = sheet.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const s = new Uint32Array(g.getImageData(0, 0, im.width, im.height).data.buffer); d = new Uint32Array(S * S * N); for (let n = 0; n < N; n++) for (let y = 0; y < S; y++) { const [ax, ay] = at(n), o = (ay + y) * im.width + ax; d.set(s.subarray(o, o + S), n * S * S + (S - 1 - y) * S); } const names = Object.keys(FACE); for (let n = 0; n < N; n++) { let r = 0, gr = 0, b = 0, c = 0; for (let i = n * S * S; i < (n + 1) * S * S; i += 7) { const v = d[i]; if (v >>> 24 < 128) continue; r += v & 255; gr += (v >> 8) & 255; b += (v >> 16) & 255; c++; } c ||= 1; TINT[names[n]] = (Math.round(r / c) << 16) | (Math.round(gr / c) << 8) | Math.round(b / c); } for (let i = 0; i < d.length; i++) if (d[i] >>> 24 < 8) d[i] = ((i / S / S) | 0) === FACE.crack ? 0x2a1d3a : 0xf4e6cc; } catch (e) { if (DEV) console.warn('blocks', e); d = new Uint32Array(S * S * N).fill(0xffb0c8d8); }
   const t = new THREE.DataArrayTexture(new Uint8Array(d.buffer), S, S, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; BU.uTiles.value = t;
 }
 
@@ -44,12 +42,15 @@ precision highp sampler2DArray;
 uniform sampler2D uTurf; uniform vec3 uBP[18];
 #endif
 uniform sampler2DArray uTiles; uniform sampler2D uCutMap; uniform vec4 uCut; uniform float uCrack, uHid; varying vec3 vT; varying vec2 vD;
+#ifdef GHOST
+uniform vec4 uGhost; uniform float uSee;
+#endif
 void main(){
   float kd = floor(vD.x + 0.5), hurt = floor(kd / 8.0), kind = kd - hurt * 8.0, by = bayer(gl_FragCoord.xy); vec3 N = normalize(vN);
   bool cut = false; if (uCut.w > 0.0) { vec2 c = floor((vW.xz - N.xz * 0.03) * 0.5) - uCut.xy; if (min(c.x, c.y) >= 0.0 && max(c.x, c.y) < ${CUT}.0) { float h = texelFetch(uCutMap, ivec2(c), 0).r * 31.875 - 2.0; if (vW.y > h && by < uCut.w) discard; cut = h < 29.5; } }
   if (uHid > 0.0 && vW.z > uHero.z + 0.3 && vW.y > uHero.y + 0.4) { vec2 d = (gl_FragCoord.xy - uHeroPx.xy) / uHeroPx.z; float k = length(d * vec2(1.0, 0.8)); if (k < 1.0 && by > 1.0 - uHid * (0.88 - smoothstep(0.4, 1.0, k) * 0.88)) discard; }
   bool pane = kind > 1.5 && kind < 2.5, see = pane || (kind > 2.5 && kind < 3.5);
-  if (!gl_FrontFacing) { if (see) discard; vec3 core = cut ? vec3(0.76, 0.64, 0.48) : textureLod(uTiles, vec3(0.5, 0.5, vT.z), 6.0).rgb * 0.7; // looking into a wall that is cut open: its paper core
+  if (!gl_FrontFacing) { if (see) discard; vec3 core = textureLod(uTiles, vec3(0.5, 0.5, vT.z), 6.0).rgb * (cut ? 0.58 : 0.7); // looking into a wall that is cut open
     vec3 l = uSky * 0.8 + uSunCol * 0.42; if (uLightAmt > 0.0) { vec3 lm = texture(uLightMap, (vW.xz - uMapSize.zw) / uMapSize.xy).rgb; l += lm * lm * 2.4 * uLightAmt; } gl_FragColor = vec4(toSrgb(fogIt(core * l, vW)), 0.0); return; }
   vec4 t = texture(uTiles, kind > 4.5 ? vec3(vT.x, clamp(vT.y, 0.02, 0.98), vT.z) : vT); float glow = 0.0;
   if (t.a < 0.5) { float w = pane ? smoothstep(0.25, 0.8, uLightAmt) : 0.0; if (by > w) discard; gl_FragColor = vec4(toSrgb(fogIt(vec3(1.5, 0.92, 0.42) * (0.75 + 0.35 * vT.y), vW)), 0.5); return; }
@@ -68,21 +69,14 @@ void main(){
   vec3 l = lightAt(N, vW, vK), V = normalize(uCam - vW); float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0) * (0.4 + 0.6 * N.y) * (1.0 - vF); vec3 o = c * l + uRim * max(rim, 0.0) * (0.3 + c);
   if (kind > 0.5 && kind < 1.5) { float lum = dot(t.rgb, vec3(0.3, 0.55, 0.15)), g = smoothstep(0.12, 0.5, lum); o = mix(o, t.rgb * (1.25 + 0.55 * uLightAmt), g); glow = g * (0.3 + 0.5 * uLightAmt); }
   gl_FragColor = vec4(toSrgb(fogIt(o, vW)), glow);
+#ifdef GHOST
+  gl_FragColor = vec4(mix(gl_FragColor.rgb, uGhost.rgb, uGhost.a), uSee);
+#endif
 }`;
 // mesher: knows the colours of the lands; without it blocks look as in a picture.
 export const blockMat = (mesher) => new THREE.ShaderMaterial({ defines: mesher ? { BIOME: 1 } : {}, uniforms: { ...U, ...BU, ...(mesher ? { ...mesher.bio, uBG: mesher.pal.uBG, uBP: mesher.pal.uBP, uRect: { value: new THREE.Vector4(1, 1, 0, 0) } } : { uG1: { value: new THREE.Color() }, uG2: { value: new THREE.Color() }, uG3: { value: new THREE.Color() } }) }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
-export const blockDepth = () => new THREE.ShaderMaterial({ defines: { DEPTH: 1 }, uniforms: { ...U, ...BU }, vertexShader: VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide });
-
-/* ---------- small pictures ---------- */
-const pics = new Map();
-// boxes: [x0, y0, z0, x1, y1, z1, side, top] in a square of 2 units; drawn from the south-east, above.
-export function boxPic(key, boxes, size = 96, span = 2.1) {
-  const k = key + '@' + size; let v = pics.get(k); if (v) return v; if (!sheet) return ''; const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; const q = size / (span * 1.86), X = (x, z) => size / 2 + (x - z) * q * 0.866, Y = (x, y, z) => size * 0.53 + (x + z) * q * 0.5 - y * q * 0.98;
-  const face = (f, a, b, d, u0, v0, u1, v1, dark, lit) => { if (f === undefined) return; const [sx, sy] = at(FACE[f] ?? 0), w = (u1 - u0) * S, h = (v1 - v0) * S; if (w <= 0 || h <= 0) return; g.save(); g.setTransform((b[0] - a[0]) / w, (b[1] - a[1]) / w, (d[0] - a[0]) / h, (d[1] - a[1]) / h, a[0], a[1]); g.beginPath(); g.rect(-0.5, -0.5, w + 1, h + 1); g.clip(); g.drawImage(sheet, sx + u0 * S, sy + v0 * S, w, h, -0.5, -0.5, w + 1, h + 1); g.globalCompositeOperation = 'source-atop'; if (dark) { g.fillStyle = `rgba(40,20,60,${dark})`; g.fillRect(-1, -1, w + 2, h + 2); } if (lit) { g.fillStyle = `rgba(255,250,225,${lit})`; g.fillRect(-1, -1, w + 2, h + 2); } g.restore(); };
-  for (const [x0, y0, z0, x1, y1, z1, sd, tp] of boxes) {
-    const P = (x, y, z) => [X(x - 1, z - 1), Y(x - 1, y - 1, z - 1)]; // seen: south (left), east (right), top
-    face(sd, P(x0, y1, z1), P(x1, y1, z1), P(x0, y0, z1), x0 / 2, 1 - y1 / 2, x1 / 2, 1 - y0 / 2, 0.1, 0); face(sd, P(x1, y1, z1), P(x1, y1, z0), P(x1, y0, z1), 1 - z1 / 2, 1 - y1 / 2, 1 - z0 / 2, 1 - y0 / 2, 0.3, 0); face(tp ?? sd, P(x0, y1, z0), P(x1, y1, z0), P(x0, y1, z1), x0 / 2, z0 / 2, x1 / 2, z1 / 2, 0, 0.12);
-  }
-  v = c.toDataURL('image/png'); pics.set(k, v); return v;
-}
-export const facePic = (f, size = 48) => { const k = 'f:' + f + size; let v = pics.get(k); if (v || !sheet) return v || ''; const c = document.createElement('canvas'), [sx, sy] = at(FACE[f] ?? 0); c.width = c.height = size; c.getContext('2d').drawImage(sheet, sx, sy, S, S, 0, 0, size, size); v = c.toDataURL('image/png'); pics.set(k, v); return v; };
+// The same, seen through, for what is not built yet. Leaves the glow kept in the alpha channel alone.
+export const ghostMat = (mesher) => { const m = blockMat(mesher); m.defines = { ...m.defines, GHOST: 1 }; m.uniforms = { ...m.uniforms, uCut: { value: new THREE.Vector4() }, uHid: { value: 0 }, uPop: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, 1)) }, uGhost: { value: new THREE.Vector4(0.6, 1, 0.55, 0.2) }, uSee: { value: 0.8 } }; m.transparent = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; m.side = THREE.FrontSide; return m; };
+// The flat face where a wall is cut open: the same stuff, dark, a little lighter towards its rim.
+export const capMat = () => new THREE.ShaderMaterial({ uniforms: { ...U, uCut: BU.uCut }, vertexShader: 'varying vec3 vN; varying vec3 vW; varying vec4 vC; varying vec4 vS; varying float vK; varying float vF; attribute vec4 tint; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); vN = vec3(0.0, 1.0, 0.0); vW = p.xyz; vC = tint; vS = vec4(0.0); vK = 1.0; vF = 0.0; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: `${FRAG_PARS}\nuniform vec4 uCut; void main(){ if (bayer(gl_FragCoord.xy) >= uCut.w) discard; float n = texture(uNoise, vW.xz * 0.21).r; vec3 l = uSky * 0.8 + uSunCol * 0.42; if (uLightAmt > 0.0) { vec3 lm = texture(uLightMap, (vW.xz - uMapSize.zw) / uMapSize.xy).rgb; l += lm * lm * 2.4 * uLightAmt; } gl_FragColor = vec4(toSrgb(fogIt(vC.rgb * (0.86 + 0.28 * n) * l, vW)), 0.0); }` });
+export const blockDepth = () => new THREE.ShaderMaterial({ defines: { DEPTH: 1 }, uniforms: { ...U, ...BU }, vertexShader: VERT, fragmentShader: `precision highp float; uniform sampler2D uCutMap; uniform vec4 uCut; varying vec3 vW; void main(){ if (uCut.w > 0.5) { vec2 c = floor(vW.xz * 0.5) - uCut.xy; if (min(c.x, c.y) >= 0.0 && max(c.x, c.y) < ${CUT}.0 && vW.y > texelFetch(uCutMap, ivec2(c), 0).r * 31.875 - 2.0) discard; } gl_FragColor = vec4(1.0); }`, side: THREE.DoubleSide }); // a roof that is lifted off lets the light in

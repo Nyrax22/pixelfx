@@ -41,7 +41,9 @@ const ACROSS = /^(g_|res_wood|res_bone|bone_|f_pepper|f_skewer|f_corn$|res_feath
 // Fish and insects are drawn as in a picture book: from the side, or from above, and as large as the frame allows.
 const PLATE = /^(fish_|bug_)/;
 // model: a name, or two joined like 'st_turret+st_bow@1.06' (the second one raised).
+export const makers = {}; // 'kind:name' is made by whoever knows how (blockpic.js)
 export const thing = (model, size = 128, yaw = ACROSS.test(model) ? 0.5 : 0.62, roll = ACROSS.test(model) ? -0.75 : 0) => once('t' + size + model + yaw + roll, () => {
+  const mk = makers[model.split(':')[0]]; if (mk) { const o = mk(model.slice(model.indexOf(':') + 1)); o.g.rotation.set(0.55, o.yaw, 0, 'XYZ'); o.g.updateMatrixWorld(true); scene.add(o.g); look(0, 0, o.r * 5.45, 0, 0, 0); const u = shoot(size); scene.clear(); return u; }
   const g = new THREE.Group(), q = new THREE.Group(), all = new THREE.Box3(), mat = worldMat({ actor: true }), up = !ACROSS.test(model); for (const part of model.split('+')) { const [n, y] = part.split('@'), b = meta(n), m = new THREE.Mesh(geometry(n), mat); m.position.y = +(y || 0); q.add(m); all.expandByPoint(TMP.set(b.min[0], b.min[1] + m.position.y, b.min[2])); all.expandByPoint(TMP.set(b.max[0], b.max[1] + m.position.y, b.max[2])); }
   const c = all.getCenter(new THREE.Vector3()), d = all.getSize(new THREE.Vector3()); for (const m of q.children) m.position.sub(c); if (!up && d.z > 1.05 * Math.max(d.x, d.y)) q.rotation.x = -1.15; g.add(q); const flat = PLATE.test(model); g.rotation.set(flat ? 0.14 : up ? 0.52 : 0.2, flat ? (model[0] === 'f' ? -0.24 : 0.1) : yaw, roll, up ? 'XYZ' : 'ZXY'); g.updateMatrixWorld(true); scene.add(g); look(0, 0, flat ? Math.max(d.x, d.y * 1.02) * 2.72 : d.length() * 2.6, 0, 0, 0); const u = shoot(size); scene.clear(); mat.dispose(); return u;
 }, 't:' + model);

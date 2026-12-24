@@ -8,12 +8,13 @@ import { BASES } from '../data/items.js';
 import { FOOD, BUFFS, BUILD, STATION, TN, USE, thingOf } from '../survival/data.js';
 import { ALL, ALLBY } from '../survival/craft.js';
 import { bpic } from './bag.js';
+import './mason.js';
 import * as pic from '../gfx/portrait.js';
 
 const P = (m, s = 96) => h('i', { style: `background-image:url(${pic.thing(m, s)})` }), add = (e, ...k) => { e.append(...k.flat(3).filter((q) => q !== null && q !== undefined && q !== false && q !== '')); return e; };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, mult = (c, n) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v * n]));
 export const TC = ['#8a8798', '#c9702f', '#7d92b0', '#5f4be0', '#c98a10'];
-const CATS = [['now', 'star', ['지금', 'Now']], ['st', 'hammer', ['시설', 'Base']], ['house', 'home', ['집', 'House']], ['furn', 'sofa', ['가구', 'Decor']], ['def', 'shield', ['방어', 'Guard']], ['tool', 'pick', ['도구', 'Tools']], ['gear', 'sword', ['장비', 'Gear']], ['use', 'potion', ['쓸 것', 'Items']], ['food', 'tea', ['요리', 'Cook']]];
+const CATS = [['now', 'star', ['지금', 'Now']], ['st', 'hammer', ['시설', 'Base']], ['block', 'block', ['블록', 'Blocks']], ['plan', 'home', ['설계도', 'Plans']], ['furn', 'sofa', ['가구', 'Decor']], ['def', 'shield', ['방어', 'Guard']], ['tool', 'pick', ['도구', 'Tools']], ['gear', 'sword', ['장비', 'Gear']], ['use', 'potion', ['쓸 것', 'Items']], ['food', 'tea', ['요리', 'Cook']]];
 const RANK = { tool: 0, st: 1, use: 2, food: 3, gear: 4, house: 5, furn: 6, def: 7 };
 // Headings inside a long category.
 const HEAD = {
@@ -36,7 +37,8 @@ Object.assign(UI.prototype, {
   pg_craft(L, R) {
     const g = this.g, N = g.isle, re = () => this.page('craft'), cat = (this.ccat ||= 'now'), l = this.list_(cat), fresh = this.newR; if (!l.some((r) => r.id === this.rid)) this.rid = (l.find((r) => N.makeable(r)) || l[0])?.id;
     const th = this.stnT; if (th && !th.gone && th.askDown) add(L, h('div.h', this.rpic({ id: th.k, b: 1, ...th.B }), t(th.B.n), h('small', h('div.btn.b2.mini', { onclick: () => th.askDown() }, I('hammer'), t(['치우기', 'Take down'])))));
-    add(L, h('div.seg.cats.nine', CATS.filter(([k]) => k === 'now' || ALL.some((r) => (r.tab === 'press' ? 'use' : r.tab) === k)).map(([k, ic, n]) => h('div.btn' + (k === cat ? '.sel' : ''), { onclick: () => { g.sfx('ui'); this.ccat = k; this.rid = null; re(); } }, I(ic), h('span', t(n)), fresh && [...fresh].some((q) => (ALLBY[q]?.tab === 'press' ? 'use' : ALLBY[q]?.tab) === k) ? h('span.dot') : null))));
+    add(L, h('div.seg.cats.nine', CATS.filter(([k]) => /^(now|block|plan)$/.test(k) || ALL.some((r) => (r.tab === 'press' ? 'use' : r.tab) === k)).map(([k, ic, n]) => h('div.btn' + (k === cat ? '.sel' : ''), { onclick: () => { g.sfx('ui'); this.ccat = k; this.rid = null; re(); } }, I(ic), h('span', t(n)), fresh && [...fresh].some((q) => (ALLBY[q]?.tab === 'press' ? 'use' : ALLBY[q]?.tab) === k) ? h('span.dot') : null))));
+    if (cat === 'block' || cat === 'plan') { this['pg_' + cat](L, R, re); return; }
     const cell = (r) => {
       if (!N.known(r)) return h('div.btn.cell.rc.dkr' + (r.id === this.rid ? '.sel' : ''), { onclick: () => { g.sfx('uiMove'); this.rid = r.id; re(); } }, h('b', '?')); const ok = N.makeable(r), done = N.done(r), k = r.b ? N.kits(r.id) : r.use ? N.amount(r.use) : r.food ? N.amount(r.food) : 0;
       return h('div.btn.cell.rc' + (r.id === this.rid ? '.sel' : '') + (ok ? '.can' : '.cant') + (done ? '.done' : ''), { onclick: () => { g.sfx('uiMove'); this.rid = r.id; fresh?.delete(r.id); re(); } }, this.rpic(r), r.gear || r.tool ? h('u.tg', { style: `background:${TC[r.gear ? r.lv : r.lv - 1]}` }, t(TN[r.gear ? r.lv : r.lv - 1])) : null, k ? h('em', '×' + k) : null, done ? I('check') : fresh?.has(r.id) ? h('span.new', 'N') : null);
