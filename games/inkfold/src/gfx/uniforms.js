@@ -21,6 +21,8 @@ export const U = {
   uCloud: { value: 0.5 },           // strength of drifting cloud shadows
   uHero: { value: new THREE.Vector4(0, 0, 0, 1) },  // xyz position, w = 1 while see-through props are on
   uHeroPx: { value: new THREE.Vector3(0, 0, 100) }, // hero on screen: x, y, radius of the see-through window
+  uFoe: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) },  // the same for the foes that are fighting the hero: xyz, w = 1 while there is one
+  uFoePx: { value: [0, 1, 2].map(() => new THREE.Vector3(-9999, -9999, 1)) },
   uNoise: { value: null },
   uLightMap: { value: null },
   uDetail: { value: null }, uTurf: { value: null }, // painted surfaces of things and of the ground

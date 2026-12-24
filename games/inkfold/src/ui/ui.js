@@ -84,7 +84,7 @@ export class UI {
   ban(ms, fn) { const Q = (this.banQ ||= []); Q.push([ms, fn]); if (Q.length > 3) Q.shift(); if (!this.banT) this.banNext(); }
   banNext() { const q = this.banQ.shift(); this.banT = 0; if (!q) return; q[1](); this.banT = setTimeout(() => this.banNext(), q[0]); }
   levelUp(l) { this.ban(2300, () => this.levelUp_(l)); }
-  levelUp_(l) { const E = this.el.lvup; E.replaceChildren(h('b', t(['레벨 업!', 'LEVEL UP!'])), h('span', `Lv. ${l}`), h('small', t(['수련 포인트를 얻었습니다', 'You gained training points']))); E.classList.remove('on'); void E.offsetWidth; E.classList.add('on'); }
+  levelUp_(l) { const E = this.el.lvup; E.replaceChildren(h('b', t(['레벨 업!', 'LEVEL UP!'])), h('span', `Lv. ${l}`), h('small', t(['수련 포인트를 얻었습니다', 'You gained training points']))); E.classList.toggle('sm', !!this.g.inCombat); E.classList.remove('on'); void E.offsetWidth; E.classList.add('on'); }
   skillName(n, color) { const g = this.g, id = g.hero.id, E = this.el.cut; E.replaceChildren(h('div.cbg', { style: `--cc:#${color.toString(16).padStart(6, '0')}` }), h('i', { style: `background-image:url(${pic.face(id, 256)})` }), h('b', n)); E.classList.remove('on'); void E.offsetWidth; E.classList.add('on'); }
   // boss: the name of a boss as it enters. It shows at once, low on the screen, so that the boss itself stays in sight.
   region(n, sub, boss) { if (boss) { clearTimeout(this.banT); this.banQ = []; this.banT = 0; this.hush(); } this.ban(boss ? 2900 : 3100, () => this.region_(n, sub, boss)); }

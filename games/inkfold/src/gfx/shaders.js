@@ -11,6 +11,9 @@ vec3 toLin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.01252287
 export const WORLD_VERT = /* glsl */`
 ${FOLD}
 varying vec3 vN; varying vec3 vW; varying vec4 vC; varying vec4 vS; varying float vK; varying float vF;
+#ifdef CHUNK
+uniform vec4 uFoe[3]; varying vec3 vO;
+#endif
 uniform mat4 uShadowMat;
 attribute vec4 acol;
 #ifndef TERRAIN
@@ -75,6 +78,7 @@ void main(){
   vec3 wp = p; vec3 wn = n;
   // Trees and roofs between the camera and the hero turn see-through.
   vK = (abase.z > uHero.z + 0.6 && abs(abase.x - uHero.x) < 6.5 && h > 1.2) ? uHero.w : 0.0;
+  vO = vec3(0.0); if (h > 1.0) for (int i = 0; i < 3; i++) if (uFoe[i].w > 0.5 && abase.z > uFoe[i].z + 0.5 && abs(abase.x - uFoe[i].x) < 5.5) vO[i] = 1.0;
 #elif defined(TERRAIN)
   vF = foldAt(p.xz); vec3 wp = p; wp.y = p.y * (1.0 - vF) + alvl * 0.05 * vF; wp.y += ripple(p.xz) * 0.4 * step(0.5, alvl);
   vec3 wn = n; vK = alvl;
@@ -126,6 +130,9 @@ uniform vec3 uSunDir, uSunCol, uSky, uGround, uFogCol, uRim, uCam, uFoliage, uFo
 uniform sampler2D uNoise, uLightMap; uniform sampler2DShadow uShadowMap;
 uniform vec4 uPL[4]; uniform vec3 uPLC[4]; uniform vec2 uWx;
 varying vec3 vN; varying vec3 vW; varying vec4 vC; varying vec4 vS; varying float vK; varying float vF;
+#ifdef CHUNK
+uniform vec3 uFoePx[3]; varying vec3 vO;
+#endif
 // Very bright colours are pressed together below white, so that snow and plaster keep their shape in the sun.
 vec3 toSrgb(vec3 c){ c = max(c, 0.0); float m = max(c.r, max(c.g, c.b)); if (m > 0.66) c = mix(min(c, 1.0), c * (0.66 + 0.34 * (1.0 - exp((0.66 - m) * 2.94))) / m, 0.8); return max(1.055 * pow(c, vec3(0.4166667)) - 0.055, 0.0); }
 float bayer(vec2 p){ ivec2 i = ivec2(p) & 3; int k = i.x + i.y * 4;
@@ -214,6 +221,8 @@ void main(){
 #ifdef CHUNK
   if (vK > 0.5) { // window onto the hero
     vec2 d = (gl_FragCoord.xy - uHeroPx.xy) / uHeroPx.z; float k = length(d * vec2(1.0, 0.8)); if (k < 1.0 && bayer(gl_FragCoord.xy) > smoothstep(0.45, 1.0, k) * 0.9 + 0.12) discard; }
+  if (vO.x + vO.y + vO.z > 0.3) for (int i = 0; i < 3; i++) if (vO[i] > 0.5) { // and onto those it is fighting
+    vec2 d = (gl_FragCoord.xy - uFoePx[i].xy) / uFoePx[i].z; float k = dot(d, d); if (k < 1.0 && bayer(gl_FragCoord.xy) > k * 0.9 + 0.1) discard; }
 #endif
 #ifndef ACTOR
 #ifdef BAKED

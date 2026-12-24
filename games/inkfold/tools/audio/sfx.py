@@ -99,12 +99,16 @@ def _(i): return mix((swish(.34, 260, 900, .8, bell(.34, .5), mid=1700), 1.2), (
 def card(i=1, f=150, w=1.): v = var(i, .1); return mix((tone(.16 * w, f * 1.6 * v, f * .55 * v, .045 * w, curve=.02), 1.1), (filt(N(.09 * w), 300 * v, 1500 * v) * ad(.09 * w, .001, .02 * w), .8), (filt(N(.05), 2200, 6500) * ad(.05, .0005, .008), .55), (rustle(.13, 900, 1800, 6500, ad(.13, .002, .035)), .5, .008))  # noqa: E302
 
 
+def blow(v=1., f=150, w=1.):   # weight, body, edge: something heavy meets something alive
+    return mix((tone(.16 * w, f * 1.9 * v, f * .46 * v, .045 * w, curve=.017), 1.25), (filt(N(.09 * w), 320 * v, 1600 * v) * ad(.09 * w, .0008, .02 * w), .95), (filt(N(.03), 2600, 9000) * ad(.03, .0003, .005), .6), (swish(.13 * w, 6200 * v, 2100 * v, .5, bell(.13 * w, .12)), .42, .004))
+
+
 @fx('hit', -2, 3)
-def _(i): return drive(card(i, 165), 1.6)
+def _(i): return drive(blow(var(i, .11), 158), 1.7)
 
 
-@fx('hitBig', 1)
-def _(i): return drive(mix((card(1, 110, 1.6), 1.2), (tone(.35, 130, 42, .1, curve=.04), 1.1), (rustle(.3, 900, 1500, 6000, ad(.3, .002, .08)), .5, .01)), 2)
+@fx('hitBig', 1, 2)
+def _(i): v = 1.06 if i else 1.; return drive(mix((blow(v, 118, 1.7), 1.2), (tone(.42, 128 * v, 38, .11, curve=.045), 1.15), (filt(N(.2), 180, 760) * ad(.2, .001, .05), .7), *[(filt(N(.012), 900, 5200) * ad(.012, .0003, .003), .5, .012 + .013 * k + .006 * R.random()) for k in range(5)]), 2.1)
 
 
 @fx('clank', -3, 2)
@@ -204,12 +208,12 @@ def _(i): return mix((tone(.09, 660, 990, .05, shape='tri', end=.05), .8), (tone
 def crumple(d, g=1.): return mix((rustle(d, 1100, 900, 5600, ad(d, .004, d / 3.2)), 1 * g), *[(filt(N(.02), 700, 4500) * ad(.02, .0005, .005), .5 * R.random(), R.random() ** 1.6 * d * .8) for _ in range(int(16 * d / .35))])  # noqa: E302
 
 
-@fx('die', -4, 2)
-def _(i): v = var(i, .12); return mix((crumple(.36), 1), (tone(.3, 640 * v, 170 * v, .1, shape='tri', end=.24), .42), (swish(.3, 900, 300, .8, ad(.3, .02, .09)), .7, .08))
+@fx('die', -4, 2)   # it falls, and comes apart into ink
+def _(i): v = var(i, .12); return mix((tone(.24, 160 * v, 50 * v, .06, curve=.03), 1), (filt(N(.18), 120, 950) * ad(.18, .002, .045), .9), (swish(.46, 1300 * v, 240 * v, .8, bell(.46, .3)), .6, .07), *[(tone(.06, f * v, f * v * 1.9, .022, end=.05), .32, t) for f, t in ((300, .15), (430, .21), (250, .28), (540, .35))])
 
 
 @fx('dieBig', 0)
-def _(i): return verb(mix((crumple(.9), 1.1), (tone(.8, 260, 48, .3, shape='tri', end=.7), .8), (filt(N(.7), None, 700) * ad(.7, .003, .16), 1), (swish(.8, 1400, 220, .9, ad(.8, .05, .25)), .8, .12)), .2, 1.2, .5)
+def _(i): return verb(mix((tone(.5, 130, 34, .14, curve=.05), 1.3), (filt(N(.6), None, 620) * ad(.6, .003, .15), 1), (swish(1.1, 1500, 170, .9, bell(1.1, .25)), .8, .1), (growl(.8, 84, ((120, 420, 1), (520, 1000, .5)), 21, .6, .5), .55), *[(tone(.09, f, f * 1.9, .03, end=.07), .3, t) for f, t in ((210, .3), (320, .42), (170, .55), (270, .68), (390, .8))]), .22, 1.3, .5)
 
 
 @fx('hop', -9)
@@ -629,6 +633,137 @@ def _(i): return mix((swish(.32, 900, 3800, .6, bell(.32, .6)), 1.), *[(filt(N(.
 
 @fx('reel', -11, 2)
 def _(i): return mix(*[(modes(.03, (2100 * var(i), 3300, 5100), (.006, .005, .003)), .8 + .2 * (k % 2), k * .034) for k in range(9)])
+
+
+# ---- the calls of animals, and of things that ought to have none ----
+def slow(d, hz): x = filt(np.concatenate([N(.3), N(d)]), None, hz)[int(.3 * SR):][:int(d * SR)]; return x / (np.std(x) + 1e-9)   # noqa: E302  a slow, uneven wander of about -2..2
+
+
+def pitch(d, pts, jit=.012, hz=14):
+    """a line through [(0..1, hertz), ...] with round corners and a throat's unsteadiness"""
+    u = np.linspace(0, 1, int(d * SR)); f = np.log2(np.interp(u, [p[0] for p in pts], [p[1] for p in pts])); f = signal.sosfiltfilt(signal.butter(1, 22, 'lp', fs=SR, output='sos'), f); return 2 ** (f + jit * slow(d, hz))
+
+
+def throat(d, f, forms, air=.2, rough=None, low=1400, duty=.12):
+    """vocal folds (a dull saw with breath in it) sounding through a mouth: forms = [(hertz, width, gain), ...]; rough = (hertz, depth)"""
+    s = filt(signal.sawtooth(2 * np.pi * np.cumsum(f) / SR, duty), None, low, 1); s = s / (np.std(s) + 1e-9) + N(d)[:len(s)] * air
+    if rough: s *= 1 - rough[1] * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(rough[0] * (1 + .16 * slow(d, 12))) / SR))
+    y = sum(filt(s, max(40, a - w / 2), a + w / 2, 1) * g for a, w, g in forms); return y / (np.abs(y).max() + 1e-9)
+
+
+def swell(d, up=.12, hold=.5): u = np.linspace(0, 1, int(d * SR)); return np.minimum(1, u / up) ** .8 * np.where(u < hold, 1, np.maximum(0, np.cos(np.pi / 2 * np.maximum(0, u - hold) / (1 - hold))) ** 1.4)
+
+
+@fx('v_caw', -5, 2)
+def _(i):
+    y = []
+    for k, (at, d, v) in enumerate(((0, .3, 1), (.36, .34, .94)) if i else ((0, .38, 1),)): v *= .92 if i else 1; f = pitch(d, [(0, 430 * v), (.16, 560 * v), (.6, 520 * v), (1, 330 * v)], .03); y.append((drive(throat(d, f, ((1150, 500, 1), (1900, 700, .9), (3300, 900, .4), (600, 300, .5)), .55, (86, .62), 3200), 2.4) * swell(d, .07, .6), 1, at))
+    return verb(mix(*y), .14, .9, .25)
+
+
+@fx('v_screech', -4, 2)
+def _(i):
+    d = .62 if i else .8; v = 1.06 if i else 1.; f = pitch(d, [(0, 2100 * v), (.1, 3050 * v), (.35, 2850 * v), (1, 1850 * v)], .012, 30); s = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR, .3); s = filt(s, 1700, 7000, 1) + filt(N(d)[:len(s)], 2400, 5600) * .45; s *= 1 - .45 * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(72 * (1 + .2 * slow(d, 10))) / SR)); return verb(drive(s / np.abs(s).max(), 2) * swell(d, .05, .35), .2, 1.4, .5)
+
+
+@fx('v_squeak', -9, 3)   # bats: a few chirps falling at the edge of hearing
+def _(i):
+    y = []; at = 0
+    for k in range(3 + i): d = .032 + .014 * R.random(); a = 7600 * (1 - .07 * k + .08 * R.random()); t = T(d); f = a * (4300 / a) ** (t / d); y.append((np.sin(2 * np.pi * np.cumsum(f) / SR) * bell(d, .25, .6, 1.4) + np.sin(np.pi * np.cumsum(f) / SR) * bell(d, .3) * .35, 1 - .15 * k, at)); at += .052 + .04 * R.random()
+    return verb(mix(*y), .12, .6, .12)
+
+
+@fx('v_hoot', -5)
+def _(i):
+    y = []
+    for at, d, a, b, g in ((0, .3, 345, 330, .8), (.48, .16, 350, 340, .55), (.7, .62, 372, 318, 1)): f = pitch(d, [(0, a * .94), (.15, a), (1, b)], .004); p = 2 * np.pi * np.cumsum(f) / SR; y.append(((np.sin(p) + .16 * np.sin(2 * p) + .07 * np.sin(3 * p) + filt(N(d)[:len(p)], 250, 900) * .1) * swell(d, .2, .55), g, at))
+    return verb(mix(*y), .3, 1.8, .6)
+
+
+@fx('v_yip', -5, 2)   # a fox: sharp, high, twice
+def _(i):
+    y = []
+    for at, d, v in ((0, .13, 1), (.19, .17, 1.08)) if i else ((0, .15, 1), (.21, .12, .94), (.38, .19, 1.04)): f = pitch(d, [(0, 520 * v), (.3, 1050 * v), (.65, 930 * v), (1, 560 * v)], .015); y.append((drive(throat(d, f, ((1050, 500, 1), (2100, 700, .7), (3400, 900, .3)), .22, (110, .25), 3600), 1.8) * swell(d, .1, .45), 1, at))
+    return verb(mix(*y), .14, .8, .2)
+
+
+@fx('v_howl', -3, 2)
+def _(i):
+    d = 1.7 if i else 1.35; v = .94 if i else 1.; f = pitch(d, [(0, 270 * v), (.16, 520 * v), (.3, 590 * v), (.62, 570 * v), (.8, 500 * v), (1, 330 * v)], .005, 7) * 2 ** (.18 / 12 * np.sin(2 * np.pi * 5.2 * T(d))); p = 2 * np.pi * np.cumsum(f) / SR; y = sum(g * np.sin(k * p + k) for k, g in ((1, 1), (2, .5), (3, .24), (4, .1), (5, .05))) + filt(N(d)[:len(p)], 400, 1900) * .09; g = (2 ** (.0 / 12) * 1.26); q = np.sin(g * p) * .0; return verb((y + q) / 1.7 * swell(d, .2, .55), .34, 2.4, 1.)
+
+
+@fx('v_grunt', -4, 3)   # a boar: breath pushed through a wet snout
+def _(i):
+    y = []
+    for at, d, v in (((0, .17, 1), (.2, .26, .9)), ((0, .3, .94),), ((0, .12, 1.1), (.14, .12, 1), (.28, .24, .86)))[i]: f = pitch(d, [(0, 92 * v), (.3, 128 * v), (1, 74 * v)], .05); y += [(drive(throat(d, f, ((330, 240, 1), (760, 420, .7), (1700, 800, .26)), .5, (31, .6), 1500), 2.6) * swell(d, .1, .4), 1, at), (filt(N(d), 900, 3200, 1) * bell(d, .7, 1.2, 1) * (.5 + .5 * np.sin(2 * np.pi * 34 * T(d))), .16, at + d * .3)]
+    return verb(mix(*y), .08, .5, .1)
+
+
+@fx('v_roar', -1, 2)
+def _(i):
+    d = 1.35 if i else 1.05; v = .9 if i else 1.; f = pitch(d, [(0, 96 * v), (.2, 172 * v), (.5, 150 * v), (1, 78 * v)], .045); y = throat(d, f, ((360, 260, 1), (820, 420, .85), (1650, 700, .4), (2900, 1100, .14)), .65, (38, .5), 1800); return verb(drive(mix((y, 1), (tone(d, 88, 52, .5, a=.08), .3)), 2.6) * swell(d, .14, .42), .2, 1.3, .5)
+
+
+@fx('v_moan', -3, 2)   # a stag in autumn
+def _(i):
+    d = 1.25 if i else 1.; f = pitch(d, [(0, 118), (.22, 196), (.55, 176), (1, 104)], .03); y = throat(d, f, ((480, 260, 1), (980, 380, .7), (2300, 800, .2)), .32, (27, .34), 1600); return verb(drive(y, 2) * swell(d, .2, .5), .26, 1.8, .6)
+
+
+@fx('v_bleat', -7, 2)
+def _(i): d = .72 if i else .58; v = .9 if i else 1.06; f = pitch(d, [(0, 330 * v), (.2, 395 * v), (1, 320 * v)], .008) * 2 ** (.7 / 12 * np.sin(2 * np.pi * 9.5 * T(d))); y = throat(d, f, ((720, 300, 1), (1450, 420, .85), (2650, 700, .35)), .14, (9.5, .55), 2600); return verb(drive(y, 1.5) * swell(d, .1, .6), .1, .7, .15)
+
+
+def ticks(times, fs, k, d=.05, dirt=.4): return mix(*[(mix((modes(d, [f * (1 + .07 * (R.random() - .5)) for f in fs], [k / (1 + .4 * j) for j in range(len(fs))]), 1), (filt(N(.008), 1500, 8000) * ad(.008, .0002, .002), dirt)), .55 + .45 * R.random(), t) for t in times])  # noqa: E302
+
+
+@fx('v_chitter', -6, 3)   # a spider's jaws, and air pressed out of it
+def _(i): n = 9 + 3 * i; at = np.cumsum(np.concatenate([[0], .021 + .02 * R.random(n - 1) + .03 * (R.random(n - 1) > .8)])); d = at[-1] + .12; return verb(mix((ticks(at, (1750, 2900, 4300), .006), 1), (filt(N(d), 2600, 7200, 1) * bell(d, .3) * (.6 + .4 * np.sin(2 * np.pi * 27 * T(d))), .3)), .1, .5, .12)
+
+
+@fx('v_clack', -5, 3)   # claws and shells
+def _(i): at = ((0, .09, .3), (0, .07, .14), (0, .16, .23, .3))[i]; return verb(ticks(at, (620, 1130, 1870, 2950), .02, .12, .7), .12, .6, .15)
+
+
+@fx('v_hiss', -7, 2)
+def _(i): d = .95 if i else .7; x = filt(N(d), 2800, 9500, 1) * 1. + filt(N(d), 5200, 7600) * .6; return x * swell(d, .16, .35) * (1 - .22 * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(41 * (1 + .2 * slow(d, 8))) / SR))) * .3
+
+
+@fx('v_croak', -3, 3)   # a bullfrog: a slack string over a big belly
+def _(i):
+    d = (.62, .78, .46)[i]; v = (1, .88, 1.14)[i]; f = pitch(d, [(0, 82 * v), (.25, 104 * v), (.8, 96 * v), (1, 74 * v)], .02); y = throat(d, f, ((230, 130, 1), (560, 220, .55), (1450, 500, .42)), .1, (24, .42), 2400); return verb(drive(mix((y, 1), (np.sin(2 * np.pi * np.cumsum(f * 2) / SR), .3)), 1.7) * swell(d, .16, .62), .1, .7, .2)
+
+
+@fx('v_blub', -8, 3)   # ink that has begun to move
+def _(i): v = var(i, .16); return mix(*[(tone(.1, a * v, a * v * 2.1, .04, a=.006, end=.08), g, at) for a, g, at in ((150, 1, 0), (210, .8, .1), (130, .9, .17 + .02 * i))], (filt(N(.22), 300, 1800) * bell(.22, .4) * (.5 + .5 * np.sin(2 * np.pi * 21 * T(.22))), .25))
+
+
+@fx('v_whisper', -5, 2)   # breath shaped by a mouth that is not there
+def _(i):
+    d = 1.3 if i else 1.05; x = N(d); n = len(x); u = np.linspace(0, 1, n); y = np.zeros(n); seg = 7; w = signal.windows.hann(2 * (n // seg))
+    for k, (a, b) in enumerate(((420, 1900), (700, 1250), (320, 2300), (560, 950), (380, 2050), (650, 1500))): s = k * (n // seg); q = x[s:s + len(w)]; m = min(len(q), len(w)); y[s:s + m] += (filt(q, a * .8, a * 1.25, 1) + filt(q, b * .86, b * 1.16, 1) * 1.1 + filt(q, 3800, 6200, 1) * .35)[:m] * w[:m] * (.6 + .4 * R.random())
+    return verb(y * (.8 + .2 * np.sin(2 * np.pi * 9 * u * d)) / (np.abs(y).max() + 1e-9), .5, 2.6, .9)
+
+
+@fx('v_creak', -6, 2)   # an old lid: wood that sticks and slips
+def _(i):
+    d = .85 if i else .62; f = pitch(d, [(0, 34), (.3, 72), (.55, 46), (1, 96)] if i else [(0, 88), (.4, 52), (1, 30)], .05, 9); p = np.cumsum(f) / SR; k = np.nonzero(np.diff(np.floor(p)) > 0)[0]; x = np.zeros(len(p)); x[k] = .6 + .6 * R.random(len(k)); y = sum(filt(x, a * .93, a * 1.07, 1) * g for a, g in ((430, 1), (820, .9), (1370, .8), (2240, .5), (3300, .3))); return verb(y / np.abs(y).max() * swell(d, .1, .6), .16, .8, .2)
+
+
+@fx('v_iron', -6, 3)   # an empty suit of armour gets going
+def _(i): at = ((0, .08, .21), (0, .13), (0, .06, .15, .3))[i]; return verb(mix(*[(modes(.22, [f * (1 + .12 * (R.random() - .5)) for f in (380, 940, 1710, 2630, 3890)], (.05, .05, .04, .03, .02), (.9, 1, .7, .5, .3)), .5 + .4 * R.random(), t) for t in at], *[(filt(N(.02), 900, 7000) * ad(.02, .0003, .005), .6, t) for t in at], (filt(N(.35), 1500, 5000) * bell(.35, .4) * (.5 + .5 * np.sin(2 * np.pi * 17 * T(.35))), .1)), .14, .7, .2)
+
+
+@fx('v_grind', -2, 2)   # stone on stone
+def _(i):
+    d = 1.15 if i else .85; w = np.clip(.5 + .5 * slow(d, 16), 0, 1.6) ** 1.6; x = filt(N(d), 60, 260) * 1.3 + filt(N(d), 300, 1100, 1) * .55 * w + filt(N(d), 1400, 3600, 1) * .16 * w ** 2; k = [(filt(N(.03), 350, 2600) * ad(.03, .0004, .007), .5 * R.random(), R.random() * d * .85) for _ in range(16)]; return verb(drive(mix((x / np.std(x) * .3 * (.35 + .65 * np.clip(w, 0, 1)), 1), *k), 1.5)[:int(d * SR)] * swell(d, .12, .6), .18, 1., .3)
+
+
+@fx('v_rustle', -7, 2)   # a plant that turns its head
+def _(i): d = .7 if i else .5; w = np.clip(.5 + .5 * slow(d, 9), 0, 1.5); return mix((filt(rustle(d, 2600, 1400, 6500, swell(d, .2, .5)), 900, 7000, 1) * w, 1.2), (filt(N(d), 700, 2600, 1) * bell(d, .45) * w, .2), (ticks((.12, .2 + .1 * i), (520, 990, 1700), .012, .06, .5), .25))
+
+
+@fx('v_rattle', -5, 3)   # bones in a coat
+def _(i): n = 7 + 2 * i; at = np.cumsum(np.concatenate([[0], .024 + .05 * R.random(n - 1)])); return verb(mix(*[(ticks([t], (f, f * 1.71, f * 2.63, f * 4.1), .016, .09, .45), 1) for t, f in zip(at, 520 + 620 * R.random(n))]), .14, .7, .2)
 
 
 def level(x):

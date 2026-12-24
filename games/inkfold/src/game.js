@@ -45,7 +45,7 @@ export class Game {
   // Run fn once every scene is over (menus must not open inside one).
   after(fn) { const g = this; this.run_((function* () { while (g.lock) yield; yield 0.05; fn(); })()); }
   get region() { return REGIONS[this.map?.reg || this.map?.id]; }
-  sfx(n, at, vol = 1) { if (!this.audio) return; let pan = 0, v = vol; if (at && at !== this.hero && this.hero) { const dx = at.x - this.hero.x, dz = at.z - this.hero.z, d = Math.hypot(dx, dz); v *= clamp(1.25 - d / 26); pan = clamp(dx / 16, -0.8, 0.8); } if (v > 0.02) this.audio.sfx(n, v, pan); }
+  sfx(n, at, vol = 1, rate) { if (!this.audio) return; let pan = 0, v = vol; if (at && at !== this.hero && this.hero) { const dx = at.x - this.hero.x, dz = at.z - this.hero.z, d = Math.hypot(dx, dz); v *= clamp(1.25 - d / 26); pan = clamp(dx / 16, -0.8, 0.8); } if (v > 0.02) this.audio.sfx(n, v, pan, rate); }
   haptic(ms) { if (settings.haptic) try { if (window.InkfoldNative?.vibrate) window.InkfoldNative.vibrate(ms); else navigator.vibrate?.(ms); } catch { /* no motor */ } }
   toast(p, icon) { this.ui.toast(t(p), icon); }
   hint(id) { this.ui.hint?.(id); }
@@ -164,8 +164,13 @@ export class Game {
   draw(dt, fdt, rdt) {
     const h = this.hero, e = this.e, L = this.level, u = this.S; void u; h.sync(dt); h.shadow(); for (const m of this.mates) { m.sync(dt); m.shadow(); } const sc = Math.min(view.h, view.w) / 390; for (const q of this.enemies) { if (q.asleep) continue; q.sync(dt); q.shadow(); if (!this.lock) q.bar(sc); } for (const q of this.npcs) q.draw(dt, sc); for (const q of this.things) q.draw(dt, sc); this.isle?.draw(dt, sc); if (!this.lock) traitDraw(this, dt, sc); if (this.gp) { this.gp.visible = !this.cine || !this.npc('galpi'); this.gp.sync(dt); this.gp.shadow(); }
     this.zoomT -= rdt; const B = this.boss && !this.boss.dead ? this.boss : null, V = B || this.sight, near = B ? 1.2 + clamp(B.h / 30, 0.04, 0.16) : V ? V.zoom : this.inCombat ? 1.05 : 1; this.sight = null; e.zoomTo = this.camZoom ?? (this.zoomT > 0 ? this.zoomV : near); const c = this.camAt || (this.mode === 'title' ? this.titleCam() : null); if (c) e.follow(c.x, c.y ?? L.height(c.x, c.z), c.z, rdt * (c.k ?? 0.6), this.snap); else { const bx = V ? clamp((V.x - h.x) * 0.32, -5, 5) : 0, bz = V ? clamp((V.z - h.z) * (V.z < h.z ? 0.42 : 0.24), -6.5, 3.5) : 0; e.follow(h.x + h.vx * 0.12 + bx, Math.max(-0.4, h.gy) + h.air * 0.3, h.z + h.vz * 0.12 + bz, rdt, this.snap); }
-    U.uHero.value.set(h.x, h.m.position.y, h.z, 1); e.heroPos.set(h.x, h.m.position.y + 1, h.z); const P = L.props.push; if (P) { P[0].set(h.x, h.z, 1.3, 0); let n = 1; for (const q of this.mates) if (n < 6 && q.state !== 'dead') P[n++].set(q.x, q.z, 1.1, 0); for (const q of this.enemies) { if (n >= 6) break; if (q.asleep || q.fly || q.dead) continue; P[n++].set(q.x, q.z, q.r + 0.7, 0); } for (; n < 6; n++) P[n].set(0, 0, 0, 0); }
+    U.uHero.value.set(h.x, h.m.position.y, h.z, 1); e.heroPos.set(h.x, h.m.position.y + 1, h.z); this.unveil(); const P = L.props.push; if (P) { P[0].set(h.x, h.z, 1.3, 0); let n = 1; for (const q of this.mates) if (n < 6 && q.state !== 'dead') P[n++].set(q.x, q.z, 1.1, 0); for (const q of this.enemies) { if (n >= 6) break; if (q.asleep || q.fly || q.dead) continue; P[n++].set(q.x, q.z, q.r + 0.7, 0); } for (; n < 6; n++) P[n].set(0, 0, 0, 0); }
     this.updLights(fdt); this.parts.update(fdt, e.target); this.slashes.update(fdt); this.decals.update(fdt); e.update(fdt, rdt); L.tick?.(fdt); this.over.update(fdt); e.render(); if (this.snap) { this.snap = false; e.render(); }
+  }
+  // Trees in front of the foes one is fighting turn see-through as well: the three nearest count.
+  unveil() {
+    const h = this.hero, V = U.uFoe.value, P = this.e.foePos, l = []; for (const q of this.enemies) { if (q.dead || q.asleep || !q.m?.visible || !(q.aggro || q.boss)) continue; const d = Math.hypot(q.x - h.x, q.z - h.z) - (q.boss ? 6 : 0); if (d < 15) l.push([d, q]); } l.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < 3; i++) { const q = l[i]?.[1]; if (!q) { V[i].w = 0; continue; } const y = q.m.position.y; V[i].set(q.x, y, q.z, 1); P[i].set(q.x, y + q.h * 0.5, q.z); P[i].k = clamp(q.h / 1.9, 0.8, 2.2); }
   }
   // What drifts through the air now, by the name of its table entry.
   drift(name, own) { this.parts.ambient(own || AMB[name] || null); }

@@ -15,6 +15,8 @@ const MATTER = {
   ink: [[F.drop, F.disc, F.drop], 15, 0.6, 0.24, 0.7], fur: [[F.smear, F.puff2, F.smear], 5, 3.4, 0.26, 0.9], feather: [[F.feather], 2.6, 3, 0.36, 1.7], skin: [[F.drop, F.dot], 13, 1, 0.17, 0.6], shell: [[F.shard, F.cube, F.shard], 17, 0.8, 0.21, 0.8],
   steel: [[F.spark6, F.shard], 16, 0.8, 0.2, 0.6], stone: [[F.cube, F.shard, F.cube], 18, 0.6, 0.24, 0.9], bone: [[F.shard, F.cube], 16, 0.8, 0.2, 0.9], wood: [[F.shard, F.scrap], 15, 1, 0.22, 0.9], plant: [[F.leaf, F.leaf, F.drop], 5, 2.6, 0.28, 1.1],
 };
+// What it sounds like beside the blow itself: [sound, how loud].
+const RING = { steel: ['clank', 0.42], stone: ['mine', 0.5], shell: ['v_clack', 0.45], bone: ['v_rattle', 0.4], wood: ['chop', 0.5], plant: ['pluck', 0.4] };
 const pmat = (tint) => (projMat[tint || 0] ||= (() => { const m = worldMat({ actor: true }); if (tint) m.uniforms.uTint.value.set(tint); return m; })());
 
 // Is the blow coming from behind?
@@ -46,7 +48,7 @@ export class Combat {
     if (e.guard?.(src, o)) { if (g.S.time > (e.gdMsg || 0)) { e.gdMsg = g.S.time + 0.5; g.over.pop(g.t(['막힘', 'GUARD']), e.x, e.y + e.h + 0.2, e.z, { color: 0xdbe2e6, size: 17, split: false }); } this.spark(e.x - (dx / l) * 0.6, e.y + 1.1, e.z - (dz / l) * 0.6, 0xffe9a0, 7); g.sfx('clank', e, ally ? 0.5 : 1); e.knock(dx, dz, 3); if (!ally) g.stop(0.03); return 0; }
     dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; g.over.pop(dmg, e.x, e.y + e.h * 0.85, e.z, { color: ally ? 0xc8d8e8 : crit ? 0xffd23a : weak ? 0xff9a5a : 0xffffff, size: ally ? 14 : crit ? 29 : weak ? 24 : 20, big: ally ? 0 : crit ? 0.8 : 0.35 }); if (weak && !ally && Math.random() < 0.5) g.over.pop(g.t(['약점!', 'WEAK!']), e.x, e.y + e.h + 0.55, e.z, { color: 0xffb36a, size: 14, split: false, life: 0.6 });
     e.flash(crit ? [1, 0.95, 0.6] : [1, 1, 1], 0.08); e.sq = Math.max(e.sq, e.mat && e.mat !== 'ink' ? 0.07 : 0.16); if (o.kb && !e.anchor) e.knock(dx, dz, (o.kb * (e.kbMul ?? 1)) / 1.6); this.impact(e.x - (dx / l) * e.r * 0.5, e.y + Math.min(e.h * 0.55, 1.4), e.z - (dz / l) * e.r * 0.5, dx / l, dz / l, src.def?.color ?? 0xffffff, !ally && (crit || o.heavy), e);
-    if (!ally) { g.stop(o.stop ?? (o.heavy ? 0.075 : crit ? 0.06 : o.multi ? 0.012 : 0.035)); g.e.addKick(dx / l, dz / l, o.heavy ? 0.22 : 0.09); if (o.heavy || crit) g.e.addShake(o.heavy ? 0.42 : 0.3); } g.sfx(o.sfx || (crit || o.heavy ? 'hitBig' : 'hit'), e, ally ? 0.4 : 1);
+    if (!ally) { g.stop(o.stop ?? (o.heavy ? 0.075 : crit ? 0.06 : o.multi ? 0.012 : 0.035)); g.e.addKick(dx / l, dz / l, o.heavy ? 0.22 : 0.09); if (o.heavy || crit) g.e.addShake(o.heavy ? 0.42 : 0.3); } g.sfx(o.sfx || (crit || o.heavy ? 'hitBig' : 'hit'), e, ally ? 0.4 : 1); const rg = !o.multi && RING[e.d?.mat]; if (rg) g.sfx(rg[0], e, rg[1] * (ally ? 0.4 : 1));
     if (crit && st.pow.bleed) e.status?.('burn', 3); if (o.status) for (const k in o.status) e.status?.(k, o.status[k], src, dmg); if (!ally) this.addCombo(); g.gainUlt((o.multi ? 1.1 : 2.6) * (o.ult ? 0 : ally ? 0.25 : 1)); if (src.rage > 0) g.heal(src, dmg * 0.06, true); if (st.leech) g.heal(src, dmg * st.leech, true);
     const brk = (o.brk ?? 1) * (o.heavy ? 2.2 : 1) * (weak ? 1.8 : 1) * (crit ? 1.3 : 1) * (o.multi ? 0.45 : 1) * (ally ? 0.5 : 1); e.damaged(dmg, { ...o, crit, weak, brk, dx: dx / l, dz: dz / l, src }); if (src.tr) { traitLand(src, e, o); powerHit(src, e, dmg, crit, o); } if (!ally) g.isle?.onHit(src, e, dmg, crit, o); return dmg;
   }

@@ -16,7 +16,7 @@ export class Engine {
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.setPixelRatio(1); r.info.autoReset = false;
     this.scene = new THREE.Scene(); this.over = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(FOV, 1, 1, 400); this.cam.matrixAutoUpdate = true;
     this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target); this.post = new Post(); this.noise = noiseTexture(); U.uNoise.value = this.noise; this.post.mix.uniforms.noise.value = this.noise;
-    this.rt = null; this.openT = 1; this.openLen = 1; this.target = new THREE.Vector3(); this.focus = new THREE.Vector3(); this.shake = 0; this.shakeT = 0; this.kick = new THREE.Vector2(); this.zoom = 1; this.zoomTo = 1; this.pitchAdd = 0; this.pitchTo = 0; this.time = 0; this.bounds = null; this.hurt = 0; this.fade = new THREE.Vector4(0.06, 0.04, 0.08, 0); this.punch = 0; this.V0 = 15.5; this.heroPos = new THREE.Vector3();
+    this.rt = null; this.openT = 1; this.openLen = 1; this.target = new THREE.Vector3(); this.foePos = [0, 1, 2].map(() => new THREE.Vector3()); this.focus = new THREE.Vector3(); this.shake = 0; this.shakeT = 0; this.kick = new THREE.Vector2(); this.zoom = 1; this.zoomTo = 1; this.pitchAdd = 0; this.pitchTo = 0; this.time = 0; this.bounds = null; this.hurt = 0; this.fade = new THREE.Vector4(0.06, 0.04, 0.08, 0); this.punch = 0; this.V0 = 15.5; this.heroPos = new THREE.Vector3();
     this.setTier(1); this.resize();
   }
   // Quality: 0 low (no shadow map, 1x), 1 medium, 2 high
@@ -58,7 +58,7 @@ export class Engine {
   // World point to CSS pixels.
   project(v, out) { const p = this._v || (this._v = new THREE.Vector3()); p.copy(v).project(this.cam); out.x = (p.x * 0.5 + 0.5) * view.w; out.y = (0.5 - p.y * 0.5) * view.h; out.behind = p.z > 1; return out; }
   render() {
-    const r = this.r, P = this.post, rt = this.rt, q = this._q || (this._q = {}), k = this.w / view.w; r.info.reset(); this.project(this.heroPos, q); U.uHeroPx.value.set(q.x * k, this.h - q.y * k, this.h * 0.19);
+    const r = this.r, P = this.post, rt = this.rt, q = this._q || (this._q = {}), k = this.w / view.w; r.info.reset(); this.project(this.heroPos, q); U.uHeroPx.value.set(q.x * k, this.h - q.y * k, this.h * 0.19); for (let i = 0; i < 3; i++) if (U.uFoe.value[i].w) { const f = this.foePos[i]; this.project(f, q); U.uFoePx.value[i].set(q.x * k, this.h - q.y * k, this.h * 0.12 * f.k); }
     if (this.sun.castShadow) { this.placeSun(); r.shadowMap.needsUpdate = true; }
     r.setRenderTarget(rt); r.setClearColor(0x20160f, 0); r.clear(); r.render(this.scene, this.cam); if (this.sun.shadow.map) { U.uShadowMap.value = this.sun.shadow.map.depthTexture; U.uShadowMat.value = this.sun.shadow.matrix; }
     if (this.tier > 0) P.glow(r, rt); const u = P.mix.uniforms; u.tex.value = rt.texture; u.t.value = this.time; u.hurt.value = this.hurt; u.fade.value.copy(this.fade); pass(r, P.mix, null);
