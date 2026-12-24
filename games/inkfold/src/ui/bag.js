@@ -1,7 +1,7 @@
 // The bag, slot by slot, what each thing is good for, and the chest that stands open beside it.
 import { UI, itPic } from './ui.js';
-import { h, svg, fmt } from './dom.js';
-import { icon } from './icons.js';
+import { h, fmt } from './dom.js';
+import { I } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { RES, FOOD, USE, BUILD, BUFFS, RECIPES, TN, CROPS, thingOf, stackOf, kitOf, kindOf } from '../survival/data.js';
 import { ALL, usesOf } from '../survival/craft.js';
@@ -9,7 +9,7 @@ import { RARITY, itemName, itemPower, sellPrice, BASES } from '../data/items.js'
 import { canWear } from '../rpg/state.js';
 import * as pic from '../gfx/portrait.js';
 
-const I = (n) => svg(icon(n)), P = (m, s = 96) => h('i', { style: `background-image:url(${pic.thing(m, s)})` }), add = (e, ...k) => { e.append(...k.flat(3).filter((q) => q !== null && q !== undefined && q !== false && q !== '')); return e; };
+const P = (m, s = 96) => h('i', { style: `background-image:url(${pic.thing(m, s)})` }), add = (e, ...k) => { e.append(...k.flat(3).filter((q) => q !== null && q !== undefined && q !== false && q !== '')); return e; };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, DISH = new Set(RECIPES.filter((r) => r.food).map((r) => r.food));
 export const bpic = (B) => B.m + (B.top ? `+${B.top}@1.06` : '');
 // Where a thing comes from, in one line.

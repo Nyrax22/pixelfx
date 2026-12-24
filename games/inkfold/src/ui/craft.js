@@ -1,7 +1,7 @@
 // The page of things to make: what can be made right now comes first, then everything by kind. Recipes whose material was never found stay dark.
 import { UI } from './ui.js';
-import { h, svg, fmt } from './dom.js';
-import { icon } from './icons.js';
+import { h, fmt } from './dom.js';
+import { I } from './emblem.js';
 import { t, josa } from '../core/i18n.js';
 import { HEROES } from '../data/heroes.js';
 import { BASES } from '../data/items.js';
@@ -10,7 +10,7 @@ import { ALL, ALLBY } from '../survival/craft.js';
 import { bpic } from './bag.js';
 import * as pic from '../gfx/portrait.js';
 
-const I = (n) => svg(icon(n)), P = (m, s = 96) => h('i', { style: `background-image:url(${pic.thing(m, s)})` }), add = (e, ...k) => { e.append(...k.flat(3).filter((q) => q !== null && q !== undefined && q !== false && q !== '')); return e; };
+const P = (m, s = 96) => h('i', { style: `background-image:url(${pic.thing(m, s)})` }), add = (e, ...k) => { e.append(...k.flat(3).filter((q) => q !== null && q !== undefined && q !== false && q !== '')); return e; };
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, mult = (c, n) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v * n]));
 export const TC = ['#8a8798', '#c9702f', '#7d92b0', '#5f4be0', '#c98a10'];
 const CATS = [['now', 'star', ['지금', 'Now']], ['st', 'hammer', ['시설', 'Base']], ['house', 'home', ['집', 'House']], ['furn', 'sofa', ['가구', 'Decor']], ['def', 'shield', ['방어', 'Guard']], ['tool', 'pick', ['도구', 'Tools']], ['gear', 'sword', ['장비', 'Gear']], ['use', 'potion', ['쓸 것', 'Items']], ['food', 'tea', ['요리', 'Cook']]];

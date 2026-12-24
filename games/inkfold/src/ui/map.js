@@ -3,8 +3,8 @@
 // sits in the book. Drag to move, pinch or roll to zoom, touch a sign to read about it, go there, mark it or send someone.
 // The symbols come from Kenney's Cartography Pack (CC0), see tools/mapart.py.
 import { UI } from './ui.js';
-import { h, svg, fmt } from './dom.js';
-import { icon } from './icons.js';
+import { h, fmt } from './dom.js';
+import { I } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { clamp } from '../core/math.js';
 import { HEROES } from '../data/heroes.js';
@@ -18,7 +18,7 @@ import { EYE } from '../gfx/statue.js';
 import * as pic from '../gfx/portrait.js';
 import ART from '../../assets/img/mapart.json';
 
-const I = (n) => svg(icon(n)), CU = 48, INK = '#4a302c', PAPER = [236, 221, 184];
+const CU = 48, INK = '#4a302c', PAPER = [236, 221, 184];
 let sheet = null; const kept = new Map(), faces = new Map();
 export async function loadArt(url) { try { const r = await fetch(url); if (r.ok) sheet = await createImageBitmap(await r.blob()); } catch (e) { if (DEV) console.warn('map art', e); } }
 const canvas = (w, ht = w) => { const c = document.createElement('canvas'); c.width = w; c.height = ht; return c; };
@@ -88,12 +88,23 @@ function signs(N, far) {
 /* ---- moving and zooming with fingers, shared by both maps ---- */
 function handle(host, V, lim, ask, tap) {
   const P = new Map(); let moved = 0; const k = () => V.s / Math.max(1, host.clientHeight), at = (e) => { const r = rectOf(host), q = Array.isArray(e) ? e : [ptX(e), ptY(e)]; return [V.x + (q[0] - r.left - r.width / 2) * k(), V.z + (q[1] - r.top - r.height / 2) * k()]; }, zoom = (f, e) => { const a = e ? at(e) : [V.x, V.z]; V.s = clamp(V.s * f, lim.min, lim.max()); const b = e ? at(e) : a; V.x += a[0] - b[0]; V.z += a[1] - b[1]; ask(); }; host.zoom = zoom;
-  host.fit = () => { const a = host.clientWidth / Math.max(1, host.clientHeight); V.s = clamp(V.s, lim.min, lim.max()); const hx = (V.s * a) / 2, hz = V.s / 2, m = V.s * 0.3; V.x = hx * 2 > lim.w + m ? lim.w / 2 : clamp(V.x, hx - m / 2, lim.w - hx + m / 2); V.z = hz * 2 > lim.h + m ? lim.h / 2 : clamp(V.z, hz - m / 2, lim.h - hz + m / 2); };
+  host.fit = () => { const a = host.clientWidth / Math.max(1, host.clientHeight); V.s = clamp(V.s, lim.min, lim.max()); const hx = (V.s * a) / 2, hz = V.s / 2, m = V.s * 0.3, n = V.s * 0.09; V.x = hx * 2 > lim.w + m ? lim.w / 2 : clamp(V.x, hx - m / 2, lim.w - hx + m / 2); V.z = hz * 2 > lim.h + n ? lim.h / 2 : clamp(V.z, hz - n / 2, lim.h - hz + n / 2); };
   host.addEventListener('pointerdown', (e) => { e.preventDefault(); try { host.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ } if (!P.size) moved = 0; P.set(e.pointerId, [ptX(e), ptY(e)]); host.go = null; });
   host.addEventListener('pointermove', (e) => { const o = P.get(e.pointerId); if (!o) return; const n = [ptX(e), ptY(e)]; if (P.size === 1) { moved += Math.abs(n[0] - o[0]) + Math.abs(n[1] - o[1]); if (moved > 9) { V.x -= (n[0] - o[0]) * k(); V.z -= (n[1] - o[1]) * k(); } } else { const b = [...P].find(([id]) => id !== e.pointerId)[1], mid = [(n[0] + b[0]) / 2, (n[1] + b[1]) / 2]; V.x -= ((n[0] - o[0]) / 2) * k(); V.z -= ((n[1] - o[1]) / 2) * k(); zoom(Math.max(12, Math.hypot(o[0] - b[0], o[1] - b[1])) / Math.max(12, Math.hypot(n[0] - b[0], n[1] - b[1])), mid); moved = 99; } P.set(e.pointerId, n); ask(); });
   const up = (e) => { if (!P.delete(e.pointerId) || P.size || moved > 9 || e.type !== 'pointerup') return; const r = rectOf(host); tap(...at(e), ptX(e) - r.left, ptY(e) - r.top); }; host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up); host.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.18 : 0.85, e); }, { passive: false });
 }
 const travelling = (g) => g.inCombat || g.boss || g.map.noTravel;
+
+// The edge of the sheet: an ink line, a measured band outside it, and a compass rose in the corner of the sea.
+const border = (x, q, a, b, s, C) => {
+  const w = 5 * q; x.lineJoin = 'miter'; x.strokeStyle = '#6b4a30'; x.lineWidth = 1.6 * q; x.strokeRect(a, b, s, s); x.strokeRect(a - w, b - w, s + 2 * w, s + 2 * w); x.lineWidth = 0.8 * q; x.strokeRect(a - w * 1.7, b - w * 1.7, s + 3.4 * w, s + 3.4 * w); x.fillStyle = '#6b4a30'; const d = s / (C / 2);
+  for (let i = 0; i < C / 2; i += 2) { x.fillRect(a + i * d, b - w, d, w); x.fillRect(a + (i + 1) * d, b + s, d, w); x.fillRect(a - w, b + i * d, w, d); x.fillRect(a + s, b + (i + 1) * d, w, d); }
+};
+const rose = (x, a, b, r) => {
+  x.save(); x.translate(a, b); x.globalAlpha = 0.72; x.lineWidth = r * 0.02; x.strokeStyle = '#4d3424'; x.beginPath(); x.arc(0, 0, r * 0.62, 0, 7); x.moveTo(r * 0.54, 0); x.arc(0, 0, r * 0.54, 0, 7); x.stroke();
+  for (const [n, o, l, c] of [[4, Math.PI / 4, 0.6, '#8a6440'], [4, 0, 1, '#a8432f']]) for (let i = 0; i < n; i++) { const u = o + (i * 2 * Math.PI) / n, k = l * 0.17, p = (e, s) => [Math.sin(u + e) * r * s, -Math.cos(u + e) * r * s]; for (const s of [1, -1]) { x.beginPath(); x.moveTo(0, 0); x.lineTo(...p((s * Math.PI) / 4, k)); x.lineTo(...p(0, l)); x.closePath(); x.fillStyle = s > 0 ? c : '#f1e2ba'; x.fill(); x.stroke(); } }
+  x.globalAlpha = 0.9; x.fillStyle = '#4d3424'; x.font = `${r * 0.3}px Jua, sans-serif`; x.textAlign = 'center'; x.fillText('N', 0, -r * 1.06); x.restore();
+};
 
 Object.assign(UI.prototype, {
   // The island map as an element. done(sign): something was touched; full: the large one, which reads signs instead of only setting pins.
@@ -117,6 +128,7 @@ Object.assign(UI.prototype, {
     const cell = [12, 24, 36, 48, 72, 96].find((v) => v * per >= (V.s > 22 ? 23 : 33) * q) || 96, px = clamp(cell * per * 0.8, 17 * q, 46 * q); for (const [a, b, s, f, l, m] of deco(N, cell)) { if (a < box[0] - 30 || a > box[2] + 30 || b < box[1] - 30 || b > box[3] + 30 || !N.fog[Math.floor(b / 24) * C + Math.floor(a / 24)]) continue; const im = sym(s, f, l, px); if (im) { const z = px * m; x.drawImage(im, X(a / 24) - z / 2, Y(b / 24) - z * 0.62, z, z); } }
     // what nobody has seen yet is still blank paper
     if (!N.fogc) N.fogc = canvas(C + 2); const fc = N.fogc.getContext('2d'), im = fc.createImageData(C + 2, C + 2); for (let i = 0; i < (C + 2) ** 2; i++) { const a = (i % (C + 2)) - 1, b = Math.floor(i / (C + 2)) - 1, on = a >= 0 && b >= 0 && a < C && b < C && N.fog[b * C + a]; im.data[i * 4] = PAPER[0]; im.data[i * 4 + 1] = PAPER[1]; im.data[i * 4 + 2] = PAPER[2]; im.data[i * 4 + 3] = on ? 0 : 255; } fc.putImageData(im, 0, 0); x.imageSmoothingQuality = 'low'; x.drawImage(N.fogc, X(-1), Y(-1), (C + 2) * k, (C + 2) * k); x.imageSmoothingQuality = 'high'; x.fillStyle = `rgb(${PAPER})`; if (X(-0.9) > 0) x.fillRect(0, 0, X(-0.9), ht); if (X(C + 0.9) < w) x.fillRect(X(C + 0.9), 0, w, ht); if (Y(-0.9) > 0) x.fillRect(0, 0, w, Y(-0.9)); if (Y(C + 0.9) < ht) x.fillRect(0, Y(C + 0.9), w, ht);
+    border(x, q, X(0), Y(0), C * k, C); if (N.fog.length) rose(x, X(4.4), Y(C - 4.6), clamp(k * 2.9, 26 * q, 120 * q));
     into(); x.strokeStyle = 'rgba(112,76,48,.62)'; x.lineWidth = (1.7 * q) / k; x.stroke(Lx.coast); x.strokeStyle = 'rgba(112,76,48,.2)'; x.lineWidth = (1.3 * q) / k; x.stroke(Lx.riv); out_();
     if (V.s > 9) for (const r of regions(W)) { const a = X(r.x), b = Y(r.z), f = clamp((k / q) * (r.n > 160 ? 1.55 : 1.15), 11.5, 26) * q; if (a < -w * 0.2 || a > w * 1.2 || b < -40 * q || b > ht + 40 * q) continue; const on = N.fog[Math.floor(r.z) * C + Math.floor(r.x)]; x.font = `${f}px Jua, sans-serif`; x.textAlign = 'center'; if ('letterSpacing' in x) x.letterSpacing = `${f * 0.12}px`; x.fillStyle = on ? 'rgba(255,250,236,.92)' : 'rgba(112,76,48,.5)'; x.strokeStyle = 'rgba(58,36,48,.4)'; x.lineWidth = f * 0.2; const tx = (s, y) => { if (on) x.strokeText(s, a, y); x.fillText(s, a, y); }; tx(t(BIO[r.b][0]), b); x.font = `${f * 0.72}px Jua, sans-serif`; tx(`Lv. ${N.wildLv(r.x * CU, r.z * CU)}`, b + f * 0.95); if ('letterSpacing' in x) x.letterSpacing = '0px'; }
     x.strokeStyle = 'rgba(122,86,52,.16)'; x.lineWidth = q; x.beginPath(); for (let i = 0; i <= C; i += 6) { x.moveTo(X(i), Y(0)); x.lineTo(X(i), Y(C)); x.moveTo(X(0), Y(i)); x.lineTo(X(C), Y(i)); } x.stroke();

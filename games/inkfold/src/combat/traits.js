@@ -61,11 +61,11 @@ export function arm(h) { if (h.id !== 'rian') return; h.tr.counter = 3; }
 export function traitBlock(h, src, o) {
   const g = h.g, q = h.tr; if (h.id !== 'rian' || q.wait > 0 || o.unavoidable || o.pct) return false; q.wait = own(h).a; arm(h); h.inv = Math.max(h.inv, 0.5); const x = src?.x ?? h.x, z = src?.z ?? h.z, dx = x - h.x, dz = z - h.z, l = Math.hypot(dx, dz) || 1, X = h.x + (dx / l) * 0.8, Z = h.z + (dz / l) * 0.8;
   if (src?.x !== undefined && h.state === 'free') h.yawTo = Math.atan2(dx, dz); g.sfx('clank', h, h.mine ? 1 : 0.5); g.combat.spark(X, h.y + 1.1, Z, 0xbfeaff, 12); g.combat.ring(X, h.dy, Z, 1.9, 0x9fe0ff, 0.35); g.parts.add({ x: X, y: h.dy + 1.1, z: Z, life: 0.3, size: 1.2, size1: 3, f: F.ring, color: 0xbfeaff, add: 1 }); g.over.pop(t(['막았다!', 'BLOCKED!']), h.x, h.y + h.h + 0.2, h.z, { color: 0x9fe0ff, size: h.mine ? 24 : 15, split: false, life: 0.9, big: 0.4 }); h.knock(-dx, -dz, 3);
-  if (h.mine) { g.stop(0.07); g.e.addShake(0.3); g.haptic(15); g.hint('tr_rian'); } if (src?.knock && !src.anchor && !src.boss) src.knock(dx, dz, 5); return true;
+  if (h.mine) { if (h.mine) g.stop(0.07); g.e.addShake((0.3) * (h.mine ? 1 : 0.3)); g.haptic(15); g.hint('tr_rian'); } if (src?.knock && !src.anchor && !src.boss) src.knock(dx, dz, 5); return true;
 }
 // The swing that answers a block, in place of the next one in the row.
 export function counterStep(h) {
-  const q = h.tr; if (h.id !== 'rian' || q.counter <= 0) return null; q.counter = 0; const g = h.g; g.over.pop(t(['반격!', 'COUNTER!']), h.x, h.y + h.h + 0.4, h.z, { color: 0xffd23a, size: h.mine ? 29 : 16, split: false, life: 1, big: 0.7 }); if (h.mine) { g.track('counter'); g.slow(0.45, 0.14); } g.sfx('swingBig', h, h.mine ? 1 : 0.4);
+  const q = h.tr; if (h.id !== 'rian' || q.counter <= 0) return null; q.counter = 0; const g = h.g; g.over.pop(t(['반격!', 'COUNTER!']), h.x, h.y + h.h + 0.4, h.z, { color: 0xffd23a, size: h.mine ? 29 : 16, split: false, life: 1, big: 0.7 }); if (h.mine) { g.track('counter'); if (h.mine) g.slow(0.45, 0.14); } g.sfx('swingBig', h, h.mine ? 1 : 0.4);
   return { clip: '2H_Melee_Attack_Slice', strike: 0.39, sp: 2.1, hit: 0.15, next: 0.36, end: 0.52, m: own(h).b, range: 3.7, arc: 3.5, lunge: 8, kb: 12, heavy: 1, gold: 1, status: { stun: 1 }, slash: { from: 2.1, to: -2, roll: 0.08, r1: 3.9 } };
 }
 /* the archer's fourth bolt */
@@ -79,7 +79,7 @@ export function stamp(h, e, n, seen) {
 }
 function* blast(h, e, seen) {
   const g = h.g, v = own(h), me = h.mine; seen.add(e); yield 0.09; const x = e.x, z = e.z, y = g.level.height(x, z), Y = y, top = e.y + e.h; letters().forEach((c, i) => g.over.pop(c, x + (i - 1.5) * 0.75, top + 0.2 + Math.sin(i * 2) * 0.2, z, { color: HUE[i], size: me ? 30 : 18, split: false, life: 0.9, big: 0.6, rise: 1.9, dx: 0 }));
-  g.sfx('boom', e, me ? 0.6 : 0.25); g.sfx('stampit', e, me ? 0.8 : 0.3); if (me) g.e.addShake(0.32); g.combat.ring(x, Y, z, v.r, 0xf0a0ff, 0.36); g.light(x, Y + 1.4, z, v.r * 2.4, 0xd06ae0, 0.3); g.parts.add({ x, y: Y + 0.9, z, life: 0.2, size: v.r * 0.7, size1: v.r * 2, f: F.dot, color: 0xffd8ff, add: 1, fadeIn: 0.02 });
+  g.sfx('boom', e, me ? 0.6 : 0.25); g.sfx('stampit', e, me ? 0.8 : 0.3); if (me) g.e.addShake((0.32) * (h.mine ? 1 : 0.3)); g.combat.ring(x, Y, z, v.r, 0xf0a0ff, 0.36); g.light(x, Y + 1.4, z, v.r * 2.4, 0xd06ae0, 0.3); g.parts.add({ x, y: Y + 0.9, z, life: 0.2, size: v.r * 0.7, size1: v.r * 2, f: F.dot, color: 0xffd8ff, add: 1, fadeIn: 0.02 });
   g.parts.burst(16, { x, y: Y + 0.7, z, life: 0.6, size: 0.4, drag: 2.5, grav: 6 }, (q) => { const a = R() * TAU, s = 4 + R() * v.r * 2; q.vx = Math.cos(a) * s; q.vz = Math.sin(a) * s; q.vy = 2 + R() * 4; q.f = [F.scrap, F.page, F.drop][(R() * 3) | 0]; q.color = HUE[(R() * 4) | 0]; q.vr = (R() - 0.5) * 16; q.size = 0.22 + R() * 0.28; });
   for (const q of g.combat.arc({ team: 'hero', x, z, y: y + 0.5, yaw: 0 }, { range: v.r, up: 3, through: 1 })) { const link = q !== e && !seen.has(q); g.combat.hit(h, q, { m: v.a, kb: 5, kx: q.x - x || 0.01, kz: q.z - z || 0.01, sub: 1, multi: 1, brk: 2, sfx: 'magicHit' }); if (link) stamp(h, q, 1, seen); } if (me) g.track('word');
 }

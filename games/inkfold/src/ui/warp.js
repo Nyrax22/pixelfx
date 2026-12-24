@@ -1,10 +1,10 @@
 // The sheet for the one spot to come back to: set it here, go there, move it, or take it away.
 import { UI } from './ui.js';
-import { h, svg, fmt } from './dom.js';
-import { icon } from './icons.js';
+import { h, fmt } from './dom.js';
+import { I } from './emblem.js';
 import { t } from '../core/i18n.js';
 
-const I = (n) => svg(icon(n)), CU = 48;
+const CU = 48;
 
 Object.assign(UI.prototype, {
   openWarp(after) {

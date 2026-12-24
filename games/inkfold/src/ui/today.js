@@ -1,14 +1,14 @@
 // The day on screen: the card of the morning with its weather and three small notes, the slim bar when one of them moves on, and the page "today".
 import { UI } from './ui.js';
-import { h, svg, fmt } from './dom.js';
-import { icon } from './icons.js';
+import { h, fmt } from './dom.js';
+import { I } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { SKIES, NOTES } from '../survival/today.js';
 import { EVENTS } from '../survival/night.js';
 import { times } from './night.js';
 import * as pic from '../gfx/portrait.js';
 
-const I = (n) => svg(icon(n)), face = (id, cls = '') => h('i.nf' + cls, { style: `background-image:url(${pic.face(id)})` });
+const face = (id, cls = '') => h('i.nf' + cls, { style: `background-image:url(${pic.face(id)})` });
 const put = (e, ...k) => { e.append(...k.flat().filter((q) => q !== null && q !== undefined && q !== false)); return e; };
 export const noteText = (q) => t(NOTES[q.k].x, { n: q.n });
 

@@ -1,7 +1,7 @@
 // The nights on screen: what dusk foretells, how the night went, the page that looks ahead, gear that is put on with one tap, and the shelf of one-of-a-kind pieces.
 import { UI, itPic } from './ui.js';
-import { h, svg, fmt } from './dom.js';
-import { icon } from './icons.js';
+import { h, fmt } from './dom.js';
+import { I } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { HEROES } from '../data/heroes.js';
 import { ENEMIES } from '../data/enemies.js';
@@ -13,7 +13,7 @@ import { CHIEFS, DAY } from '../survival/data.js';
 import { STAGES, EVENTS, GRADE } from '../survival/night.js';
 import * as pic from '../gfx/portrait.js';
 
-const I = (n) => svg(icon(n)), face = (id, cls = '') => h('i.nf' + cls, { style: `background-image:url(${pic.face(id)})` }), hex = (c) => '#' + c.toString(16).padStart(6, '0');
+const face = (id, cls = '') => h('i.nf' + cls, { style: `background-image:url(${pic.face(id)})` }), hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const put = (e, ...k) => { e.append(...k.flat().filter((q) => q !== null && q !== undefined && q !== false)); return e; };
 export const times = (v) => '×' + (v < 10 ? v.toFixed(1) : Math.round(v));
 const GR = ['S', 'A', 'B', 'C'];

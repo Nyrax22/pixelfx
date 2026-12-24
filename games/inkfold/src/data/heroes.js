@@ -61,6 +61,6 @@ export const HEROES = {
   },
 };
 export const ORDER = ['rian', 'sera', 'mori', 'bram'];
-export const MAX_SKILL = 5;
+export const MAX_SKILL = 5, SKCOST = [1, 1, 2, 2, 3], SKNEED = { s1: 1, s2: 2, ult: 4, tr: 3 };
 export const skillMul = (lv) => 1 + (lv - 1) * 0.22;
 export const skillCd = (cd, lv) => cd * (1 - (lv - 1) * 0.05);

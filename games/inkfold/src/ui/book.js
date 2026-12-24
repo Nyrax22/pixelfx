@@ -1,8 +1,8 @@
 // The picture book as the player sees it: a card for every new find, and the pages with all that is drawn and all that is missing.
 import { UI, itPic } from './ui.js';
 import { TITANS } from '../actors/titans.js';
-import { h, svg, fmt } from './dom.js';
-import { icon } from './icons.js';
+import { h, fmt } from './dom.js';
+import { I } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { ENEMIES } from '../data/enemies.js';
 import { BOSSES } from '../actors/boss.js';
@@ -11,7 +11,7 @@ import { RES, FOOD, RECIPES, STATION, BUFFS } from '../survival/data.js';
 import { PAGES, PAGE, STEP, BOOK_N } from '../survival/book.js';
 import * as pic from '../gfx/portrait.js';
 
-const I = (n) => svg(icon(n)), url = (m, s = 128) => `background-image:url(${pic.thing(m, s)})`;
+const url = (m, s = 128) => `background-image:url(${pic.thing(m, s)})`;
 const MODEL = { fish: (k) => 'fish_' + k, bug: (k) => 'bug_' + k, relic: (k) => k, res: (k) => RES[k].m, food: (k) => FOOD[k].m };
 const DATA = { fish: FISH, bug: BUGS, relic: RELICS, res: RES, food: FOOD };
 const size = (cm) => (cm >= 100 ? (cm / 100).toFixed(1) + 'm' : cm + 'cm');

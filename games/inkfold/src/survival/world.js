@@ -17,7 +17,7 @@ export const PLACES = {
 };
 
 export class World {
-  constructor(seed, { vol = 1, nc = 48, gen = 2 } = {}) { this.gen = gen; this.seed = seed % 999983; this.vol = vol; this.nc = nc; this.size = nc * CT; this.n = this.size / GS; this.key = `${seed}:${vol}`; }
+  constructor(seed, { vol = 1, nc = 48, gen = 3 } = {}) { this.gen = gen; this.seed = seed % 999983; this.vol = vol; this.nc = nc; this.size = nc * CT; this.n = this.size / GS; this.key = `${seed}:${vol}`; }
   // Bilinear lookup in a coarse map, in tiles.
   at(F, x, z, o = 0, st = 1) { const n = this.n, fx = clamp(x / GS - 0.5, 0, n - 1.001), fz = clamp(z / GS - 0.5, 0, n - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = (j * n + i) * st + o, w = n * st; return (F[k] * (1 - u) + F[k + st] * u) * (1 - v) + (F[k + w] * (1 - u) + F[k + w + st] * u) * v; }
   // Runs to the end at once, or step by step so that a loading bar can move.
@@ -84,7 +84,7 @@ export class World {
     const homes = [1, 2, 3, 4, 0]; homes.forEach((b, i) => { const p = find('altar', 900, (x, z, m) => (this.biome(x, z) === b ? 0.5 + (1 - Math.abs(W(x, z, b) - 1)) + Math.min(m, 160) / 160 + far(x, z) * (b ? 0.4 : 1.6) : -1), 20) || find('altar', 500, (x, z, m) => Math.min(m, 200) * far(x, z), 20); if (p) put('altar', ...p, { n: i }); });
     { const p = find('village', 900, (x, z) => (this.biome(x, z) === 0 ? 2 - Math.abs(Math.hypot(x - st.x, z - st.z) - 105) / 60 : -1), 14); if (p) put('village', ...p, { n: 0 }); } for (let i = 1; i < 4; i++) { const p = find('village', 500, (x, z) => { let m = 1e9; for (const q of P) if (q.t === 'village' || q.t === 'start') m = Math.min(m, Math.hypot(q.x - x, q.z - z)); return this.biome(x, z) === 5 ? -1 : m; }, 16); if (p) put('village', ...p, { n: i }); }
     for (let i = 0; i < PLACES.mark.n; i++) { const p = find('mark', 260, (x, z) => { let m = 1e9; for (const q of P) if (/village|start|mark/.test(q.t)) m = Math.min(m, Math.hypot(q.x - x, q.z - z)); return m; }, 10); if (p) put('mark', ...p, { n: i }); }
-    [this.gen > 1 ? [0.075, 0.125] : [0.16, 0.26], [0.32, 0.48], [0.5, 0.8]].forEach(([a, b], i) => { const p = find('cage', 700, (x, z, m) => (far(x, z) > a && far(x, z) < b ? Math.min(m, 60) : -1), 14); if (p) put('cage', ...p, { n: i }); });
+    [this.gen > 2 ? [0.045, 0.08] : this.gen > 1 ? [0.075, 0.125] : [0.16, 0.26], [0.32, 0.48], [0.5, 0.8]].forEach(([a, b], i) => { const p = find('cage', 700, (x, z, m) => (far(x, z) > a && far(x, z) < b ? Math.min(m, 60) : -1), 14); if (p) put('cage', ...p, { n: i }); });
     const bag = []; for (const t in PLACES) if (!/village|mark|altar|throne|cage|dock/.test(t)) for (let i = 0; i < PLACES[t].n; i++) bag.push([t, i]); for (let i = bag.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
     for (const t of ['ruin', 'chest1', 'quarry', 'totem', 'trader']) { const i = bag.findIndex((q) => q[0] === t), p = find(t, 300, (x, z, m) => { const d = Math.hypot(x - st.x, z - st.z); return d < 80 ? 1 + Math.min(m, 20) : -1; }, 6); if (p && i >= 0) { bag.splice(i, 1); put(t, ...p, { near: 1 }); } } // something to find right away
     for (const [t] of bag) { const K = PLACES[t], p = find(t, 26, (x, z, m) => (K.b && !K.b.includes(this.biome(x, z))) || (K.d && far(x, z) < K.d[0]) ? -1 : m, 7); if (p) put(t, ...p); }

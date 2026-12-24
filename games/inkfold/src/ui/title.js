@@ -1,12 +1,11 @@
 // The title and the credits.
 import { UI } from './ui.js';
-import { h, svg } from './dom.js';
-import { icon } from './icons.js';
+import { h } from './dom.js';
+import { I } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { loadSlot, settings } from '../core/save.js';
 import { fill, isHand } from '../core/view.js';
 
-const I = (n) => svg(icon(n));
 export const CREDITS = `잉크폴드 / INKFOLD
 
 3D models: KayKit by Kay Lousberg (CC0)

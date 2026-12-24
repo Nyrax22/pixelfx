@@ -17,7 +17,7 @@ export function* slam(h) {
 }
 // k: how high it came from, 0..1
 function hitAll(h, x, y, z, S, k = 0) {
-  const g = h.g, r = S.r * (1 + k * 0.25), now = g.S.time; g.combat.shock(x, y, z, r, S.c); g.sfx('slam', { x, z }, h.mine ? 1 : 0.35); if (h.mine) { g.e.addShake(0.5 + k * 0.5); g.haptic(22); if (k > 0.35) g.stop(0.05); }
+  const g = h.g, r = S.r * (1 + k * 0.25), now = g.S.time; g.combat.shock(x, y, z, r, S.c); g.sfx('slam', { x, z }, h.mine ? 1 : 0.35); if (h.mine) { g.e.addShake((0.5 + k * 0.5) * (h.mine ? 1 : 0.3)); g.haptic(22); if (k > 0.35) g.stop(0.05); }
   for (const e of g.combat.arc({ team: 'hero', x, z, y, yaw: 0 }, { range: r, up: 2.8, through: 1 })) { const fresh = now - (e.slamT || -9) > 3.5; if (fresh) e.slamT = now; g.combat.hit(h, e, { m: S.m * (1 + k * 0.9), kb: S.kb, kx: e.x - x || 0.01, kz: e.z - z || 0.01, heavy: 1, slam: 1, status: fresh ? { stun: 0.8 } : undefined }); if (h.id === 'bram') e.toss?.(6); }
   for (const e of g.enemies) if (e.shade && Math.hypot(e.x - x, e.z - z) < r + e.r && e.flush()) g.combat.hit(h, e, { m: S.m * 0.6, kb: 4, heavy: 1, slam: 1, sub: 1 });
   g.breakProps({ x, z, yaw: h.yaw }, r, TAU); powerSlam(h, x, y, z, k); if (h.mine) { g.track('slam'); g.S.st.slams = (g.S.st.slams || 0) + 1; }
