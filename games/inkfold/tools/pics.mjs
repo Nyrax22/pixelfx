@@ -1,4 +1,4 @@
-/* global HAS, FISH, BUGS, RELICS, PIC, RES, FOOD, BUILD, BASES, RECIPES, NPCIDS, HEROIDS, ENEMYIDS, START_W */
+/* global BLK, DRAFTS_, HAS, FISH, BUGS, RELICS, PIC, RES, FOOD, BUILD, BASES, RECIPES, NPCIDS, HEROIDS, ENEMYIDS, START_W */
 // Draws every small picture the interface needs (items, faces, heroes) with the game's own models and packs them into
 // one sheet: assets/img/pics.webp + pics.json. Run after changing models, items or characters:
 //   node build.mjs --dev && node tools/pics.mjs
@@ -9,6 +9,7 @@ const raw = await d.ev(async () => {
   const things = new Set([...Object.values(RES), ...Object.values(FOOD)].map((r) => r.m).filter(Boolean)); for (const b of Object.values(BUILD)) things.add(b.m + (b.top ? `+${b.top}@1.06` : '')); for (const b of Object.values(BASES)) if (b.k === 'w') things.add(b.m); for (const r of RECIPES) if (r.m && !r.gear) things.add(r.m + (r.top ? `+${r.top}@1.06` : ''));
   for (const k in FISH) things.add('fish_' + k); for (const k in BUGS) things.add('bug_' + k); for (const k in RELICS) things.add(k); things.add('fish_boot');
   for (const m of things) if (HAS(m.split(/[+@]/)[0])) put('t:' + m, 2, 160, 160, (s) => PIC.thing(m, 160 * s));
+  for (const M of BLK.MATS) put('t:blk:' + M.id, 2, 112, 112, (s) => PIC.thing('blk:' + M.id, 112 * s)); for (const id in DRAFTS_) put('t:draft:' + id + '/0', 2, 200, 200, (s) => PIC.thing('draft:' + id + '/0', 200 * s));
   for (const id of [...NPCIDS, ...HEROIDS]) put('f:' + id, 2, 256, 256, (s) => PIC.face(id, 256 * s)); for (const id of ENEMYIDS) put('f:' + id, 1, 192, 192, (s) => PIC.face(id, 192 * s));
   for (const [id, g] of Object.entries(START_W)) put(`b:320${id}${g}`, 2, 320, 360, (s) => PIC.body(id, [g], 320 * s, 360 * s));
   return out;

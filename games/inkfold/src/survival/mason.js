@@ -1,18 +1,16 @@
 // Building by hand: where the next block goes, what one stroke of the finger covers, what it costs, and taking it all back.
 import * as THREE from 'three';
 import { Isle } from './isle.js';
-import { MATS, MAT, SH, SHAPES, SHOW, LEARN } from '../data/blocks.js';
+import { MAT, SH, SHAPES, SHOW, LEARN } from '../data/blocks.js';
 import { DRAFTS, draw } from '../data/drafts.js';
-import { NODES, FOOD, thingOf } from './data.js';
-import { TOPY, DX, DZ, keyOf, xOf, yOf, zOf, codeOf, matOf, shapeOf, turnOf } from './voxel.js';
+import { NODES, thingOf } from './data.js';
+import { TOPY, keyOf, xOf, yOf, zOf, codeOf, matOf, shapeOf } from './voxel.js';
 import { Ghost } from './blockpic.js';
-import { obbDist } from '../world/props.js';
 import { D as D_ } from '../gfx/fx.js';
 import { input } from '../core/input.js';
 import { view } from '../core/view.js';
-import { josa } from '../core/i18n.js';
 
-const R = Math.random, REACH_ = 17, UNDO = 30, { floor: FLOOR, roof: ROOF, door: DOOR, stair: STAIR, cube: CUBE } = SH;
+const REACH_ = 17, UNDO = 30, { floor: FLOOR, roof: ROOF, door: DOOR, stair: STAIR, cube: CUBE } = SH;
 // What the finger draws. The first corner is where it touches down, the second where it lifts.
 export const BRUSH = [{ id: 'one', n: ['하나씩', 'One'] }, { id: 'line', n: ['한 줄', 'Row'] }, { id: 'wall', n: ['벽', 'Wall'] }, { id: 'floor', n: ['바닥', 'Floor'] }, { id: 'room', n: ['방', 'Room'] }];
 // The first row of blocks at hand: all a hut needs.
@@ -63,10 +61,14 @@ Object.assign(Isle.prototype, {
   pickAt(px, py) {
     const g = this.g, c = g.e.cam, V = this.V, m = this.level.map; ray.set((px / view.w) * 2 - 1, 1 - (py / view.h) * 2, 0.5).unproject(c); org.copy(c.position); ray.sub(org).normalize(); const S = 0.16, at = (t) => [org.x + ray.x * t, org.y + ray.y * t, org.z + ray.z * t], hit = (p) => { const k = p[1] < TOPY * 2 + 2 ? V.solid(p[0], p[1], p[2]) : 0; return k || (p[1] <= Math.max(-0.02, m.heightAt(p[0], p[2])) ? -1 : 0); };
     let t = Math.max(0.5, (org.y - TOPY * 2 - 2) / Math.max(0.05, -ray.y)), k = 0; for (let i = 0; i < 620 && !k; i++) { t += S; k = hit(at(t)); } if (!k) return null; let a = t - S, b = t; for (let i = 0; i < 6; i++) { const u = (a + b) / 2, q = hit(at(u)); if (q) { b = u; k = q; } else a = u; } const p = at(a - 0.01), e = at(b);
-    if (k < 0) { const x = Math.floor(e[0] / 2), z = Math.floor(e[2] / 2), l = Math.max(-1, V.base(x, z)), th = this.builtAt(e[0], e[2]), f = V.at(x, l, z); return { x, y: f && shapeOf(f) !== FLOOR ? V.open(x, z) : l, z, k: f ? keyOf(x, l, z) : 0, th }; }
-    const x = xOf(k), y = yOf(k), z = zOf(k), s = shapeOf(V.m.get(k)); if (s === ROOF || s === FLOOR) return { x, y: y + 1, z, k }; let n = 1; // which side was touched?
+    if (k < 0) { const x = Math.floor(e[0] / 2), z = Math.floor(e[2] / 2), l = Math.max(-1, V.base(x, z)), th = this.builtAt(e[0], e[2]), f = V.at(x, l, z); return { x, y: f && shapeOf(f) !== FLOOR ? V.open(x, z) : l, z, k: f ? keyOf(x, l, z) : 0, th, e }; }
+    const x = xOf(k), y = yOf(k), z = zOf(k), s = shapeOf(V.m.get(k)); if (s === ROOF || s === FLOOR) return { x, y: y + 1, z, k, e }; let n = 1; // which side was touched?
     { let bd = -1e9; for (const q of V.boxes(x, y, z, V.m.get(k))) { const u = p[0] - x * 2, v = p[1] - y * 2, w = p[2] - z * 2, d = [[u - q[2], 3], [q[0] - u, 2], [v - q[5], 1], [w - q[3], 5], [q[1] - w, 4]]; if (e[0] - x * 2 < q[0] - 0.05 || e[0] - x * 2 > q[2] + 0.05 || e[2] - z * 2 < q[1] - 0.05 || e[2] - z * 2 > q[3] + 0.05) continue; for (const [o, i] of d) if (o > bd) { bd = o; n = i; } } }
-    return { x: x + (n === 3 ? 1 : n === 2 ? -1 : 0), y: y + (n === 1 ? 1 : 0), z: z + (n === 5 ? 1 : n === 4 ? -1 : 0), k };
+    return { x: x + (n === 3 ? 1 : n === 2 ? -1 : 0), y: y + (n === 1 ? 1 : 0), z: z + (n === 5 ? 1 : n === 4 ? -1 : 0), k, e };
+  },
+  // A stroke stays on the level on which it began, whatever comes to lie under the finger on its way.
+  slide(px, py) {
+    const B = this.bm, a = B.a, c = this.g.e.cam, [y, i, j] = B.o; ray.set((px / view.w) * 2 - 1, 1 - (py / view.h) * 2, 0.5).unproject(c); org.copy(c.position); ray.sub(org).normalize(); if (ray.y > -0.05) return null; const t = (y - org.y) / ray.y, x = Math.floor((org.x + ray.x * t) / 2) + i, z = Math.floor((org.z + ray.z * t) / 2) + j; if (!B.take) return { x, y: a.y, z, k: 0 }; const l = a.k > 0 ? yOf(a.k) : a.y; return { x, y: l, z, k: this.V.at(x, l, z) ? keyOf(x, l, z) : 0 };
   },
   builtAt(x, z) { let b = null, bd = 1.3; for (const th of this.built.values()) { const d = Math.hypot(th.x - x, th.z - z); if (d < bd && !th.gone) { bd = d; b = th; } } return b; },
 
@@ -130,10 +132,10 @@ Object.assign(Isle.prototype, {
   },
 
   /* ---------- fingers, mouse and buttons ---------- */
-  masonDown(px, py, rm) { const B = this.bm; if (!B) return; const p = this.pickAt(px, py); if (!p) return; B.finger = true; B.take = rm || B.rm; B.a = B.b = p; B.last = null; B.moved = false; if (B.draft && !rm) { B.at = p; B.key = ''; } this.masonShow(); },
-  masonMove(px, py, hover) { const B = this.bm; if (!B) return; const p = this.pickAt(px, py); if (!p) return; if (hover) { B.hover = p; B.hovT = 3; if (B.draft && !B.set) { B.at = p; } return; } if (!B.a) return; if (p.x !== B.b.x || p.z !== B.b.z || p.y !== B.b.y) { B.moved = true; if (B.draft && !B.take) { B.at = p; B.b = p; return; } if (BRUSH[B.brush].id === 'one') { if (!B.last) this.masonOne(B.a); if (p.y === B.a.y || B.take) this.masonOne(p); } B.b = p; } },
+  masonDown(px, py, rm) { const B = this.bm; if (!B) return; const p = this.pickAt(px, py); if (!p) return; B.finger = true; B.take = rm || B.rm; B.a = B.b = p; B.last = null; B.moved = false; { const q = B.take && p.k > 0; B.o = [p.e[1], (q ? xOf(p.k) : p.x) - Math.floor(p.e[0] / 2), (q ? zOf(p.k) : p.z) - Math.floor(p.e[2] / 2)]; } if (B.draft && !rm) { B.at = p; B.key = ''; } const u = this.g.ui; if (u.hintNow === 'mason') u.hintT = Math.min(u.hintT, 0.3); this.masonShow(); },
+  masonMove(px, py, hover) { const B = this.bm; if (!B) return; const p = !hover && B.a && (!B.draft || B.take) ? this.slide(px, py) : this.pickAt(px, py); if (!p) return; if (hover) { B.hover = p; B.hovT = 3; if (B.draft && !B.set) { B.at = p; } return; } if (!B.a) return; if (p.x !== B.b.x || p.z !== B.b.z || p.y !== B.b.y) { B.moved = true; if (B.draft && !B.take) { B.at = p; B.b = p; return; } if (BRUSH[B.brush].id === 'one') { if (!B.last) this.masonOne(B.a); this.masonOne(p); } B.b = p; } },
   // One more while the finger slides on.
-  masonOne(p) { const B = this.bm, k = p.x + ',' + p.z + ',' + (B.take ? p.k : p.y); if (B.last === k) return; B.last = k; if (B.take) { if (p.k > 0 || p.th) this.takeOff(p, p); return; } this.masonPlan(p, p); this.layPlan(); },
+  masonOne(p) { const B = this.bm, k = p.x + ',' + p.z + ',' + (B.take ? p.k : p.y); if (B.last === k) return; B.last = k; if (B.take) { if (p.k > 0) this.takeOff(p, p); return; } this.masonPlan(p, p); this.layPlan(); },
   masonUp() { const B = this.bm; if (!B?.finger) return; B.finger = false; const a = B.a, b = B.b; B.a = B.b = null; if (!a) return; if (B.draft && !B.take) { this.g.sfx('uiMove', null, 0.5); return; } if (BRUSH[B.brush].id === 'one' && B.last) return; if (B.take) { this.takeOff(a, b); B.take = false; return; } this.masonPlan(a, b); this.layPlan(); },
   masonCancel() { const B = this.bm; if (B) { B.finger = false; B.a = B.b = null; B.take = false; } },
   // The big button: builds in front of the hero, or where the mouse points.
@@ -156,9 +158,8 @@ Object.assign(Isle.prototype, {
   // Every frame while building.
   mason(dt) {
     const B = this.bm, g = this.g, h = g.hero; if (!B) return; B.t += dt; B.hovT = (B.hovT || 0) - dt; if (h.state === 'dead' || g.boss || g.lock) { this.masonOff(true); return; } const hp = g.S.heroes[h.id].hp; if (this.foeNear(h) && (hp < B.hp - 0.5 || h.struck > g.S.time - 0.2)) { this.masonOff(true); g.toast(['공격받아 짓기를 멈췄습니다!', 'You are under attack: building stops!'], 'skull'); return; } B.hp = hp;
-    this.view_(); this.layNext(); if (B.t > 0.25) { B.t = 0; let s = 0; const q = B.draft ? null : this.slotNow(); if (q) { const [o, m] = this.stockOf(q[0]); s = o * 1000 + m; } else s = Object.keys(B.price?.miss || {}).length; B.st = s; } this.masonShow(); // held down while walking: one after the other
+    this.view_(); this.layNext(); if (B.t > 0.25) { B.t = 0; let s = 0; const q = B.draft ? null : this.slotNow(); if (q) { const [o, m] = this.stockOf(q[0]); s = o * 1000 + m; } else if (B.need) { const m = this.priceOf(B.need).miss; for (const r in m) s += r + m[r]; } B.st = s; } this.masonShow(); // held down while walking: one after the other
     if (input.held.attack && !B.finger && !B.brush && !B.draft && B.shown && !(input.device === 'key' && B.hovT > 0)) { const k = keyOf(B.shown.x, B.shown.y, B.shown.z); if (B.fk && k !== B.fk && B.mode === 0 && (input.x || input.z) && !(xOf(B.fk) === B.shown.x && zOf(B.fk) === B.shown.z)) { B.fk = k; this.masonPlan(B.shown, B.shown); this.layPlan(); } } else B.fk = 0;
   },
 });
 const SIX = [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]], SOUNDS = { nature: 'dig', wood: 'place', stone: 'thud', brick: 'thud', roof: 'thud', cloth: 'page', light: 'ting', metal: 'clank' }, BREAKS = { nature: 'crumble', wood: 'crate', stone: 'crumble', brick: 'crumble', roof: 'crumble', cloth: 'page', metal: 'clank', light: 'ting' };
-void MATS; void FOOD; void DX; void DZ; void turnOf; void obbDist; void josa; void R;

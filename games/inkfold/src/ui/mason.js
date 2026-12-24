@@ -6,12 +6,11 @@ import { I, sign, sk } from './emblem.js';
 import { t } from '../core/i18n.js';
 import { input } from '../core/input.js';
 import { ptX, ptY } from '../core/view.js';
-import { MATS, MAT, GROUPS, SHAPES, SHOW, SH, firm } from '../data/blocks.js';
+import { MATS, MAT, GROUPS, SHAPES, SHOW, firm } from '../data/blocks.js';
 import { DRAFTS, DCATS, styleOf, draw } from '../data/drafts.js';
 import { BRUSH } from '../survival/mason.js';
 import { GOALS } from '../survival/goals.js';
 import { thingOf } from '../survival/data.js';
-import { matOf } from '../survival/voxel.js';
 import * as pic from '../gfx/portrait.js';
 
 const put = (e, ...k) => { e.append(...k.flat(3).filter((q) => q !== null && q !== undefined && q !== false && q !== '')); return e; };
@@ -36,7 +35,7 @@ Object.assign(UI.prototype, {
   breakBtn() { const N = this.g.isle, B = N?.bm; if (!B) return; if (B.draft) { B.draft = null; B.key = ''; this.last.bmS = null; this.g.sfx('uiBack'); return; } if (!B.rm && input.device === 'touch') { B.rm = true; B.key = ''; this.last.bmS = null; this.g.sfx('uiMove'); return; } N.masonPress(true); },
   strip_(kind) { const E = this.el, N = this.g.isle, B = N?.bm; this.stripK = kind; if (kind && this.hintNow === 'mason') this.hintT = 0; E.bstrip.classList.toggle('on', !!kind); if (!kind || !B) return; const q = N.slotNow(); E.bstrip.replaceChildren(...(kind === 'shape' ? SHOW.map((s) => h('div.bs' + (s === q[1] ? '.sel' : ''), { onpointerdown: (e) => { e.preventDefault(); N.setShape(s); this.g.sfx('uiMove'); this.strip_(null); } }, P(src(q[0], s)), h('span', t(SHAPES[s].n)))) : BRUSH.map((b, i) => h('div.bs' + (i === B.brush ? '.sel' : ''), { onpointerdown: (e) => { e.preventDefault(); N.setBrush(i); this.g.sfx('uiMove'); this.strip_(null); } }, brushPic(i), h('span', t(b.n)))))); },
   // The button calls for attention while building a house is what comes next.
-  masonCall() { const N = this.g.isle, on = !!N && !N.bm && GOALS[N.sv.goal]?.id === 'hut'; this.set('bkc', on, () => this.el.bk?.classList.toggle('call', on)); },
+  masonCall() { const N = this.g.isle, on = !!N && !N.bm && GOALS[N.sv.goal]?.id === 'hut'; this.set('bkc', on, () => this.el.bk?.classList.toggle('call', on)); const q = N?.slotNow(); if (q) this.set('bkp', q[0], () => this.face_(this.el.bk, 'block', pic.thing(src(q[0]), 128))); },
   masonTick() {
     const N = this.g.isle, B = N?.bm, E = this.el; if (!B || !E.hot) return; if (B.draft && this.hintNow === 'mason') this.hintT = 0; const l = N.hotbar(), n = B.cells?.size || 0, st = l.map((q) => N.stockOf(q[0]).join('+')).join(), miss = B.price ? Object.keys(B.price.miss).join() : ''; this.set('bmS', [st, l.join('/'), N.sv.hbi, B.brush, B.rm, B.mode, n, miss, B.why?.[0] || '', B.corner ? 1 : 0, B.draft ? B.draft.id + B.draft.p + B.draft.r : '', B.finger ? 1 : 0].join('|'), () => {
       const D = B.draft, q = N.slotNow(), M = MAT[q[0]], b = E.b.attack; E.bdeck.classList.toggle('plan_', !!D); E.brm.classList.toggle('sel', B.rm); this.word(E.brm, D ? ['취소', 'Cancel'] : WORDS.off); this.face_(E.brm, D ? 'close' : 'pick'); this.face_(b, 'hammer', D ? pic.thing(`draft:${D.id}/${D.p}`, 128) : pic.thing(src(q[0], q[1]), 128)); this.word(b, D ? WORDS.build : B.brush && !B.rm ? (B.corner ? WORDS.corner : WORDS.from) : WORDS.put); b.classList.toggle('no_', B.mode === 1 || B.mode === 2);
@@ -71,4 +70,3 @@ Object.assign(UI.prototype, {
     put(R, h('div.rowb.end', h('div.btn.first.grow' + (W.ok ? '' : '.off'), { onclick: () => { if (!W.ok) { g.sfx('deny'); return; } this.popAll(); N.startDraft(id, p); } }, I('home'), t(W.ok ? ['지을 자리 고르기', 'Choose where'] : ['재료가 모자랍니다', 'Not enough materials'])), W.ok ? null : h('div.btn.b2', { onclick: () => { this.popAll(); N.startDraft(id, p); } }, I('eye'), t(['미리 대 보기', 'Try it out']))));
   },
 });
-void matOf; void SH;

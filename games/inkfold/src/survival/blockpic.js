@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MATS, MAT, SH } from '../data/blocks.js';
 import { DRAFTS, draw } from '../data/drafts.js';
-import { Voxels, codeOf, keyOf, xOf, yOf, zOf, shapeOf } from './voxel.js';
+import { Voxels, codeOf, keyOf, xOf, zOf } from './voxel.js';
 import { meshBlocks, leafGeo } from './blockmesh.js';
 import { BUF } from './blockgeo.js';
 import { blockMat, ghostMat, TINT } from '../gfx/blocks.js';
@@ -45,7 +45,6 @@ export class Ghost {
   add_(geo, own, x = 0, y = 0, z = 0, r = 0) { for (const m of [this.pre, this.mat]) { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; q.castShadow = false; q.renderOrder = m === this.pre ? 20 : 21; q.position.set(x, y, z); q.rotation.y = r; q.updateMatrix(); q.matrixAutoUpdate = false; q.matrixWorld.copy(q.matrix); q.own = own && m === this.pre; this.g.add(q); } }
   clear_() { for (const q of [...this.g.children]) { if (q.own) q.geometry.dispose(); this.g.remove(q); } }
   // mode: 0 fine, 1 cannot be, 2 not enough of it, 3 to be taken away
-  tick(dt, mode, show) { this.t += dt; this.g.visible = show && this.g.children.length > 0; if (!this.g.visible) return; const u = this.mat.uniforms, w = 0.5 + 0.5 * Math.sin(this.t * 5); u.uGhost.value.set(...[[0.62, 0.95, 0.55], [1, 0.32, 0.25], [1, 0.72, 0.25], [1, 0.4, 0.3]][mode], mode === 0 ? 0.16 + 0.08 * w : 0.5); u.uSee.value = mode === 0 ? 0.74 + 0.1 * w : 0.6; }
+  tick(dt, mode, show) { this.t += dt; this.g.visible = show && this.g.children.length > 0; if (!this.g.visible) return; const u = this.mat.uniforms, w = 0.5 + 0.5 * Math.sin(this.t * 5); u.uGhost.value.set(...[[0.62, 0.95, 0.55], [1, 0.32, 0.25], [1, 0.6, 0.2], [1, 0.3, 0.22]][mode], mode === 0 ? 0.16 + 0.08 * w : mode === 3 ? 0.42 + 0.16 * w : 0.52); u.uSee.value = mode === 0 ? 0.74 + 0.1 * w : mode === 3 ? 0.82 : 0.64; }
   dispose() { this.clear_(); this.L.e.scene.remove(this.g); this.mat.dispose(); this.pre.dispose(); }
 }
-void shapeOf; void yOf;
