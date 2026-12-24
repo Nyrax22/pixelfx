@@ -52,6 +52,15 @@ function simplified(P, F, K, gold) { const out = [[], []], n = 34, m = F.length 
 // A sound crate: planks in a frame of darker wood, with iron corners.
 function crate(k) { const S = 1.22, h = S / 2; k.mat('plankd').box(S * 0.9, S * 0.9, S * 0.9, { y: S * 0.05, r: 0.02 }); for (let a = 0; a < 4; a++) k.at([0, 0, 0], [0, (a * PI) / 2, 0], () => { for (let i = 0; i < 4; i++) k.mat('plank').box(S * 0.21, S * 0.86, 0.05, { x: (i - 1.5) * S * 0.216, y: S * 0.07, z: h - 0.055, r: 0.018 }); k.mat('oak'); k.box(S * 0.15, S, 0.11, { x: -h + S * 0.075, z: h - 0.05, r: 0.03 }); k.box(S * 0.15, S, 0.11, { x: h - S * 0.075, z: h - 0.05, r: 0.03 }); k.grain(1, () => { k.box(S * 0.72, S * 0.15, 0.1, { z: h - 0.05, r: 0.03 }); k.box(S * 0.72, S * 0.15, 0.1, { y: S * 0.85, z: h - 0.05, r: 0.03 }); }); k.mat('oak').at([0, S * 0.5, h - 0.045], [0, 0, 0.78], () => k.box(S * 0.13, S * 0.92, 0.07, { y: -S * 0.46, r: 0.025 })); k.mat('iron'); for (const [x, y] of [[-1, 0.09], [1, 0.09], [-1, 0.91], [1, 0.91]]) k.ball(0.028, 0.028, 0.016, { x: x * (h - S * 0.075), y: S * y, z: h + 0.008, d: 1 }); }); k.mat('plank').grain(2, () => { for (let i = 0; i < 4; i++) k.box(S * 0.225, 0.05, S * 0.92, { x: (i - 1.5) * S * 0.228, y: S * 0.955, r: 0.018 }); }); k.mat('oak').grain(1, () => { for (const s of [1, -1]) k.box(S * 0.98, 0.075, S * 0.14, { y: S * 0.965, z: s * (h - S * 0.12), r: 0.025 }); }); }
 
+// Shots of the letterpress mage: a sort of cast metal, its letter raised and still wet with glowing ink. Its middle is at 0, 0, 0.
+const JAMO = { g: [[-0.38, 0.3, 0.76, 0.17], [0.21, -0.42, 0.17, 0.8]], n: [[-0.38, -0.42, 0.17, 0.84], [-0.38, -0.42, 0.78, 0.17]], m: [[-0.38, 0.27, 0.76, 0.17], [-0.38, -0.42, 0.76, 0.17], [-0.38, -0.42, 0.17, 0.84], [0.21, -0.42, 0.17, 0.84]], d: [[-0.38, 0.27, 0.76, 0.17], [-0.38, -0.42, 0.76, 0.17], [-0.38, -0.42, 0.17, 0.84]] };
+const sort = (c) => () => {
+  const k = new Kit(5); k.mat('steel', { hex: 0x7d7788, flag: 46 }).box(1.02, 1.02, 1.3, { y: -0.51, r: 0.09 }); k.mat('steel', { hex: 0x5a5466, flag: 40 }).box(1.1, 1.1, 0.16, { y: -0.55, z: -0.28, r: 0.05 });
+  const face = (fn) => { k.mat(0x3a1c52, { lay: 'plain', flag: 50 }); fn(() => k.box(0.96, 0.96, 0.05, { y: -0.48, z: 0.66, r: 0.02 })); k.mat(0xd98af0, { lay: 'plain', flag: 215 }); fn(() => { for (const [x, y, w, h] of JAMO[c]) k.box(w, h, 0.16, { x: x + w / 2, y: y + 0, z: 0.73, r: 0.05 }); }); }; face((f) => f()); face((f) => k.at([0, 0, 0], [0, Math.PI, 0], 1, f));
+  k.mat(0xd98af0, { lay: 'plain', flag: 205 }); for (const [a, u] of [[0, 1], [PI / 2, 1], [PI, 1], [-PI / 2, 1]]) k.at([0, 0, 0], [0, 0, a], u, () => { for (const [x, y, w, h] of JAMO[c]) k.box(w * 0.72, 0.05, h * 0.72, { x: (x + w / 2) * 0.72, y: 0.49, z: 0.1 + (y + h / 2) * -0.72, r: 0.02 }); }); return k.build({ ground: false });
+};
+
 export default {
+  shot_g: sort('g'), shot_n: sort('n'), shot_m: sort('m'), shot_d: sort('d'),
   bedroll: make(1, bedroll), tent_b: make(2, (k) => tent(k, 0xcdbd96, 0x9a8256, 4)), tent_c: make(3, (k) => tent(k, 0x8a9a6c, 0x66734c, 9)), bookmark: make(4, ribbon), box: make(5, crate),
 };

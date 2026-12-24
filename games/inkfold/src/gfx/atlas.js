@@ -1,7 +1,7 @@
 // Particle sprites, drawn once on a canvas. White shapes; the particle's colour tints them.
 import * as THREE from 'three';
 import { rng } from '../core/math.js';
-export const F = { dot: 0, disc: 1, star: 2, streak: 3, puff: 4, puff2: 5, scrap: 6, scrapT: 7, leaf: 8, petal: 9, ring: 10, ringT: 11, drop: 12, splat: 13, snow: 14, plus: 15, heart: 16, shard: 17, flame: 18, bolt: 19, note: 20, feather: 21, px: 22, crescent: 23, swirl: 24, spark6: 25, coin: 26, bubble: 27, arrow: 28, hex: 29, rune: 30, bone: 31, smear: 32, page: 33, slash: 34, cube: 35 };
+export const F = { dot: 0, disc: 1, star: 2, streak: 3, puff: 4, puff2: 5, scrap: 6, scrapT: 7, leaf: 8, petal: 9, ring: 10, ringT: 11, drop: 12, splat: 13, snow: 14, plus: 15, heart: 16, shard: 17, flame: 18, bolt: 19, note: 20, feather: 21, px: 22, crescent: 23, swirl: 24, spark6: 25, coin: 26, bubble: 27, arrow: 28, hex: 29, rune: 30, bone: 31, smear: 32, page: 33, slash: 34, cube: 35, comet: 36 };
 export const CELLS = 8;
 export function particleAtlas() {
   const S = 64, c = document.createElement('canvas'); c.width = c.height = S * CELLS; const g = c.getContext('2d'), r = rng(42);
@@ -27,5 +27,6 @@ export function particleAtlas() {
   at(F.arrow, () => { poly([[-20, -14], [0, -4], [20, -14], [0, 20]]); g.fill(); }); at(F.hex, () => { const p = []; for (let i = 0; i < 6; i++) p.push([Math.cos(i * 1.047) * 26, Math.sin(i * 1.047) * 26]); g.lineWidth = 4; poly(p); g.stroke(); }); at(F.rune, () => { g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 24, 0, 7); g.stroke(); poly([[0, -24], [21, 12], [-21, 12]]); g.stroke(); });
   at(F.bone, () => { g.lineWidth = 9; g.beginPath(); g.moveTo(-14, 0); g.lineTo(14, 0); g.stroke(); for (const x of [-17, 17]) for (const y of [-6, 6]) { g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); } }); at(F.smear, () => { const q = g.createLinearGradient(-30, 0, 30, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(0.5, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-30, -7, 60, 14); });
   at(F.page, () => { poly([[-18, -24], [12, -24], [20, -15], [20, 24], [-18, 24]]); g.fill(); g.fillStyle = 'rgba(0,0,0,0.28)'; for (let i = 0; i < 5; i++) g.fillRect(-12, -14 + i * 8, i === 4 ? 14 : 25, 3); }); at(F.slash, () => { poly([[-30, 3], [0, -4], [30, -1], [0, 5]]); g.fill(); }); at(F.cube, () => { poly([[0, -24], [21, -12], [21, 12], [0, 24], [-21, 12], [-21, -12]]); g.fill(); g.fillStyle = 'rgba(0,0,0,0.16)'; poly([[0, 0], [21, -12], [21, 12], [0, 24]]); g.fill(); g.fillStyle = 'rgba(0,0,0,0.3)'; poly([[0, 0], [-21, -12], [-21, 12], [0, 24]]); g.fill(); });
+  at(F.comet, () => { for (let i = 0; i < 30; i++) { const u = i / 29, y = 7.5 * Math.pow(u, 0.75) * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.86) / 0.14) ** 2)); g.fillStyle = `rgba(255,255,255,${(u * u).toFixed(3)})`; g.fillRect(-29 + i * 2, -y, 2, y * 2); } });
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.premultiplyAlpha = false; return t;
 }

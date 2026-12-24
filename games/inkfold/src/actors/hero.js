@@ -13,6 +13,7 @@ import { WATER_Y } from '../world/map.js';
 import { newTrait, traitTick, traitSpeed, traitBlock, counterStep, loaded, dodge } from '../combat/traits.js';
 import { newPower, powerTick, powerSpeed, powerMove, powerDodge, powerCast, powerGuard, powerHurt, powerJump, powerLand, powerSky, powerMolt } from '../combat/powers.js';
 
+const TYPES = ['shot_g', 'shot_n', 'shot_m', 'shot_d'], BOLT = { l: 2.6, w: 0.15, c: 0x8fe8b0, c1: 0xf4fff0 }; // what the mage throws, and the trail of a crossbow bolt
 const JUMP = 11.4, OUT = 14, UP = 30, DOWN = 40; // speed of a jump, of one out of the water, and what pulls it back
 export class Hero extends Actor {
   constructor(g, id, o) {
@@ -42,8 +43,12 @@ export class Hero extends Actor {
   }
   muzzle(d = 1) { return [this.x + Math.sin(this.yaw) * d, this.z + Math.cos(this.yaw) * d]; }
   shotY() { const t = this.target; return this.y + (t && t.y - this.y > 1.5 ? 1.5 : 1.15); }
-  bolt(yaw, o = {}) { const g = this.g, [x, z] = this.muzzle(0.9), t = this.target; const s = g.combat.shoot(this, { x, z, y: this.shotY(), yaw, speed: 25, life: 0.62, r: 0.3, model: 'g_arrow', scale: 1.1, color: 0xbdf0cf, homing: 3.2, tr: { f: F.dot, size: 0.24, life: 0.18, every: 0.015, a: 0.6 }, ...o }); if (t && Math.abs(t.y - this.y) > 1.2) { const T = this.distTo(t) / 25; s.vy = (t.y + Math.min(0.9, t.h * 0.4) - s.y) / Math.max(0.1, T); s.grav = 0.001; } else if (o.down) { s.vy = -9; s.grav = 0.001; } return s; }
-  orb(c) { const g = this.g, [x, z] = this.muzzle(1), b = c.big; g.combat.shoot(this, { x, z, y: this.shotY(), yaw: this.yaw, speed: b ? 15 : 18, life: 0.85, r: b ? 0.6 : 0.4, orb: b ? 0.62 : 0.4, color: 0xd06ae0, core: 0xffe6ff, m: c.m, kb: c.kb, heavy: c.heavy, homing: b ? 5 : 6, pierce: b ? 2 : 0, sfx: 'magicHit', tr: { f: F.star, size: b ? 0.6 : 0.4, life: 0.3, every: 0.02 } }); }
+  bolt(yaw, o = {}) { const g = this.g, [x, z] = this.muzzle(0.9), t = this.target; const s = g.combat.shoot(this, { x, z, y: this.shotY(), yaw, speed: 25, life: 0.62, r: 0.3, model: 'g_arrow', scale: 1.6, color: 0xbdf0cf, homing: 3.2, tail: BOLT, tr: { f: F.spark6, size: 0.26, life: 0.26, every: 0.03, a: 0.8, color: 0xe6ffd8 }, ...o }); g.combat.muzzle(x, s.y, z, yaw, o.color ?? 0xa8f0c0, o.heavy ? 1.5 : 0.8); if (t && Math.abs(t.y - this.y) > 1.2) { const T = this.distTo(t) / 25; s.vy = (t.y + Math.min(0.9, t.h * 0.4) - s.y) / Math.max(0.1, T); s.grav = 0.001; } else if (o.down) { s.vy = -9; s.grav = 0.001; } return s; }
+  // A block of type, fresh from the press: it tumbles through the air and drips ink on the way.
+  orb(c) {
+    const g = this.g, [x, z] = this.muzzle(1), b = c.big, y = this.shotY(), n = (this.typeN = ((this.typeN ?? -1) + 1) % 4); g.combat.muzzle(x, y, z, this.yaw, 0xd06ae0, b ? 1.5 : 0.9);
+    const s = g.combat.shoot(this, { x, z, y, yaw: this.yaw, speed: b ? 15 : 18, life: 0.85, r: b ? 0.6 : 0.4, model: TYPES[n], scale: b ? 0.6 : 0.4, spin: b ? 9 : 13, color: 0xd06ae0, tail: b ? { l: 3, w: 0.3, c: 0xc04ae8, c1: 0xffe0ff } : { l: 2.3, w: 0.21, c: 0xc04ae8, c1: 0xffe0ff }, m: c.m, kb: c.kb, heavy: c.heavy, homing: b ? 5 : 6, pierce: b ? 2 : 0, sfx: 'magicHit', tr: { f: F.drop, size: b ? 0.42 : 0.3, life: 0.42, every: 0.028, color: 0x4a2470, add: 0, a: 0.95 } }); return s;
+  }
   *dodgeGen() {
     const ix = this.ctl.x, iz = this.ctl.z, a = ix || iz ? Math.atan2(ix, iz) : this.yaw; this.yaw = this.yawTo = a; this.dodgeT = 0; this.dodgeCd = 0.62 * (1 - (this.g.stats(this.id).dodge || 0)); this.inv = Math.max(this.inv, 0.34); this.dx0 = this.x; this.dz0 = this.z; yield* dodge(this, a);
   }

@@ -53,6 +53,9 @@ void main(){
   vK = 0.0; vF = uFold;
 #ifdef SURF
   vD = vec3(mod(aloc.y, 32.0), floor(aloc.y / 32.0), aloc.w / 255.0); vL = vec4(p, aloc.z / 255.0);
+#ifdef ACTOR
+  { float k = vD.x - 25.0 + 7.0 * vD.y; if (vD.x > 24.5 && k > 31.5) vD = vec3(k - 7.0, 9.0, vD.z * 1.6); } // a skin (HIDES): its layer; 9 stands for it below
+#endif
 #ifdef SKIN
   vL.xyz *= 1.9; vD.z *= 0.62; // fur and feathers are finer than bark and stone
 #endif
@@ -106,11 +109,11 @@ void main(){
   vS = uShadowMat * vec4(wp + normalize(wn) * 0.07, 1.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 #ifdef SURF
-  if (vD.x > 24.5) { float k = vD.x - 25.0 + 7.0 * vD.y; vL = vec4((vec2(mod(k, PLATE_X), floor(k / PLATE_X)) + (vec2(aloc.x, aloc.z) * 0.98 + 2.55) / 255.0) / vec2(PLATE_X, PLATE_Y), 0.0, 0.0); // a painted picture: which one, and the place on it
+  if (vD.x > 24.5 && vD.y < 8.5) { float k = vD.x - 25.0 + 7.0 * vD.y; vL = vec4((vec2(mod(k, PLATE_X), floor(k / PLATE_X)) + (vec2(aloc.x, aloc.z) * 0.98 + 2.55) / 255.0) / vec2(PLATE_X, PLATE_Y), 0.0, 0.0); // a painted picture: which one, and the place on it
 #ifdef DEPTH
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 #endif
-  } else if (vD.x > 19.5) { float k = floor(aloc.x + 0.5); vL.xy = vec2(mod(k, 2.0), floor(mod(k, 4.0) * 0.5)) * 0.96 + 0.02; // a leaf card: which corner this is
+  } else if (vD.x > 19.5 && vD.y < 8.5) { float k = floor(aloc.x + 0.5); vL.xy = vec2(mod(k, 2.0), floor(mod(k, 4.0) * 0.5)) * 0.96 + 0.02; // a leaf card: which corner this is
 #ifdef DEPTH
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // the crown behind the leaves throws the shadow
 #endif
@@ -126,11 +129,11 @@ uniform sampler2D uPlate;
 #endif
 vec4 surface(){
 #ifdef ACTOR
-  if (vD.x > 24.5) return texture(uPlate, vL.xy);
+  if (vD.x > 24.5 && vD.y < 8.5) return texture(uPlate, vL.xy);
 #endif
   // the factors keep faces that lean by exactly 45 degrees from flickering between two sides
-  vec3 q = vL.xyz * 0.5, g = abs(cross(dFdx(vL.xyz), dFdy(vL.xyz))) * vec3(1.0, 1.09, 0.95); if (vD.y > 1.5) { q = q.xzy; g = g.xzy; } else if (vD.y > 0.5) { q = q.yxz; g = g.yxz; }
-  vec2 uv = vD.x > 19.5 ? vL.xy : g.x > max(g.y, g.z) ? q.zy : g.y > g.z ? q.xz : q.xy; vec4 t = texture(uDetail, vec3(uv, vD.x)); vec3 f = t.rgb * 2.0; return vec4(mix(vec3(1.0), f * f, vD.z), t.a); }
+  vec3 q = vL.xyz * 0.5, g = abs(cross(dFdx(vL.xyz), dFdy(vL.xyz))) * vec3(1.0, 1.09, 0.95); if (vD.y > 8.5) {} else if (vD.y > 1.5) { q = q.xzy; g = g.xzy; } else if (vD.y > 0.5) { q = q.yxz; g = g.yxz; }
+  vec2 uv = vD.x > 19.5 && vD.y < 8.5 ? vL.xy : g.x > max(g.y, g.z) ? q.zy : g.y > g.z ? q.xz : q.xy; vec4 t = texture(uDetail, vec3(uv, vD.x)); vec3 f = t.rgb * 2.0; return vec4(mix(vec3(1.0), f * f, vD.z), t.a); }
 `;
 
 export const FRAG_PARS = /* glsl */`
@@ -209,7 +212,7 @@ uniform vec3 uPaint;
 void main(){
   vec3 N = normalize(vN); float glow = 0.0, ao = 1.0, flag = vC.a; vec3 c = vC.rgb;
 #ifdef SURF
-  vec4 sf = surface(); float hid = vL.w; if (vD.x > 24.5) { if (sf.a < 0.1 + 0.62 * bayer(gl_FragCoord.xy)) discard; if (!gl_FrontFacing) N = -N; } else if (vD.x > 19.5) { if (sf.a < 0.42) discard; } else if (!gl_FrontFacing) N = -N;
+  vec4 sf = surface(); float hid = vL.w; if (vD.y > 8.5) { if (!gl_FrontFacing) N = -N; } else if (vD.x > 24.5) { if (sf.a < 0.1 + 0.62 * bayer(gl_FragCoord.xy)) discard; if (!gl_FrontFacing) N = -N; } else if (vD.x > 19.5) { if (sf.a < 0.42) discard; } else if (!gl_FrontFacing) N = -N;
 #else
   if (!gl_FrontFacing) N = -N;
 #endif

@@ -14,6 +14,7 @@ const quadGeo = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttr
 const rgb = new THREE.Color(); const colCache = new Map();
 export const C3 = (h) => { let c = colCache.get(h); if (!c) { rgb.set(h).convertLinearToSRGB(); c = [rgb.r, rgb.g, rgb.b]; colCache.set(h, c); } return c; };
 
+const SIDE = [0, 1, -1, 0.5, -0.5];
 export class Particles {
   constructor(scene) {
     const g = quadGeo(); this.aP = inst(g, 'ip', MAXP, 4); this.aC = inst(g, 'ic', MAXP, 4); this.aR = inst(g, 'ir', MAXP, 4); this.live = []; this.pool = []; this.now = []; this.amb = null; this.scale = 1;
@@ -118,7 +119,11 @@ export class Overlay {
   rect(x, y, w, h, color, a = 1) { this.quad(this.map.get('\u0000'), x + w / 2, y + h / 2, w, h, C3(color), a); }
   text(s, x, y, size, color, a = 1, rot = 0, split = false) { // centred, in CSS pixels
     const gl = (split ? s.split('') : [s]).map((p) => this.glyph(p)), W = (q) => (q.dw - 0.2) * size * 1.28; let tw = 0; for (const q of gl) tw += W(q); let cx = x - tw / 2; const c = C3(color), cs = Math.cos(rot), sn = Math.sin(rot); for (const q of gl) { const w = W(q), dx = cx + w / 2 - x; this.quad(q, x + dx * cs, y - dx * sn, q.dw * size * 1.28, size * 1.28, c, a, rot); cx += w; } return tw; }
-  pop(s, wx, wy, wz, { color = 0xffffff, size = 22, life = 0.8, rise = 1.6, split = true, big = 0, dx } = {}) { if (this.pops.length > 60) this.pops.shift(); this.pops.push({ s: String(s), x: wx + (dx ?? (Math.random() - 0.5) * 0.7), y: wy, z: wz, vx: (Math.random() - 0.5) * 1.6, t: 0, life, rise, color, size, split, big }); }
+  // Numbers that come quickly after each other stand side by side, words stack up above them.
+  pop(s, wx, wy, wz, { color = 0xffffff, size = 22, life = 0.8, rise = 1.6, split = true, big = 0, dx } = {}) {
+    if (this.pops.length > 60) this.pops.shift(); let n = 0; for (const p of this.pops) if (p.split === split && p.t < (split ? 0.34 : 0.6) && Math.abs(p.wx - wx) < 1.1 && Math.abs(p.z - wz) < 1.1) n++; const wide = String(s).length * size * 0.0135;
+    this.pops.push({ s: String(s), wx, x: wx + (dx ?? (split ? SIDE[n % 5] * (0.34 + wide) : 0)), y: wy + (split ? (n > 2 ? 0.3 : 0) : Math.min(3, n) * 0.62 + 0.25), z: wz, vx: split ? SIDE[n % 5] * 0.8 : 0, t: 0, life, rise, color, size, split, big });
+  }
   begin() { this.n = 0; }
   update(dt) {
     const v = this._v || (this._v = new THREE.Vector3()), o = this.tmp, sc = Math.min(view.h, view.w) / 390; let w = 0;

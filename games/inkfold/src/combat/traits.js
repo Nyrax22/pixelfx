@@ -69,7 +69,7 @@ export function counterStep(h) {
   return { clip: '2H_Melee_Attack_Slice', strike: 0.39, sp: 2.1, hit: 0.15, next: 0.36, end: 0.52, m: own(h).b, range: 3.7, arc: 3.5, lunge: 8, kb: 12, heavy: 1, gold: 1, status: { stun: 1 }, slash: { from: 2.1, to: -2, roll: 0.08, r1: 3.9 } };
 }
 /* the archer's fourth bolt */
-export function loaded(h) { const q = h.tr; if (h.id !== 'sera') return null; if (q.load) { q.load = q.shots = 0; if (h.mine) h.g.hint('tr_sera'); return { m: own(h).b, pierce: 99, homing: 0, heavy: 1, kb: 7, r: 0.5, speed: 33, scale: 1.9, color: 0xffe08a, tr: { f: F.star, size: 0.55, life: 0.32, every: 0.012, a: 0.8, color: 0xffd23a } }; } if (++q.shots >= 3) load(h); return null; }
+export function loaded(h) { const q = h.tr; if (h.id !== 'sera') return null; if (q.load) { q.load = q.shots = 0; if (h.mine) h.g.hint('tr_sera'); return { m: own(h).b, pierce: 99, homing: 0, heavy: 1, kb: 7, r: 0.5, speed: 33, scale: 2.3, color: 0xffe08a, tail: { l: 4, w: 0.26, c: 0xffc23a, c1: 0xfff6d8 }, tr: { f: F.star, size: 0.55, life: 0.32, every: 0.012, a: 0.8, color: 0xffd23a } }; } if (++q.shots >= 3) load(h); return null; }
 function load(h) { const g = h.g; h.tr.load = 1; h.tr.shots = 3; if (!h.mine) return; g.sfx('tick', h, 0.7); g.parts.add({ x: h.x + Math.sin(h.yaw) * 0.8, y: h.dy + 1.3, z: h.z + Math.cos(h.yaw) * 0.8, life: 0.3, size: 0.4, size1: 1.5, f: F.star, color: 0xffd23a, add: 1, rot: R() * 3 }); }
 /* the mage's letters */
 const WORD = [['활', '자', '폭', '발'], ['B', 'O', 'O', 'M']], HUE = [0xff8ad0, 0xffc46a, 0x8ad8ff, 0xb6f08a];

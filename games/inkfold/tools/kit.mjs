@@ -1,6 +1,6 @@
 // A small workshop for models: soft-edged boxes, turned shapes, tubes, balls, cut-outs and sheets, each with one of the
 // painted surfaces of the game. Everything made here goes into assets/made.bin (tools/made.mjs).
-import { LAY, grain, plateLay } from '../src/gfx/surface.js';
+import { LAY, grain, plateLay, isHide } from '../src/gfx/surface.js';
 import { occlusion } from './ao.mjs';
 
 const { sin, cos, sqrt, abs, min, max, PI, floor, hypot, sign, round } = Math; export const TAU = PI * 2;
@@ -90,7 +90,7 @@ export class Kit {
     const V = this.p.length; if (!V) throw new Error('empty model'); let lo = 1e9, hi = -1e9; for (const p of this.p) { lo = min(lo, p[1]); hi = max(hi, p[1]); } const pos = this.p.flat(), nor = this.n.flat(), col = [], idx = this.i.flat(), G = grain(pos, idx, this.l), o = { pos: [], nor: [], col: [], jnt: [], wgt: [], idx: [], lay: [] }, map = new Map(); this.ways?.forEach((w, t) => { G[t] = (G[t] & 31) | (w << 5); });
     this.c.forEach((c, i) => { const t = (this.p[i][1] - lo) / (hi - lo || 1), g = c[3] > 140 ? 1 : grad[0] + (grad[1] - grad[0]) * t; col.push(...c.slice(0, 3).map((v) => round(min(255, v * g))), c[3]); });
     for (let t = 0; t < idx.length / 3; t++) for (let k = 0; k < 3; k++) { const i = idx[t * 3 + k], key = i * 256 + G[t]; let j = map.get(key); if (j === undefined) { j = o.pos.length / 3; map.set(key, j); o.pos.push(...this.p[i]); o.nor.push(...this.n[i]); o.col.push(...col.slice(i * 4, i * 4 + 4)); o.lay.push(G[t], 0, this.k[i]); } o.idx.push(j); }
-    const A = occlusion(o.pos, o.nor, o.idx, { ground: ground ? min(0, lo) : null, reach, rays, keep: (t) => (o.lay[o.idx[t * 3] * 3] & 31) < 20 }); for (let i = 0; i < A.length; i++) { const L = o.lay[i * 3] & 31, q = o.lay[i * 3 + 2]; if (L >= 25) { o.lay[i * 3 + 1] = q >> 8; o.lay[i * 3 + 2] = q & 255; } else o.lay[i * 3 + 1] = L >= 20 ? 0 : round(min(1, A[i] * hide) * 255); } void nor; return o;
+    const A = occlusion(o.pos, o.nor, o.idx, { ground: ground ? min(0, lo) : null, reach, rays, keep: (t) => (o.lay[o.idx[t * 3] * 3] & 31) < 20 || isHide(o.lay[o.idx[t * 3] * 3]) }); for (let i = 0; i < A.length; i++) { const L = isHide(o.lay[i * 3]) ? 0 : o.lay[i * 3] & 31, q = o.lay[i * 3 + 2]; if (L >= 25) { o.lay[i * 3 + 1] = q >> 8; o.lay[i * 3 + 2] = q & 255; } else o.lay[i * 3 + 1] = L >= 20 ? 0 : round(min(1, A[i] * hide) * 255); } void nor; return o;
   }
 }
 
